@@ -1,0 +1,523 @@
+{
+  "base_commit": "9850330855ec7e0b87c1f19897efdda6246b6ea0",
+  "issues": [
+    {
+      "number": 194,
+      "title": "出力先のパスに空白やシェルの記号があると、C コンパイラの呼び出しが壊れる。別のコマンドも実行される",
+      "summary": "`zustral compile` は、C コンパイラを呼ぶコマンドを、生成した C のパスと出力先のパスを引用符で囲まずにつないで作り、`/bin/sh -c` で実行する。そのため `--output=a b` は壊れ、`--output=x; touch pwned` は別のコマンドを実行する。2つのパスを `Filename.quote` で囲み、出力先をそのまま1つのファイル名として扱うことを求めている。",
+      "depends_on": [],
+      "related_code": [
+        "cli/Os.ml",
+        "test-programs/cli/031-c-compiler-failure/expected.txt",
+        "test-programs/cli/010-compile-to-executable/args.txt",
+        "test/OsTest.ml",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 1,
+      "reason": "直し方が issue に1つだけ書いてある（2つのパスを Filename.quote で囲む）。cli/Os.ml を #207 と共有するので、同じ作業役 1 にする。"
+    },
+    {
+      "number": 207,
+      "title": "コマンドラインの入力: `--entrypoint` の空の名前を受ける。一時ディレクトリがないと内部エラーになる",
+      "summary": "不具合が2つある。1つ目は、`parse_entrypoint` が `:` で2つに分かれることだけを見るので、`--entrypoint=Ok:` や `:main` の空の名前が後の段まで届き、分かりにくいエラーになる。コマンドラインの引数のエラーとして形（`モジュール:関数`）を言うことを求める。2つ目は、一時ディレクトリがないと `Filename.temp_file` の `Sys_error` が捕まらず内部エラーになるので、書き込みのエラーとして、一時ファイルを作れなかったこととそのパスを言うことを求める。ほかに、再現していない3つ目（UTF-8 でないバイトで JSON の出力が壊れる）も書いてある。",
+      "depends_on": [],
+      "related_code": [
+        "cli/CliParser.ml",
+        "cli/Os.ml",
+        "cli/CliEngine.ml",
+        "lib/CliErrors.ml",
+        "test/CliParserTest.ml",
+        "test/OsTest.ml",
+        "test-programs/cli-runner.py",
+        "tools/refactoring/equivalence.py",
+        "test-programs/cli/012-invalid-entrypoint/expected.txt",
+        "test-programs/cli/025-unwritable-output-issue-85/expected.txt",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 1,
+      "reason": "1つ目（--entrypoint の空の名前）と2つ目（一時ディレクトリがない場合）は、期待する動きが issue に1つずつ書いてある。README が挙げるのも、この2つである。3つ目（UTF-8 でないバイト）は、issue が「判断が要る」と書いているので範囲外とし、作業役が新しい issue に分ける。cli/Os.ml を #194 と、cli/CliEngine.ml を #205 と共有するので、作業役 1 にする。"
+    },
+    {
+      "number": 191,
+      "title": "`for` ループの変数を借用すると、コンパイラが内部エラーで止まる",
+      "summary": "`for i from 0 to 2 do printLn(peek(&i)); end for;` のように、ループの変数を読みで借用すると、線形性の検査が「variable `i` not in state table」の内部エラー（終了コード 255）で止まる。原因は、lib/LinearityCheck.ml の `check_stmt` の `TFor` の枝がループの変数を状態の表に入れず、`TBorrow` の枝が `get_state` でその変数を表から引くことである。issue は、コンパイルを通して 0、1、2 を出すか、ループの変数の借用を位置の付いたエラーにするかを求めている。コメントはない。",
+      "depends_on": [],
+      "related_code": [
+        "lib/LinearityCheck.ml",
+        "lib/TypingPass.ml",
+        "test-programs/suites/007-borrowing",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "skipped",
+      "reason": "所有者の判断が要る。issue が2つの案（コンパイルを通して 0、1、2 を出す。ループの変数は借用できないと決めて、位置の付いたエラーにする）を並べ、どちらにするかを書いていない。言語の規則の選択である。コードは1つ目の案を支えている（lib/TypingPass.ml の augment_for がループの変数を VarLocal Immutable で登録し、読みの借用は何でも通す）。"
+    },
+    {
+      "number": 199,
+      "title": "ファイルが改行のないコメントで終わると、ファイルの終わりのエラーの行が1つ大きくなる",
+      "summary": "ファイルが、改行のないコメント（例: 最後の行が `-- the end`）で終わると、ファイルの終わりで起きる構文エラーの位置が「line 6, column 0」になる。正しい位置は 5 行目である。原因は、lib/Lexer.mll の `comment` が後ろの改行を `newline?` で任意に受け、規則が改行の有無にかかわらず `new_line lexbuf` を呼ぶことである。期待する動きは、位置が5行目になることである。コメントはない。",
+      "depends_on": [],
+      "related_code": [
+        "lib/Lexer.mll",
+        "test-programs/suites/032-other-errors",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 1,
+      "reason": "直し方が1つである（lib/Lexer.mll のコメントの規則が、改行を数える）。手書きのファイルは、どの issue とも重ならない。件数をそろえるために、作業役 1 にする。"
+    },
+    {
+      "number": 205,
+      "title": "`zustral compile --help` が、ない値 `bin` を挙げ、`--error-format` を載せていない",
+      "summary": "`zustral compile --help` の文面が実際のオプションと合っていない。`--target-type` の値と既定として `bin` を挙げているが、コンパイラが受けるのは `exe` である。また `--error-format` が載っていない。`bin` を `exe` に直し、`--error-format`（`plain` か `json`。既定は `plain`）の行を足すことを求めている。",
+      "depends_on": [],
+      "related_code": [
+        "cli/CliEngine.ml",
+        "test-programs/cli/005-compile-help/expected.txt",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 1,
+      "reason": "直し方が issue に書いてある（bin を exe にし、--error-format の行を足す）。cli/CliEngine.ml を #207 と共有するので、作業役 1 にする。"
+    },
+    {
+      "number": 200,
+      "title": "型検査が、1つの関数の中の変数の数と、関数の数に対して、線形より速く遅くなる（#177 の残り）",
+      "summary": "#177 で線形性の検査はほぼ線形になったが、コンパイル全体はまだ線形より速く遅くなる。`variables-in-main` と `function-per-type` の2つの形で、N を 1600 から 3200 にすると時間が 2.7 倍と 3.1 倍になる。issue は、どちらの形でも N を2倍にしたら時間がほぼ2倍になることを求めている。分かっている原因は型検査の字句環境 `LexEnv` がリストで、`get_declared_var` を `List.find_opt` で探すこと（1600 個で全体の 17.6%）である。`function-per-type` の原因は調べておらず、`store_function_body` と `register` が候補とされている（issue 本文で「推測」と明記）。",
+      "depends_on": [],
+      "related_code": [
+        "lib/LexEnv.ml",
+        "lib/LexEnv.mli",
+        "lib/IdentifierMap.ml",
+        "lib/TypingPass.ml",
+        "lib/Env.ml",
+        "lib/BodyExtractionPass.ml",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unexecuted-lines.tsv",
+        "test/TypeCheckExprTest.ml",
+        "test/UnexecutedCheckerTest.ml",
+        "test/UnexecutedDeclarationsTest.ml"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 2,
+      "reason": "期待する動きは1つである（N を2倍にすると、時間がほぼ2倍になる）。2つ目の形（function-per-type）の原因は、issue が「調べていない」と書いているので、測る時間が要る。lib/TypingPass.ml を #217 と共有するおそれがある（推測）ので、作業役 2 にする。"
+    },
+    {
+      "number": 44,
+      "title": "stdlib の Equality と Order に、インスタンスがほとんどない",
+      "summary": "`Standard.Equality` の `PartialEquality`/`Equality` には `Unit` のインスタンスしかなく、`Standard.Order` の `PartialOrder`/`TotalOrder` には `Nat8` のインスタンスしかない。組み込みの整数型・浮動小数点型・`Bool` にインスタンスを足し、型クラスを制約にした汎用のコードが使えるようにすることを求めている。Decimal のインスタンスは、P と S を型変数にする仕組み（#61）の検討と一緒に決めるとして、この issue では先送りしている。#125 で型変数の値どうしの比較を型エラーにしたので、汎用のコードが値を比べる手段はこの型クラスだけになった（README「次にやること」2.）。",
+      "depends_on": [],
+      "related_code": [
+        "standard/src/Equality.zui",
+        "standard/src/Equality.zum",
+        "standard/src/Order.zui",
+        "standard/src/Order.zum",
+        "standard/test/Equality.zum",
+        "standard/test/Order.zum",
+        "docs/plan.md",
+        "docs/check-plan.py"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 2,
+      "reason": "組み込みの整数型、浮動小数点型、Bool のインスタンスを足すことは、決まっている。Decimal のインスタンスは、issue が「P と S を型変数にする仕組みの検討と一緒に決める」と書いているので、範囲外とする。docs/plan.md と docs/check-plan.py を #43 と共有するので、同じ作業役 2 にする。"
+    },
+    {
+      "number": 216,
+      "title": "関数ポインタの変数を呼ぶ式が、書き込みの借用と同じ文の読み取りを断る規則（#179）に数えられない",
+      "summary": "`show(f(1), switchToAddHundred(&!f))` のように、関数ポインタの変数 `f` の呼び出しと `&!f` を1つの式に書いても通ってしまう。どちらの関数が呼ばれるかが引数の順で変わる。issue は、関数ポインタの変数の呼び出しを、その変数の読み取りに数えるよう求めている。対象は、線形性の検査（1つの式）と、#192 の検査（`for` の下限と上限、代入の右辺と左辺の添字）の両方である。",
+      "depends_on": [],
+      "related_code": [
+        "lib/LinearityCheck.ml",
+        "lib/VariableUsesOfExpression.ml",
+        "lib/VariableUsesOfExpression.mli",
+        "docs/walkthrough.md",
+        "test-programs/suites/007-borrowing",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 2,
+      "reason": "直し方が1つである（関数ポインタの変数の呼び出しを、その変数の読み取りに数える）。規則は #179 で決まっている。lib/LinearityCheck.ml と lib/VariableUsesOfExpression.ml を #217 と共有するので、#217 の前に、作業役 2 にする。"
+    },
+    {
+      "number": 217,
+      "title": "書き込みの参照を値として渡す式が、持ち上げで分かれる式の間で、書き込みの借用に数えられない（#192 の残り）",
+      "summary": "#192 の検査は、型の付く前の文（Ast）で行う。そのため、書き込みの参照 `r` を値として渡す `bump(r)` や `&(r->inner)` を、書き込みの借用に数えない。`for i from r->n to bump(r)`、`sp[bump(r)] := r->n` が通り、下限や右辺は bump の前の値を読む。1つの式に書けば断られる（`show(r->n, bump(r))`）。issue は、型の付いた後の段で、持ち上げが分けた文を1つの式として扱うよう求めている。",
+      "depends_on": [],
+      "related_code": [
+        "lib/LinearityCheck.ml",
+        "lib/Stages.ml",
+        "lib/TypingPass.ml",
+        "lib/DesugarBorrows.ml",
+        "lib/LiftControlPass.ml",
+        "lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml",
+        "lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.mli",
+        "lib/VariableUsesOfExpression.ml",
+        "docs/walkthrough.md",
+        "CONTEXT.md",
+        "test-programs/suites/007-borrowing",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 2,
+      "reason": "何を断るかは、#192 で所有者が決めている。直し方の案は試されておらず、扱う issue の中でいちばん大きい。lib/LinearityCheck.ml などを #216 と共有するので、#216 の後に、作業役 2 にする。"
+    },
+    {
+      "number": 219,
+      "title": "`012-numbers` の `add-`、`sub-`、`div-` の108件のテストが、名前と違って `*` を試している",
+      "summary": "`test-programs/suites/012-numbers/` の `add-`、`sub-`、`div-` で始まる108件のテストが、名前と違って `a * b` を書いているので、型の違う変数どうしの `+`、`-`、`/` が断られることを確かめるテストがない。108件の `Test.zum` と `zustral-stderr.txt` の `context` の `a * b` を、名前どおりの演算子に書き換える。テストを作ったスクリプト `test-programs/make.py` と `test-programs/Makefile` は、直すか消す。書き換えたテストが落ちたら、コンパイラの不具合として別の issue にする。",
+      "depends_on": [],
+      "related_code": [
+        "test-programs/suites/012-numbers",
+        "test-programs/make.py",
+        "test-programs/Makefile"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 1,
+      "reason": "PR #220 が、README の「次にやること」に足した。108件のテストを、名前どおりの演算子に直す。生成スクリプト（test-programs/make.py と Makefile）は、issue が「直すか、2つとも消す」と書いている。どちらも元に戻せるので、作業役が選び、PR に理由を書く。手書きのファイルは、どの issue とも重ならない。"
+    },
+    {
+      "number": 43,
+      "title": "代入の右辺を一時変数へ移す処理が守る性質を、end-to-end のテストが確かめていない",
+      "summary": "`LiftControlPass` は代入の右辺を一時変数へ移し、右辺の読み取りの借用を、左辺の書き込みの借用より先に終わらせている。この性質を確かめる end-to-end のテストがない。`test-programs/suites/` に、`r.x := r.y;`、`r.y := r.x + 40;`、`ref->x := ref->x + 41;` が通ることを確かめるテストを足す。docs/plan.md の B6 では、持ち上げを外した変異でそのテストが落ちることを見て確かめる。",
+      "depends_on": [],
+      "related_code": [
+        "test-programs/suites/019-assignment",
+        "lib/LiftControlPass.ml",
+        "docs/plan.md",
+        "docs/check-plan.py"
+      ],
+      "status": "queued",
+      "assigned_to_worker": 2,
+      "reason": "足すテストは、issue が3つ挙げている。確かめ方は docs/plan.md の B6 にある。docs/plan.md と docs/check-plan.py を #44 と共有するので、同じ作業役 2 にする。"
+    },
+    {
+      "number": 37,
+      "title": "リテラルだけの式の畳み込みが、/ を型検査から隠す",
+      "summary": "コンパイラは、整数リテラルだけの算術式を、型検査の前（`lib/AbstractionPass.ml` の70行から72行が呼ぶ `LiteralTyping.fold_integer_arithmetic`）で1つのリテラルに計算してしまう。そのため、型検査には式に `/` があったことが届かない。Decimal の仕様（docs/decimal.md の3.3節）は、Decimal の位置でリテラルだけの式に `/` があればコンパイルエラーにすると決めていて、この修正がその前提になる。整数については、いまの挙動（`let x: Int64 := 4 / 3;` が通るなど）を変えないことが条件である。",
+      "depends_on": [
+        43
+      ],
+      "related_code": [
+        "lib/LiteralTyping.ml",
+        "lib/AbstractionPass.ml",
+        "lib/NumberLiteral.ml",
+        "lib/Stages.ml",
+        "lib/TypeCheckExpr.ml",
+        "test/TypeCheckExprTest.ml",
+        "test-programs/suites/014-int-constants/009-folding",
+        "test-programs/suites/018-literal-operands",
+        "tools/refactoring/expected/metrics.tsv",
+        "docs/plan.md"
+      ],
+      "status": "skipped",
+      "reason": "所有者の判断が要る。issue が直し方を2つ挙げ、docs/plan.md の L5 も2つを並べていて、どちらにするかを決めていない。この選択は、Decimal の D3（#75）の形を決める。"
+    },
+    {
+      "number": 68,
+      "title": "Decimal: 実行時の C を、clang と `__int128` のない環境で確かめる",
+      "summary": "試作の実行時の C は gcc 13.3.0 の x86-64 でしか確かめておらず、`__int128` と libc の `strtod` に頼っている。issue は、試験スクリプトの C コンパイラを差し替えて clang で突き合わせること、`__int128` のない環境の実装を決めること、`Float64` との変換を libc に頼らない形にすること、対応する環境を決めることの4つを求めている。本文は「1 と 3 は、Decimal の実行時を本番へ入れるときに一緒に行う。2 と 4 は、対応する環境の方針が要る」と書いている。",
+      "depends_on": [],
+      "related_code": [
+        "docs/decimal.md",
+        "docs/plan.md",
+        "docs/check-plan.py",
+        "docs/research/decimal-prototype/README.md",
+        "docs/research/decimal-prototype/runtime/decimal.c",
+        "docs/research/decimal-prototype/runtime/decimal.h",
+        "docs/research/decimal-prototype/runtime/run.sh",
+        ".claude/skills/verify-decimal-runtime-128-bit-headroom/SKILL.md"
+      ],
+      "status": "skipped",
+      "reason": "所有者の判断が要る（README の「次にやること」の 4）。別のセッションが、ブランチ claude/determined-brahmagupta-9lwjln で進めている。"
+    },
+    {
+      "number": 73,
+      "title": "Decimal 実装 D1: 実行時の算術を、本番のツリーに入れる",
+      "summary": "試作の docs/research/decimal-prototype/runtime/decimal.c を元に、本番の実行時の C を書く。加減乗除、7つの丸め、整数型と `Float64` との変換（`strtod` に頼らない）、正準の表記と `parse`、止まる形の入口と8.1節のメッセージが対象である。試作の突き合わせ（276642 件）と変異の検出を本番へ移して CI に入れ、gcc と clang の両方で走らせる。コメントは、算術、変換、文字、止まる形の入口の4つの PR に分けると決めている。",
+      "depends_on": [
+        68
+      ],
+      "related_code": [
+        "docs/research/decimal-prototype/runtime/decimal.c",
+        "docs/research/decimal-prototype/runtime/decimal.h",
+        "docs/research/decimal-prototype/runtime/harness.c",
+        "docs/research/decimal-prototype/runtime/check.py",
+        "docs/research/decimal-prototype/runtime/run.sh",
+        "lib/prelude.c",
+        "concat_builtins.py",
+        "Makefile",
+        "shell.nix",
+        ".github/workflows/build-and-test.yml",
+        "tools/refactoring/run-every-ci-check-locally.sh",
+        "tools/formal-verification/decimal-runtime-128-bit-headroom",
+        ".claude/skills/verify-decimal-runtime-128-bit-headroom/SKILL.md",
+        "AGENTS.md",
+        "docs/plan.md"
+      ],
+      "status": "skipped",
+      "reason": "1つの PR に収まらない。issue のコメントが、4つの PR に分けると決めている。skipped の #68 にも依存する。"
+    },
+    {
+      "number": 74,
+      "title": "Decimal 実装 D2: 型、`let` のリテラル、`printLn` を1本通す",
+      "summary": "`Decimal[P, S]` の型の構成子、型引数の検査（1 ≤ P ≤ 38、0 ≤ S ≤ P）、C の型と `sizeof`、`let` の型注釈に書いたリテラルと正確に表せるかの検査、`Printable` のインスタンスを足す。`let x: Decimal[7, 2] := 1.5; printLn(x);` が `1.50` を出せば終わりである。コメントは、型だけの PR と、リテラルと出力の PR の2つに分けると決めている。",
+      "depends_on": [
+        73
+      ],
+      "related_code": [
+        "lib/Type.ml",
+        "lib/Type.mli",
+        "lib/TypeSystem.ml",
+        "lib/TypeParser.ml",
+        "lib/TypeCheckExpr.ml",
+        "lib/LiteralTyping.ml",
+        "lib/NumberLiteral.ml",
+        "lib/BuiltInNames.ml",
+        "lib/MonoType.ml",
+        "lib/Monomorphize.ml",
+        "lib/CodeGen.ml",
+        "lib/CRenderer.ml",
+        "lib/prelude.c",
+        "lib/builtin/Pervasive.zui",
+        "lib/builtin/Pervasive.zum",
+        "lib/TypeErrors.ml",
+        "cli/Os.ml",
+        "test-programs/cli-runner.py",
+        "test-programs/suites",
+        "docs/research/decimal-prototype/compiler/compiler-slice.patch",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unexecuted-lines.tsv",
+        "tools/refactoring/expected/unexecuted-message-lines.txt",
+        "tools/refactoring/expected/unpinned-messages.txt",
+        "tools/refactoring/expected/unused-exports.txt"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #73 に依存する。issue のコメントと docs/plan.md の D2 が、2つの PR に分けると決めていて、1つの PR にも収まらない。"
+    },
+    {
+      "number": 75,
+      "title": "Decimal 実装 D3: リテラルを仕上げる",
+      "summary": "型が届くすべての位置（`return`、型注釈、代入の右辺、関数の引数、構成子の欄、定数、`if` 式の枝）で、Decimal のリテラルを受ける。リテラルだけの式は10進で正確に計算し、`/` があればコンパイルエラーにする。指数、16進、2進、8進、文字のリテラルは、Decimal の位置ではコンパイルエラーにする。定数の初期値の規則も入れる。",
+      "depends_on": [
+        74,
+        37
+      ],
+      "related_code": [
+        "lib/LiteralTyping.ml",
+        "lib/LiteralTyping.mli",
+        "lib/NumberLiteral.ml",
+        "lib/TypeCheckExpr.ml",
+        "lib/AbstractionPass.ml",
+        "lib/Parser.mly",
+        "lib/Lexer.mll",
+        "lib/TypeErrors.ml",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt",
+        "tools/refactoring/expected/unexecuted-lines.tsv"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #74 と #37 に依存する。"
+    },
+    {
+      "number": 76,
+      "title": "Decimal 実装 D4: 加算、減算、符号の反転、比較",
+      "summary": "同じ型の Decimal どうしの `+` と `-`（桁あふれで止まる）、単項の `-`（失敗しない）、6つの比較を入れる。片方がリテラルなら、左右どちらにあっても、リテラルを相手の型にする。止まるときは `Overflow in add (Decimal[3, 2])` の形のメッセージを出す。",
+      "depends_on": [
+        75
+      ],
+      "related_code": [
+        "lib/TypeCheckExpr.ml",
+        "lib/TypeSystem.ml",
+        "lib/LiteralTyping.ml",
+        "lib/NegatableType.ml",
+        "lib/CodeGen.ml",
+        "lib/CRenderer.ml",
+        "lib/prelude.c",
+        "lib/TypeErrors.ml",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #75 に依存する。"
+    },
+    {
+      "number": 77,
+      "title": "Decimal 実装 D5: 乗算",
+      "summary": "正確な積 `Decimal[P1 + P2, S1 + S2]` を入れる。38桁を超える積と、届いた型と違う積は、コンパイルエラーにする。整数型の値は、そのまま掛けられるようにする（型の計算では `Decimal[桁数, 0]` として数える）。型が届かない位置のリテラルとリテラルだけの式の型（スケールは書いたとおり）と、引数の中の整数の `/` の検査も入れる。",
+      "depends_on": [
+        76
+      ],
+      "related_code": [
+        "lib/TypeCheckExpr.ml",
+        "lib/TypeSystem.ml",
+        "lib/LiteralTyping.ml",
+        "lib/CodeGen.ml",
+        "lib/prelude.c",
+        "lib/TypeErrors.ml",
+        "docs/decimal.md",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt"
+      ],
+      "status": "skipped",
+      "reason": "所有者の判断が要る。issue が、仕様書を書き切るときに変えた2つの決定（#23 と #12 のコメント）についての所有者の判断を、依存に挙げている。skipped の #76 にも依存する。"
+    },
+    {
+      "number": 78,
+      "title": "Decimal 実装 D6: `Austral.Decimal` と `divide`",
+      "summary": "組み込みのモジュール（いまの名前は `Zustral.Decimal`）と `RoundingMode` を足す。結果の型を位置から取る仕組み（4.2節）と、届いた型が中へ進む規則（4.3節）を入れる。`divide` と `checkedDivide`、割る数が 0 のリテラルのコンパイルエラー、止まるときのメッセージを入れ、7.2節の表の28個の値を出力させる。コメントは、モジュールと RoundingMode、位置から取る仕組みと divide、中へ進む規則の3つの PR に分けると決めている。",
+      "depends_on": [
+        77
+      ],
+      "related_code": [
+        "lib/builtin",
+        "lib/BuiltInModuleSources.ml",
+        "lib/BuiltInNames.ml",
+        "concat_builtins.py",
+        "Makefile",
+        "lib/ImportResolution.ml",
+        "lib/TypeCheckExpr.ml",
+        "lib/TypingPass.ml",
+        "lib/CodeGen.ml",
+        "lib/prelude.c",
+        "lib/TypeErrors.ml",
+        "docs/check-decimal-tables.py",
+        "docs/research/decimal-prototype/compiler/experiments",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt",
+        "tools/refactoring/expected/unused-exports.txt"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #77 に依存する。issue のコメントが、3つの PR に分けると決めていて、1つの PR にも収まらない。"
+    },
+    {
+      "number": 79,
+      "title": "Decimal 実装 D7: 変換（`widen`、`exact`、`round`、`approximate`）",
+      "summary": "`widen`（通るかどうかを型だけで決める）、`exact` と `checkedExact`、`round` と `checkedRound`、`approximate` を入れる。変換先が整数型のときの範囲の検査と、8.1節の止まるときのメッセージも入れる。仕様の5.5節の例がそのままコンパイルでき、期待どおりに出力すれば終わりである。",
+      "depends_on": [
+        78
+      ],
+      "related_code": [
+        "lib/TypeCheckExpr.ml",
+        "lib/builtin",
+        "lib/CodeGen.ml",
+        "lib/prelude.c",
+        "lib/TypeErrors.ml",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #78 に依存する。"
+    },
+    {
+      "number": 80,
+      "title": "Decimal 実装 D8: `checkedAdd` と `checkedSubtract`",
+      "summary": "結果の型を引数の型から決める `checkedAdd` と `checkedSubtract` を入れる。引数をちょうど1回だけ評価する形で出す。試作は2回評価していた。副作用のある引数を渡して、その副作用が1回だけ起きることを確かめる。",
+      "depends_on": [
+        78,
+        79
+      ],
+      "related_code": [
+        "lib/TypeCheckExpr.ml",
+        "lib/LiftControlPass.ml",
+        "lib/EvaluationOrderOfExpression.ml",
+        "lib/CodeGen.ml",
+        "lib/prelude.c",
+        "lib/builtin",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #78 と #79 に依存する。"
+    },
+    {
+      "number": 81,
+      "title": "Decimal 実装 D9: `parse`",
+      "summary": "バイト列から Decimal を読み、位置から取る型の `Option` で返す `parse(text)` を入れる。仕様の11.3節の例どおりに、読める形と `None` になる形を確かめる。先頭や末尾に 0 を 1000 桁付けた入力、`-0`、表記と `parse` の往復も確かめる。",
+      "depends_on": [
+        78
+      ],
+      "related_code": [
+        "lib/builtin",
+        "lib/TypeCheckExpr.ml",
+        "lib/CodeGen.ml",
+        "lib/prelude.c",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #78 に依存する。"
+    },
+    {
+      "number": 82,
+      "title": "Decimal 実装 D10: 型クラス、外部関数、名前の予約",
+      "summary": "利用者が、自分のモジュールの型クラスのインスタンスを、具体的な Decimal の型に宣言できるようにする。他のモジュールの型クラスのインスタンスを Decimal に宣言したとき、外部関数の引数と戻り値に Decimal を値で書いたとき、利用者が `Decimal` という名前の型を宣言したときは、コンパイルエラーにする。`Printable` を制約に持つ汎用の関数には Decimal を渡せるようにする。",
+      "depends_on": [
+        74
+      ],
+      "related_code": [
+        "lib/TypeClasses.ml",
+        "lib/InstanceMethodsMatchTypeclass.ml",
+        "lib/ForeignType.ml",
+        "lib/ExternalNameCheck.ml",
+        "lib/DeclarationErrors.ml",
+        "lib/BuiltInNames.ml",
+        "lib/TypeErrors.ml",
+        "test-programs/suites",
+        "tools/refactoring/expected/metrics.tsv",
+        "tools/refactoring/expected/unpinned-messages.txt"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #74 に依存する。"
+    },
+    {
+      "number": 83,
+      "title": "Decimal 実装 D11: 実装を仕様と突き合わせる",
+      "summary": "14節のコンパイルエラーの1行ごとにテストが1件あることを、対応表で確かめるスクリプトを書く。16節の例と、5.4節の「引数はちょうど1回ずつ評価する」を、テストにする。言語の文書に Decimal の章を足す。docs/check-decimal-tables.py と docs/check-plan.py を CI に入れる。",
+      "depends_on": [
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ],
+      "related_code": [
+        "docs/decimal.md",
+        "docs/check-decimal-tables.py",
+        "docs/check-plan.py",
+        ".github/workflows/build-and-test.yml",
+        "tools/refactoring/run-every-ci-check-locally.sh",
+        "test-programs/suites",
+        "AGENTS.md"
+      ],
+      "status": "skipped",
+      "reason": "skipped の #75 から #82 に依存する。"
+    },
+    {
+      "number": 21,
+      "title": "要検討: COBOL でよく書く金額計算を、Zustral でも正しく書けるようにする",
+      "summary": "COBOL で日常的に書く金額計算を、Zustral で正しく、間違えにくく書けるようにしたい、という将来の検討用のメモである。docs/plan.md の E2 は、預金利息のバッチを Zustral で書いて、COBOL の結果と1円まで比べるデモにしている。コメントは、デモの題材の候補5つ（推しは普通預金の利息計算バッチ）と、使い回せる GnuCOBOL の仕組みを挙げているが、どれにするかは決めていない。",
+      "depends_on": [
+        79,
+        83
+      ],
+      "related_code": [
+        "docs/research/cobol-decimal-semantics/run.sh",
+        "docs/research/cobol-decimal-semantics/probes",
+        "docs/research/cobol-decimal-semantics/check-sources.sh",
+        "docs/plan.md",
+        "examples"
+      ],
+      "status": "skipped",
+      "reason": "所有者の判断が要る。README が「デモの題材と、COBOL の結果と比べる方法は、所有者が決める」と書いている。1つの PR にも収まらない。skipped の #79 と #83 にも依存する。"
+    }
+  ]
+}
