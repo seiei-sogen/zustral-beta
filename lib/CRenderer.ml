@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 open Common
+open ConcatWithoutCopyingTheLastList
 open Escape
 open CRepr
 
@@ -148,7 +149,7 @@ and render_stmt (i: indentation) (stmt: c_stmt): line list =
   | CReturn v ->
      [Line (i, "return " ^ (e v) ^ ";")]
   | CBlock ss ->
-     List.concat (List.map (render_stmt i) ss)
+     concat_without_copying_the_last_list (List.map (render_stmt i) ss)
   | CLocalFunctionDeclaration (name, params, rt, linkage) ->
      let s = (render_linkage linkage)
              ^ (render_type rt)

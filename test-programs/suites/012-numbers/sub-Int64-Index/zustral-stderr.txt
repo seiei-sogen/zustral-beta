@@ -19,7 +19,7 @@
   "context": [
     [ 4, "        let a: Int64    := 10;" ],
     [ 5, "        let b: Index    := 20;" ],
-    [ 6, "        let c: Int64    := a * b;" ],
+    [ 6, "        let c: Int64    := a - b;" ],
     [ 7, "        return ExitSuccess();" ],
     [ 8, "    end;" ]
   ]

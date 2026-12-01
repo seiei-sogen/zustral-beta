@@ -15,9 +15,9 @@ type variable_use =
   | BorrowedMutably
   | Reborrowed
 
-(** Every variable the expression names, with how it uses it. The name of a
-    called function is not one of them, even when it is a function pointer
-    variable.
+(** Every variable the expression names, with how it uses it. The name a call
+    calls is one of them, as a read: it can be a function pointer variable.
+    When it is a function, it is the name of no variable.
 
     A variable is given by the name the program wrote. Its qualified name
     does not tell it apart: a variable named as a nickname of an import has

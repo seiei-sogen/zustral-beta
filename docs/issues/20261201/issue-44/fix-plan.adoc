@@ -1,0 +1,112 @@
+= issue #44 の修正計画: stdlib の Equality と Order に、組み込みの型のインスタンスを足す
+
+== 目的
+
+issue #44 は、`Standard.Equality` と `Standard.Order` の型クラスに、インスタンスがほとんどないことを報告している。#125 で型変数の値どうしの比較を断ったので、汎用のコードが値を比べる方法は、この型クラスだけである。
+
+終わりの条件は、組み込みの整数型、浮動小数点型、`Bool` の値を、これらの型クラスのメソッドで比べられることである。
+
+== 現状
+
+`2e0293fb` で確かめた。
+
+* インスタンスは、`PartialEquality` と `Equality` に `Unit`、`PartialOrder` と `TotalOrder` に `Nat8` があるだけである。
+* `standard/test/Equality.zum` に、`Bool` の値で `partialEq` を呼ぶテストを足して `make -C standard` を実行すると、次のエラーで止まる。
++
+----
+Type constraint not satisfied: the type `Bool` does not implement the typeclass `PartialEquality`.
+----
+* 組み込みの比較は、`Bool` にも使える。`false < true` は真になる（実行して確かめた）。
+* 浮動小数点の NaN は、`無限大 - 無限大` で作れる。`nan = nan` は偽になる（実行して確かめた）。`0.0 / 0.0` は、ゼロ除算のトラップで止まるので、使えない。
+
+== 変更
+
+対象の型は、次の13個である。
+
+* 全順序のある型（11個）: `Bool`、`Nat8`、`Nat16`、`Nat32`、`Nat64`、`Int8`、`Int16`、`Int32`、`Int64`、`Index`、`ByteSize`。`Nat8` の `Order` のインスタンスは、すでにある。
+* 浮動小数点型（2個）: `Float32`、`Float64`。
+
+足すインスタンスは、次のとおりである。
+
+[cols="2,1,1"]
+|===
+| 型クラス | 全順序のある型 | 浮動小数点型
+
+| `PartialEquality` | 足す | 足す
+| `Equality` | 足す | 足さない
+| `PartialOrder` | 足す | 足す
+| `TotalOrder` | 足す | 足さない
+|===
+
+* 浮動小数点型に `Equality` と `TotalOrder` を足さないのは、NaN があるからである。NaN は自分と等しくなく、どの値とも順序が付かない。型クラスの説明は、`Equality` を全域の同値関係、`TotalOrder` を全順序としている。浮動小数点型の `partialCompare` は、NaN が絡むと `Incomparable` を返す。
+* `Bool` の順序は、組み込みの `<` と同じにする。`false` が `true` より小さい。
+
+変えるファイルは、次の4つである。新しいモジュールは作らないので、`standard/Makefile` は変えない。
+
+* `standard/src/Equality.zui`、`standard/src/Equality.zum`: インスタンスを足す。本体は `return !a = !b;` である。
+* `standard/src/Order.zui`、`standard/src/Order.zum`: インスタンスを足す。本体を1行にするために、モジュールの中だけの関数を2つ足す。
+** `orderingFromLessAndEqual`: `<` と `=` の結果から、`Ordering` を作る。
+** `partialOrderingFromLessEqualAndGreater`: `<`、`=`、`>` の結果から、`PartialOrdering` を作る。3つとも偽なら `Incomparable` である。
+** すでにある `Nat8` のインスタンスも、同じ形に書き直す。
+
+同じ形のインスタンスを、型の数だけ並べることになる。手で写すと写し間違えるので、6つのファイルは、この計画の隣の `generate-equality-and-order-instances-of-builtin-types.py` で書き出した。
+
+文書は、次の2つを直す。
+
+* `docs/plan.md` の E14 の行: 組み込みの型の分は済んだこと、残りは Decimal のインスタンスで、E15（#61）と一緒に決めることを書く。
+* `docs/check-plan.py`: 直して閉じた issue の集合（`FIXED`）に 44 を足す。
+
+== テスト
+
+最初に書く、失敗するテストは、`standard/test/Equality.zum` と `standard/test/Order.zum` の、型ごとのテストである。インスタンスを足す前は、上のエラーでコンパイルが止まる。
+
+* 型ごとに、小さい値と大きい値を1つずつ置き、型クラスのメソッドで比べる。`Bool` は `false` と `true`、整数型は 1 と 2、浮動小数点型は 1.5 と 2.5 である。
+* 比べ方は、型クラスを制約にした汎用の関数に書く（`assertTotalOrderOfSmallAndLargeValue` など）。汎用のコードから使えることも、これで確かめる。
+* 浮動小数点型は、NaN が自分と `partialEq` でないことと、`partialCompare` が `Incomparable` を返すことも確かめる。
+
+== 確認
+
+* CI の `build the stdlib` と `test the stdlib`。
+* コンパイラは変えないので、計測値の記録、エラーメッセージのテスト、カバレッジには影響しない。
+* base との等価性の検査は、標準ライブラリの C が変わるので、差を報告する。CI では警告になるだけである。
+
+== 範囲外
+
+* Decimal のインスタンス。issue が、P と S を型変数にする仕組み（#61）の検討と一緒に決めると書いている。
+* `Standard.Order` の関数 `equal` と、`Standard.Equality` のメソッド `equal` の名前がぶつかること。前からある。
+* 型クラスを使う汎用の関数（並べ替え、探索など）を、標準ライブラリに足すこと。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の「足すもの」の1つ目（整数型、浮動小数点型、`Bool`）に、変更とテストが対応している。2つ目（Decimal）は、範囲外に書いた。
+* 見つけたこと: 浮動小数点型に `Equality` と `TotalOrder` を足すかどうかを、計画が決めていなかった。NaN のために足さないと決め、理由を「変更」に書いた。NaN のテストを足した。
+* 見つけたこと: `0.0 / 0.0` では NaN を作れない（トラップで止まる）。`無限大 - 無限大` で作ると、「現状」と「テスト」に書いた。
+
+=== 2回目
+
+* 頭から読み直した。`docs/plan.md` の E14 の行が #44 を挙げていて、`docs/check-plan.py` は、計画が挙げる issue が開いていることを確かめる。#44 を閉じると食い違うので、2つの文書を直すと「変更」に足した。
+* 約束: 1ファイル200行。`Order.zum` は、本体を1行にする関数を足して、189 行に収めた。`test/Order.zum` は、コメントと空行を除いて 200 行以内である。
+* `README.md` の「次にやること」は、調整役が書くので、触らない。
+
+=== 3回目
+
+* 頭から読み直した。`Index` と `ByteSize` が、対象の型の一覧にあることを、`lib/builtin/Pervasive.zui` と照らして確かめた。
+* ほかには見つからなかった。
+
+== 実装の記録
+
+計画のとおりに実装した。インスタンスを足す前は、テストが「現状」のエラーで止まり、足した後は、標準ライブラリのテストの 484 件の表明がすべて通る（前は 4 件足らずだった2つのスイートに、型ごとのテストが入った）。
+
+コードレビューで、次を直した。
+
+* `.zui` の説明が、インスタンスのある型を広く言いすぎていた。`=` と `<` は `Unit`、`Address`、`Pointer`、関数ポインタも比べるが、それらにはインスタンスを足していない。インスタンスのある型と、ない型を、名前で挙げる形に直した。
+* `docs/decimal.md` の13.1節が、Decimal のインスタンスの行き先として #44 を指していた。#61 を指す形に直した。
+* 書き出すスクリプトの名前を、説明的な名前に直した。実行すると6つのファイルを丸ごと置き換えることを、スクリプトの説明に書いた。
+
+直さなかったことは、次のとおりである。
+
+* 書き出すスクリプトは、200 行を超え、関数を9つ持つ。この issue の記録として置くもので、コンパイラや標準ライブラリの一部ではないので、分けていない。
+* `equal` の名前がぶつかること（「範囲外」）は、issue #232 にした。
+* `docs/check-plan.py` は、この変更の前から、多くの食い違いを報告する（閉じた issue を計画が挙げている、など）。`FIXED` に 44 を足したが、スクリプトが通ることは確かめられない。CI は、このスクリプトを実行しない。

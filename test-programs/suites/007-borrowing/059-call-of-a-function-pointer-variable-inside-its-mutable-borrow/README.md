@@ -1,0 +1,1 @@
+Test that a function pointer variable cannot be called inside a `borrow` statement that borrows it mutably (issue #216). The call of `f` reads `f`, as `040` reads `x` inside its mutable borrow (issue #179). Before, the call was not counted as a read, and the statement was accepted.

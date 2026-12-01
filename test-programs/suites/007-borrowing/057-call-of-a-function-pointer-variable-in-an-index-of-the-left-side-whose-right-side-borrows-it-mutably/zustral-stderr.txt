@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "f" },
+    {
+      "type": "text",
+      "content": " cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/057-call-of-a-function-pointer-variable-in-an-index-of-the-left-side-whose-right-side-borrows-it-mutably/Test.zum",
+    "startp": { "line": 32, "column": 12 },
+    "end": { "line": 32, "column": 35 }
+  },
+  "context": [
+    [ 30, "            sp[0] := 9;" ],
+    [ 31, "            sp[1] := 9;" ],
+    [ 32, "            sp[f(0)] := touch(&!f);" ],
+    [ 33, "            printLn(sp[0]);" ],
+    [ 34, "            printLn(sp[1]);" ]
+  ]
+}

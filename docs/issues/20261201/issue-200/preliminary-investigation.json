@@ -1,0 +1,49 @@
+{
+  "number": 200,
+  "title": "型検査が、1つの関数の中の変数の数と、関数の数に対して、線形より速く遅くなる（#177 の残り）",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "`variables-in-main`（`main` に変数を N 個）と `function-per-type`（型ごとに小さな関数を1つ）の2つの形で、N を2倍にしたとき、コンパイルの時間がほぼ2倍になることを求めている。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "期待する動きが1つで、原因を callgrind で特定できた。直しても、生成する C は変わらない。",
+  "current_behavior": "2e0293fb で再現した。`python3 docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py SHAPE N > p.zum` と `./zustral compile p.zum --entrypoint=Test:main --target-type=c --output=p.c` で、利用者 CPU 時間の5回の中央値は、variables-in-main が 1600 個で 0.632 秒、3200 個で 1.742 秒（2.8 倍）、6400 個で 6.831 秒（3.9 倍）。function-per-type が 0.598 秒、2.000 秒（3.3 倍）、8.877 秒（4.4 倍）。",
+  "how_it_works_now": "callgrind で 3200 個を数えた（命令数、呼び出し先を含む）。(1) function-per-type: `BodyExtractionPass` が関数ごとに `Env.store_function_body`（lib/Env.ml）を呼ぶ。これは宣言のリスト `decls.declarations` の全体を `List.filter` でたどり、その関数を外して先頭に足し直す。全体の 33.8% を占める。`Env.register` の `add_reserved` は、レコードごとに、同じリストを `List.exists` でたどる（直した後の木で 4.6%）。(2) variables-in-main: `TypingPass` が `let` ごとに `LexEnv.push_var` を、変数を読むたびに `LexEnv.get_var` を呼ぶ。どちらも `LexEnv.get_declared_var`（lib/LexEnv.ml）で、リストを `List.find_opt` でたどる。全体の 26.4%。(3) variables-in-main: `CRenderer.render_stmt`（lib/CRenderer.ml）の `CBlock` の腕は `List.concat` で行をつなぐ。`CodeGen` は `let` を「宣言、初期化、残りの文のブロック」というブロックにするので、`let` が N 個並ぶとブロックが N 段に入れ子になる。`List.concat` は最後のリストも写すので、段ごとに残りの行をすべて写す。全体の 8.9%。",
+  "why_it_is_this_way": [
+    {
+      "claim": "`LexEnv` のリストと `List.find_opt`、`store_function_body` の `List.filter`、`CRenderer` の `List.concat` は、フォーク元の Austral から来たコードである。Zustral で選んだ形ではない。",
+      "source": "`git log -S` で、3つとも最初のコミットが cf922fd4（フォークの起点）になる",
+      "kind": "inferred"
+    },
+    {
+      "claim": "関数とレコードを ID から引く表（`FunctionsById`、`RecordsById`）は #143 で入った。宣言のリストは、そのとき残された。",
+      "source": "cc47cbd0（#170）と、lib/Env.ml の `decl_env` のコメント「so that the lookups the compiler makes most do not look at every declaration (#143)」",
+      "kind": "quoted"
+    },
+    {
+      "claim": "`LexEnv` と、`store_function_body`、`register` の走査は、#177 の計画が範囲外にして、別の issue に回した。",
+      "source": "docs/issues/20261124/issue-177/fix-plan.adoc の「範囲外」",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [
+    "issue は `CRenderer` の `List.concat` を挙げていない（コードの生成は 2.11 倍で「ほぼ線形」としている）。3200 個で測ると 3.96 倍になっていた。"
+  ],
+  "related_code": [
+    "lib/LexEnv.ml: get_declared_var, push_var, remove_var",
+    "lib/Env.ml: decl_env, add_declaration, store_function_body, register",
+    "lib/CRenderer.ml: render_stmt"
+  ],
+  "related_tests": [
+    "test-programs/suites（振る舞いは変えないので、既存のテストの全体）",
+    "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py（測るプログラムの生成器）"
+  ],
+  "affected_ci_checks": [
+    "metrics equal the record（行数が変わる）",
+    "every line is executed by a test",
+    "no unused exports",
+    "equivalence with the base branch（差は 0 のはず）"
+  ],
+  "risks": [
+    "`LexEnv` と宣言のリストの順に頼る処理があれば、振る舞いが変わる。`LexEnv` は名前で引くだけで、並べて返す関数がない。宣言のリストを読む処理は、どれも1つの種類の宣言だけを見る（`get_typeclass`、`get_union`、`get_typeclass_methods`、`get_union_cases`、`register` の `add_reserved`）。"
+  ]
+}

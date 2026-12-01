@@ -1,0 +1,1 @@
+Test that a function pointer variable cannot be called in one bound of a `for` when the other bound borrows it mutably (issue #216). `for i from f(1) to touch(&!f)` is the rule of issue #192 for a read that is a call of the variable. Before, the call was not counted as a read, and the statement was accepted.

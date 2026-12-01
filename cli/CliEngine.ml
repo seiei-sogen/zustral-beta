@@ -108,12 +108,15 @@ and print_compile_usage _: unit =
   print_endline "";
   print_endline "Options:";
   print_endline "    --help          Print this text.";
-  print_endline "    --target-type   One of `bin`, `tc`, `c`. Default is `bin`.";
+  print_endline "    --target-type   One of `exe`, `tc`, `c`. Default is `exe`.";
   print_endline "    --output        Path to the output file.";
   print_endline "    --entrypoint    The name of the entrypoint function, in the";
   print_endline "                    format `<module name>:<function name>`.";
   print_endline "    --no-entrypoint  Don't compile an entrypoint. Incompatible with";
-  print_endline "                    `bin` target.";
+  print_endline "                    `exe` target.";
+  print_endline "    --error-format  One of `plain`, `json`. Default is `plain`. With";
+  print_endline "                    `json`, every error is printed as JSON, also an";
+  print_endline "                    error of the command line.";
   print_endline "";
   print_endline "Positional arguments:";
   print_endline "    module    Of the form 'file.zui,file.zum' for modules with";
@@ -157,7 +160,7 @@ and exec_target (mods: Pipeline.module_source list) (target: target): unit Outco
      let* (code: string) = compile_to_c mods (Some entrypoint) in
      Outcome.catch (fun () ->
          (* Write the output to a temporary file, which `cc` compiles. *)
-         let cfile: string = Filename.temp_file "zustral_" ".c" in
+         let cfile: string = create_temporary_file_with_suffix ".c" in
          (* The file may be gone already (a cleaner of the temporary directory):
             removing it must not replace the result of the compilation. *)
          Fun.protect ~finally:(fun () -> if Sys.file_exists cfile then Sys.remove cfile) (fun () ->

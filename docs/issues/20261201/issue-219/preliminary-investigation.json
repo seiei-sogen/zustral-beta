@@ -1,0 +1,28 @@
+{
+  "number": 219,
+  "title": "`012-numbers` の `add-`、`sub-`、`div-` の108件のテストが、名前と違って `*` を試している",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "`test-programs/suites/012-numbers/` の `add-`、`sub-`、`div-` で始まる108件が、名前と違って `a * b` を書いている。型の違う変数どうしの `+`、`-`、`/` が断られることを、どのテストも確かめていない。108件の `Test.zum` と `zustral-stderr.txt` を名前どおりの演算子に書き換え、テストを作ったスクリプト `test-programs/make.py` と `test-programs/Makefile` は、直すか消すことを求めている。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "いまのテストで数えて確かめた。書き換え方が issue に書いてある。スクリプトを直すか消すかは、調整役が、選んで PR に理由を書くと決めた。",
+  "current_behavior": "origin/master（2e0293fb）で、issue の数え方を実行した。`cd test-programs/suites/012-numbers; for p in add sub mul div; do cat $p-*/Test.zum | grep -oE 'a [-+*/] b' | sort | uniq -c; done` は、4行とも `36 a * b` を出す。",
+  "how_it_works_now": "`test-programs/runner.py` は、テストのディレクトリの `Test.zum` をコンパイルして、stderr を `zustral-stderr.txt` と比べる。`zustral-stderr.txt` は JSON で、`context` にソースの行を写している。`test-programs/make.py` は、`code` と `errs` の両方で演算子を `*` に固定し、`ops` の名前はディレクトリの名前にしか使わない。期待するエラーは、古い平文の形で書き出す。ディレクトリがあると `os.makedirs` が失敗する。`test-programs/Makefile` の `all` がスクリプトを呼び、`clean` は `suites/012-numbers/` をまるごと消す。そこには、手書きのテストが7件ある。Makefile を呼ぶものは、CI にも `run-tests.sh` にも、ほかの文書にもない（`grep -rn 'make\\.py\\|make -C test-programs'`）。",
+  "why_it_is_this_way": [
+    {
+      "claim": "スクリプトと Makefile は、フォークの元の Austral から来た。`*` に固定したことを選んだ記録はない。",
+      "source": "git log -- test-programs/make.py test-programs/Makefile、issue #219 の「原因」",
+      "kind": "inferred"
+    },
+    {
+      "claim": "「`test-programs/make.py`（`012-numbers` のテストを生成するスクリプト）の雛形が、古い位置と古い書式のままである。前から、いまの期待する出力と合っていない。」",
+      "source": "docs/issues/20261124/issue-172/fix-plan.adoc",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [],
+  "related_code": ["test-programs/make.py", "test-programs/Makefile", "lib/TypeCheckExpr.ml: augment_arithmetic（変えない）"],
+  "related_tests": ["test-programs/suites/012-numbers/add-*、sub-*、div-*（108件）"],
+  "affected_ci_checks": ["end-to-end tests"],
+  "risks": ["書き換えたテストが落ちたら、コンパイラの不具合である。別の issue にする。"]
+}

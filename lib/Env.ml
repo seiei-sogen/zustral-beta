@@ -29,31 +29,35 @@ module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let co
 module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
 module FunctionsById = Map.Make (struct type t = function_id let compare: t -> t -> int = Stdlib.compare end)
 
-(** The declaration environment contains declarations, the newest first, and
-    tables of them, so that the lookups the compiler makes most do not look at
-    every declaration (#143). *)
+(** The declaration environment contains tables of the declarations, so that
+    the lookups the compiler makes most do not look at every declaration
+    (#143): every declaration by its module and name, and a record or a
+    function also by its ID. A union, a union case, a typeclass and a typeclass
+    method are also in the list of the declarations of their kind, the newest
+    first, which the lookups of those kinds walk. A function is in no list, so
+    that storing its body does not look at every declaration (#200). *)
 type decl_env = {
-    declarations: decl list;
     by_name: decl DeclarationsByName.t;
     records: record_decl RecordsById.t;
     functions: function_decl FunctionsById.t;
+    unions: union_decl list;
+    union_cases: union_case_decl list;
+    typeclasses: typeclass_decl list;
+    typeclass_methods: typeclass_method_decl list;
   }
 
 (* A declaration with the module and name, or the ID, of an older one takes its
-   place in the tables, as it comes before it in the list. *)
+   place in the tables. *)
 let add_declaration (decl: decl) (decls: decl_env): decl_env =
-  let (records, functions) =
-    match decl with
-    | Record record -> (RecordsById.add record.id record decls.records, decls.functions)
-    | Function fn -> (decls.records, FunctionsById.add fn.id fn decls.functions)
-    | Constant _ | Union _ | UnionCase _ | TypeClass _ | TypeClassMethod _ -> (decls.records, decls.functions)
-  in
-  {
-    declarations = decl :: decls.declarations;
-    by_name = DeclarationsByName.add (decl_mod_id decl, decl_name decl) decl decls.by_name;
-    records;
-    functions;
-  }
+  let decls = { decls with by_name = DeclarationsByName.add (decl_mod_id decl, decl_name decl) decl decls.by_name } in
+  match decl with
+  | Constant _ -> decls
+  | Record record -> { decls with records = RecordsById.add record.id record decls.records }
+  | Function fn -> { decls with functions = FunctionsById.add fn.id fn decls.functions }
+  | Union union -> { decls with unions = union :: decls.unions }
+  | UnionCase case -> { decls with union_cases = case :: decls.union_cases }
+  | TypeClass typeclass -> { decls with typeclasses = typeclass :: decls.typeclasses }
+  | TypeClassMethod meth -> { decls with typeclass_methods = meth :: decls.typeclass_methods }
 
 (** The instance environment contains typeclass instances, which have no name
     and so are not declarations. *)
@@ -119,10 +123,13 @@ let empty_env: env =
     }
   in
   let decls: decl_env = {
-      declarations = [];
       by_name = DeclarationsByName.empty;
       records = RecordsById.empty;
       functions = FunctionsById.empty;
+      unions = [];
+      union_cases = [];
+      typeclasses = [];
+      typeclass_methods = [];
     }
   in
   Env { mods = []; methods = []; decls; instances = []; monos; exports = []; supply = Supply.initial; }
@@ -229,8 +236,8 @@ let register (type id) (place: place) (env: env) (registration: id registration)
      declaration takes, and leaves it unused, so that the declarations after it
      have the numbers they had before its ID was reserved: a function's number
      is in the name the generated C gives it. *)
-  let add_reserved (type kind_id) (has_id: decl -> bool) (id: kind_id) (make: kind_id -> decl): (env * kind_id) =
-    if List.exists has_id decls.declarations then
+  let add_reserved (type kind_id) (is_registered_already: bool) (id: kind_id) (make: kind_id -> decl): (env * kind_id) =
+    if is_registered_already then
       (* A reserved ID stands for one declaration. Nothing in its type says
          that it was not used yet. *)
       internal_err place "A record or a union is already registered under this reserved ID."
@@ -243,20 +250,11 @@ let register (type id) (place: place) (env: env) (registration: id registration)
      add_decl fresh_constant_id (fun id -> Constant { id; mod_id; span; vis; name; ty; docstring })
   | NewRecord { id; mod_id; span; vis; name; docstring; typarams; universe; slots } ->
      name_must_be_free mod_id name;
-     let has_id (decl: decl): bool =
-       match decl with
-       | Record record -> equal_record_id record.id id
-       | Constant _ | Union _ | UnionCase _ | Function _ | TypeClass _ | TypeClassMethod _ -> false
-     in
-     add_reserved has_id id (fun id -> Record { id; mod_id; span; vis; name; docstring; typarams; universe; slots })
+     add_reserved (RecordsById.mem id decls.records) id (fun id -> Record { id; mod_id; span; vis; name; docstring; typarams; universe; slots })
   | NewUnion { id; mod_id; span; vis; name; docstring; typarams; universe } ->
      name_must_be_free mod_id name;
-     let has_id (decl: decl): bool =
-       match decl with
-       | Union union -> equal_union_id union.id id
-       | Constant _ | Record _ | UnionCase _ | Function _ | TypeClass _ | TypeClassMethod _ -> false
-     in
-     add_reserved has_id id (fun id -> Union { id; mod_id; span; vis; name; docstring; typarams; universe })
+     let has_id (union: union_decl): bool = equal_union_id union.id id in
+     add_reserved (List.exists has_id decls.unions) id (fun id -> Union { id; mod_id; span; vis; name; docstring; typarams; universe })
   | NewUnionCase { mod_id; union_definition_span; vis; union_id; name; docstring; slots } ->
      name_must_be_free mod_id name;
      add_decl fresh_union_case_id (fun id -> UnionCase { id; vis; mod_id; union_definition_span; union_id; name; docstring; slots })
@@ -297,47 +295,27 @@ let reserve_union_id (env: env): (env * union_id) =
    of that kind, so what it returns is one, and it misses in the one case that
    `registered` reports. *)
 
-let function_of (decl: decl): function_decl option =
-  match decl with
-  | Function fn -> Some fn
-  | Constant _ | Record _ | Union _ | UnionCase _ | TypeClass _ | TypeClassMethod _ -> None
-
 let get_function (env: env) (id: function_id): function_decl =
   let (Env { decls; _ }) = env in
   registered NoSpan (fun () -> "function with ID `" ^ (show_function_id id) ^ "`")
     (FunctionsById.find_opt id decls.functions)
 
-let typeclass_of (decl: decl): typeclass_decl option =
-  match decl with
-  | TypeClass typeclass -> Some typeclass
-  | Constant _ | Record _ | Union _ | UnionCase _ | Function _ | TypeClassMethod _ -> None
-
 let get_typeclass (place: place) (env: env) (id: typeclass_id): typeclass_decl =
   let (Env { decls; _ }) = env in
   let has_id (typeclass: typeclass_decl): bool = equal_typeclass_id typeclass.id id in
   registered place (fun () -> "typeclass with ID `" ^ (show_typeclass_id id) ^ "`")
-    (List.find_opt has_id (List.filter_map typeclass_of decls.declarations))
+    (List.find_opt has_id decls.typeclasses)
 
 let get_record (env: env) (id: record_id): record_decl =
   let (Env { decls; _ }) = env in
   registered NoSpan (fun () -> "record with ID `" ^ (show_record_id id) ^ "`")
     (RecordsById.find_opt id decls.records)
 
-let union_of (decl: decl): union_decl option =
-  match decl with
-  | Union union -> Some union
-  | Constant _ | Record _ | UnionCase _ | Function _ | TypeClass _ | TypeClassMethod _ -> None
-
 let get_union (place: place) (env: env) (id: union_id): union_decl =
   let (Env { decls; _ }) = env in
   let has_id (union: union_decl): bool = equal_union_id union.id id in
   registered place (fun () -> "union with ID `" ^ (show_union_id id) ^ "`")
-    (List.find_opt has_id (List.filter_map union_of decls.declarations))
-
-let union_case_of (decl: decl): union_case_decl option =
-  match decl with
-  | UnionCase case -> Some case
-  | Constant _ | Record _ | Union _ | Function _ | TypeClass _ | TypeClassMethod _ -> None
+    (List.find_opt has_id decls.unions)
 
 let get_instance_decl (place: place) (env: env) (id: instance_id): instance_decl =
   let (Env { instances; _ }) = env in
@@ -352,18 +330,9 @@ let get_instance_method (env: env) (ins_meth_id: ins_meth_id): ins_meth_rec =
 
 let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_method_decl list =
   let (Env { decls; _ }) = env in
-  let pick (decl: decl): typeclass_method_decl option =
-    match decl with
-    | TypeClassMethod meth ->
-       if equal_typeclass_id meth.typeclass_id typeclass_id then
-         Some meth
-       else
-         None
-    | Constant _ | Record _ | Union _ | UnionCase _ | Function _ | TypeClass _ ->
-       None
-  in
+  let is_method_of_the_typeclass (meth: typeclass_method_decl): bool = equal_typeclass_id meth.typeclass_id typeclass_id in
   (* The newest declaration is first. *)
-  List.rev (List.filter_map pick decls.declarations)
+  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
 
 let module_instances (env: env) (id: mod_id): instance_decl list =
   let (Env { instances; _ }) = env in
@@ -382,7 +351,7 @@ let get_union_cases (env: env) (id: union_id): union_case_decl list =
   let is_case_of_the_union (case: union_case_decl): bool = equal_union_id case.union_id id in
   (* The newest declaration is first. The cases are returned in the order they
      are declared in, which is the order of the tags of the C (#39). *)
-  List.rev (List.filter is_case_of_the_union (List.filter_map union_case_of decls.declarations))
+  List.rev (List.filter is_case_of_the_union decls.union_cases)
 
 let get_callable (place: place) (env: env) (importing_module_name: module_name) (name: sident): callable option =
   let _ = importing_module_name in
@@ -458,13 +427,9 @@ let store_function_body (env: env) (fn_id: function_id) (body: tstmt): env =
     | BodyNotAttached ->
        Function { fn with impl = Body body }
   in
-  let is_existing_one (d: decl): bool =
-    match function_of d with
-    | Some existing -> equal_function_id existing.id fn_id
-    | None -> false
-  in
-  let decls_without_existing_one: decl list = List.filter (fun (d: decl) -> not (is_existing_one d)) decls.declarations in
-  let decls = add_declaration new_decl { decls with declarations = decls_without_existing_one } in
+  (* The function with the body takes the place of the one without, in the
+     tables. *)
+  let decls = add_declaration new_decl decls in
   let env = Env { mods; methods; decls; instances; monos; exports; supply } in
   env
 

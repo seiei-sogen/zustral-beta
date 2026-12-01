@@ -1,0 +1,15 @@
+{
+  "module": null,
+  "kind": "Parse Error",
+  "text": [ { "type": "text", "content": "Error during parse." } ],
+  "span": {
+    "filename": "test-programs/suites/032-other-errors/037-error-at-the-end-of-a-file-that-ends-in-a-comment-without-a-newline-points-at-its-last-line/Test.zum",
+    "startp": { "line": 5, "column": 10 },
+    "end": { "line": 5, "column": 10 }
+  },
+  "context": [
+    [ 3, "        return ExitSuccess();" ],
+    [ 4, "    end;" ],
+    [ 5, "-- the end" ]
+  ]
+}

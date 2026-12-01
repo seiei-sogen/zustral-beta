@@ -64,6 +64,13 @@ let write_string_to_file (path: string) (contents: string): unit =
   with Sys_error reason ->
     cli_error NoSpan (WriteError { path; reason = reason_without_path path reason })
 
+(* The directory for temporary files may not exist, or may not be writable.
+   The message of [Sys_error] holds the path of the file that was tried. *)
+let create_temporary_file_with_suffix (suffix: string): string =
+  try Filename.temp_file "zustral_" suffix
+  with Sys_error reason ->
+    cli_error NoSpan (WriteError { path = Filename.get_temp_dir_name (); reason })
+
 type command_output =
   CommandOutput of { command: string; code: int; stdout: string; stderr: string }
 
@@ -77,7 +84,7 @@ let run_command (command: string): command_output =
      With a pipe for each, the command waits when it fills the one that is not
      being read, and this waits for the end of the other: neither finishes
      (issue #173). *)
-  let stderr_path: string = Filename.temp_file "zustral_" ".stderr" in
+  let stderr_path: string = create_temporary_file_with_suffix ".stderr" in
   (* The file may be gone already (a cleaner of the temporary directory). *)
   Fun.protect ~finally:(fun () -> if Sys.file_exists stderr_path then Sys.remove stderr_path) (fun () ->
       (* `exec` moves the stderr of the shell itself, on a line before the
@@ -95,7 +102,8 @@ let run_command (command: string): command_output =
         })
 
 let compile_c_code (source_path: string) (output_path: string): command_output =
-  let cmd = "cc " ^ source_path ^ " -fwrapv -lm -o " ^ output_path in
+  (* The command is a string for the shell: quoted, each path is one word of it, whatever it holds (issue #194). *)
+  let cmd = "cc " ^ Filename.quote source_path ^ " -fwrapv -lm -o " ^ Filename.quote output_path in
   let o = run_command cmd in
   let (CommandOutput { command; code; stdout; stderr }) = o in
   if code <> 0 then

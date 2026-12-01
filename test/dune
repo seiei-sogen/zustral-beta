@@ -6,6 +6,7 @@
   CliUtilTest
   CliParserTest
   CRendererTest
+  ConcatWithoutCopyingTheLastListTest
   EnvTest
   OutcomeTest
   BuiltInNamesTest

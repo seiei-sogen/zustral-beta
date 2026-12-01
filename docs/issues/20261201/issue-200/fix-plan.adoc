@@ -1,0 +1,129 @@
+= issue #200 の修正計画: 型検査と C の書き出しを、変数の数と関数の数の2乗で遅くしない
+
+== 目的
+
+issue #200 は、コンパイルの全体が、プログラムの大きさに対して、線形より速く遅くなることを報告している。
+終わりの条件は、次の2つである。
+
+* `variables-in-main` と `function-per-type` のどちらの形でも、N を2倍にすると、時間がほぼ2倍になる。
+* 受けるプログラムと断るプログラム、エラーの文面、生成する C は変わらない。
+
+== 現状
+
+`2e0293fb` で確かめた。プログラムは `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py` が書き出す。
+
+[source,sh]
+----
+python3 docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py variables-in-main 3200 > p.zum
+./zustral compile p.zum --entrypoint=Test:main --target-type=c --output=p.c
+----
+
+コンパイル全体の利用者 CPU 時間で、5 回の中央値である。倍は、1つ左の N との比である。
+
+[cols="2,1,1,1,1"]
+|===
+| 形 | 800 | 1600 | 3200 | 6400
+
+| `variables-in-main` | 0.249 秒 | 0.632 秒（2.5 倍） | 1.742 秒（2.8 倍） | 6.831 秒（3.9 倍）
+| `function-per-type` | 0.279 秒 | 0.598 秒（2.1 倍） | 2.000 秒（3.3 倍） | 8.877 秒（4.4 倍）
+|===
+
+callgrind で、3200 個の命令数を数えた。割合は、呼び出し先を含む。
+
+* `function-per-type`: `Env.store_function_body` が 33.8%。関数の本体を置くたびに、宣言のリストの全体を `List.filter` でたどる。issue の推測のとおりである。
+* `function-per-type`: `Env.register` が、レコードごとに、予約した ID が使われていないかを、宣言のリストを `List.exists` でたどって確かめる。上を直した後の木で 4.6%。
+* `variables-in-main`: `LexEnv.get_declared_var` が 26.4%。issue のとおりである。
+* `variables-in-main`: `CRenderer.render_stmt` の `CBlock` の腕の `List.concat` が 8.9%。issue にはない。`let` は「宣言、初期化、残りの文のブロック」になるので、`let` が N 個並ぶと、ブロックが N 段の入れ子になる。`List.concat` は最後のリストも写すので、段ごとに、残りの行をすべて写す。
+
+リスクは、リストの順に頼る処理である。
+
+* `LexEnv` は、名前で引く関数しか持たない。並べて返す関数はない。`push_var` は同じ名前を断るので、名前は重ならない。
+* 宣言のリストを読む処理（`get_typeclass`、`get_union`、`get_typeclass_methods`、`get_union_cases`、`register`）は、どれも1つの種類の宣言だけを見る。ほかの種類の宣言がリストのどこにあるかは、何も変えない。同じ種類の中の順は、保つ。
+
+== 変更
+
+* `lib/LexEnv.ml`: 変数を、名前から引く表（`IdentifierMap`）にする。`LexEnv.mli` は変えない。
+* `lib/Env.ml`:
+** 宣言を1本に混ぜたリスト（`declarations`）をやめる。ID の表のない種類（union、union の case、型クラス、型クラスのメソッド）ごとに、その種類の宣言のリストを持つ。関数とレコードと定数は、表だけに置く。
+** `store_function_body` は、リストをたどらない。本体の付いた関数を、表に置き直すだけにする。
+** `register` は、レコードの予約した ID を、レコードの表（`RecordsById`）で確かめる。union は、union のリストで確かめる。
+** 種類を選り分けていた `function_of`、`typeclass_of`、`union_of`、`union_case_of` を消す。
+* `lib/CRenderer.ml`: `CBlock` の腕で、最後のリストを写さずにつなぐ。
+* `lib/ConcatWithoutCopyingTheLastList.ml`（新しく作る）: リストを順につなぎ、最後のリストは写さずにそのまま末尾にする関数 `concat_without_copying_the_last_list`。
+
+== テスト
+
+振る舞いは変えない。既存のテストの全体と、base との等価性の検査で、変わらないことを確かめる。
+
+新しいテストは、`test/ConcatWithoutCopyingTheLastListTest.ml` の1つである。`concat_without_copying_the_last_list` の結果の末尾が、最後のリストそのもの（`==`）であることを確かめる。`List.concat` に戻しても、生成する C は変わらないので、ほかのテストは落ちない。
+
+速さを固定するテストは置かない。リポジトリに、時間の上限を持つテストの置き場がない（#177 の計画と同じ）。代わりに、前と後の時間を、#177 の生成器で測って、下の「実装の記録」に書く。
+
+== 確認
+
+* 生成した C: 2つの形の 800 から 6400 で、前と後のコンパイラが書いた C が、バイト単位で同じであること。
+* base との等価性: `tools/refactoring/check.sh FETCH_HEAD --quick` で、差が 0 であること。
+* 計測値: 行数が変わる。`measure.sh --record` で `tools/refactoring/expected/metrics.tsv` を記録し直す。
+* カバレッジ: 新しい行がテストで実行されること（`coverage.sh --unexecuted --check`）。
+
+== 範囲外
+
+* `get_typeclass`、`get_union`、`get_union_cases`、`get_typeclass_methods` と、`register` が union の予約した ID を確かめる走査は、その種類の宣言のリストをたどる。union や型クラスを多く宣言するプログラムでは、2乗になる。issue の2つの形には現れない。
+* インスタンスのメソッドの本体を置く `store_method_body` も、リストを `List.filter` でたどる。同じく、2つの形には現れない。
+* `CRenderer.render_stmt` のほかの腕の `List.concat`。入れ子が深くなる形は測っていない。
+* `let` が N 個並ぶと、型の付いた文が N 段の入れ子になり、コンパイラの各段が N 段の深さで再帰する。小さい GC は、そのたびにスタックの全体を見る（`caml_oldify_local_roots`）。直した後に残る、線形を超える分の主なものである（「実装の記録」）。文の表し方を変えることになるので、ここでは直さない。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の「期待する動き」は2つの形の両方である。`function-per-type` の原因は issue が調べていなかったので、測って特定した。`store_function_body` に変更が対応している。
+* 見つけたこと: `store_function_body` を直した後の木を測り直すと、`register` の `List.exists` が 4.6% で、4 倍に伸びていた。計画に足した。
+* 見つけたこと: `function_of` は、`store_function_body` だけが使っていた。消すと計画に足した。
+
+=== 2回目
+
+* 頭から読み直した。「リスク」が、`register` の `add_reserved` を挙げていなかった。関数以外（レコードと union）だけを見ることを確かめて、足した。
+* 単体テスト（`test/`）が `Env` の内部の名前（`declarations`）に触れていないかを `grep` で確かめた。触れていない。
+* 約束: `README.md` の「次にやること」は、調整役が書くので、触らない。
+
+=== 3回目
+
+* 頭から読み直した。「範囲外」に `store_method_body` がなかった。同じ形の走査なので、足した。
+* ほかには見つからなかった。
+
+== 実装の記録
+
+計画と違うことを、1つした。はじめは、宣言のリストから関数だけを外した（`declarations_other_than_functions`）。すると、リストから種類を選り分ける match の `Function _` の枝が、どのテストからも実行されなくなり、`coverage.sh --unexecuted --check` が 5 行を報告した。型が「関数は入らない」と言っていないのが原因なので、種類ごとのリストに分けて、選り分ける関数を消した。「変更」は、その形に書き直してある。
+
+コードレビューで、3つ直した。
+
+* `concat_without_copying_the_last_list` を、`lib/CRenderer.ml` から、それだけのファイル `lib/ConcatWithoutCopyingTheLastList.ml` に移した（AGENTS.md の「1ファイルに1関数」）。説明は `.mli` に移し、関数が何を返すかから書き始める形に直した。
+* 最後のリストを写さないことを確かめる単体テストを足した（「テスト」）。`List.concat` のままの実装で落ちることを、先に確かめた。
+* `lib/Env.ml` の `decl_env` の説明を直した。「ID の表のない種類には、種類ごとのリストがある」と書いていたが、定数には ID の表もリストもない。
+
+=== 速さ
+
+前（`2e0293fb`）と後のコンパイラを、交互に5回ずつ実行した。コンパイル全体の利用者 CPU 時間の中央値で、括弧の中は最小と最大である。負荷は、4 コアに 3 前後だった。倍は、1つ上の N との比である。
+
+[cols="2,1,2,2"]
+|===
+| 形 | N | 前 | 後
+
+| `variables-in-main` | 800 | 0.249 秒 | 0.227 秒
+| | 1600 | 0.632 秒（2.5 倍） | 0.532 秒（2.3 倍）
+| | 3200 | 1.742 秒（2.8 倍。1.667 から 1.823） | 1.134 秒（2.1 倍。1.093 から 1.176）
+| | 6400 | 6.831 秒（3.9 倍。6.323 から 7.096） | 2.448 秒（2.2 倍。2.347 から 2.603）
+| `function-per-type` | 800 | 0.279 秒 | 0.240 秒
+| | 1600 | 0.598 秒（2.1 倍） | 0.551 秒（2.3 倍）
+| | 3200 | 2.000 秒（3.3 倍。1.932 から 2.353） | 1.243 秒（2.3 倍。1.027 から 1.286）
+| | 6400 | 8.877 秒（4.4 倍。8.470 から 9.112） | 2.568 秒（2.1 倍。2.463 から 2.694）
+|===
+
+「前」は、`register` を直す前の測定のときの値である。「後」は、最後の形のコンパイラを、同じ手順で測り直した値である。
+
+どの N でも、前と後のコンパイラが書いた C は、バイト単位で同じだった（`cmp`）。
+
+=== 残った分
+
+後のコンパイラでも、倍は 2 より少し大きい。`function-per-type` を callgrind で数えると（`register` を直す前の木、1600 個と 3200 個）、命令数の全体は 2.12 倍で、その中で 2 倍を大きく超えるのは `caml_oldify_local_roots`（4.0 倍、全体の 2.5%）だった。小さい GC が、深い再帰のスタックを見る分である（「範囲外」の最後の項目）。時間の倍が命令数の倍より大きい分は、測っていない（推測: ヒープが大きくなることによる、キャッシュの外れ）。

@@ -6,6 +6,17 @@
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
 import Standard.Order (
+    Ordering,
+    LessThan,
+    Equal,
+    GreaterThan,
+    PartialOrdering,
+    Comparable,
+    Incomparable,
+    PartialOrder,
+    TotalOrder,
+    partialCompare,
+    compare,
     equal
 );
 import Standard.Test.Unit (
@@ -16,16 +27,190 @@ import Standard.Test.Unit (
 );
 
 module body Standard.Test.Order is
-    function orderTestSuite(): Unit is
-        suiteHeading("Standard.Order");
-        nat8Test();
+    -- 1 for LessThan, 2 for Equal, 3 for GreaterThan: a number `=` compares.
+    function numberOfOrdering(ordering: Ordering): Nat8 is
+        case ordering of
+            when LessThan do
+                return 1;
+            when Equal do
+                return 2;
+            when GreaterThan do
+                return 3;
+        end case;
+    end;
+
+    -- The number of the ordering, and 0 for Incomparable.
+    function numberOfPartialOrdering(ordering: PartialOrdering): Nat8 is
+        case ordering of
+            when Comparable(order: Ordering) do
+                return numberOfOrdering(order);
+            when Incomparable do
+                return 0;
+        end case;
+    end;
+
+    generic [T: Type(TotalOrder), R: Region, S: Region]
+    function assertTotalOrderOfSmallAndLargeValue(small: &[T, R], large: &[T, S]): Unit is
+        assertTrue(numberOfOrdering(compare(small, large)) = 1, "the small value is less than the large one.");
+        assertTrue(numberOfOrdering(compare(small, small)) = 2, "a value is equal to itself.");
+        assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
+        assertTrue(equal(small, small), "equal() says a value is equal to itself.");
+        assertFalse(equal(small, large), "equal() says the small value is not equal to the large one.");
+        return nil;
+    end;
+
+    generic [T: Type(PartialOrder), R: Region, S: Region]
+    function assertPartialOrderOfSmallAndLargeValue(small: &[T, R], large: &[T, S]): Unit is
+        assertTrue(numberOfPartialOrdering(partialCompare(small, large)) = 1, "the small value is partially less than the large one.");
+        assertTrue(numberOfPartialOrdering(partialCompare(small, small)) = 2, "a value is partially equal to itself.");
+        assertTrue(numberOfPartialOrdering(partialCompare(large, small)) = 3, "the large value is partially greater than the small one.");
+        return nil;
+    end;
+
+    generic [T: Type(PartialOrder), R: Region]
+    function assertNanIsIncomparableWithItself(nan: &[T, R]): Unit is
+        assertTrue(numberOfPartialOrdering(partialCompare(nan, nan)) = 0, "a NaN is incomparable with itself.");
+        return nil;
+    end;
+
+    function boolTest(): Unit is
+        testHeading("Bool");
+        let small: Bool := false;
+        let large: Bool := true;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
         return nil;
     end;
 
     function nat8Test(): Unit is
         testHeading("Nat8");
-        let a: Nat8 := 0;
-        assertTrue(equal(&a, &a), "equal() works");
+        let small: Nat8 := 1;
+        let large: Nat8 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function nat16Test(): Unit is
+        testHeading("Nat16");
+        let small: Nat16 := 1;
+        let large: Nat16 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function nat32Test(): Unit is
+        testHeading("Nat32");
+        let small: Nat32 := 1;
+        let large: Nat32 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function nat64Test(): Unit is
+        testHeading("Nat64");
+        let small: Nat64 := 1;
+        let large: Nat64 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function int8Test(): Unit is
+        testHeading("Int8");
+        let small: Int8 := 1;
+        let large: Int8 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function int16Test(): Unit is
+        testHeading("Int16");
+        let small: Int16 := 1;
+        let large: Int16 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function int32Test(): Unit is
+        testHeading("Int32");
+        let small: Int32 := 1;
+        let large: Int32 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function int64Test(): Unit is
+        testHeading("Int64");
+        let small: Int64 := 1;
+        let large: Int64 := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function indexTest(): Unit is
+        testHeading("Index");
+        let small: Index := 1;
+        let large: Index := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function byteSizeTest(): Unit is
+        testHeading("ByteSize");
+        let small: ByteSize := 1;
+        let large: ByteSize := 2;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        return nil;
+    end;
+
+    function float32Test(): Unit is
+        testHeading("Float32");
+        let small: Float32 := 1.5;
+        let large: Float32 := 2.5;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        let huge: Float32 := 1.0e38;
+        let infinity: Float32 := huge * 10.0;
+        let nan: Float32 := infinity - infinity;
+        assertNanIsIncomparableWithItself(&nan);
+        return nil;
+    end;
+
+    function float64Test(): Unit is
+        testHeading("Float64");
+        let small: Float64 := 1.5;
+        let large: Float64 := 2.5;
+        assertPartialOrderOfSmallAndLargeValue(&small, &large);
+        let huge: Float64 := 1.0e308;
+        let infinity: Float64 := huge * 10.0;
+        let nan: Float64 := infinity - infinity;
+        assertNanIsIncomparableWithItself(&nan);
+        return nil;
+    end;
+
+    function orderTestSuite(): Unit is
+        suiteHeading("Standard.Order");
+        boolTest();
+        nat8Test();
+        nat16Test();
+        nat32Test();
+        nat64Test();
+        int8Test();
+        int16Test();
+        int32Test();
+        int64Test();
+        indexTest();
+        byteSizeTest();
+        float32Test();
+        float64Test();
         return nil;
     end;
 end module body.
