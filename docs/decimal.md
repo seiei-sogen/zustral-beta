@@ -625,17 +625,17 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 
 レビューで、利息、請求書、ローン、按分の4つの計算を、この仕様だけで書いた。そこで分かった書き方をまとめる。
 
-**積は、宣言した型で受ける。** 積の型は、掛けた2つの型から決まる。そのまま束縛すると、元の型を変えたときに、積の型も書き直すことになる。`round`、`exact`、`widen`、`divide` に直接渡せば、積の型を書かずに済む。
-
-```zustral
-let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());
-```
-
 **率は、型を付けた定数にする。** 型が届かない位置には、小数点を書いたリテラルを書けない（3.2節）。定数の型が、率の範囲を決める。`Decimal[3, 3]` で宣言すれば、百分率のつもりで書いた `1.5` は、コンパイルエラーになる。
 
 ```zustral
 constant TAX_RATE: Decimal[3, 2] := 0.10;
 constant PENALTY_RATE: Decimal[3, 3] := 1.5;   -- コンパイルエラー
+```
+
+**積は、宣言した型で受ける。** 積の型は、掛けた2つの型から決まる。そのまま束縛すると、元の型を変えたときに、積の型も書き直すことになる。`round`、`exact`、`widen`、`divide` に直接渡せば、積の型を書かずに済む。
+
+```zustral
+let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());
 ```
 
 **広く計算して、格納するところで検査する。** 途中は正確な積と広い型で持ち、最後に1回だけ丸める。不正なデータで止めたくないバッチでは、最後を `checkedRound` にして、`None` のレコードをよける。
