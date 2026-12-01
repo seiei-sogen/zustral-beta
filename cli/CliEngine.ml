@@ -157,7 +157,7 @@ and exec_target (mods: Pipeline.module_source list) (target: target): unit Outco
      let* (code: string) = compile_to_c mods (Some entrypoint) in
      Outcome.catch (fun () ->
          (* Write the output to a temporary file, which `cc` compiles. *)
-         let cfile: string = Filename.temp_file "zustral_" ".c" in
+         let cfile: string = create_temporary_file_with_suffix ".c" in
          (* The file may be gone already (a cleaner of the temporary directory):
             removing it must not replace the result of the compilation. *)
          Fun.protect ~finally:(fun () -> if Sys.file_exists cfile then Sys.remove cfile) (fun () ->

@@ -1,0 +1,89 @@
+= issue #207 の修正計画: `--entrypoint` の空の名前を断り、一時ファイルを作れないことを書き込みのエラーにする
+
+== 目的
+
+issue #207 は、コマンドラインの入力の不具合を2つ報告している。
+
+. `--entrypoint=Ok:` や `--entrypoint=:main` の空の名前を受けて、後の段の分かりにくいエラーになる。
+. 一時ディレクトリがないと、内部エラーになる。
+
+終わりの条件は、1 がコマンドラインの引数のエラーとして `--entrypoint` の形を言うことと、2 が書き込みのエラーとして、作れなかった一時ファイルのパスを言うことである。
+
+issue の3つ目（UTF-8 でないバイトで、JSON の出力が UTF-8 として読めなくなる）は、範囲外である。下の「範囲外」に書く。
+
+== 現状
+
+`origin/master`（2e0293fb）に #194 の修正を足したコンパイラで確かめた。
+
+* `zustral compile Hello.zum --entrypoint=Hello: --target-type=c --output=o.c` は、`Entrypoint Definition Error` の「No function named `` in module `Hello`」になる。
+* `--entrypoint=:main` は、`Declaration Error` の「Unknown module ``.」になる。
+* `TMPDIR=/nonexistent zustral compile Hello.zum --entrypoint=Hello:main --output=ok` は、`Internal Error` の「Internal compiler error: Sys_error("/nonexistent/zustral_cbfbc1.c: No such file or directory")」になる。
+
+1 の原因は、`cli/CliParser.ml` の `parse_entrypoint` である。`:` で2つに分かれることだけを見る。
+
+2 の原因は、`Filename.temp_file` の `Sys_error` を、呼ぶ2か所が捕まえないことである。`cli/CliEngine.ml` の `exec_target`（生成した C）と、`cli/Os.ml` の `run_command`（C コンパイラの stderr）である。
+
+エラーの文面は、もうテストが固定している。`InvalidEntrypoint` は `test-programs/cli/012-invalid-entrypoint`、`WriteError` は `test-programs/cli/025-unwritable-output-issue-85` である。
+
+リスク: `test-programs/cli-runner.py` は、どのテストでも `TMPDIR` を作業ディレクトリにする。ない一時ディレクトリは、CLI のテストでは作れない。
+
+== 変更
+
+* `cli/CliParser.ml` の `parse_entrypoint`: 2つの名前のどちらかが空なら、`InvalidEntrypoint` にする。文面は、いまのものである（「The entrypoint must be supplied in the form `Module:name`」）。
+* `cli/Os.ml` に `create_temporary_file_with_suffix` を足す。`Filename.temp_file "zustral_" 接尾辞` を呼び、`Sys_error` を `WriteError` に変える。`path` は一時ディレクトリの名前、`reason` は `Sys_error` の文面（作ろうとしたファイルのパスと、システムの理由）である。`cli/Os.mli` に載せる。
+* `cli/CliEngine.ml` の `exec_target` と、`cli/Os.ml` の `run_command` は、`Filename.temp_file` の代わりに、これを呼ぶ。
+
+一時ファイルを作る関数を1つにするのは、`Sys_error` を捕まえる行を1か所にするためである。2か所で別々に捕まえると、`run_command` の側は、`exec_target` が先に失敗するので、どのテストも実行できない行になる。
+
+`WriteError` を使い回して、新しいエラーの種類は足さない。出る文面は、「Failed to write to file `/nonexistent`: /nonexistent/zustral_2a4685.c: No such file or directory」である。一時ディレクトリと、作れなかったファイルのパスの両方を言う。
+
+`AGENTS.md` の「1ファイルに1関数」には、合わせない。`cli/Os.ml` は、オペレーティングシステムに頼む関数を集めたファイルで、同じ形の `write_string_to_file` の隣に置く。ファイルを分ける作り直しは、この不具合の修正の範囲外である。
+
+== テスト
+
+最初に書く、失敗するテストは3つである。
+
+* `test-programs/cli/060-entrypoint-without-function-name-issue-207`: `--entrypoint=Hello:`。期待値は、`Invalid entrypoint format `Hello:`` である。
+* `test-programs/cli/061-entrypoint-without-module-name-issue-207`: `--entrypoint=:main`。
+* `test/OsTest.ml` の `test_temporary_file_in_a_directory_that_does_not_exist`: `Filename.set_temp_dir_name` で、ない一時ディレクトリにして、`create_temporary_file_with_suffix ".c"` が `WriteError` を投げることと、その `path` と `reason` を確かめる。
+
+== 確認
+
+* 計測値: `cli/Os.ml` と `cli/CliEngine.ml` の行が変わる。`measure.sh --record` で記録し直す。
+* カバレッジ: `Sys_error` を捕まえる行は、単体テストが実行する。`coverage.sh --unexecuted --check` が通ることを確かめる。
+* エラーメッセージのテスト: 文面は増えない。
+* 使われていない公開関数: `create_temporary_file_with_suffix` は、`cli/CliEngine.ml` が使う。
+
+== 範囲外
+
+* issue の3つ目（UTF-8 でないバイト）。置き換えるか、断るかの、所有者の判断が要る。調整役が範囲外にした。issue #227 に分けた。
+* `cli-runner.py` と `equivalence.py` に、`TMPDIR` を変える印のファイルを足すこと。
+* README の「次にやること」の書き換え。調整役が、実行の終わりに書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の 1 と 2 に、変更とテストが対応している。
+* 見つけたこと: `--entrypoint=:`（両方が空）も、同じ条件で断る。テストは、片方ずつの2件で足りる。条件は「どちらかが空」の1つである。
+* 見つけたこと: `Filename.temp_file` を呼ぶ場所を `grep` で探した。`cli/` と `lib/` には、2か所だけである。
+
+=== 2回目
+
+* 見つけたこと: 新しい関数を `cli/Os.mli` に載せることが、計画になかった。「変更」に足した。`unused-exports.sh` が見るので、「確認」にも足した。
+* `WriteError` の `reason` に、`reason_without_path` は使わない。`path` が一時ディレクトリなので、文面の頭と一致しない。ファイルのパスを残す方が、利用者に役立つ。
+
+=== 3回目
+
+* 頭から読み直した。見つけたこと: 「1ファイルに1関数」に合わせない理由を、「変更」に書き足した。ほかには、ない。
+
+== 実装の記録
+
+* コードレビューで直したこと: この節が空だったので、書いた。コードとテストは、変えていない。
+* コードレビューの指摘で、直さなかったこと:
+** 空白だけの名前（`'--entrypoint=Hello: '`）は、いまも後の段まで届く。issue が求めるのは、空の名前である。後の段のエラー（「No function named ` ` in module `Hello`」）は、名前を言っている。
+** 一時ファイルを作れないときの文面は、「Failed to write to file」のあとに、一時ディレクトリを言う。新しいエラーの種類を足さないと決めたからである（上の「変更」）。作れなかったファイルのパスは、次の行にある。
+** `TMPDIR` が空の文字列だと、一時ファイルは作業ディレクトリにできる。そこに書けないときの文面は、ディレクトリの名前が空になる。
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。base との比較（`check.sh`）は、CI に任せる。
+* `tools/refactoring/expected/metrics.tsv` の `cli/Os.ml` と `cli/CliEngine.ml` の行を記録し直した。
+* issue の手順で確かめた。直した後は、`--entrypoint=Hello:`、`--entrypoint=:main`、`--entrypoint=:` が `Invalid entrypoint format` になる。`TMPDIR=/nonexistent` で実行ファイルを作ると、「Failed to write to file `/nonexistent`」と、作れなかったファイルのパスが出る。`--target-type=c` は、一時ファイルを使わないので、通る。

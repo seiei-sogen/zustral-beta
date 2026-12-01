@@ -1,0 +1,1 @@
+Shows that an `--entrypoint` whose function name is empty is an error of the command line (issue #207). Before, the empty name reached the search for the function: `No function named `` in module `Hello``.

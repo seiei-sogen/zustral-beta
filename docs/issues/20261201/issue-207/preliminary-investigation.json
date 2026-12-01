@@ -1,0 +1,38 @@
+{
+  "number": 207,
+  "title": "コマンドラインの入力: `--entrypoint` の空の名前を受ける。一時ディレクトリがないと内部エラーになる",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "不具合が2つある。1つ目: `--entrypoint=Ok:` や `:main` の空の名前が後の段まで届く。コマンドラインの引数のエラーとして、`--entrypoint` の形を言うことを求めている。2つ目: 一時ディレクトリがないと内部エラーになる。書き込みのエラーとして、一時ファイルを作れなかったことと、そのパスを言うことを求めている。3つ目（UTF-8 でないバイトで JSON の出力が壊れる。再現していない）は、所有者の判断が要るので、調整役が範囲外にした。issue #227 に分けた。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "1つ目と2つ目は、いまのコードで再現し、期待する動きが issue に書いてある。",
+  "current_behavior": "origin/master（2e0293fb）に #194 の修正を足したコンパイラで確かめた。`zustral compile Hello.zum --entrypoint=Hello: --target-type=c --output=o.c` は `Entrypoint Definition Error`「No function named `` in module `Hello`」。`--entrypoint=:main` は `Declaration Error`「Unknown module ``.」。`TMPDIR=/nonexistent zustral compile Hello.zum --entrypoint=Hello:main --output=ok` は `Internal Error`「Internal compiler error: Sys_error(\"/nonexistent/zustral_cbfbc1.c: No such file or directory\")」。",
+  "how_it_works_now": "1つ目: `cli/CliParser.ml` の `parse_entrypoint` が、`String.split_on_char ':'` の結果が2つであることだけを見て、`Entrypoint (make_mod_name mn, make_ident i)` を作る。`lib/Identifier.ml` の `make_mod_name` と `make_ident` は、中身を検査しない。空の名前は、エントリポイントを探す段で、関数やモジュールが見つからないエラーになる。2つ目: `Filename.temp_file` を呼ぶのは2か所である。`cli/CliEngine.ml` の `exec_target`（生成した C）と、`cli/Os.ml` の `run_command`（C コンパイラの stderr。#173 で足した）。どちらも `Sys_error` を捕まえない。`exec_target` の `Outcome.catch` は、コンパイラのエラーだけを値にするので、`Sys_error` は `Cli.main` まで届き、内部エラーになる。同じファイルの `write_string_to_file` は、`Sys_error` を `WriteError` に変えている。",
+  "why_it_is_this_way": [
+    {
+      "claim": "「`--entrypoint=First:` のような、空の名前を受けることは、前からの不具合である。この PR では直していない。」",
+      "source": "PR #206（#87）の本文",
+      "kind": "quoted"
+    },
+    {
+      "claim": "`parse_entrypoint` と、生成した C の `Filename.temp_file` は、フォークの元の Austral から来たままである。空の名前を受けることや、`Sys_error` を捕まえないことを、選んだ記録はない。",
+      "source": "git log -S'parse_entrypoint'、git log -S'Filename.temp_file'（cf922fd4）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "stderr の一時ファイルは、#173 で足した。その計画は、一時ディレクトリがない場合に触れていない。",
+      "source": "docs/issues/20261124/issue-173/fix-plan.adoc",
+      "kind": "inferred"
+    }
+  ],
+  "unanswered_by_the_record": [],
+  "related_code": ["cli/CliParser.ml: parse_entrypoint", "cli/CliEngine.ml: exec_target", "cli/Os.ml: run_command, write_string_to_file", "lib/CliErrors.ml: InvalidEntrypoint, WriteError"],
+  "related_tests": [
+    "test-programs/cli/012-invalid-entrypoint（`InvalidEntrypoint` の文面を固定している）",
+    "test-programs/cli/025-unwritable-output-issue-85（`WriteError` の文面を固定している）",
+    "test/OsTest.ml",
+    "test-programs/cli-runner.py（どのテストでも `TMPDIR` を作業ディレクトリにする）"
+  ],
+  "affected_ci_checks": ["make test", "command-line tests", "metrics equal the record", "every line is executed by a test", "equivalence with the base branch（差を報告するだけで、落ちない）"],
+  "risks": ["`cli-runner.py` が `TMPDIR` を上書きするので、ない一時ディレクトリは、CLI のテストでは作れない。単体テストで確かめる。"]
+}
