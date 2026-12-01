@@ -10,9 +10,10 @@
 set -euo pipefail
 
 # 「マーケットプレイスの取得元 プラグイン名」の組。
-# pstack は cursor/plugins の harness/pstack/claude-code（Claude Code 向けの生成版）が入る。
+# pstack は seiei-sogen/cursor-official-plugins-sogen（cursor/plugins のフォーク）の
+# harness/pstack/claude-code（Claude Code 向けの生成版）が入る。
 marketplace_sources_and_plugin_names=(
-  "cursor/plugins pstack"
+  "seiei-sogen/cursor-official-plugins-sogen pstack"
   "obra/superpowers superpowers"
   "mattpocock/skills mattpocock-skills"
   "dietrichgebert/ponytail ponytail"
