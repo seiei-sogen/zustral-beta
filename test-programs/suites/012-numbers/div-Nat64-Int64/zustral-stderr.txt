@@ -19,7 +19,7 @@
   "context": [
     [ 4, "        let a: Nat64    := 10;" ],
     [ 5, "        let b: Int64    := 20;" ],
-    [ 6, "        let c: Nat64    := a * b;" ],
+    [ 6, "        let c: Nat64    := a / b;" ],
     [ 7, "        return ExitSuccess();" ],
     [ 8, "    end;" ]
   ]
