@@ -5,6 +5,7 @@
 --
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
+
 """
 Type classes for representing partial and total equivalence relations.
 """
@@ -26,6 +27,34 @@ module Standard.Equality is
         method equal(a: &[T, R], b: &[T, S]): Bool;
     end;
 
+    -- Unit, Bool, the integer types and the floating-point types are partially
+    -- equal by `=`. Float32 and Float64 are not `Equality`: a NaN is not equal
+    -- to itself. `=` also compares Address, Pointer and function pointers,
+    -- which have no instance.
     instance PartialEquality(Unit);
+    instance PartialEquality(Bool);
+    instance PartialEquality(Nat8);
+    instance PartialEquality(Nat16);
+    instance PartialEquality(Nat32);
+    instance PartialEquality(Nat64);
+    instance PartialEquality(Int8);
+    instance PartialEquality(Int16);
+    instance PartialEquality(Int32);
+    instance PartialEquality(Int64);
+    instance PartialEquality(Index);
+    instance PartialEquality(ByteSize);
+    instance PartialEquality(Float32);
+    instance PartialEquality(Float64);
     instance Equality(Unit);
+    instance Equality(Bool);
+    instance Equality(Nat8);
+    instance Equality(Nat16);
+    instance Equality(Nat32);
+    instance Equality(Nat64);
+    instance Equality(Int8);
+    instance Equality(Int16);
+    instance Equality(Int32);
+    instance Equality(Int64);
+    instance Equality(Index);
+    instance Equality(ByteSize);
 end module.

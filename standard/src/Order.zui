@@ -5,6 +5,7 @@
 --
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
+
 """
 Type classes for representing partial and total ordering relations.
 """
@@ -46,6 +47,33 @@ module Standard.Order is
     generic [T: Type(TotalOrder), R: Region, S: Region]
     function equal(a: &[T, R], b: &[T, S]): Bool;
 
+    -- Bool, the integer types and the floating-point types are partially
+    -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
+    -- are not `TotalOrder`: a NaN is incomparable with every value, itself
+    -- included. `<` also compares Unit, Address, Pointer and function
+    -- pointers, which have no instance.
+    instance PartialOrder(Bool);
     instance PartialOrder(Nat8);
+    instance PartialOrder(Nat16);
+    instance PartialOrder(Nat32);
+    instance PartialOrder(Nat64);
+    instance PartialOrder(Int8);
+    instance PartialOrder(Int16);
+    instance PartialOrder(Int32);
+    instance PartialOrder(Int64);
+    instance PartialOrder(Index);
+    instance PartialOrder(ByteSize);
+    instance PartialOrder(Float32);
+    instance PartialOrder(Float64);
+    instance TotalOrder(Bool);
     instance TotalOrder(Nat8);
+    instance TotalOrder(Nat16);
+    instance TotalOrder(Nat32);
+    instance TotalOrder(Nat64);
+    instance TotalOrder(Int8);
+    instance TotalOrder(Int16);
+    instance TotalOrder(Int32);
+    instance TotalOrder(Int64);
+    instance TotalOrder(Index);
+    instance TotalOrder(ByteSize);
 end module.

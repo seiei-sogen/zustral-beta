@@ -542,7 +542,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 - 型クラスは、インスタンスと同じモジュールで宣言したものに限る。他のモジュールの型クラスのインスタンスを Decimal の型に宣言すると、コンパイルエラーになる。`Int32` に自分の型クラスのインスタンスを宣言できるのと同じ扱いである。
 - `Decimal[11, 2]` と `Decimal[13, 2]` のインスタンスは、別のものである。すべての Decimal の型をまとめて受けるインスタンスは書けない。
 - Decimal は、`TrappingArithmetic`、`ModularArithmetic`、`BitwiseOperations` のインスタンスではない。これらを制約に持つ汎用の関数には渡せない。
-- stdlib の `Standard.Equality` と `Standard.Order` のインスタンスは、コンパイラが作らない（issue #44）。
+- stdlib の `Standard.Equality` と `Standard.Order` のインスタンスは、コンパイラが作らない。Decimal のインスタンスをどう用意するかは、P と S を型変数にする仕組み（issue #61）と一緒に決める（経緯は issue #44）。
 
 ### 13.2 外部関数
 
