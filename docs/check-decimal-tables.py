@@ -4,8 +4,10 @@
   python3 docs/check-decimal-tables.py
 
 Checks the rounding examples (section 7.2) against Python's decimal module,
-and the literal types (section 3.2, second table) against the rule in the text.
-Exits 1 when a cell differs.
+and the literal types (section 3.2, second table) against the rule in the text:
+where no type reaches, an integer literal is Decimal[digits of its value, 0],
+and a literal with a decimal point is a compile error, so it has no row.
+Exits 1 when a cell differs or a row has a decimal point.
 """
 import pathlib
 import re
@@ -56,14 +58,16 @@ print(f"rounding cells checked: {cells}")
 
 rows = 0
 for literal, precision, scale in re.findall(
-    r"\| `([0-9.]+)` \| `Decimal\[(\d+), (\d+)\]` \|",
-    between("| リテラル | 型 |", "38桁に収まらないリテラル"),
+    r"\| `([^`]+)` \| `Decimal\[(\d+), (\d+)\]` \|",
+    between("| リテラル | 型 |", "**どちらでもない位置。**"),
 ):
-    fraction = literal.split(".")[1] if "." in literal else ""
-    coefficient = int(literal.replace(".", ""))
-    computed_scale = len(fraction)
-    computed_precision = max(len(str(coefficient)), computed_scale)
     rows += 1
+    if "." in literal:
+        mismatches += 1
+        print(f"3.2 {literal}: a literal with a decimal point is a compile error here, so it has no type")
+        continue
+    computed_precision = len(str(abs(int(literal.replace("'", "")))))
+    computed_scale = 0
     if (computed_precision, computed_scale) != (int(precision), int(scale)):
         mismatches += 1
         print(
