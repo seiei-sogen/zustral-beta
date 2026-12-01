@@ -17,7 +17,9 @@ FE_TOWARDZERO  0.1 -> 3fb9999999999999  -0.1 -> bfb9999999999999  round(Float64 
 == 4. the candidate check of the supported environment, on each target
 accepted  gcc
 rejected  gcc -m32
+rejected  gcc -U__GNUC__ -D__GNUC__=4
 accepted  clang
+accepted  clang -U__GNUC__ -D__GNUC__=4
 accepted  clang --target=aarch64-linux-gnu
 accepted  clang --target=x86_64-apple-darwin
 accepted  clang --target=aarch64-apple-darwin
@@ -28,7 +30,9 @@ accepted  clang --target=wasm32
 rejected  clang --target=i386-linux-gnu
 rejected  clang --target=arm-linux-gnueabihf
 rejected  clang --target=x86_64-pc-windows-msvc
+rejected  clang --target=aarch64-pc-windows-msvc
 -- without the check, gcc -m32 says: '__int128' is not supported on this target
+-- on aarch64, clang calls for a checked 128-bit multiplication: __muloti4
 -- on the MSVC target, clang calls for a 128-bit division: __udivti3
 == 5. the candidate conversion to Float64 with integers only
 -- gcc: todouble: 20000 operations, 0 expected to fail, 0 mismatches; match 276642 / mismatch 0
@@ -92,9 +96,20 @@ exit 0
 
 #### clang of nixpkgs 23.05 (11.1.0) does not link the sanitized test program: nix-shell -I nixpkgs=$HOME/.cache/zustral/nixpkgs-23.05 -p clang --run 'clang --version | head -n 1; clang -O1 -w -fsanitize=undefined -fsanitize-undefined-trap-on-error -fstrict-overflow -o /dev/null docs/research/decimal-prototype/runtime/harness.c'
 clang version 11.1.0
-harness-489bdc.o: in function `zd_mul':
+harness-3e01b9.o: in function `zd_mul':
 harness.c:(.text+0x1bd): undefined reference to `__muloti4'
-harness-489bdc.o: in function `zd_widen':
+harness-3e01b9.o: in function `zd_widen':
 harness.c:(.text+0x71d): undefined reference to `__muloti4'
 clang-11: error: linker command failed with exit code 1 (use -v to see invocation)
 exit 1
+
+#### gcc48 of nixpkgs 23.05, the candidate check alone: $(nix-build $HOME/.cache/zustral/nixpkgs-23.05 -A gcc48 --no-out-link)/bin/gcc -fsyntax-only -w -include docs/issues/20261201/issue-68/candidate-check-of-supported-environment.h -x c /dev/null
+gcc (GCC) 4.8.5
+#error "Zustral supports gcc 5 or later, and clang except on its MSVC-compatible targets, and only targets that have __int128. This C compiler or target is not supported."
+exit 1
+
+#### gcc49 of nixpkgs 23.05, the candidate check alone: $(nix-build $HOME/.cache/zustral/nixpkgs-23.05 -A gcc49 --no-out-link)/bin/gcc -fsyntax-only -w -include docs/issues/20261201/issue-68/candidate-check-of-supported-environment.h -x c /dev/null
+gcc (GCC) 4.9.4
+#error "Zustral supports gcc 5 or later, and clang except on its MSVC-compatible targets, and only targets that have __int128. This C compiler or target is not supported."
+exit 1
+

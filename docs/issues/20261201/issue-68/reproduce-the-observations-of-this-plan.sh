@@ -94,16 +94,20 @@ target() { # expected compiler-and-flags...
   local expected=$1 actual=accepted first
   shift
   first=$("$@" -fsyntax-only -w -I"$RUNTIME" "$T/guarded.c" 2>&1 | grep -m 1 error) && actual=other-error
-  [[ $first == *"Zustral supports gcc, and clang except on its MSVC-compatible targets"* ]] && actual=rejected
+  [[ $first == *"Zustral supports gcc 5 or later, and clang except on its MSVC-compatible targets"* ]] && actual=rejected
   printf '%-9s %s\n' "$actual" "$*"
   expect "$*" "$actual" "$expected"
 }
 target accepted gcc
 target rejected gcc -m32
+# No gcc before 5 is installed here: tell gcc to say that it is gcc 4. clang always says 4.
+target rejected gcc -U__GNUC__ -D__GNUC__=4
 target accepted clang
+target accepted clang -U__GNUC__ -D__GNUC__=4
 for t in aarch64-linux-gnu x86_64-apple-darwin aarch64-apple-darwin riscv64-linux-gnu s390x-linux-gnu x86_64-w64-mingw32 wasm32; do target accepted clang --target=$t; done
-for t in i386-linux-gnu arm-linux-gnueabihf x86_64-pc-windows-msvc; do target rejected clang --target=$t; done
+for t in i386-linux-gnu arm-linux-gnueabihf x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do target rejected clang --target=$t; done
 echo "-- without the check, gcc -m32 says: $(printf '#include "decimal.h"\n' | gcc -m32 -fsyntax-only -I"$RUNTIME" -x c - 2>&1 | grep -m 1 error | sed 's|.*error: ||')"
+echo "-- on aarch64, clang calls for a checked 128-bit multiplication: $(printf 'typedef __int128 i;\ni checked_mul(i a, i b) { i r; if (__builtin_mul_overflow(a, b, &r)) return 0; return r; }\n' | clang --target=aarch64-linux-gnu -O1 -fwrapv -S -x c - -o - 2>/dev/null | grep -o '__muloti4' | head -n 1)"
 echo "-- on the MSVC target, clang calls for a 128-bit division: $(printf 'unsigned __int128 f(unsigned __int128 a, unsigned __int128 b) { return a / b; }\n' | clang --target=x86_64-pc-windows-msvc -O1 -S -x c - -o - 2>/dev/null | grep -o '__udivti3' | head -n 1)"
 fi
 
