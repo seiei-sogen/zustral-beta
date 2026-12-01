@@ -1,0 +1,87 @@
+= issue #43 の修正計画: 代入の持ち上げが守る性質を、end-to-end のテストで確かめる
+
+== 目的
+
+issue #43 は、`LiftControlPass` が代入の右辺を一時変数へ移す処理について、それが守る性質を確かめる end-to-end のテストがないことを報告している。
+守る性質は、同じ変数を左右で使う代入で、右辺の読み取りの借用が、左辺の書き込みの借用より先に終わることである。
+
+終わりの条件は、次の2つである（`docs/plan.md` の B6）。
+
+* issue が挙げる3つの代入（`r.x := r.y;`、`r.y := r.x + 40;`、`ref->x := ref->x + 41;`）が通ることを確かめるテストが、`test-programs/suites/` にある。
+* 持ち上げを外した変異のコンパイラで、そのテストが落ちる。
+
+== 現状
+
+`edbd4398` のコンパイラで確かめた（#217 を入れた `a739c534` でも、テストと検査は通る）。
+
+* 3つの代入は通る。実行すると、`2`、`42`、`43` を出力する。
+* 変異は、`lib/LiftControlPass.ml` の `Ast.AAssign` の枝を、次の1行にしたものである。
++
+[source,ocaml]
+----
+  | Ast.AAssign (span, lv, e) ->
+     (AstLC.AAssign (span, transform_lvalue lv, transform e), supply)
+----
+* 変異のコンパイラで `python test-programs/runner.py` を実行すると、既存のテストが 18 件落ちる。issue を立てたときは、284 件すべてが通った。
+** 10 件は、借用のエラーで落ちる。issue の後に足されたテストが、この性質を間接に確かめている。`029` のエラーは `Cannot assign to the variable n because it is borrowed (read-only)` で、残りの 9 件は issue の書くエラーである。
+*** 006-linearity: `037-and-or-right-operand-borrows-mutably`、`038-if-expression-branch-borrows-mutably`、`039-write-reference-used-after-if-expression-branch`。
+*** 007-borrowing: `029-assign-variable-from-its-own-borrow`、`039-read-of-a-variable-in-the-statement-that-borrows-it-mutably`、`041`、`047-assign-field-of-a-variable-from-its-own-mutable-borrow`、`048`、`052`。
+*** 039-numbering-order: `001-names-in-nested-statements`。
+** 8 件は、右辺の型の検査のエラーで落ちる（`… is generic but unconstrained`、`Expected a value of type …`、`The integer … does not fit the type …`）。この変異は、借用の順のほかに、右辺の型の検査の結果も変える。この 8 件は、借用の順を確かめていない。
+*** 011-bugs: `github-381b`。issue より前からあるテストである。
+*** 019-assignment: `005`、`011`、`012`。
+*** 030-type-errors: `073-let-and-assign-another-type-parameter`。
+*** 035-literal-forms: `021-literals-at-the-bounds-and-in-typed-places`、`032`。
+*** 036-type-checker-paths: `040-assign-generic-function-value`。
+* issue の「なぜ直すか」が挙げる、標準ライブラリのテストの失敗（#36）は、直っている。CI は、標準ライブラリをビルドし、テストも実行する。
+
+だから、issue が心配した「借用の順序を壊す変更を入れても、テストが通ってしまう」は、いまは起きない。それでも、issue の3つの形そのものを、名前で分かる1つのテストにする価値はある。借用のエラーで落ちた 10 件は、どれも別のことを確かめるテストで、この性質を確かめると書いていない。別の理由で書き換えられると、この性質の見張りが、気づかれずに消える。
+
+== 変更
+
+コンパイラは変えない。
+
+* `test-programs/suites/007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes` を足す。3つの代入を1つのプログラムに書き、代入のたびに結果を出力する。期待する出力は `2`、`42`、`43` である。
+** 置き場所は、`019-assignment` ではなく `007-borrowing` にする。`019-assignment` の README は、右辺の型の検査のテストだと書いている。確かめる性質は、借用の順である。同じ性質の `047-assign-field-of-a-variable-from-its-own-mutable-borrow` も、`007-borrowing` にある。
+* `docs/plan.md` の B6 に、「結果。」を足す。
+* `docs/check-plan.py`: 直して閉じた issue の集合（`FIXED`）に 43 を足す。
+
+== テスト
+
+足すテストが、そのまま、この issue のテストである。いまのコンパイラでは通る（守られている性質を固定するテストなので、先に失敗させる相手は、変異のコンパイラである）。変異のコンパイラでは、次のエラーで落ちることを確かめた。
+
+----
+Cannot borrow (immutably) the variable `ref` because it is already borrowed (read-write)
+----
+
+issue の「現象」が書くエラーと同じである。
+
+== 確認
+
+* `python test-programs/runner.py` が通ること。
+* コンパイラを変えないので、計測値、カバレッジ、エラーメッセージのテストは変わらない。
+* base との等価性: 差は 0。
+
+== 範囲外
+
+* 変異で落ちる 18 件のテストを整理すること。
+* `docs/plan.md` の L5（#37）。同じ場所を触る項目で、この PR の後に行える。
+* 変異の検査を、CI に入れること。リポジトリに、変異を自動で試す仕組みはない。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の「足すテスト」の3つの形に、テストの3つの代入が対応している。
+* 見つけたこと: issue の前提（どのテストも気づかない）は、古くなっていた。変異を作って測り、落ちるテストを「現状」に書いた。
+* 見つけたこと: 置き場所。調整役の下調べは `019-assignment` を挙げていたが、その README は型の検査のスイートだと書いている。`007-borrowing` にした。
+
+=== 2回目
+
+* 頭から読み直した。`docs/plan.md` の B6 は、「確かめ方」に、変異でテストが落ちることを挙げている。「結果。」を足すと「変更」に書いた。`docs/check-plan.py` の `FIXED` も足した。
+* テストの番号: `007-borrowing` は、#217 の PR が 060 から 063 を使う。064 にした。#217 が先にマージされなければ、番号が飛ぶが、テストは番号の連続に頼らない。
+
+=== 3回目
+
+* 頭から読み直した。「テスト」の節が、TDD の「先に失敗するテスト」をどう満たすかを書いていなかった。変異のコンパイラで落ちることが、それに当たると書いた。
+* ほかには見つからなかった。
