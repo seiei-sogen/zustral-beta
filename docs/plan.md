@@ -145,6 +145,7 @@ B2 と B3 は、この道に乗らない。項目を並行に進めるために�
 - **確かめ方。** 持ち上げを外した変異を作って、テストが落ちることを見る。
 - **大きさ。** 小。
 - **なぜ先か。** L5 が、同じ場所（`LiftControlPass`、`TypingPass`）を触る。
+- **結果。** 終わった。`test-programs/suites/007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes` が、issue の3つの代入を確かめる。代入の持ち上げを外した変異では、このテストが、issue の書くエラー（`Cannot borrow (immutably) the variable … because it is already borrowed (read-write)`）で落ちる。いまは、ほかのテストも 18 件が落ちる。そのうち 10 件は、借用のエラーで落ちる。issue を立てた後に足されたテストが、この性質を間接に確かめていた。残りの 8 件は、右辺の型の検査のエラーで落ち、借用の順を確かめていない（`docs/issues/20261201/issue-43/fix-plan.adoc`）。
 
 ## 7. R. コンパイラを作り直す
 
