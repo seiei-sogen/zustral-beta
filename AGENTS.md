@@ -34,6 +34,7 @@ CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/re
 - `.claude/skills/cc-init-plugin-install/`: 上のスクリプトを実行するスキル。`/cc-init-plugin-install` で呼ぶ。
 - `.claude/skills/zustral-software-factory/`: The Stral Software Factory。issue を2つの作業役に分けて並べ、1件ずつ PR にして、CI が通ったらマージまで回すスキル。調整役の手順が `SKILL.md`、作業役の手順が `worker-takes-each-assigned-issue-from-investigation-to-merge.md` である。`/zustral-software-factory` で呼ぶ。
 - `docs/issues/`: The Stral Software Factory の作業記録。日付ごとのディレクトリに、調整役が書く issue の分け方（JSON）を置く。その下の issue ごとのディレクトリに、事前調査（JSON）と、修正計画（AsciiDoc）と、PR の木の計測値の合計（`totals.txt`）を置く。
+- `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`: PR と issue のテンプレート。issue は「不具合」と「提案・判断」の2つである。PR のテンプレートは GitHub の画面から立てる PR にだけ効き、`gh api` で本文を渡す PR には効かない。
 
 ## 設計の考え方
 
