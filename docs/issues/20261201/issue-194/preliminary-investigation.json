@@ -1,0 +1,32 @@
+{
+  "number": 194,
+  "title": "出力先のパスに空白やシェルの記号があると、C コンパイラの呼び出しが壊れる。別のコマンドも実行される",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "`zustral compile` が C コンパイラを呼ぶコマンドの文字列に、生成した C のパスと出力先のパスを、引用符で囲まずに入れている。出力先のパスを、そのまま1つのファイル名として使うことを求めている。直し方は、2つのパスを `Filename.quote` で囲むことである。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "直し方が issue に1つだけ書いてあり、いまのコードで再現した。",
+  "current_behavior": "origin/master（2e0293fb）で確かめた。`zustral compile Hello.zum --entrypoint=Hello:main '--output=a b'` は、終了コード 255 で、エラーに `Command: `cc /tmp/…/zustral_f667a9.c -fwrapv -lm -o a b`` と `ld: cannot find b: No such file or directory` が出る。`zustral compile Hello.zum --entrypoint=Hello:main '--output=x; touch pwned'` は、終了コード 0 で、カレントディレクトリに `x` と `pwned` ができる。",
+  "how_it_works_now": "`cli/CliEngine.ml` の `exec_compile` が、実行ファイルを作る場合に、生成した C を一時ファイルに書き、`Os.compile_c_code cfile bin_path` を呼ぶ。`cli/Os.ml` の `compile_c_code` は、`\"cc \" ^ source_path ^ \" -fwrapv -lm -o \" ^ output_path` を作って `run_command` に渡す。`run_command` は、その文字列の前に `exec 2> 一時ファイル` の行を置いて、`Unix.open_process_full`（`/bin/sh -c`）で実行する。シェルが、出力先のパスの空白を単語の区切りとして、`;` をコマンドの区切りとして読む。`compile_c_code` を呼ぶのは `cli/CliEngine.ml` の1か所だけで、ほかに C コンパイラのコマンドを組み立てる場所はない（`grep -rn 'compile_c_code\\|run_command' cli lib test`）。",
+  "why_it_is_this_way": [
+    {
+      "claim": "コマンドを引用符なしでつなぐ行は、フォークの元の Austral から来たままである。`git log -S'\" -fwrapv -lm -o \"'` は、Austral の履歴を取り込んだコミットと、ファイルを `lib/` から `cli/` へ移した作り直しのコミットしか挙げない。引用符を付けないことを選んだ記録はない。",
+      "source": "cf922fd4、f1e4032f（PR #136）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "「`compile_c_code` が、出力先のパスを引用符で囲まずにシェルへ渡す。」前からある不具合で、#173 の PR では直さず、issue にした。",
+      "source": "docs/issues/20261124/issue-173/fix-plan.adoc の「実装の記録」、issue #194 の「経緯」",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [],
+  "related_code": ["cli/Os.ml: compile_c_code", "cli/Os.ml: run_command", "cli/CliEngine.ml: exec_compile"],
+  "related_tests": [
+    "test/OsTest.ml",
+    "test-programs/cli/031-c-compiler-failure（エラーに出るコマンドの文面を固定している）",
+    "test-programs/cli/010-compile-to-executable"
+  ],
+  "affected_ci_checks": ["make test", "command-line tests", "metrics equal the record", "every line is executed by a test", "equivalence with the base branch（差を報告するだけで、落ちない）"],
+  "risks": ["エラーに出るコマンドの文面が変わる（パスが `'…'` で囲まれる）。この文面を読む道具があれば、影響を受ける。リポジトリの中では、031 の期待値だけである。"]
+}

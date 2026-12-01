@@ -1,0 +1,71 @@
+= issue #194 の修正計画: C コンパイラへ渡す2つのパスを、引用符で囲む
+
+== 目的
+
+issue #194 は、`zustral compile` の出力先のパスに空白やシェルの記号があると、C コンパイラの呼び出しが壊れ、別のコマンドも実行されることを報告している。
+
+終わりの条件は、出力先のパスが、どんな文字を含んでいても、そのまま1つのファイル名として C コンパイラに届くことである。
+
+== 現状
+
+`origin/master`（2e0293fb）で確かめた。`Hello.zum` は、`test-programs/cli/010-compile-to-executable` のものである。
+
+* `zustral compile Hello.zum --entrypoint=Hello:main '--output=a b'` は、終了コード 255 である。エラーのコマンドは `cc /tmp/…/zustral_f667a9.c -fwrapv -lm -o a b` で、`ld: cannot find b` と続く。
+* `zustral compile Hello.zum --entrypoint=Hello:main '--output=x; touch pwned'` は、終了コード 0 で、`x` と `pwned` ができる。
+
+原因は、`cli/Os.ml` の `compile_c_code` である。2つのパスを引用符なしでつないだ文字列を、`run_command` が `/bin/sh -c` で実行する。`compile_c_code` を呼ぶのは、`cli/CliEngine.ml` の `exec_compile` だけである。
+
+関係するテストは、`test/OsTest.ml` と、エラーに出るコマンドの文面を固定している `test-programs/cli/031-c-compiler-failure` である。
+
+リスク: エラーに出るコマンドの文面が変わる。パスが `'…'` で囲まれる。出力先のパスの `~` や `$VAR` を、中のシェルが展開していたが、直した後は展開しない（`--output=~/bin/hello` は、`~` という名前のディレクトリを探す）。issue が求める「そのまま1つのファイル名として使う」の帰結である。
+
+== 変更
+
+* `cli/Os.ml` の `compile_c_code`: 生成した C のパスと出力先のパスを、`Filename.quote` で囲む。issue が挙げた直し方である。生成した C のパスも囲むのは、一時ディレクトリの名前（`TMPDIR`）に空白がありうるからである。
+* `test/OsTest.ml` の `test_run_command_that_the_shell_cannot_parse` のコメントから、「パスは引用符で囲まれていない」という文を消す。
+
+シェルを通さずに `cc` を実行する形（`Unix.create_process`）には、しない。`run_command` の stderr の受け方（#173）と、エラーに出すコマンドの文字列を、作り直すことになる。
+
+== テスト
+
+最初に書く、失敗するテストは2つである。
+
+* `test-programs/cli/059-output-path-with-shell-characters-issue-194`: `--output=x;touch${IFS}pwned` でコンパイルする。直す前は、残るファイルが `pwned x` である。直した後は、`x;touch${IFS}pwned` の1つである。`cli-runner.py` は `args.txt` を空白で分けるので、空白のあるパスは、ここには書けない。
+* `test/OsTest.ml` の `test_compile_c_code_with_paths_the_shell_would_split`: 名前に空白と `;` と `'` のあるディレクトリの中の `the source.c` を、`the output` へコンパイルして、出力ができることを確かめる。直す前は、C コンパイラのエラーになる。
+
+== 確認
+
+* `test-programs/cli/031-c-compiler-failure/expected.txt`: コマンドの文面が変わるので、`cli-runner.py --record` で記録し直す。
+* 計測値: `cli/Os.ml` の行数が変わるので、`measure.sh --record` で `tools/refactoring/expected/metrics.tsv` を記録し直す。
+* カバレッジ: 行は増えるが、どの行も、C をコンパイルするテストが実行する。`coverage.sh --unexecuted --check` が通ることを確かめる。
+* エラーメッセージのテスト: 文面は増えない。
+* base との比較（`check.sh`）: 031 と 059 の差が出る。不具合の修正なので、わざとである。
+
+== 範囲外
+
+* `cli-runner.py` と `equivalence.py` が、`args.txt` の空白を含む引数を読めるようにすること。
+* シェルを通さずに C コンパイラを実行すること。
+* README の「次にやること」の書き換え。調整役が、実行の終わりに書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue が求めること（出力先のパスを1つのファイル名として使う、2つのパスを囲む、031 の期待値を変える）に、変更とテストが対応している。
+* 見つけたこと: `test/OsTest.ml` のコメントが、「パスは引用符で囲まれていない」と書いている。直した後は、うそになる。「変更」に足した。
+
+=== 2回目
+
+* 見つけたこと: CLI のテストだけでは、issue の1つ目の再現（空白）を確かめられない。単体テストを「テスト」に足した。`'` を含むパスも、そこで確かめる。`Filename.quote` は、`'` を `'\''` に書き換える。
+* 呼び出し元は、`exec_compile` の1か所で、引数の意味は変わらない。
+
+=== 3回目
+
+* 頭から読み直した。新しく見つけたことはない。命名は、テストの名前が、何を確かめるかを言っている。文書は日本語、コードのコメントは、いまのコードと同じ英語である。
+
+== 実装の記録
+
+* コードレビューで直したこと: 単体テストが `Out_channel.with_open_text`（OCaml 4.14 から）を使っていた。README が挙げる OCaml 4.13 で通るように、`Os.write_string_to_file` に替えた。
+* コードレビューの指摘で、直さなかったこと: `~` と `$VAR` が展開されなくなること（上の「リスク」に足した）。`TMPDIR` が `-` で始まる相対パスだと、生成した C のパスを `cc` がオプションとして読むこと（前からあり、範囲外）。
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。base との比較（`check.sh`）は、CI に任せる。
+* issue の手順で確かめた。直した後は、`'--output=a b'` で `a b` が、`'--output=x; touch pwned'` で `x; touch pwned` という名前の実行ファイルができ、`pwned` はできない。

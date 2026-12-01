@@ -95,7 +95,8 @@ let run_command (command: string): command_output =
         })
 
 let compile_c_code (source_path: string) (output_path: string): command_output =
-  let cmd = "cc " ^ source_path ^ " -fwrapv -lm -o " ^ output_path in
+  (* The command is a string for the shell: quoted, each path is one word of it, whatever it holds (issue #194). *)
+  let cmd = "cc " ^ Filename.quote source_path ^ " -fwrapv -lm -o " ^ Filename.quote output_path in
   let o = run_command cmd in
   let (CommandOutput { command; code; stdout; stderr }) = o in
   if code <> 0 then
