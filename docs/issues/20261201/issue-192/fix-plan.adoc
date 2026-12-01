@@ -1,0 +1,236 @@
+= issue #192 の修正計画: 書き込みの借用と同じ文の読み取りを断る規則を、`for` の範囲と代入の左辺の添字にも及ぼす
+
+== 目的
+
+issue #192 は、判断を求めている。issue #179 の規則（書き込みで借用されている変数は、同じ文の中で読めない）が、次の2つの形には届かない。この2つも断るか。
+
+[source]
+----
+for i from c.n to bump(&!c) do … end for;
+s[i] := bump(&!i);
+----
+
+終わりの条件は、判断を決めて、コンパイラ、テスト、文書を、その判断に合わせることである。
+
+== 判断
+
+*断る。制御の持ち上げが別の文へ分ける式を、1つの式の被演算子と同じに扱う。*
+
+分ける式は、`for` では下限と上限、代入では右辺と、左辺の添字の式である。片方が変数を書き込みで借用するなら（`&!x`、`&~x`）、もう片方は、その変数を使えない。読むことも、借用することもできない。
+
+* 理由は #179 と同じである。`s[i] := bump(&!i)` は、C の `a[i] = i++` と同じ形である。「右辺を先に評価する」という規則を知らないと、どの添字に書くかを言い当てられない。README の柱の3つ目（驚き最小の原則）に反する。
+* 断らないと、規則の単位が「文」ではなく「式」になる。`docs/walkthrough.md` の規則 2 は、「同じ文にあるので、エラーである」と説明している。
+* 断っても、リポジトリの中のプログラムは、どれも通るままである（下の「現状」）。利用者は、`let` を1つ足せば書き換えられる。
+
+代入される変数は数えない。`x := f(&!x)` と `x.n := f(&!x)` は、通るままである。代入先は読まれないので、評価の順で結果が変わらない。テスト `007-borrowing/029-assign-variable-from-its-own-borrow` が、`x := f(&!x)` の形を固定している。欄への代入の形は、テスト 047 が固定する。
+
+所有者が決めた。調べた結果と推奨を示し、所有者が推奨を選んだ。
+
+=== 採らなかった案: `borrow` 文で、文の全体を包む
+
+issue は、「断るなら、`borrow` 文が、ソースの文の全体を包む必要がある」と書いている。これは採らない。普通の代入が通らなくなる。
+
+* `c.n := c.n + 1` が断られる。パス式の書き換え（`lib/DesugarPaths.ml`）は、左辺の先頭を書き込みの借用にし、右辺の `c.n` を読み取りの借用にする。いまは、右辺の借用が終わってから、左辺の借用が始まる。全体を包むと、2つが重なる。包んだ形を手で書くと、断られた。
++
+----
+borrow r: &[Count, S] := &c do c.n := r->n + 1; end borrow;
+Cannot borrow (mutably) the variable c because it is already borrowed (read-only).
+----
+* `n := bump(&!n)` が断られる。テスト `007-borrowing/029` と食い違う。
+
+=== 採らなかった案: 代入される変数も数える
+
+「`&!x` を書いた文には、`x` をほかに書けない」という規則は、例外がなくて単純である。試作では、テスト `007-borrowing/029` の1件だけが落ちた。採らない理由は、#179 の理由（読んだ値が、評価の順で変わる）が当てはまらないからである。代入先は読まれない。
+
+== 現状
+
+`origin/master`（`1fe5213`）のコンパイラで確かめた。どの形もコンパイルが通り、gcc と clang で同じ出力になる。
+
+[cols="2,1,3"]
+|===
+| 形 | いま | 結果
+
+| `for i from c.n to bump(&!c)`
+| 通る
+| `c.n` は、`bump` の前の値になる
+
+| `for i from bump(&!c) to c.n + 3`
+| 通る
+| `c.n` は、`bump` の後の値になる
+
+| `for i from bump(&!c) to bump(&!c) + 1`
+| 通る
+| 書き込みの借用が2つあっても通る
+
+| `for i from r\->n to bump(&~r)`
+| 通る
+| 借り直しでも同じである
+
+| `sp[i] := bumpIndex(&!i)`
+| 通る
+| `sp[1]` に書く。添字は、`bumpIndex` の後の値になる
+
+| `sp[bump(&!c)] := c.n + 5`
+| 通る
+| issue にない鏡像である。`c.n` は、`bump` の前の値になる
+
+| `n := bumpIndex(&!n)`、`c.n := bump(&!c)`
+| 通る
+| 読み取りがない。通るままにする
+|===
+
+1つの式に書くと、どれも、いまも断られる。`show(c.n, bump(&!c))` は「Cannot borrow (mutably) the variable c because it is already borrowed (read-only).」、`show(n, bumpIndex(&!n))` は #179 のエラー、`show(bump(&!c), bump(&!c))` は「… already borrowed (read-write).」になる。
+
+原因は、制御の持ち上げ（`lib/LiftControlPass.ml` の `lift`）である。
+
+* `Ast.AAssign`: 右辺を、一時変数に入れる文（`LetTmp`）へ移す。左辺の添字の式は、代入の文に残る。
+* `Ast.AFor`: 下限と上限を、別々の文（`LetLoopBound`）へ移す。
+
+無名の借用の書き換え（`lib/DesugarBorrows.ml`）は、その後で、文ごとに無名の借用を `borrow` 文に包む。移した先の文の借用は、その文で終わる。線形性の検査は、重なりを見ない。
+
+ほかの文は、自分の式を1つしか持たない（`if`、`when`、`case`、`while`、`let`、分解の `let`、`return`、式だけの文）。持ち上げても、式は分かれない。`else if` の条件は、前の条件が偽のときだけ評価する別の `if` 文なので、同じ文の式ではない。左辺の添字どうしは、代入の文に一緒に残るので、いまも線形性の検査が断る（`ss[i][bumpIndex(&!i)] := 4`）。
+
+断るコンパイラを試しに作って、スイート（1507 件）、標準ライブラリ、例を通した。どれも通った。
+
+#179 の計画（`docs/issues/20261124/issue-179/fix-plan.adoc` の「範囲外」）は、「`x := f(&!x);` は、いまも断られる（規則 8）」と書いている。これは事実と違う。通る。テスト `007-borrowing/029` が、通ることを固定している。
+
+== 変更
+
+検査は、持ち上げの前の文（`Ast`）で行う。持ち上げの後は、ソースの1つの文が、いくつかの文に分かれているからである。
+
+* 新しく作る `lib/VariableUsesOfExpression.ml` と `.mli`。式が名指しする変数と、その使い方を集める。
+** `type variable_use = ReadOrBorrowedImmutably | BorrowedMutably | Reborrowed`。順に、値やパスや `&x` での使用、`&!x`、`&~x` である。
+** `variable_uses_of_expression : Ast.aexpr \-> (identifier * variable_use) list`。
+** `variable_uses_of_index_expressions_of_path : Ast.path_elem list \-> (identifier * variable_use) list`。パスの添字の式の中の変数だけを集める。パスの先頭の変数は入らない。
+** 変数は、利用者が書いた名前（`local_name`）で表す。修飾された名前（`qident`）では、変数を区別できない。取り込みの別名と同じ名前の変数は、取り込んだ宣言の修飾された名前を持つ。同じ宣言の、別の別名と同じ名前の変数も、そうである。型検査も、変数を、利用者が書いた名前で引く。
+** `Ast.aexpr` のコンストラクタを、すべて挙げる。`_` の枝は書かない（`lib/dune` が、警告 4 をエラーにしている）。
+** 呼び出しの関数名は、集めない。関数ポインタの変数を呼ぶ式（`fp(1)`）は、1つの式の中でも、線形性の検査が使用に数えていない。それに合わせる。
+* 新しく作る `lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml` と `.mli`。関数は1つである。
+** `check_expressions_lifted_apart_share_no_mutably_borrowed_variable : Error.place \-> (identifier * variable_use) list list \-> unit`。
+** 引数のリストは、組ごとに、その組が使う変数を並べたものである。組は、持ち上げが別の文へ分ける式の、片方の側である。ある組が書き込みで借用する変数（`BorrowedMutably` か `Reborrowed`）を、ほかの組が使っていれば、エラーにする。
+** エラーは、線形性の検査にあるものを使う。新しい文面は足さない。ほかの組の使い方が `ReadOrBorrowedImmutably` なら `ReadWhileBorrowedWrite`、`BorrowedMutably` なら `CannotBorrow { mode = Write; state = ReportedBorrowedWrite }`、`Reborrowed` なら `CannotBorrow { mode = Reborrow; state = ReportedBorrowedWrite }` である。
+* 新しく作る `lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml` と `.mli`。関数は1つである。関数やメソッドの本体の文を、書いた順にたどり、持ち上げが式を分ける2つの文で、上の検査を呼ぶ。
+** `check_expressions_lifted_apart_of_every_statement_share_no_mutably_borrowed_variable : Ast.astmt \-> unit`。
+** `Ast.AAssign`: 組は2つある。右辺の式と、左辺のパスの添字の式の全体である。左辺の先頭の変数は、どの組にも入らない。これが、代入される変数を数えないことの実装である。
+** `Ast.AFor`: 組は2つある。下限の式と、上限の式である。`for` を調べてから、本体をたどる。
+** 書いた順にたどるので、エラーになるのは、最初の文である。持ち上げ（`lift`）は、一時変数の名前を変えないために、文を後ろからたどる。検査を `lift` の中で呼ぶと、最後の文がエラーになる。
+* `lib/DesugaringPass.ml` の `ts`: `lift` の前に、この検査を呼ぶ。`lib/LiftControlPass.ml` は変えない。
+* `lib/DesugaringPass.mli`: 脱糖が出す利用者のエラーが1つ増えることを、説明に書く。
+* `docs/walkthrough.md`: 「脱糖」の節に規則を書く。線形性の検査の規則 2 から、そこを指す。評価順の固定の節の、分けると借用が別々になるという説明にも、1文を足す。
+* `CONTEXT.md`: 「脱糖」と「線形性の検査」の項を、合わせる。
+* `README.md`: #192 を、「次にやること」から「選んだ既定」の表へ移す。日付を直す。
+
+== テスト
+
+最初に書く、失敗するテスト。直す前は、どのプログラムもコンパイルが通る。`test-programs/suites/007-borrowing` に置く。
+
+* `042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably`: `for i from c.n to bump(&!c)`。issue の1つ目の形である。
+* `043-read-in-an-index-of-the-left-side-of-a-variable-that-the-right-side-borrows-mutably`: `sp[c.n] := bump(&!c)`。issue の2つ目の形である。
+* `044-read-in-the-right-side-of-a-variable-that-an-index-of-the-left-side-borrows-mutably`: `sp[bump(&!c)] := c.n`。鏡像である。
+* `045-two-bounds-of-a-for-borrow-the-same-variable-mutably`: `for i from bump(&!c) to bump(&!c)`。
+* `046-two-bounds-of-a-for-reborrow-the-same-reference`: `for i from bump(&~r) to bump(&~r)`。
+
+通るままであることを固定するテスト。直す前も、直した後も通る。
+
+* `047-assign-field-of-a-variable-from-its-own-mutable-borrow`: `c.n := bump(&!c)` と、引数の参照 `r` での `r\->n := bump(&~r)`。代入される変数は数えない。いまは、欄への代入を固定するテストがない。
+* `048-assignments-whose-right-side-is-each-kind-of-expression`: 代入の右辺に、式の種類を一通り書く。変数を集める関数の枝を、パスの添字の枝のほかは、すべて実行する。添字を書くにはスパンが要る。スパンを作るには安全でないモジュールが要る。048 は実行して出力を比べるテストなので、スパンを作らずに引数で受け取るだけの形にはできない。添字の枝は、043 と 044 が実行する。このテストの代入は、どれも左辺に添字がないので、検査で落ちることはない。集めた結果が正しいことは、049、050、051 が固定する。
+
+1回目のセルフレビューで足したテスト。直した後のコンパイラで、エラーになる。
+
+* `049-read-nested-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably`: 上限が、`if` 式、`or`、`and`、`not`、比較、単項の `-`、型の注釈、呼び出しの奥で `c` を読み、下限が、名前付きの引数で `&!c` を渡す。変数を集める関数が、このどれかの中を見なくなると、このプログラムは通ってしまう。
+
+2回目のセルフレビューで足したテスト。
+
+* `050-read-borrow-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably`: `for i from peek(&c) to bump(&!c)`。読み取りが `&c` である。直した後のコンパイラで、エラーになる。
+* `051-read-in-right-operands-and-branches-of-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably`: 上限が、`if` 式の `else` の値と `then` の値、`+`、`or`、`and`、比較の右の被演算子、パスの添字、`@embed` の引数、`!`、`&(…)` の奥で `r` を読み、下限が `&~r` を渡す。049 は、左の被演算子と `if` 式の条件しか通らない。直した後のコンパイラで、エラーになる。
+* `052-one-bound-of-a-for-reads-a-constant-and-the-other-borrows-mutably-a-variable-named-as-its-import-nickname`: `import Zustral.Pervasive (minimum_index as lowest);` の後の `var lowest` で、`for i from minimum_index to bump(&!lowest)`。定数 `minimum_index` と変数 `lowest` は、別のものである。通る。
+* `053-several-for-statements-each-read-in-one-bound-a-variable-that-the-other-bound-borrows-mutably`: 規則を破る `for` が4つある。1つ目は `if` の `then` の枝に、2つ目はその本体に、3つ目は `else` の枝に、4つ目は `if` の後にある。エラーになるのは、1つ目である。
+
+== 確認
+
+* 計測値: ファイルが増え、行数が変わる。`measure.sh --record` で記録し直す。
+* エラーメッセージのテスト: 新しい文面はない。使う3つの文面は、既にあるテストが固定している。
+* カバレッジ: 変数を集める関数は、コーパスのすべての代入と `for` で実行される。コーパスの代入の右辺や `for` の範囲に現れない種類の式（`nil`、単項の `-`、比較、`and`、`or`、`not`、`\->` のパス、`!`、型の注釈、`sizeof`、`&~`）は、テスト 048 が実行する。エラーの3つの枝は、テスト 042、045、046 が実行する。文をたどる関数は、コーパスのすべての関数の本体で実行される。
+* 外へ出ているのに使われていない関数: `.mli` に書くのは、`DesugaringPass` が呼ぶ関数と、その関数が呼ぶ関数と、その型だけである。
+
+== 範囲外
+
+* 代入先が `\->` や `[]` を通る形（`sp[0] := f(&!sp)`、`p\->n := f(&!p)`）。先頭の変数を代入される変数とみなし、使用には数えない。書く場所は、右辺を評価した後に、先頭の変数の値から決まる。安全なコードの `f` は、その値を変えられない。変えるには、安全でないモジュールで、参照をポインタに読み替えて書き換える必要がある（そう書くと、書く場所が変わることは確かめた）。
+* `else if` の条件。上の「現状」のとおり、別の `if` 文である。
+* 関数ポインタの変数を呼ぶ式と、その変数の書き込みの借用（`show(fp(1), touch(&!fp))`）。1つの式の中でも、いまは通る。#179 の規則の側の話である。
+* エラーの順。この検査は、型検査より前に走る。同じモジュールに、後の段のエラーもあると、このエラーが先に出る。ほかの関数の型エラーも、この形の文の中の、宣言のない名前のエラーや、定数を借用するエラーも、そうである。`let m: Index := 0; sp[m] := bumpIndex(&!m);` は、変えられない変数を借用する型エラーではなく、このエラーになる。
+* 1つの式と違う文面。ほかの組の読み取りは、どれも「cannot be read」になる。パスを通す読み取りと `&x` は、1つの式の中では「Cannot borrow …」になる。線形の変数の消費は、1つの式の中では「cannot be consumed」になる。持ち上げの前の文には、型がないので、消費と読み取りを区別できない。
+* 書き込みの参照や書き込みのスパンを、値として渡す形（`sp[bump(r)] := r\->n`、`for j from r\->n to bump(r)`）と、`&(…)` で渡す形（`for j from r\->inner.n to bump(&(r\->inner))`）。`r` は書き込みの参照で、`bump(r)` も `&(r\->inner)` も `r` を消費する。`&(r\->inner)` は、欄への書き込みの参照になる。`&!` も `&~` も書いていないので、この検査は断らない。直す前も通っていた。1つの式に書くと、別の規則（読み取りで借用されている変数は、消費できない）で断られる。持ち上げの前の文には、型がないので、参照を渡す `bump(r)` と、値を読む `f(i)` を区別できない。`&(r\->inner)` も、`r` が読み取りの参照なら、読むだけである。断るには、型の付いた後の段で、分けた文を1つの式として扱う必要がある。
+
+== 実装の記録
+
+* 2つのコミットに分けた。1つ目は、テストだけを足した。`python3 test-programs/runner.py 007-borrowing 04` で、042 から 046 の5件が「Zustral compiler succeeded, but was expected to fail.」で落ち、047 と 048 は通った。2つ目で、検査と文書を足し、計測値を記録し直した。7件とも通る。
+* 直す前のコンパイラでは、5つのプログラムは通った。gcc での出力は、042 が `0 1`、043 が `9 1`、044 が `9 0`、045 と 046 が `1 2` である。042 の下限と 044 の右辺は、`bump` の前の値を読んだ。043 の添字は、`bump` の後の値を読み、`sp[1]` に書いた。
+* 直した後、5つのプログラムは、どれも `Linearity Error` になる。位置は、その文である。`for` は `for` の行から `end for;` の行まで、代入は代入の文の1行である。
+** 042、043、044: `The variable c cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow.`
+** 045: `Cannot borrow (mutably) the variable c because it is already borrowed (read-write).`
+** 046: `Cannot reborrow the variable r because it is already borrowed (read-write).`
+* 「現状」の表の形を、直した後のコンパイラで試した。`for` の形と、添字のある代入の形は、どれも断られる。借り直しの `for i from r\->n to bump(&~r)` は、`The variable r cannot be read while it is borrowed (mutably)` になる。`n := bumpIndex(&!n)`、`c.n := bump(&!c)`、`c.n := c.n + 1` は通り、gcc と clang で同じ出力になる。1つの式に書いた形は、前と同じエラーである。
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。カバレッジの検査は、新しいモジュールの行を1つも挙げなかった。
+* `tools/refactoring/measure.sh --record` で、計測値を記録し直した。記録に、新しい2つのモジュールの `.ml` の行が加わり、`lib/LiftControlPass.ml` は 221 行から 223 行になった。コメントを除くと 203 行で、200 行の約束を越えたままだった。2回目のセルフレビューで、検査の呼び出しを `lib/DesugaringPass.ml` へ移し、このファイルを元に戻した。
+* 計画と違えたこと。
+** `lib/LiftControlPass.ml` で、呼び出しの2行のほかに、`Ast.AAssign` の枝のパターンを変えた。左辺のパスに名前を付けるためである。`open` を足すと行が増えるので、呼び出しの行にモジュールの名前を書いた。2回目のセルフレビューで、この変更は取り消した。
+** 048 には、計画が挙げた式の種類のほかに、`if` 式と、名前付きの引数の呼び出しと、`&!` も書いた。このテスト1つで、変数を集める関数の枝を、パスの添字の枝のほかは、すべて実行する。「テスト」の節を直した。
+** 計画のファイルは、1つ目のコミットに入れなかった。計画は、作業の途中で、`bf12dc9` として先にコミットされていた。
+
+== セルフレビュー
+
+実装の後で、ブランチの差分を2回レビューした。1回目は、4つの観点で見た。実行して壊しにいく、計画と文書を差分と照らす、コードとテストの質を見る、日本語の文章を読む、の4つである。指摘は、別の検証役が、実行するか読むかして確かめた。確かめられたものだけを直した。2回目は、同じ4つの観点のレビューと、6つの観点のコードレビューの、2つを行った。
+
+=== 1回目
+
+指摘は 26 件で、確かめられたのは 10 件だった。コンパイラが誤って通す形と、誤って断る形は、見つからなかった。片方の式で変数を書き込みで借用し、もう片方の式でその変数を使う文を、使い方と借用の仕方の組み合わせで 1184 個作った。どれも、この検査の文面で断られた。
+
+直したこと。
+
+* 文書の誤り。`docs/walkthrough.md` と `lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.mli` が、「エラーは、1つの式に出るものと同じである」と書いていた。パスや `&x` で読む形では、文面が違う。`for i from c.n to bump(&!c)` は「cannot be read」になり、`show(c.n, bump(&!c))` は「Cannot borrow …」になる。文面の選び方を、そのとおりに書いた。「変更」と「範囲外」も直した。
+* テストの抜け。テスト 048 の代入には、左辺の添字がない。変数を集める関数が何を返しても、検査では落ちない。関数の枝を1つずつ壊しても、テストはすべて通った。テスト 049 を足した。壊した6通りのコンパイラは、どれも 049 のプログラムを通してしまい、テストが落ちる。
+* テスト 048 の README。「ほかのテストの右辺に現れない種類の式」と書いていたが、名前付きの引数と `&~` は、ほかのテストの右辺にもある。このテストが何のためにあるかを書いた。
+* 2通りに読める言い方。「`for` の下限と上限と、代入の右辺と左辺の添字の式」は、比べる2つがどれかを取り違えうる。`docs/walkthrough.md` と `README.md` の3か所を直した。
+* `README.md` の表の前書き。「所有者の代わりに既定を選んだ」とだけ書いていた。#192 は所有者が決めた、と足した。
+* `lib/VariableUsesOfExpression.mli` の説明。「式が名指しするすべての変数」と書いていたが、呼び出しの関数名は集めない。そう書いた。
+* この計画の文。検査の場所の理由、200 行の説明、二重の否定を直した。「範囲外」に、エラーの順の広がりと、書き込みの参照を値として渡す形を足した。
+
+直さなかったこと。
+
+* 書き込みの参照を値として渡す形（`sp[bump(r)] := r\->n`）が、いまも通る。直す前も通っていた。型の付く前の文では区別できないので、「範囲外」に書いた。
+* テスト 043 と 044 は、安全でないモジュールを使い、40 行ある。安全なコードでも同じエラーは出せるが、いまの形は、直す前のコンパイラで実行して、README の「Before」の文を確かめられる。そのままにした。
+* issue の2つ目の形そのもの（`s[i] := bump(&!i)`、添字が変数だけ）のテストはない。043 は `sp[c.n]` である。添字が変数だけのときに通る、変数の枝は、049 の `valueOf(c)` の `c` も通る。
+* コミットのメッセージの言い方（「for の2つの範囲」など）。直すには、履歴を書き換える必要がある。
+* #179 の計画の誤った1文。前の作業の記録なので、書き換えない。この計画の「現状」に、訂正を書いてある。
+
+=== 2回目
+
+2つのレビューを行った。
+
+1つ目は、1回目と同じ4つの観点に、「まだ誰も確かめていないこと」を探す観点を足したレビューである。1回目の指摘と対応を渡し、観点ごとの担当を入れ替えた。途中で作業の環境が再起動し、このレビューは止まった。止まる前に終わっていたのは、次の4つである。
+
+* 実行して壊しにいく観点。指摘はなかった。
+* 計画と文書の観点。指摘は5件で、検証役が4件を確かめた。4件とも、2つ目のレビューの指摘と重なる。
+* コードとテストの質の観点。指摘は2件で、どちらもテストの抜けである。2つ目のレビューの指摘と重なる。
+* 日本語の文章の観点。指摘は 19 件で、検証役は走らなかった。1件ずつ、いまの文と照らした。当てはまるものを直した。`docs/walkthrough.md` に、線形の変数の消費も読み取りのエラーになることを書いた。この計画の、2通りに読める文と、`CONTEXT.md` と違う名前（「パスの脱糖」「借用の脱糖」）を直した。`.mli` の英語の "also when" を "even when" に直した。
+
+「まだ誰も確かめていないこと」の観点は、終わる前に止まった。
+
+2つ目は、コードレビュー（`/code-review` の、いちばん上の段階）である。6つの観点で、差分をもう一度レビューした。差分を1行ずつ読む、消した行が守っていたことを探す、呼び出す側と呼ばれる側をたどる、言語の落とし穴を実行して探す、線形性の検査と1つずつ比べる、リポジトリの約束と照らす、の6つである。指摘は、覚え書きの1件を含めて 25 件で、重なりを除くと 13 件だった。その後で、別のレビュー役が残りを探した。新しい指摘はなかった。
+
+直したこと。
+
+* 誤って断る形。別のものを、同じ変数として扱っていた。`import Zustral.Pervasive (minimum_index as lowest);` の後の `var lowest` で、`for i from minimum_index to bump(&!lowest)` が断られた。文面は「The variable lowest cannot be read …」だった。下限が読むのは、定数 `minimum_index` である。検査が、変数を、修飾された名前（`equal_qident`）で比べていたからである。取り込みの別名と同じ名前の変数は、取り込んだ宣言の修飾された名前を持つ。変数を集める関数が、利用者が書いた名前（`local_name`）を返すようにした。テスト 052 を足した。
+* エラーになる文の順。規則を破る文が1つの関数にいくつかあると、最後の文がエラーになった。`if` では、`else` の枝が先だった。検査を `lift` の中で呼んでいて、`lift` は文を後ろからたどるからである。線形性の検査は、最初の文をエラーにする。文を書いた順にたどる関数（`lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml`）を作り、`lib/DesugaringPass.ml` が `lift` の前に呼ぶようにした。`lib/LiftControlPass.ml` と `.mli` は、master と同じに戻した。200 行の約束を越える行は、この PR では増えない。テスト 053 を足した。
+* テストの抜け。読み取りが、右の被演算子、`if` 式の `then` の値と `else` の値、`&x`、`!`、`&(…)`、`@embed` の引数、式の中のパスの添字にあるとき、断ることを固定するテストがなかった。テスト 048 の README とこの計画は、「049 が固定する」と書いていた。テスト 050 と 051 を足し、その文を直した。変数を集める関数と、文をたどる関数と、検査を、1か所ずつ壊した 21 通りのコンパイラは、どれも、042 から 053 のどれかのテストが落ちる。
+* 文書の書き落とし。書き込みの参照を `&(r\->inner)` で渡す形も、値として渡す形と同じ理由で、この検査は断らない。「範囲外」は、値として渡す形しか挙げていなかった。`docs/walkthrough.md` は、「1つの式の被演算子と同じに扱う」とだけ書いていた。「範囲外」、`docs/walkthrough.md`、2つの `.mli` に、書き込みの借用に数えるのは `&!x` と `&~x` だけである、と書いた。
+* `README.md` の「次にやること」の 1。表の既定を「所有者の代わりに」選んだ、と書いたままだった。#192 は所有者が決めた、と足した。
+* 名前。検査の引数 `parts` は、何の部分かが分からなかった。`index` は、添字の式と紛らわしかった。`variable_uses_of_parts_lifted_apart` と `position` にした。
+* この計画の用語。「変更」の節が、`Supply.t` を「供給」と書いていた。`CONTEXT.md` の語は「番号の元」である。その文は、検査を `lift` の外へ出したので、消した。
+
+直さなかったこと。
+
+* `docs/issues/20261201/issue-192/` に、事前調査の JSON（`preliminary-investigation.json`）がない。レビューでは作らなかった。調べた結果は、この計画の「現状」にある。
+* `docs/issues/20261124/preliminary-investigation.json` が、`README.md` の「次にやること」を番号で指している（「4番」、「5番」）。この PR で、番号が1つずれた。日付の付いた記録なので、書き換えない。
+* `tools/refactoring/expected/coverage.txt` に、新しいモジュールの行がない。master でも、前の PR のモジュールの行が欠けている。CI は、このファイルと比べない。

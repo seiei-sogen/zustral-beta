@@ -27,7 +27,7 @@ lib/CstUtil.ml	202	7	0	0	0	0	0	0	0	0	0
 lib/DeclarationErrors.ml	536	0	0	0	0	0	3	0	0	0	0
 lib/DesugarBorrows.ml	269	1	0	0	0	0	0	0	0	0	0
 lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
-lib/DesugaringPass.ml	44	0	0	0	0	0	0	0	0	0	0
+lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
 lib/EntrypointErrors.ml	64	0	0	0	0	0	0	0	0	0	0
 lib/Env.ml	686	9	0	0	0	0	1	4	0	0	0
@@ -43,6 +43,8 @@ lib/EvaluationOrderOfModule.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderOfStatement.ml	78	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderSteps.ml	33	0	0	0	0	0	0	0	0	0	0
 lib/ExportInstantiation.ml	30	0	0	0	0	0	0	0	0	0	0
+lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml	31	0	0	0	0	0	0	0	0	0	0
+lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml	29	3	0	0	0	0	0	0	0	0	0
 lib/ExternalNameCheck.ml	17	2	0	0	0	0	0	0	0	0	0
 lib/ExtractionPass.ml	652	18	0	0	0	0	0	0	0	0	0
 lib/ForeignType.ml	138	2	0	0	0	0	0	0	0	0	0
@@ -104,4 +106,5 @@ lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
 lib/TypingPass.ml	836	36	0	0	0	1	0	0	0	0	0
 lib/Util.ml	105	0	0	0	0	1	0	0	0	0	0
+lib/VariableUsesOfExpression.ml	50	0	0	0	0	0	0	0	0	0	0
 lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0

@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "c" },
+    {
+      "type": "text",
+      "content": " cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably/Test.zum",
+    "startp": { "line": 14, "column": 8 },
+    "end": { "line": 16, "column": 16 }
+  },
+  "context": [
+    [ 12, "    function main(): ExitCode is" ],
+    [ 13, "        var c: Count := Count(n => 0);" ],
+    [ 14, "        for i from c.n to bump(&!c) do" ],
+    [ 15, "            printLn(i);" ],
+    [ 16, "        end for;" ],
+    [ 17, "        return ExitSuccess();" ],
+    [ 18, "    end;" ]
+  ]
+}

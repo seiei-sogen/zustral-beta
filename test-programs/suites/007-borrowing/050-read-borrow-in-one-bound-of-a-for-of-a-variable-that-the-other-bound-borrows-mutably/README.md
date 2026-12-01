@@ -1,0 +1,1 @@
+Test that a variable cannot be borrowed for reading in one bound of a `for` when the other bound borrows it mutably (issue #192). `for i from peek(&c) to bump(&!c)` reports that `c` cannot be read, where `show(peek(&c), bump(&!c))` in one call reports that `c` cannot be borrowed. Before, the statement was accepted, and the loop went from 0 to 1.

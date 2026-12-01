@@ -1,0 +1,1 @@
+Test that a variable cannot be read on the right side of an assignment when an index of the left side borrows it mutably (issue #192). `sp[bump(&!c)] := c.n` passes a write reference to `c` in the index and reads `c` on the right side: the value the assignment writes would depend on the order of evaluation. Before, the read was accepted, and took the value from before `bump` ran.

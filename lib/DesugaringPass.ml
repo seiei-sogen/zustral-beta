@@ -14,6 +14,7 @@ let te (span: Span.span) (supply: Supply.t) (expr: Ast.aexpr): AstDB.aexpr =
   DesugarBorrows.transform_expr (Error.AtSpan span) supply (DesugarPaths.transform_expr (LiftControlPass.transform expr))
 
 let ts (supply: Supply.t) (stmt: Ast.astmt): AstDB.astmt * Supply.t =
+  ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.check_expressions_lifted_apart_of_every_statement_share_no_mutably_borrowed_variable stmt;
   let (stmt, supply) = LiftControlPass.lift supply stmt in
   DesugarBorrows.transform_stmt supply (DesugarPaths.transform_stmt stmt)
 

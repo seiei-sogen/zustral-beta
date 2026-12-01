@@ -1,0 +1,25 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "Cannot borrow (mutably) the variable " },
+    { "type": "code", "content": "c" },
+    { "type": "text", "content": " because it is already " },
+    { "type": "text", "content": "borrowed (read-write)" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/045-two-bounds-of-a-for-borrow-the-same-variable-mutably/Test.zum",
+    "startp": { "line": 14, "column": 8 },
+    "end": { "line": 16, "column": 16 }
+  },
+  "context": [
+    [ 12, "    function main(): ExitCode is" ],
+    [ 13, "        var c: Count := Count(n => 0);" ],
+    [ 14, "        for i from bump(&!c) to bump(&!c) do" ],
+    [ 15, "            printLn(i);" ],
+    [ 16, "        end for;" ],
+    [ 17, "        return ExitSuccess();" ],
+    [ 18, "    end;" ]
+  ]
+}

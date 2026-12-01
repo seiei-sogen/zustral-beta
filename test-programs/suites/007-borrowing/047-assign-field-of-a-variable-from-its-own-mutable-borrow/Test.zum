@@ -1,0 +1,26 @@
+module body Test is
+    record Count: Free is
+        n: Index;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return count->n * 10;
+    end;
+
+    generic [R: Region]
+    function assignFromBump(r: &![Count, R]): Unit is
+        r->n := bump(&~r);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 0);
+        c.n := bump(&!c);
+        printLn(c.n);
+        assignFromBump(&!c);
+        printLn(c.n);
+        return ExitSuccess();
+    end;
+end module body.

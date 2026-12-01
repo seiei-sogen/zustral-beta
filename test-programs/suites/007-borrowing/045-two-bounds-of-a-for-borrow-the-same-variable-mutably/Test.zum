@@ -1,0 +1,19 @@
+module body Test is
+    record Count: Free is
+        n: Index;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return count->n;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 0);
+        for i from bump(&!c) to bump(&!c) do
+            printLn(i);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

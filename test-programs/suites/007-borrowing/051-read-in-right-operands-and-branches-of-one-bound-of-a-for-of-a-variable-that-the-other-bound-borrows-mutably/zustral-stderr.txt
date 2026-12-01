@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "r" },
+    {
+      "type": "text",
+      "content": " cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/051-read-in-right-operands-and-branches-of-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably/Test.zum",
+    "startp": { "line": 19, "column": 8 },
+    "end": { "line": 21, "column": 16 }
+  },
+  "context": [
+    [ 17, "        let one: Index := 1;" ],
+    [ 18, "        let two: Index := 2;" ],
+    [
+      19,
+      "        for i from bump(&~r) to (if false then one else (if true then (one + (if false or (true and (letters[0] = letters[@embed(Index, \"$1\", !(&(r->n)))])) then one else two)) else one)) do"
+    ],
+    [ 20, "            printLn(i);" ],
+    [ 21, "        end for;" ],
+    [ 22, "        return nil;" ],
+    [ 23, "    end;" ]
+  ]
+}
