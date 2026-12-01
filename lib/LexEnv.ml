@@ -9,6 +9,7 @@ open Identifier
 open Common
 open Type
 open Error
+open IdentifierMap
 
 type var_source =
   | VarParam
@@ -21,15 +22,17 @@ type variable_source =
 (* The variables in scope, and the names of those whose `let` has not assigned
    its initial value yet. Such a variable is declared, so its name is taken,
    and has no value, so nothing can name it: not an expression, and not a
-   borrow. *)
-type lexenv = LexEnv of (identifier * ty * var_source) list * identifier list
+   borrow.
+   The variables are a table by name, so that finding one does not look at
+   every variable of a function that declares many (#200). *)
+type lexenv = LexEnv of (ty * var_source) IdentifierMap.t * identifier list
 
 let empty_lexenv: lexenv =
-  LexEnv ([], [])
+  LexEnv (IdentifierMap.empty, [])
 
 let get_declared_var (l: lexenv) (name: identifier): (ty * var_source) option =
   let (LexEnv (declared, _)) = l in
-  Option.map (fun (_, t, s) -> (t, s)) (List.find_opt (fun (n, _, _) -> n = name) declared)
+  IdentifierMap.find_opt name declared
 
 let get_var (l: lexenv) (name: identifier): (ty * var_source) option =
   let (LexEnv (_, awaiting_initial_value)) = l in
@@ -54,7 +57,7 @@ let push_var (place: place) (l: lexenv) (name: identifier) (ty: ty) (source: var
   | (Some _) ->
      generic_error place (VariableAlreadyExists name)
   | None ->
-     LexEnv ((name, ty, source) :: declared, awaiting_initial_value)
+     LexEnv (IdentifierMap.add name (ty, source) declared, awaiting_initial_value)
 
 let push_var_awaiting_initial_value (place: place) (l: lexenv) (name: identifier) (ty: ty) (source: var_source): lexenv =
   let (LexEnv (declared, awaiting_initial_value)) = push_var place l name ty source in
@@ -73,10 +76,7 @@ let rec push_vars (place: place) env l =
 
 let remove_var (l: lexenv) (name: identifier): lexenv =
   let (LexEnv (declared, awaiting_initial_value)) = l in
-  let filtered =
-    List.filter (fun (n, _, _) -> not (equal_identifier name n)) declared
-  in
-  LexEnv (filtered, awaiting_initial_value)
+  LexEnv (IdentifierMap.remove name declared, awaiting_initial_value)
 
 let rec remove_vars l names =
   match names with
