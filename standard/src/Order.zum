@@ -18,27 +18,172 @@ module body Standard.Order is
         end case;
     end;
 
-    instance PartialOrder(Nat8) is
+    -- The ordering of a left value against a right value of a totally ordered
+    -- type, from what `<` and `=` say of them.
+    function orderingFromLessAndEqual(leftIsLess: Bool, leftIsEqual: Bool): Ordering is
+        if leftIsLess then
+            return LessThan();
+        end if;
+        if leftIsEqual then
+            return Equal();
+        end if;
+        return GreaterThan();
+    end;
+
+    -- The same for a floating-point type, where a NaN is neither less than,
+    -- equal to, nor greater than any value.
+    function partialOrderingFromLessEqualAndGreater(leftIsLess: Bool, leftIsEqual: Bool, leftIsGreater: Bool): PartialOrdering is
+        if leftIsLess or leftIsEqual then
+            return Comparable(order => orderingFromLessAndEqual(leftIsLess, leftIsEqual));
+        end if;
+        if leftIsGreater then
+            return Comparable(order => GreaterThan());
+        end if;
+        return Incomparable();
+    end;
+
+    instance PartialOrder(Bool) is
         generic [R: Region, S: Region]
-		method partialCompare(a: &[Nat8, R], b: &[Nat8, S]): PartialOrdering is
+        method partialCompare(a: &[Bool, R], b: &[Bool, S]): PartialOrdering is
             return Comparable(order => compare(a, b));
         end;
-	end;
-
+    end;
+    instance PartialOrder(Nat8) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Nat8, R], b: &[Nat8, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Nat16) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Nat16, R], b: &[Nat16, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Nat32) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Nat32, R], b: &[Nat32, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Nat64) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Nat64, R], b: &[Nat64, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Int8) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Int8, R], b: &[Int8, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Int16) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Int16, R], b: &[Int16, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Int32) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Int32, R], b: &[Int32, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Int64) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Int64, R], b: &[Int64, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Index) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Index, R], b: &[Index, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(ByteSize) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[ByteSize, R], b: &[ByteSize, S]): PartialOrdering is
+            return Comparable(order => compare(a, b));
+        end;
+    end;
+    instance PartialOrder(Float32) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Float32, R], b: &[Float32, S]): PartialOrdering is
+            return partialOrderingFromLessEqualAndGreater(!a < !b, !a = !b, !a > !b);
+        end;
+    end;
+    instance PartialOrder(Float64) is
+        generic [R: Region, S: Region]
+        method partialCompare(a: &[Float64, R], b: &[Float64, S]): PartialOrdering is
+            return partialOrderingFromLessEqualAndGreater(!a < !b, !a = !b, !a > !b);
+        end;
+    end;
+    instance TotalOrder(Bool) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Bool, R], b: &[Bool, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
     instance TotalOrder(Nat8) is
         generic [R: Region, S: Region]
-		method compare(a: &[Nat8, R], b: &[Nat8, S]): Ordering is
-            let av: Nat8 := !a;
-            let bv: Nat8 := !b;
-            if av = bv then
-                 return Equal();
-            else
-                if av > bv then
-                    return GreaterThan();
-                else
-                    return LessThan();
-                end if;
-            end if;
+        method compare(a: &[Nat8, R], b: &[Nat8, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
         end;
-	end;
+    end;
+    instance TotalOrder(Nat16) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Nat16, R], b: &[Nat16, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Nat32) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Nat32, R], b: &[Nat32, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Nat64) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Nat64, R], b: &[Nat64, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Int8) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Int8, R], b: &[Int8, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Int16) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Int16, R], b: &[Int16, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Int32) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Int32, R], b: &[Int32, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Int64) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Int64, R], b: &[Int64, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(Index) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Index, R], b: &[Index, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
+    instance TotalOrder(ByteSize) is
+        generic [R: Region, S: Region]
+        method compare(a: &[ByteSize, R], b: &[ByteSize, S]): Ordering is
+            return orderingFromLessAndEqual(!a < !b, !a = !b);
+        end;
+    end;
 end module body.

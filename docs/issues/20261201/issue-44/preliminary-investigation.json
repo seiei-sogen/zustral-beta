@@ -1,0 +1,48 @@
+{
+  "number": 44,
+  "title": "stdlib の Equality と Order に、インスタンスがほとんどない",
+  "base_commit": "6bac6fb769343c19320cc9f2b285516fa968107e",
+  "summary": "`Standard.Equality` と `Standard.Order` の型クラスに、組み込みの整数型、浮動小数点型、`Bool` のインスタンスを足す。Decimal のインスタンスは、issue が #61（P と S を型変数にする）と一緒に決めると書いているので、範囲外である（調整役の決定）。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "足すものが issue に書いてあり、コンパイラを変えずに標準ライブラリだけで書ける。",
+  "current_behavior": "2e0293fb で確かめた。`standard/test/Equality.zum` に `Bool` の値で `partialEq` を呼ぶテストを足して `make -C standard` を実行すると、`Type constraint not satisfied: the type `Bool` does not implement the typeclass `PartialEquality`.` で止まる。インスタンスは、`PartialEquality` と `Equality` に `Unit`、`PartialOrder` と `TotalOrder` に `Nat8` があるだけである（`standard/src/Equality.zui`、`standard/src/Order.zui`）。",
+  "how_it_works_now": "型クラスは `standard/src/Equality.zui` と `standard/src/Order.zui` が宣言し、インスタンスの本体は同じ名前の `.zum` にある。メソッドは、値の参照を2つ受け取る（`&[T, R]`）。本体は、参照を `!a` で読み、組み込みの `=`、`<`、`>` で比べる。組み込みの比較は、`Bool` にも使える（`false < true` が真になることを、プログラムを実行して確かめた）。浮動小数点の NaN は、`無限大 - 無限大` で作れて、`nan = nan` は偽になる（同じく実行して確かめた。`0.0 / 0.0` は、ゼロ除算のトラップで止まる）。標準ライブラリのテストは `standard/test/` にあり、`standard/Makefile` が1つの実行ファイル `test_bin` にまとめる。CI は `make -C standard` と `./standard/test_bin` を実行する。",
+  "why_it_is_this_way": [
+    {
+      "claim": "`Unit` と `Nat8` のインスタンスだけがあるのは、フォーク元の Austral からである。",
+      "source": "`git log -S'TotalOrder(Nat8)' -- standard/` の最初のコミットが cf922fd4（フォークの起点）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "Decimal の比較は組み込みの演算子で行い、型クラスのインスタンスはコンパイラが作らない。すべての Decimal に対するインスタンスは、P と S を型変数にする仕組みがないと書けない。",
+      "source": "issue #44 の本文「関連」、docs/decimal.md の10節",
+      "kind": "quoted"
+    },
+    {
+      "claim": "#125 で型変数の値どうしの比較を型エラーにしたので、汎用のコードが値を比べる方法は、この型クラスだけになった。",
+      "source": "README.md の「次にやること」の #44 の行",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [
+    "浮動小数点型に `Equality` と `TotalOrder` を与えるかどうかは、issue に書いていない。型クラスの説明は、`Equality` を「total equivalence relation」、`TotalOrder` を「total order」としている。NaN は自分と等しくないので、この2つは与えないことにした。",
+    "`Bool` の順序は、issue に書いていない。組み込みの `<` が `false < true` とするので、それに合わせた。"
+  ],
+  "related_code": [
+    "standard/src/Equality.zui, standard/src/Equality.zum",
+    "standard/src/Order.zui, standard/src/Order.zum"
+  ],
+  "related_tests": [
+    "standard/test/Equality.zum",
+    "standard/test/Order.zum"
+  ],
+  "affected_ci_checks": [
+    "build the stdlib",
+    "test the stdlib",
+    "equivalence with the base branch（標準ライブラリの C が変わるので、差が出る。警告になるだけで、落ちない）"
+  ],
+  "risks": [
+    "`Standard.Order` は関数 `equal` を、`Standard.Equality` はメソッド `equal` を公開している。両方を取り込むモジュールでは名前がぶつかる。前からあることで、この変更では変えない。"
+  ]
+}
