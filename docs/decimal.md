@@ -207,7 +207,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 | `a + b`、`a - b` | 同じ型の Decimal どうし | 入力と同じ | なし | 桁あふれで止まる |
 | `checkedAdd(a, b)`、`checkedSubtract(a, b)` | 同じ型の Decimal どうし | `Option`（入力と同じ型） | なし | `None` |
 | `-a` | Decimal | 入力と同じ | なし | しない |
-| `a * b` | Decimal どうし、または Decimal と整数型 | `Decimal[P1 + P2, S1 + S2]` | なし | しない |
+| `a * b` | Decimal どうし | `Decimal[P1 + P2, S1 + S2]` | なし | しない |
 | `divide(a, b, mode)` | Decimal か整数型 | 位置から取る Decimal | あり | 桁あふれとゼロ除算で止まる |
 | `checkedDivide(a, b, mode)` | Decimal か整数型 | 位置から取る `Option` | あり | `None` |
 | `widen(x)` | Decimal か整数型 | 位置から取る Decimal | なし | しない |
@@ -228,25 +228,32 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 
 ### 5.2 乗算
 
+- **`*` は、Decimal どうしの演算である。**
 - 結果は正確な積である。型は `Decimal[P1 + P2, S1 + S2]` になる。丸めも桁あふれも起きない。
 - P1 + P2 が 38 を超えると、コンパイルエラーになる。先にどちらかを狭い型へ変換してから掛ける。
 - 積の型が、届いた型と違えば、コンパイルエラーになる。積を暗黙に広げることはない。
-- **整数型の値を、そのまま掛けられる。** 整数は正確な値なので、丸めの問題がない。型の計算では、整数型を `Decimal[桁数, 0]` として数える。桁数は9節の表にある。`price * quantity` は、`price` が `Decimal[9, 2]`、`quantity` が `Int32` なら `Decimal[19, 2]` になる。
-- 整数のリテラルは、値の桁数で数える。`price * 3` は `Decimal[10, 2]` である。変数は、型の桁数で数える。
+- 片方が整数のリテラルか、整数のリテラルだけの式なら、書ける。リテラルは `Decimal[値の桁数, 0]` になる（3.2節）。`price * 3` は、`price` が `Decimal[9, 2]` なら `Decimal[10, 2]` である。
+- **整数型の値は、`*` に書けない。** コンパイルエラーになる。整数型の値とは、整数型の変数、欄、呼び出しの結果、整数型の式である。Decimal に変換してから掛ける。`quantity` が `Int32` なら、書き方は3つある。
+  - `unit_price * (widen(quantity) : Decimal[10, 0])`。`widen` は、元の型のどの値も表せる型へしか通らない。`Int32` なら 10 桁以上である（9.2節）。
+  - `unit_price * (exact(quantity) : Decimal[4, 0])`。業務で決まっている桁数へ狭める。値が収まらなければ、実行時に止まる。
+  - 先に `let quantity_count: Decimal[4, 0] := exact(quantity);` と変数にしてから、`unit_price * quantity_count` と書く。
+- このエラーの文面は、書き方を示す。整数型の名前と、`widen` で書ける最小の型を挙げる。`quantity` が `Int32` なら、`(widen(quantity) : Decimal[10, 0])` と書けることを伝える。
 - 両辺とも整数型なら、今までどおりの整数の乗算である。Decimal の演算ではない。
 - `Float64` は掛けられない。先に `round` で Decimal にする。
 
 ### 5.3 除算
 
 - `/` は Decimal には使えない。コンパイルエラーになり、`divide` を使う。
-- `divide(a, b, mode)` の `a` と `b` は、Decimal でも整数型でもよい。型が違ってよい。整数型の値は、乗算と同じく `Decimal[桁数, 0]` として扱う。`divide(total, count, TowardZero())` と書ける。
+- `divide(a, b, mode)` の `a` と `b` は、Decimal でも整数型でもよい。型が違ってよい。整数型の値は、正確な値としてそのまま使う。結果の型は位置から取るので、引数の型は結果の型に関係しない。`divide(total, count, TowardZero())` と書ける。
+- 小数点を書いたリテラルは、`divide` の引数にも書けない（3.2節）。
 - 結果は Decimal に限る。整数型では受けられない。
 - 割る数がリテラルで、値が 0 なら、コンパイルエラーになる。リテラルだけの式でも同じである。
-- **Decimal の演算の引数に、整数の `/` は書けない。** `*` の片方、`divide`、`round`、`exact`、`widen` と、その `checked` の形の引数の式に、整数の `/` があれば、コンパイルエラーになる。括弧、単項の `-`、`+`、`-`、`*`、`if` 式の枝を通して調べる。関数の呼び出しの中までは調べない。
+- **Decimal の演算の引数に、整数の `/` は書けない。** `divide`、`round`、`exact`、`widen` と、その `checked` の形の引数の式に、整数の `/` があれば、コンパイルエラーになる。括弧、単項の `-`、`+`、`-`、`*`、`if` 式の枝を通して調べる。関数の呼び出しの中までは調べない。`*` の片方（もう片方が Decimal の式のとき）は、この検査の対象にしない。そこに書いた整数型の式は、`/` があってもなくても、5.2節のエラーになる。
 
   ```zustral
-  let interest: Decimal[11, 0] := round(balance * (days / 365), TowardZero());   -- コンパイルエラー
-  let interest: Decimal[11, 0] := divide(balance * days, 365, TowardZero());      -- こう書く
+  -- balance: Decimal[11, 0]、days: Int32
+  let amount_per_year: Decimal[11, 0] := divide(balance, days / 365, TowardZero());   -- コンパイルエラー
+  let amount_per_year: Decimal[11, 0] := divide(balance * 365, days, TowardZero());   -- こう書く
   ```
 
   整数の `/` は、小数部を黙って切り捨てる。`days / 365` は、365 日未満なら 0 になる。金額の式でこれが通ると、間違った金額が黙って出る。意図して整数の除算を使うときは、先に `let` で変数へ入れてから渡す。
@@ -261,9 +268,10 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 
 ```zustral
 -- unit_price: Decimal[9, 0]、quantity: Int32、discount: Decimal[11, 0]
-let gross: Decimal[19, 0] := unit_price * quantity;
+-- constant TAX_RATE: Decimal[3, 2] := 0.10;
+let gross: Decimal[19, 0] := unit_price * (widen(quantity) : Decimal[10, 0]);
 let subtotal: Decimal[19, 0] := gross - widen(discount);
-let tax: Decimal[11, 0] := round(subtotal * 0.10, TowardZero());     -- 円未満切り捨て
+let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());     -- 円未満切り捨て
 let per_person: Decimal[11, 0] := divide(subtotal, 3, TowardZero());
 let total: Decimal[20, 0] := widen(subtotal) + widen(tax);
 ```
@@ -423,7 +431,7 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
   | `Int64` | 19 |
   | `Nat64`、`Index`、`ByteSize` | 20 |
 
-この表は、乗算と除算で整数型を `Decimal[桁数, 0]` として数えるときにも使う（5節）。
+この表は、`*` に整数型の値を書いたときのエラーが示す型にも使う（5.2節）。
 
 ### 9.3 `exact` と `round`
 
