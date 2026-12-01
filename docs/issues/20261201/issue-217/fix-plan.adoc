@@ -1,0 +1,116 @@
+= issue #217 の修正計画: 持ち上げで分かれる式の間でも、借用されている書き込みの参照の消費を断る
+
+== 目的
+
+issue #217 は、書き込みの参照を値として渡す式が、制御の持ち上げで分かれる式の間で、書き込みの借用に数えられないことを報告している。
+`for i from r->n to bump(r)` と `sp[bump(r)] := r->n` が通り、下限や右辺は、`bump` の前の値を読む。
+
+終わりの条件は、次の2つである。
+
+* 上の2つの文と、`&(r->inner)` を渡す形が、1つの式 `show(r->n, bump(r))` と同じエラーになる。
+* 1つの式に書いて通るものは、`for` の下限と上限、代入の右辺と左辺の添字に分けて書いても、通ったままである。#192 が通すと決めた、代入される変数の形（`c.n := bump(&!c)`）も、通ったままである。
+
+== 現状
+
+#216 を直した木のコンパイラで確かめた。`r` は、関数の引数 `r: &![Count, R]` である。
+
+[cols="3,2"]
+|===
+| 文 | 結果
+
+| `show(r->n, bump(r));` | ``The variable `r` cannot be consumed while it is borrowed (immutably).``
+| `for i from r->n to bump(r) do printLn(i); end for;` | 通る。`0 1 2 3` を出力する
+| `sp[bump(r)] := r->n;` | 通る
+| `for i from r->n to bumpInner(&(r->inner)) do …` | 通る
+| `for i from bump(r) to r->n do …` | ``Cannot borrow (immutably) the variable `r` because it is already consumed.``
+|===
+
+なぜ通るかは、次のとおりである。
+
+* 脱糖の段は、パス `r->n` を、その式のある文だけを包む `borrow` 文にする。1つの式では、`borrow` 文が文の全体を包む。`bump(r)` は、その借用の中で `r` を消費するので、線形性の検査が断る。
+* 制御の持ち上げは、`for` の下限と上限を、別々の一時変数の文に移す。代入は、右辺を一時変数の文に移す。`borrow` 文は、その一時変数の文だけを包む。下限の借用は、上限を評価する前に終わる。
+* 線形性の検査（`lib/LinearityCheck.ml` の `check_stmt`）は、文を順にたどる。上限の `bump(r)` を調べるとき、`r` は借用されていない。
+
+先に消費して、後で借用する順は、文を順にたどるだけで断られる（表の最後の行）。足りないのは、先の式の借用が、後の式の評価まで続くことである。
+
+リスクは、断りすぎである。
+
+* 利用者が書いた `borrow` 文が `for` の全体を包むとき、その借用は、上限を調べるときにも続いている。上限は、その借用のもとで、すでに調べてある。もう一度調べる必要はない。
+* 代入される変数。`c.n := bump(&!c)` の左辺は、`c` を消費しない（左辺は、`borrow` 文の参照を通して書く）。
+
+== 変更
+
+`lib/LinearityCheck.ml` だけを変える。#192 の検査（型の付く前の段）は、変えない。`&!x` と `&~x` の形は、そちらが断る。
+
+* 状態の表（`state_tbl`）に、2つの欄を足す。
+** `borrows_in_progress`: いま調べている文を包む `borrow` 文が借用している変数と、その間の状態。`TBorrow` の枝が、本体をたどる前に足し、後で戻す。
+** `initializers_of_temporaries`: 一時変数ごとに、その値の式を調べたときの `borrows_in_progress` と、その式が消費する変数。`TLetTmp` の枝が記録する。
+* `check_later_expression_consumes_no_variable_borrowed_for_earlier_one` を足す。先に評価する式の一時変数の記録と、後に評価する式が消費する変数を受け取る。先の式のときに借用されていて、いまは借用が終わっている変数を、後の式が消費していれば、その変数を借用の間の状態に戻した表で、`check_var_in_expr` を呼ぶ。エラーの文面は、1つの式のときと同じになる。
+** 借用がまだ続いている変数（状態が同じ）は、調べない。文の全体を包む借用だからである。
+* `TFor` の枝: 下限の一時変数の記録を「先」、上限の一時変数の式が消費する変数を「後」として、上を呼ぶ。
+* `TAssign` の枝: 右辺の一時変数の記録を「先」、左辺の式が消費する変数を「後」として、上を呼ぶ。
+* `check_expr` を、消費する変数を受け取る `check_variables_consumed_by_expression` と、式から数える部分に分ける。`TLetTmp` の枝が、数えた結果を、記録と検査の両方に使う。
+* `appearances` の型と、その合わせ方の関数を、`state_tbl` の前に動かす。表の型が、それを使うからである。中身は変えない。
+
+文書は、`docs/walkthrough.md` の脱糖の節と線形性の検査の節、`CONTEXT.md` の線形性の検査の段の説明を直す。
+
+== テスト
+
+最初に書く、失敗するテストは、`test-programs/suites/007-borrowing` の次の4つである。060 から 062 は、直す前はコンパイルを通るので、失敗する。
+
+* `060-pass-by-value-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through`: `for i from r->n to bump(r)`。
+* `061-pass-by-value-in-an-index-of-the-left-side-of-a-mutable-reference-that-the-right-side-reads-through`: `sp[bump(r)] := r->n`。
+* `062-reference-to-a-field-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through`: `for i from r->n to bumpInner(&(r->inner))`。
+* `063-both-bounds-of-a-for-read-through-a-mutable-reference-that-a-later-statement-passes-by-value`: 断りすぎないことを確かめる。2つの限界がどちらも `r` を通して読む `for`、その後の文の `bump(r)`、下限が欄を読んだ `Free` の変数を、上限が値で受け取る `for`。直す前も通る。
+
+エラーの文面は、1つの式のときの `The variable `r` cannot be consumed while it is borrowed (immutably).` である。新しい文面はない。
+
+== 確認
+
+* 既存のテスト、例、標準ライブラリが、すべて通ること。断りすぎていれば、ここで落ちる。
+* 計測値: 行数が変わる。`measure.sh --record` で記録し直す。
+* カバレッジ: 新しい行が、すべてテストで実行されること。
+* base との等価性: 新しいテスト 060 から 062 の分だけ、差が出る。
+
+== 範囲外
+
+* #192 の検査（型の付く前の段）を、型の付いた段に移して1つにすること。`&!x` と `&~x` の形は、いまの検査で断れている。2つの検査の文面の違い（#192 の計画の「範囲外」）も、そのままである。
+* `lib/LinearityCheck.ml` を、AGENTS.md の分け方（1ファイル 200 行、1ファイル1関数）に合わせること。#177 の計画も、別のリファクタリングとしている。
+* `README.md` の「次にやること」と「選んだ既定」の表。調整役が書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の3つの形（`for` の上限の `bump(r)`、代入の添字の `bump(r)`、`&(r->inner)`）に、テストが対応している。
+* 見つけたこと: issue の案は「一時変数の文と、その値を使う文を、1つの式として数える」である。消費する変数を足し合わせるだけでは、断れない。1つの式で断られる理由は、消費の回数ではなく、パス `r->n` の `borrow` 文が文の全体を包むことだからである（「現状」）。そこで、借用の側を記録する形にした。
+* 見つけたこと: 逆の順（先に消費、後で借用）は、すでに断られる。調べるのは、先の式の借用と、後の式の消費の組だけでよい。「現状」の表に足した。
+
+=== 2回目
+
+* 頭から読み直した。「リスク」の、文の全体を包む借用を、どう見分けるかが書いていなかった。借用が続いていれば、変数の状態は、記録した状態と同じである。状態が違うときだけ調べると「変更」に書いた。
+* 断りすぎを確かめるテスト 063 が、検査が通る側の行（消費はあるが、エラーにならない）を実行していなかった。`Free` の変数を値で受け取る `for` を足した。カバレッジの検査が、これを見つけた。
+* 呼び出し元: `state_tbl` を作るのは `empty_tbl` と、表を変える1つの関数だけである。レコードの欄を足しても、ほかのファイルは触れない（`LinearityCheck.mli` は、表を抽象型で出す）。
+
+=== 3回目
+
+* 頭から読み直した。`docs/walkthrough.md` の脱糖の節は、「`for i from r->n to bump(r)` は通る」と書いている。直すと「変更」に書いてある。`CONTEXT.md` の線形性の検査の段の説明も、「持ち上げが分ける式の間の借用だけは、脱糖が調べる」と書いているので、足した。
+* 速さ（#177、#200）: `TLetTmp` ごとに足すのは、表への1回の追加と、`borrows_in_progress` のリストへの参照である。変数の数に比例する走査は、足していない。
+* ほかには見つからなかった。
+
+== 実装の記録
+
+計画のとおりに実装した。060 から 062 は、1つの式のときと同じ文面のエラーになる。既存のテスト、例、標準ライブラリは、すべて通る。
+
+速さは変わらない。#177 の生成器の `variables-in-main` の 3200 個と、`if-after-each-variable` の 1600 個を、前と後のコンパイラで交互に5回ずつコンパイルした。利用者 CPU 時間の中央値は、1.160 秒と 1.167 秒、0.636 秒と 0.633 秒である。生成する C は、バイト単位で同じである。
+
+コードレビューで、次を直した。
+
+* 新しい検査の引数の名前 `earlier` が、中の関数の引数の名前と重なっていた。`initializers_of_earlier_expressions` と `initializer_of_earlier_expression` にした。
+* `lib/LinearityCheck.mli` の状態の表の説明に、足した2つの記録を書いた。
+* `docs/walkthrough.md` に入った余分な空白を消した。
+
+直さなかったことは、次のとおりである。
+
+* `lib/LinearityCheck.ml` は、643 行から 707 行になる。分けるのは、「範囲外」のとおり、別のリファクタリングにする。新しい検査は表の中身に頼るので、それだけを外へ出せない。
+* `for` の変数を借用すると内部エラーになる（`for i from 0 to 2 do f(&i); end for;`）。前からあり、issue #191 が開いている。

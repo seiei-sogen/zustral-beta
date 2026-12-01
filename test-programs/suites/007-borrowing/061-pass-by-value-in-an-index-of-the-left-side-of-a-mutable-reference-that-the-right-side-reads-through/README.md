@@ -1,0 +1,1 @@
+Test that a mutable reference cannot be passed by value in an index of the left side of an assignment when the right side reads through it (issue #217). `sp[bump(r)] := r->n` evaluates the right side first, so it would store the value from before `bump` ran. Before, the statement was accepted.

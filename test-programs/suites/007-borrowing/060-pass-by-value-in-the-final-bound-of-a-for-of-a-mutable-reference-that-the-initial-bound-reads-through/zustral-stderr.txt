@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "r" },
+    {
+      "type": "text",
+      "content": " cannot be consumed while it is borrowed (immutably)."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/060-pass-by-value-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through/Test.zum",
+    "startp": { "line": 19, "column": 8 },
+    "end": { "line": 21, "column": 16 }
+  },
+  "context": [
+    [ 17, "    generic [R: Region]" ],
+    [ 18, "    function useReference(r: &![Count, R]): Unit is" ],
+    [ 19, "        for i from r->n to bump(r) do" ],
+    [ 20, "            printLn(i);" ],
+    [ 21, "        end for;" ],
+    [ 22, "        return nil;" ],
+    [ 23, "    end;" ]
+  ]
+}

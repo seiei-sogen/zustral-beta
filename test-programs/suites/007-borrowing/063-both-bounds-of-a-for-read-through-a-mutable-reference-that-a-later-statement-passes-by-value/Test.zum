@@ -1,0 +1,39 @@
+module body Test is
+    record Inner: Free is
+        m: Index;
+    end;
+
+    record Count: Free is
+        n: Index;
+        inner: Inner;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return 3;
+    end;
+
+    function oneMoreThan(count: Count): Index is
+        return count.n + 1;
+    end;
+
+    generic [R: Region]
+    function useReference(r: &![Count, R]): Unit is
+        for i from r->n to r->n + 2 do
+            printLn(i);
+        end for;
+        printLn(bump(r));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 0, inner => Inner(m => 0));
+        for j from c.n to oneMoreThan(c) do
+            printLn(j);
+        end for;
+        useReference(&!c);
+        printLn(c.n);
+        return ExitSuccess();
+    end;
+end module body.
