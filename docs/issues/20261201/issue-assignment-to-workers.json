@@ -13,10 +13,9 @@
         "test/OsTest.ml",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 1,
-      "reason": "直し方が issue に1つだけ書いてある（2つのパスを Filename.quote で囲む）。cli/Os.ml を #207 と共有するので、同じ作業役 1 にする。",
-      "unverified_notes_from_the_assignment_investigation": "・cli/Os.ml の `compile_c_code`（97〜104行）を呼ぶのは cli/CliEngine.ml の165行（読んだ範囲の136行目）だけで、ほかに C コンパイラのコマンドを組み立てる場所はない（grep で `run_command|compile_c_code|open_process|Sys.command` を探して確かめた）。\n・031 の期待値は `Command: \\`cc '$TMP.c' -fwrapv -lm -o 'broken'\\`` になる見込み。cli-runner.py と equivalence.py の scrub の正規表現 `[^\\s'\\\"`]*/zustral_[0-9a-f]+\\.c` は引用符を含まないので、引用符の内側でも `$TMP.c` に置き換わる（推測。実行はしていない）。\n・テストの注意: test-programs/cli-runner.py は args.txt を `read_text().split()` で、equivalence.py は126行で同じく空白で分けるので、空白を含む出力先はテストに書けない。空白なしのシェルの記号（例: `--output=a;b`）なら書ける。直す前は `b` がコマンドとして実行され失敗、直した後は `a;b` というファイルができ `files: a;b` になる。空白をテストしたいなら両方のランナーを変える必要があり、範囲が広がる。\n・#207 と同じ cli/Os.ml を触る（#207 は80行の `Filename.temp_file`）。記録の tools/refactoring/expected/metrics.tsv（`cli/Os.ml` の行）と coverage.txt も両方が書き換えうるので、同じ作業役に続けて割り当てるか、後に入る方が `measure.sh --record` と `coverage.sh --record` を取り直す。\n・docs/issues/20261201/issue-194/ はまだない（ファクトリーの作業記録として新しく作るファイル）。"
+      "reason": "直し方が issue に1つだけ書いてある（2つのパスを Filename.quote で囲む）。cli/Os.ml を #207 と共有するので、同じ作業役 1 にする。 PR #226 でマージした。"
     },
     {
       "number": 207,
@@ -36,10 +35,9 @@
         "test-programs/cli/025-unwritable-output-issue-85/expected.txt",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 1,
-      "reason": "1つ目（--entrypoint の空の名前）と2つ目（一時ディレクトリがない場合）は、期待する動きが issue に1つずつ書いてある。README が挙げるのも、この2つである。3つ目（UTF-8 でないバイト）は、issue が「判断が要る」と書いているので範囲外とし、作業役が新しい issue に分ける。cli/Os.ml を #194 と、cli/CliEngine.ml を #205 と共有するので、作業役 1 にする。",
-      "unverified_notes_from_the_assignment_investigation": "・1つ目: cli/CliParser.ml の51〜57行の `| [mn; i] ->` に、空でないことの条件を足せば `InvalidEntrypoint` になる。lib/Identifier.ml の `make_mod_name`（18行）と `make_ident`（12行）は中身を検査しない。エラーの文面はもう 012-invalid-entrypoint が固定しているので、新しい文面はできない。テストは test-programs/cli に足すか、test/CliParserTest.ml に足す。\n・2つ目: `Filename.temp_file` は cli/CliEngine.ml の160行（生成した C）と cli/Os.ml の80行（stderr）の2か所にある。実行ファイルを作る道筋では CliEngine の方が先に失敗するので、2か所を別々に捕まえると Os.ml の側に届くテストが作れず、coverage.sh --unexecuted --check（どの行も実行されること）に落ちる見込み（推測）。cli/Os.ml に一時ファイルを作る関数を1つ置き、`Sys_error` を `WriteError` に変えて、両方からそれを呼ぶ形なら、テスト1件で済む。\n・テストの注意: test-programs/cli-runner.py は、どのテストでも `TMPDIR` を作業ディレクトリに上書きする（`env={**environment(test), \"TMPDIR\": cwd}`）。`unset-environment-variables.txt` で TMPDIR を外しても上書きされるので、ない一時ディレクトリを CLI のテストで作るには、cli-runner.py と tools/refactoring/equivalence.py（47〜49行、142〜150行。こちらは TMPDIR を設定しない）の両方に新しい印のファイルを足す必要がある。代わりに test/OsTest.ml で `Filename.set_temp_dir_name` を使う単体テストにすれば、ランナーは変えずに済む（coverage.sh は単体テストも数える）。ただし unpinned-messages.py は test-programs/cli の expected.txt を見るので、`WriteError` を使い回す限り文面は 025 がもう固定している。\n・`Sys_error` の文面は「/nonexistent/zustral_5b2ce7.c: No such file or directory」で、パスが乱数を含む。cli-runner の scrub は `.c` のパスしか `$TMP.c` に置き換えない。期待値に出るパスの扱い（一時ディレクトリの名前を出すか、作ろうとしたファイルのパスを出すか）は計画で決める。\n・#194 と cli/Os.ml を、#205 と cli/CliEngine.ml を共有する。記録の metrics.tsv と coverage.txt の `cli/Os.ml`、`cli/CliEngine.ml`、`cli/CliParser.ml` の行も重なる。\n・docs/issues/20261201/issue-207/ はまだない（新しく作る作業記録）。"
+      "reason": "1つ目（--entrypoint の空の名前）と2つ目（一時ディレクトリがない場合）は、期待する動きが issue に1つずつ書いてある。README が挙げるのも、この2つである。3つ目（UTF-8 でないバイト）は、issue が「判断が要る」と書いているので範囲外とし、作業役が新しい issue に分ける。cli/Os.ml を #194 と、cli/CliEngine.ml を #205 と共有するので、作業役 1 にする。 PR #231 でマージした。3つ目（UTF-8 でないバイト）は、作業役が issue #227 に分けた。"
     },
     {
       "number": 191,
@@ -65,10 +63,9 @@
         "test-programs/suites/032-other-errors",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 1,
-      "reason": "直し方が1つである（lib/Lexer.mll のコメントの規則が、改行を数える）。手書きのファイルは、どの issue とも重ならない。件数をそろえるために、作業役 1 にする。",
-      "unverified_notes_from_the_assignment_investigation": "新しいテストは test-programs/suites/032-other-errors/037-<説明的な名前>/（README.md、改行のないコメントで終わる Test.zum、zustral-stderr.txt）に置く想定で、まだない。同じ #172 の流れのテストは、032-other-errors/032-error-after-blank-lines-at-the-start-of-the-file-points-at-its-line にある。Test.zum は、最後の改行を付けずにコミットする必要がある（エディタや pre-commit が足さないか、確かめる）。cli/Os.ml の前後の空白の切り詰めは、#172 で外してある（032 の README による）。tools/refactoring/coverage.sh:97 は、ファイルごとの行から lib/Lexer.ml を除くが、1行目の `total-with-generated` には生成された Lexer.ml が入る。そのため coverage.txt の1行目が変わる見込みである（推測）。measure.sh の state の数え方（measure.sh:121-123）は `new_line` を数えないので、metrics.tsv の `lib/Lexer.mll 186 ... state 4` の行は、行数を保てば変わらない見込みである（推測）。README.md の「次にやること」から #199 を外す。#191 と同じく README.md と coverage.txt の1行目を書き換えるので、2つの PR の後の方で、記録を取り直す。"
+      "reason": "直し方が1つである（lib/Lexer.mll のコメントの規則が、改行を数える）。手書きのファイルは、どの issue とも重ならない。件数をそろえるために、作業役 1 にする。 PR #234 でマージした。"
     },
     {
       "number": 205,
@@ -80,10 +77,9 @@
         "test-programs/cli/005-compile-help/expected.txt",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 1,
-      "reason": "直し方が issue に書いてある（bin を exe にし、--error-format の行を足す）。cli/CliEngine.ml を #207 と共有するので、作業役 1 にする。",
-      "unverified_notes_from_the_assignment_investigation": "・`bin` は2か所ある。111行の `One of \\`bin\\`, \\`tc\\`, \\`c\\`. Default is \\`bin\\`.` と、116行の `--no-entrypoint` の説明の `` `bin` target. ``。issue は「使い方の文面の `bin` を、`exe` にする」としているので、両方を直す。文書の側に `bin` を target として書いた場所は、README の「次にやること」と docs/issues/20261124/issue-174/fix-plan.adoc の108行（経緯の記録）だけで、直す対象はない（grep で確かめた）。\n・行を足すと cli/CliEngine.ml は177行から増え、`print_endline` は measure.sh の io の列に数えられる見込みなので、tools/refactoring/expected/metrics.tsv の `cli/CliEngine.ml` の行（今は `177 1 0 0 37 ...`）と coverage.txt の `cli/CliEngine.ml 100.00 93/93` が変わる（推測。実行はしていない）。AGENTS.md の200行以内の目安には収まる。\n・#207 も cli/CliEngine.ml（160行の `Filename.temp_file`）を触りうる。同じファイルでも離れた場所なのでコードは衝突しにくいが、記録の metrics.tsv と coverage.txt の同じ行がぶつかる。後に入る方が記録を取り直す。\n・docs/issues/20261201/issue-205/ はまだない（新しく作る作業記録）。"
+      "reason": "直し方が issue に書いてある（bin を exe にし、--error-format の行を足す）。cli/CliEngine.ml を #207 と共有するので、作業役 1 にする。 PR #236 でマージした。"
     },
     {
       "number": 200,
@@ -103,10 +99,9 @@
         "test/UnexecutedCheckerTest.ml",
         "test/UnexecutedDeclarationsTest.ml"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 2,
-      "reason": "期待する動きは1つである（N を2倍にすると、時間がほぼ2倍になる）。2つ目の形（function-per-type）の原因は、issue が「調べていない」と書いているので、測る時間が要る。lib/TypingPass.ml を #217 と共有するおそれがある（推測）ので、作業役 2 にする。",
-      "unverified_notes_from_the_assignment_investigation": "LexEnv の側は、既にある `IdentifierMap`（lib/IdentifierMap.ml 9-15行、`Map.Make` で identifier を鍵にする）へ declared を置き換えれば足りる見込み。`push_var` は同名を断る（LexEnv.ml 51-56行）ので、リストの順に依存する探索はなく、Map にしても意味は変わらない（`remove_var` も名前で消すだけ、73-78行）。`awaiting_initial_value` も `List.exists` と `List.filter` で探すリストだが、`let` の初期値の評価中だけ入るので、短い（推測）。`function-per-type` は原因が未調査なので、作業役は最初に callgrind で測る時間が要る。候補は Env.ml の `store_function_body`（447-469行、`List.filter` で全宣言を作り直す。BodyExtractionPass.ml 19行から関数ごとに呼ばれる）と `register` の `add_reserved`（233行、`List.exists` で全宣言を探す）である。`augment_module`（TypingPass.ml 816-836行）が 3.5 倍になる理由は、その中の augment_decl 経由の LexEnv の呼び出しだと思われる（推測）。CI の記録: lib/LexEnv.ml の行数が変わるので `measure.sh --record` で tools/refactoring/expected/metrics.tsv（61行 `lib/LexEnv.ml 86 ...`）を、`coverage.sh --record` で expected/coverage.txt（52行 `lib/LexEnv.ml 100.00 33/33`）を書き直す。Env.ml を変えれば同じファイルの Env.ml の行も変わる。新しい行が実行されないと expected/unexecuted-lines.tsv の検査で落ちる。振る舞いは変わらないので新しいエラーメッセージはなく、テストは既存の end-to-end で足りる。factory の作業記録として docs/issues/<日付>/issue-200/ に fix-plan.adoc と totals.txt を置き、前後の時間を generate-program-with-many-variables-in-one-function.py で測って計画に書く（#177 の前例）。ほかの issue との衝突: #191（`for` ループの変数の借用で内部エラー）は TypingPass.ml の `augment_for`（405行、411行で `push_var`）か `augment_borrow`（415行）を触るかもしれない（推測）。同じ作業役に順に割り当てるか、LexEnv.mli の API を変えないようにすれば衝突は小さい。"
+      "reason": "期待する動きは1つである（N を2倍にすると、時間がほぼ2倍になる）。2つ目の形（function-per-type）の原因は、issue が「調べていない」と書いているので、測る時間が要る。lib/TypingPass.ml を #217 と共有するおそれがある（推測）ので、作業役 2 にする。 PR #229 でマージした。残りは、作業役が issue #228 にした。"
     },
     {
       "number": 44,
@@ -123,10 +118,9 @@
         "docs/plan.md",
         "docs/check-plan.py"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 2,
-      "reason": "組み込みの整数型、浮動小数点型、Bool のインスタンスを足すことは、決まっている。Decimal のインスタンスは、issue が「P と S を型変数にする仕組みの検討と一緒に決める」と書いているので、範囲外とする。docs/plan.md と docs/check-plan.py を #43 と共有するので、同じ作業役 2 にする。",
-      "unverified_notes_from_the_assignment_investigation": "コンパイラを変えないので、tools/refactoring/measure.sh の記録（lib/ を測る）、エラーメッセージのテスト、coverage.sh には影響しない（measure.sh:37 などが $ROOT/lib を見る）。確かめるのは CI の stdlib-build と stdlib-test（.github/workflows/build-and-test.yml:95,98 の `make -C standard` と `./standard/test_bin`）。新しいモジュールを足すなら standard/Makefile の MODULES に足す必要があるが、既存の2モジュールに足すなら Makefile は変えない。対象の型は Bool、Nat8/16/32/64、Int8/16/32/64、Index、ByteSize（lib/builtin/Pervasive.zui:60-64,96）、Float32、Float64 の13個で、Nat8 の Order は既存。インスタンスを並べると Order.zum が 300 行を超えそうで、AGENTS.md の「1ファイルは200行以内」に当たる（Zustral のモジュールは1組の .zui/.zum なので、分けるならモジュールを増やすことになる。推測）。issue 本文のパス `standard/src/Equality.aui` は古く、いまは `.zui`/`.zum`。Decimal の部分が残るので、PR で #44 を閉じるか、Decimal の部分を #61 へ回して閉じるかを PR 本文に書く。浮動小数点の NaN を作るテスト（0.0/0.0 など）がトラップしないかは確かめていない（推測）。他の issue とファイルは重ならない（#194、#207、#191、#199、#205、#200、#216、#217 はコンパイラ側）。"
+      "reason": "組み込みの整数型、浮動小数点型、Bool のインスタンスを足すことは、決まっている。Decimal のインスタンスは、issue が「P と S を型変数にする仕組みの検討と一緒に決める」と書いているので、範囲外とする。docs/plan.md と docs/check-plan.py を #43 と共有するので、同じ作業役 2 にする。 PR #233 でマージした。レビューで見つけた名前の衝突は、作業役が issue #232 にした。"
     },
     {
       "number": 216,
@@ -141,10 +135,9 @@
         "test-programs/suites/007-borrowing",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 2,
-      "reason": "直し方が1つである（関数ポインタの変数の呼び出しを、その変数の読み取りに数える）。規則は #179 で決まっている。lib/LinearityCheck.ml と lib/VariableUsesOfExpression.ml を #217 と共有するので、#217 の前に、作業役 2 にする。",
-      "unverified_notes_from_the_assignment_investigation": "#217 と同じファイルを触る。どちらも lib/LinearityCheck.ml、tools/refactoring/expected/metrics.tsv（LinearityCheck.ml は今642行で、行が増えれば記録し直す）、docs/walkthrough.md の84行目と152行目、README.md の「次にやること」と「選んだ既定」の表、test-programs/suites/007-borrowing の新しいテストの番号（今は053まで。次は054）を触る。だから、2つは同じ作業役に、#216、#217 の順で渡すのがよい。docs/walkthrough.md の84行目は今「書き込みの借用に数えるのは `&!x` と `&~x` だけである」と書いていて、#217 の直し方しだいで書き換わる。#192 の計画（docs/issues/20261201/issue-192/fix-plan.adoc）の「範囲外」には `show(fp(1), touch(&!fp))` が挙がっている。日付の付いた記録なので、計画は書き換えない（その計画の「直さなかったこと」が同じ方針を書いている）。lib/VariableUsesOfExpression.mli の19行目は、呼び出しの関数名を集めないと書いている。lib/VariableUsesOfExpression.ml の36〜37行目のコメントも同じ前提に立っている。この2つは直す。Ast の段では、`FunctionCall` の名前が関数のこともある。ただ、同じ名前の変数が有効範囲にあれば、型検査はその変数の呼び出しとして扱う（lib/TypeCheckExpr.ml の223〜229行目 `augment_call`）。なので、同じ文の `&!foo` と並んだ `foo(…)` は変数の呼び出しになり、誤って断ることはない、と推測する。issue の実行例は、関数ポインタを書き換えるのに `refMutToPointer` と `store`（安全でないモジュール）を使う。エラーを確かめるテストなら、`&![Fn[Index, Index], R]` を受け取る関数を呼ぶだけでよく、安全でないモジュールは要らない（推測）。新しい計画は docs/issues/<日付>/issue-216/ に置くことになり、まだない。サイズの M は、2か所の変更に、テスト2〜3件、文書、計測値の記録し直し、ファクトリーの計画、セルフレビュー、CI（25分）を足した見込みである。"
+      "reason": "直し方が1つである（関数ポインタの変数の呼び出しを、その変数の読み取りに数える）。規則は #179 で決まっている。lib/LinearityCheck.ml と lib/VariableUsesOfExpression.ml を #217 と共有するので、#217 の前に、作業役 2 にする。 PR #235 でマージした。"
     },
     {
       "number": 217,
@@ -165,10 +158,9 @@
         "test-programs/suites/007-borrowing",
         "tools/refactoring/expected/metrics.tsv"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 2,
-      "reason": "何を断るかは、#192 で所有者が決めている。直し方の案は試されておらず、扱う issue の中でいちばん大きい。lib/LinearityCheck.ml などを #216 と共有するので、#216 の後に、作業役 2 にする。",
-      "unverified_notes_from_the_assignment_investigation": "#216 と同じファイル（lib/LinearityCheck.ml、tools/refactoring/expected/metrics.tsv、docs/walkthrough.md の84行目と152行目、README.md、test-programs/suites/007-borrowing のテスト番号）を触る。だから、同じ作業役に #216 の後で渡すのがよい。依存はないが、型の付いた後の段で組を1つの式として数えるやり方にすれば、#216 で LinearityCheck.ml の TFptrCall に足す数え方が、持ち上げた形にもそのまま効く。そうなると、Ast の段の #192 の検査（lib/ExpressionsLiftedApart*.ml、lib/VariableUsesOfExpression.ml）は要らなくなるかもしれない。消すなら、#216 がそこに足す変更とぶつかる。後に作る PR が、先にマージされた変更の上で消すことになる（推測）。lib/LiftControlPass.ml は、コメントを除いて203行で、すでに200行の約束を越えている（#192 の計画の「実装の記録」）。lib/LinearityCheck.ml も642行ある。触る行を増やすと、AGENTS.md の「1ファイル200行以内」に、さらに反する。エラーの文面は、1つの式のとき `The variable `r` cannot be consumed while it is borrowed (immutably).` である（issue の引用）。型の付いた後の段で数えれば、既存の文面で済み、新しい文面のテストは要らない見込みである（推測）。#192 の計画の「範囲外」は、Ast の段の検査と1つの式とで文面が違うことを挙げている。型の付いた段に移すなら、ここもそろうかもしれない（推測）。#217 は、5時間の締め切りの中では、終わらないおそれがいちばん大きい。なので、#216 を先に終えてから着手するのがよい。related_code のうち、lib/Stages.ml、lib/TypingPass.ml、lib/DesugarBorrows.ml、lib/LiftControlPass.ml は、直し方しだいで触る候補である（推測）。"
+      "reason": "何を断るかは、#192 で所有者が決めている。直し方の案は試されておらず、扱う issue の中でいちばん大きい。lib/LinearityCheck.ml などを #216 と共有するので、#216 の後に、作業役 2 にする。 PR #237 でマージした。"
     },
     {
       "number": 219,
@@ -180,10 +172,9 @@
         "test-programs/make.py",
         "test-programs/Makefile"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 1,
-      "reason": "PR #220 が、README の「次にやること」に足した。108件のテストを、名前どおりの演算子に直す。生成スクリプト（test-programs/make.py と Makefile）は、issue が「直すか、2つとも消す」と書いている。どちらも元に戻せるので、作業役が選び、PR に理由を書く。手書きのファイルは、どの issue とも重ならない。",
-      "unverified_notes_from_the_assignment_investigation": "コンパイラを変えないので、`measure.sh` の記録（`tools/refactoring/expected/metrics.tsv`）は変わらない。`coverage.sh` の `tools/refactoring/expected/coverage.txt` は、ファイルごとの実行された行の数を記録している。`+`、`-`、`/` は型エラーで止まり、メソッド名を選ぶ所（`lib/TypeCheckExpr.ml` の1033行）まで届かないので、変わらないと見ている（推測）。CI で差が出たときだけ `coverage.sh --record` で記録し直す。コンパイラの不具合が見つからないことは、`augment_arithmetic`（`lib/TypeCheckExpr.ml` の1004行から1049行）を読んで確かめた。両辺の型は演算子を見ずに比べている。ただし、実行して確かめてはいない。#43 と #37 とは、`README.md` の「次にやること」の行のほかに、触るファイルが重ならない。もう一方の作業役に並べて割り当ててよい。"
+      "reason": "PR #220 が、README の「次にやること」に足した。108件のテストを、名前どおりの演算子に直す。生成スクリプト（test-programs/make.py と Makefile）は、issue が「直すか、2つとも消す」と書いている。どちらも元に戻せるので、作業役が選び、PR に理由を書く。手書きのファイルは、どの issue とも重ならない。 PR #238 でマージした。生成スクリプトは、作業役が、直さずに消した。"
     },
     {
       "number": 43,
@@ -196,10 +187,9 @@
         "docs/plan.md",
         "docs/check-plan.py"
       ],
-      "status": "queued",
+      "status": "done",
       "assigned_to_worker": 2,
-      "reason": "足すテストは、issue が3つ挙げている。確かめ方は docs/plan.md の B6 にある。docs/plan.md と docs/check-plan.py を #44 と共有するので、同じ作業役 2 にする。",
-      "unverified_notes_from_the_assignment_investigation": "本文の前提の一部は古くなっている。本文の「なぜ直すか」は、標準ライブラリのテストが #36 のために失敗していることを理由にしている。#36 は閉じていて、CI は標準ライブラリをビルドし、テストも実行する（`.github/workflows/build-and-test.yml` の94行から98行）。それに、いまのスイートには `c->n := c->n + 1;` を書いた補助関数がいくつもある（`007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow/Test.zum` の8行など。grep で18件）。そのため、`ref->x := ref->x + 41` の形は、すでにほかのテストを通して間接に守られているかもしれない（推測。変異では試していない）。`r.x := r.y` の形（`X.Y := X.`）は、grep で1件も見つからなかった。置き場所は `test-programs/suites/019-assignment/`（いまは 001 から 012 まで）が順当である。どのテストのディレクトリにも `README.md` があるので、それに倣う。コンパイラを変えないので `measure.sh` の記録は変わらない。#37 も、docs/plan.md によれば同じ場所（`LiftControlPass`、`TypingPass`）を触るので、#43 を先にマージする。#37 と同じ作業役に、#43、#37 の順で割り当てるのがよい。2つとも `docs/plan.md`（B6 と L5 の「結果。」）と `README.md` を書き換える。"
+      "reason": "足すテストは、issue が3つ挙げている。確かめ方は docs/plan.md の B6 にある。docs/plan.md と docs/check-plan.py を #44 と共有するので、同じ作業役 2 にする。 PR #239 でマージした。"
     },
     {
       "number": 37,
