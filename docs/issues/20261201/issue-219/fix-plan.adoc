@@ -1,0 +1,76 @@
+= issue #219 の修正計画: `012-numbers` の108件を名前どおりの演算子にして、作り直せない生成スクリプトを消す
+
+== 目的
+
+issue #219 は、`test-programs/suites/012-numbers/` の `add-`、`sub-`、`div-` で始まる108件のテストが、名前と違って `a * b` を試していることを報告している。
+
+終わりの条件は、108件が名前どおりの演算子（`+`、`-`、`/`）を試していることと、テストを作ったスクリプトが、直るか、消えることである。
+
+== 現状
+
+`origin/master`（2e0293fb）で、issue の数え方を実行した。4行とも `36 a * b` を出す。
+
+----
+cd test-programs/suites/012-numbers
+for p in add sub mul div; do cat $p-*/Test.zum | grep -oE 'a [-+*/] b' | sort | uniq -c; done
+----
+
+原因は、`test-programs/make.py` が、演算子を `*` に固定していることである。このスクリプトは、いまのテストを作り直せない。期待するエラーを古い平文の形で書き出し（いまは JSON である）、ディレクトリがあると失敗する。呼ぶのは `test-programs/Makefile` だけで、その `clean` は、手書きのテスト7件ごと `suites/012-numbers/` を消す。Makefile を呼ぶものは、CI にも `run-tests.sh` にも文書にもない。
+
+リスク: 書き換えたテストが落ちたら、コンパイラの不具合である。
+
+== 変更
+
+* 108件の `Test.zum` と `zustral-stderr.txt` の `a * b` を、`add-` は `a + b`、`sub-` は `a - b`、`div-` は `a / b` に書き換える。`zustral-stderr.txt` は、`context` に同じ行を写している。演算子は1文字のままなので、`span` は変わらない。書き換えは、`sed` で行う。
++
+----
+cd test-programs/suites/012-numbers
+for pair in "add +" "sub -" "div /"; do set -- $pair; for d in $1-*/; do sed -i "s|a \* b|a $2 b|" $d/Test.zum $d/zustral-stderr.txt; done; done
+----
+* `test-programs/make.py` と `test-programs/Makefile` を消す。
+
+スクリプトを直さずに消す理由は、次のとおりである。
+
+* 直すには、演算子、JSON の出力、いまの位置、既にあるディレクトリ、手書きのテストを消さない `clean` の、すべてを書き直すことになる。ほぼ新しいスクリプトである。
+* 期待する出力を作り直す道具は、もうある。`python test-programs/runner.py --replace-stderr` が、コンパイラの出力から `zustral-stderr.txt` を書く。雛形を2つ目の場所に持つと、今回のように、テストとずれる。
+* どこからも呼ばれていない。144件のテストは、リポジトリにある。
+
+== テスト
+
+テストそのものを直す issue なので、新しいテストは足さない。確かめることは2つである。
+
+* 書き換えた後、issue の数え方が、`add` は `36 a + b`、`sub` は `36 a - b`、`mul` は `36 a * b`、`div` は `36 a / b` を出す。`zustral-stderr.txt` も同じである。
+* `python test-programs/runner.py` が、すべて通る。型の違う変数どうしの `+`、`-`、`/` を、コンパイラが同じ文面で断るということである。
+
+== 確認
+
+* 計測値: コンパイラを変えないので、変わらない。
+* カバレッジ: `coverage.sh --messages` と `coverage.sh --unexecuted --check` が通ることを確かめる。`*` を試すテストは、`mul-` の36件が残る。
+* base との比較（`check.sh`）: 差は出ない。この検査は、base のコンパイラといまのコンパイラの両方に、いまの木のプログラムを読ませて、出力を比べる。コンパイラを変えないので、出力は同じである。
+
+== 範囲外
+
+* コンパイラの変更。
+* README の「次にやること」の書き換え。調整役が、実行の終わりに書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の「直すとき」の3点（108件の書き換え、スクリプトを直すか消す、落ちたら別の issue）に、計画が対応している。
+* 見つけたこと: `sed` の対象を、`add-`、`sub-`、`div-` のディレクトリに絞る。`mul-` と、手書きの7件（`arithmetic-Float32` など）には、触らない。
+
+=== 2回目
+
+* 見つけたこと: スクリプトと Makefile を名指しする文書を探した。`docs/issues/20261124/issue-172/fix-plan.adoc` の1行だけで、過去の作業の記録なので、書き換えない。
+* `test-programs/` の直下に、ほかの Makefile の利用者はない。
+
+=== 3回目
+
+* 頭から読み直した。新しく見つけたことはない。
+
+== 実装の記録
+
+* 書き換えた後の数え方は、`Test.zum` も `zustral-stderr.txt` も、`add` が `36 a + b`、`sub` が `36 a - b`、`mul` が `36 a * b`、`div` が `36 a / b` だった。
+* `python test-programs/runner.py` は、すべて通った。コンパイラの不具合は、見つからなかった。型の違う変数どうしの `+`、`-`、`/` は、`*` と同じ文面で断られる。
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。base との比較（`check.sh`）は、CI に任せる。
