@@ -60,7 +60,7 @@ lib/Imports.ml	59	1	0	0	0	0	0	0	0	0	0
 lib/InstanceIdSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/InstanceMethodsMatchTypeclass.ml	66	3	0	0	0	0	0	0	0	0	0
 lib/LexEnv.ml	86	2	0	0	0	0	0	1	0	0	0
-lib/Lexer.mll	186	4	0	4	0	0	0	0	0	0	0
+lib/Lexer.mll	188	4	0	4	0	0	0	0	0	0	0
 lib/LiftControlPass.ml	221	0	0	0	0	0	0	0	0	0	0
 lib/LineageOfMonomorph.ml	88	1	0	0	0	0	0	0	0	0	0
 lib/LinearityCheck.ml	642	17	0	0	0	0	0	2	0	0	0
