@@ -1,0 +1,33 @@
+{
+  "number": 205,
+  "title": "`zustral compile --help` が、ない値 `bin` を挙げ、`--error-format` を載せていない",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "`zustral compile --help` の文面が、実際のオプションと合っていない。`--target-type` の値と既定に、コンパイラが受けない `bin` を挙げている（受けるのは `exe`）。`--error-format` が載っていない。`bin` を `exe` にして、`--error-format`（`plain` か `json`。既定は `plain`）の行を足すことを求めている。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "いまのコードで再現し、期待する文面が issue に書いてある。",
+  "current_behavior": "origin/master（2e0293fb）に #194 と #207 の修正を足したコンパイラで確かめた。`zustral compile --help` は `--target-type   One of `bin`, `tc`, `c`. Default is `bin`.` と、`--no-entrypoint` の説明に `` `bin` target.`` を出し、`--error-format` の行はない（`test-programs/cli/005-compile-help/expected.txt` が固定している）。`zustral compile A.zum --target-type=bin --entrypoint=A:main --output=a` は「Unknown target type `bin`」で失敗する。",
+  "how_it_works_now": "`cli/CliEngine.ml` の `print_compile_usage` が、文面を `print_endline` で1行ずつ出す。`cli/CliParser.ml` の `parse_target_type` は、`exe`、`c`、`tc` を受け、`--target-type` がなければ実行ファイルを作る。`--error-format` は、`cli/CliParser.ml` が値（`plain` か `json`）を検査し、`cli/ErrorReportingModeOfArguments.ml` が、引数のどこかに `--error-format=json` があるかで、エラーの出し方を決める。",
+  "why_it_is_this_way": [
+    {
+      "claim": "`bin` の文面は、フォークの元の Austral から来たままである。`exe` と食い違うことを選んだ記録はない。",
+      "source": "git log -S'Default is `bin`'（cf922fd4 と、ファイルを移した f1e4032f だけ）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "「引数のどこかに `--error-format=json` があれば、コマンドラインのエラーと内部エラーを含めて、どのエラーも JSON で出す」",
+      "source": "README.md の、選んだ既定の表の #174",
+      "kind": "quoted"
+    },
+    {
+      "claim": "使い方の文面の食い違いは、#174 の PR のコードレビューで見つけて、その PR では直さなかった。",
+      "source": "issue #205 の「経緯」",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [],
+  "related_code": ["cli/CliEngine.ml: print_compile_usage", "cli/CliParser.ml: parse_target_type", "cli/ErrorReportingModeOfArguments.ml"],
+  "related_tests": ["test-programs/cli/005-compile-help", "test-programs/cli/011-compile-explicit-exe"],
+  "affected_ci_checks": ["command-line tests", "metrics equal the record", "equivalence with the base branch（差を報告するだけで、落ちない）"],
+  "risks": []
+}
