@@ -51,7 +51,7 @@ let parse_mod_source (s: string): mod_source =
 let parse_entrypoint (s: string): entrypoint =
   let ss = String.split_on_char ':' s in
   match ss with
-  | [mn; i] ->
+  | [mn; i] when mn <> "" && i <> "" ->
      Entrypoint (make_mod_name mn, make_ident i)
   | _ ->
      cli_error NoSpan (InvalidEntrypoint s)

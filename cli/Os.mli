@@ -18,6 +18,12 @@ val read_file_to_string : string -> string
     The first argument is the path, the second the contents. *)
 val write_string_to_file : string -> string -> unit
 
+(** Create an empty file in the directory for temporary files, with a name
+    that starts with [zustral_] and ends with the given suffix, and return its
+    path. If the file cannot be created, the error is that of a file that
+    cannot be written: it names the directory. *)
+val create_temporary_file_with_suffix : string -> string
+
 (** Represents the output of running an external command. *)
 type command_output =
   CommandOutput of { command: string; code: int; stdout: string; stderr: string }
