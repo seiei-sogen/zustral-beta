@@ -1,0 +1,47 @@
+{
+  "number": 217,
+  "title": "書き込みの参照を値として渡す式が、持ち上げで分かれる式の間で、書き込みの借用に数えられない（#192 の残り）",
+  "base_commit": "edbd4398b8a11ebca1715abaf949e5fbd852d2a6",
+  "summary": "制御の持ち上げが別の文へ分ける式（`for` の下限と上限、代入の右辺と左辺の添字）の間で、書き込みの参照を値として渡す式（`bump(r)`、`&(r->inner)`）を、1つの式に書いたときと同じに断る。型の付いた後の段で調べる。",
+  "depends_on": [216],
+  "status": "done",
+  "reason": "何を断るかは #192 で所有者が決めている。直し方は、線形性の検査の中に収まった。#216 と同じファイルを触るので、#216 の後に行う。",
+  "current_behavior": "#216 を直した木（PR #235 の head）のコンパイラで再現した。`r: &![Count, R]` を引数に持つ関数の中の `for i from r->n to bump(r) do printLn(i); end for;` はコンパイルを通り、`0 1 2 3` を出力する。`sp[bump(r)] := r->n;` と `for i from r->n to bumpInner(&(r->inner))` も通る。1つの式に書いた `show(r->n, bump(r));` は `The variable `r` cannot be consumed while it is borrowed (immutably).` で断られる。逆の順の `for i from bump(r) to r->n` は、`Cannot borrow (immutably) the variable `r` because it is already consumed.` で、すでに断られる。",
+  "how_it_works_now": "脱糖の段（`DesugaringPass`）は、`LiftControlPass`、`DesugarPaths`、`DesugarBorrows` の順に文を書き換える。`LiftControlPass.lift` は、`for` の下限と上限を、別々の文 `LetLoopBound` に移す。代入は、右辺を `LetTmp` に移し、左辺と一時変数だけの代入を残す。`DesugarBorrows` は、パス `r->n` と無名の借用を、その式のある文だけを包む `borrow` 文にする。だから、下限 `r->n` の借用は、下限の一時変数の文で終わる。型検査（`TypingPass`）は、2つとも `TLetTmp` にする。線形性の検査（`LinearityCheck.check_stmt`）は、文を順にたどる。`TBorrow` の枝が、変数の状態を `BorrowedRead` か `BorrowedWrite` にし、本体の後で戻す。`TLetTmp` の枝は、式が消費する変数を数えて、そのときの状態と照らす（`check_expr`、`check_var_in_expr`）。上限 `bump(r)` を調べるとき、下限の借用はもう終わっているので、`r` の消費は通る。1つの式では、`borrow` 文が文の全体を包むので、`r` の消費は、借用の中で起きて、断られる。#192 の検査（`lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml`）は、持ち上げの前の、型の付いていない文で、`&!x` と `&~x` だけを書き込みの借用に数える。",
+  "why_it_is_this_way": [
+    {
+      "claim": "#192 の検査が `&!x` と `&~x` だけを数えるのは、型の付く前の文では、書き込みの参照を渡す `bump(r)` と、値を読む `f(i)` を区別できないからである。わざと残した範囲で、別の issue に回した。",
+      "source": "docs/issues/20261201/issue-192/fix-plan.adoc の「範囲外」、issue #217 の「原因」、docs/walkthrough.md の脱糖の節",
+      "kind": "quoted"
+    },
+    {
+      "claim": "持ち上げが別の文へ分ける式を、1つの式の被演算子と同じに扱うことは、所有者が #192 で決めた。",
+      "source": "README.md の「選んだ既定」の表の #192 の行と、その下の「#192 は、所有者が決めた」",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [
+    "issue は、直し方の案（線形性の検査が、一時変数の文と、その値を使う文を、1つの式として数える）を挙げ、試していないと書いている。"
+  ],
+  "related_code": [
+    "lib/LinearityCheck.ml: state_tbl, check_stmt（TLetTmp、TBorrow、TFor、TAssign の枝）, check_expr",
+    "lib/LiftControlPass.ml: lift（AAssign、AFor の枝）",
+    "lib/DesugarBorrows.ml",
+    "lib/TypingPass.ml（LetTmp、LetLoopBound を TLetTmp にする）",
+    "lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml（#192 の検査。変えない）"
+  ],
+  "related_tests": [
+    "test-programs/suites/007-borrowing/042 から 053（#192）",
+    "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow（代入される変数は数えない）"
+  ],
+  "affected_ci_checks": [
+    "end-to-end tests",
+    "metrics equal the record",
+    "every line is executed by a test",
+    "equivalence with the base branch（新しいテストの分だけ差が出る）"
+  ],
+  "risks": [
+    "いま通るプログラムを、断りすぎること。とくに、文の全体を包む借用（利用者が書いた `borrow` 文）の中の `for` と、代入される変数（`c.n := bump(&!c)`、#192 が通すと決めた形）。",
+    "`lib/LinearityCheck.ml` は、すでに 600 行を超えている。行がさらに増える。"
+  ]
+}

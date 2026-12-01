@@ -41,94 +41,6 @@ let universe_linear_ish = function
   | TypeUniverse -> true
   | FreeUniverse | RegionUniverse -> false
 
-(* A variable in the state table, with the number of the change to the table
-   that last added it or set its state. *)
-type state_row = { row_type: ty; row_state: var_state; row_last_change: int }
-
-(* The rows are found by name, so that a lookup does not grow with the number
-   of variables in scope (issue #177). When several variables are wrong, the
-   checks report them from the one changed last: the order the table had when
-   it was a list, and each change put its variable at the head. *)
-type state_tbl = { rows: state_row IdentifierMap.t; last_change: int }
-
-let empty_tbl: state_tbl = { rows = IdentifierMap.empty; last_change = 0 }
-
-(* The variables from the one changed last. *)
-let table_rows (tbl: state_tbl): (identifier * ty * var_state) list =
-  IdentifierMap.bindings tbl.rows
-  |> List.sort (fun (_, a) (_, b) -> compare b.row_last_change a.row_last_change)
-  |> List.map (fun (name, row) -> (name, row.row_type, row.row_state))
-
-let show_state_tbl (tbl: state_tbl): string =
-  "Entries:\n"
-  ^ (String.concat "\n" (List.map (fun (n, _, v) -> (ident_string n) ^ "\t" ^ (show_var_state v)) (table_rows tbl)))
-
-(* The table with the variable `name` in the given state, as its latest change. *)
-let set_variable_as_latest_change (tbl: state_tbl) (name: identifier) (ty: ty) (state: var_state): state_tbl =
-  let change: int = tbl.last_change + 1 in
-  { rows = IdentifierMap.add name { row_type = ty; row_state = state; row_last_change = change } tbl.rows; last_change = change }
-
-let get_entry (tbl: state_tbl) (name: identifier): (ty * var_state) option =
-  Option.map (fun row -> (row.row_type, row.row_state)) (IdentifierMap.find_opt name tbl.rows)
-
-let get_entry_or_fail (place: place) (tbl: state_tbl) (name: identifier): (ty * var_state) =
-  match get_entry tbl name with
-  | Some p -> p
-  | None ->
-     (* Depends on the stage: the type checker has rejected a use of an
-        undeclared variable, and this pass adds each variable to the table where
-        it is declared. *)
-     internal_err place ("variable `"
-          ^ (ident_string name)
-          ^ "` not in state table. Table contents: \n\n"
-          ^ (show_state_tbl tbl))
-
-let add_entry (place: place) (tbl: state_tbl) (name: identifier) (ty: ty): state_tbl =
-  match get_entry tbl name with
-  | None ->
-     set_variable_as_latest_change tbl name ty Unconsumed
-  | Some _ ->
-     (* The justification for this being an internal error is that the compiler
-        should already have caught a duplicate variable. *)
-     internal_err place ("An entry exists in the state table with this name: " ^ (ident_string name))
-
-(* A write reference and a write span are in the Linear universe, so that they
-   are not copied, and can be dropped without being used. *)
-let need_not_be_consumed (ty: ty): bool =
-  match ty with
-  | WriteRef _ | SpanMut _ ->
-     true
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
-  | ReadRef _ | Span _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
-     false
-
-let trim_free (tbl: state_tbl): state_tbl =
-  { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe row.row_type)) tbl.rows }
-
-(* A name this pass updates or removes is in the table: the statement that
-   declares it added it, and every statement removes only the names it added
-   itself, which `add_entry` keeps distinct. *)
-let update_tbl (place: place) (tbl: state_tbl) (name: identifier) (state: var_state): state_tbl =
-  let (ty, _) = get_entry_or_fail place tbl name in
-  set_variable_as_latest_change tbl name ty state
-
-let remove_entry (place: place) (tbl: state_tbl) (name: identifier): state_tbl =
-  let (ty, state) = get_entry_or_fail place tbl name in
-  if not (is_consumed state || need_not_be_consumed ty) && universe_linear_ish (type_universe ty) then
-    linearity_error place (ForgotToConsume name)
-  else
-    { tbl with rows = IdentifierMap.remove name tbl.rows }
-
-let rec remove_entries (place: place) (tbl: state_tbl) (names: identifier list): state_tbl =
-  match names with
-  | first::rest ->
-     remove_entries place (remove_entry place tbl first) rest
-  | [] ->
-     tbl
-
-let tbl_to_list (tbl: state_tbl): (identifier * ty * var_state) list =
-  table_rows tbl
-
 (* How many times the evaluation of an expression consumes a variable. *)
 type appearances =
   | OnEveryPath of int
@@ -193,6 +105,118 @@ let combine_by_variable (combine: appearances -> appearances -> appearances) (a:
 
 let merge_list (l: appearances_by_variable list): appearances_by_variable =
   List.fold_left (combine_by_variable merge) IdentifierMap.empty l
+
+(* A variable in the state table, with the number of the change to the table
+   that last added it or set its state. *)
+type state_row = { row_type: ty; row_state: var_state; row_last_change: int }
+
+(* The rows are found by name, so that a lookup does not grow with the number
+   of variables in scope (issue #177). When several variables are wrong, the
+   checks report them from the one changed last: the order the table had when
+   it was a list, and each change put its variable at the head. *)
+type state_tbl = {
+    rows: state_row IdentifierMap.t;
+    last_change: int;
+    borrows_in_progress: borrow_in_progress list;
+    initializers_of_temporaries: initializer_of_temporary IdentifierMap.t;
+  }
+
+(* A variable that a `borrow` statement around the statement being checked
+   borrows, with the state it has until that statement ends. *)
+and borrow_in_progress = { borrowed_variable: identifier; state_during_borrow: var_state }
+
+(* What the expression that gives a temporary its value did: the borrows that
+   were in progress around it, and the variables it consumed. The control
+   lifting moves an expression of a statement into such a temporary, so the
+   borrows that the expression alone made have ended where the statement uses
+   the temporary (#217). *)
+and initializer_of_temporary = {
+    borrows_in_progress_around_initializer: borrow_in_progress list;
+    variables_consumed_by_initializer: appearances_by_variable;
+  }
+
+let empty_tbl: state_tbl = {
+    rows = IdentifierMap.empty;
+    last_change = 0;
+    borrows_in_progress = [];
+    initializers_of_temporaries = IdentifierMap.empty;
+  }
+
+(* The variables from the one changed last. *)
+let table_rows (tbl: state_tbl): (identifier * ty * var_state) list =
+  IdentifierMap.bindings tbl.rows
+  |> List.sort (fun (_, a) (_, b) -> compare b.row_last_change a.row_last_change)
+  |> List.map (fun (name, row) -> (name, row.row_type, row.row_state))
+
+let show_state_tbl (tbl: state_tbl): string =
+  "Entries:\n"
+  ^ (String.concat "\n" (List.map (fun (n, _, v) -> (ident_string n) ^ "\t" ^ (show_var_state v)) (table_rows tbl)))
+
+(* The table with the variable `name` in the given state, as its latest change. *)
+let set_variable_as_latest_change (tbl: state_tbl) (name: identifier) (ty: ty) (state: var_state): state_tbl =
+  let change: int = tbl.last_change + 1 in
+  { tbl with rows = IdentifierMap.add name { row_type = ty; row_state = state; row_last_change = change } tbl.rows; last_change = change }
+
+let get_entry (tbl: state_tbl) (name: identifier): (ty * var_state) option =
+  Option.map (fun row -> (row.row_type, row.row_state)) (IdentifierMap.find_opt name tbl.rows)
+
+let get_entry_or_fail (place: place) (tbl: state_tbl) (name: identifier): (ty * var_state) =
+  match get_entry tbl name with
+  | Some p -> p
+  | None ->
+     (* Depends on the stage: the type checker has rejected a use of an
+        undeclared variable, and this pass adds each variable to the table where
+        it is declared. *)
+     internal_err place ("variable `"
+          ^ (ident_string name)
+          ^ "` not in state table. Table contents: \n\n"
+          ^ (show_state_tbl tbl))
+
+let add_entry (place: place) (tbl: state_tbl) (name: identifier) (ty: ty): state_tbl =
+  match get_entry tbl name with
+  | None ->
+     set_variable_as_latest_change tbl name ty Unconsumed
+  | Some _ ->
+     (* The justification for this being an internal error is that the compiler
+        should already have caught a duplicate variable. *)
+     internal_err place ("An entry exists in the state table with this name: " ^ (ident_string name))
+
+(* A write reference and a write span are in the Linear universe, so that they
+   are not copied, and can be dropped without being used. *)
+let need_not_be_consumed (ty: ty): bool =
+  match ty with
+  | WriteRef _ | SpanMut _ ->
+     true
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+  | ReadRef _ | Span _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
+     false
+
+let trim_free (tbl: state_tbl): state_tbl =
+  { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe row.row_type)) tbl.rows }
+
+(* A name this pass updates or removes is in the table: the statement that
+   declares it added it, and every statement removes only the names it added
+   itself, which `add_entry` keeps distinct. *)
+let update_tbl (place: place) (tbl: state_tbl) (name: identifier) (state: var_state): state_tbl =
+  let (ty, _) = get_entry_or_fail place tbl name in
+  set_variable_as_latest_change tbl name ty state
+
+let remove_entry (place: place) (tbl: state_tbl) (name: identifier): state_tbl =
+  let (ty, state) = get_entry_or_fail place tbl name in
+  if not (is_consumed state || need_not_be_consumed ty) && universe_linear_ish (type_universe ty) then
+    linearity_error place (ForgotToConsume name)
+  else
+    { tbl with rows = IdentifierMap.remove name tbl.rows }
+
+let rec remove_entries (place: place) (tbl: state_tbl) (names: identifier list): state_tbl =
+  match names with
+  | first::rest ->
+     remove_entries place (remove_entry place tbl first) rest
+  | [] ->
+     tbl
+
+let tbl_to_list (tbl: state_tbl): (identifier * ty * var_state) list =
+  table_rows tbl
 
 (* Counting appearances of variables in expressions *)
 
@@ -384,14 +408,42 @@ and error_write_borrowed_and_used (place: place) (name: identifier) (ty: ty): st
    changed last, so an error names the same variable as when the check went
    through the whole table. A variable that the expression does not use keeps
    its state. The variable of a `for` loop is not in the table. *)
-let check_expr (place: place) (tbl: state_tbl) (expr: texpr): state_tbl =
+let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (consumed: appearances_by_variable): state_tbl =
   let used: (state_row * identifier * appearances) list =
-    IdentifierMap.bindings (count_appearances_of_variables expr)
+    IdentifierMap.bindings consumed
     |> List.filter_map (fun (name, appearances) ->
            Option.map (fun row -> (row, name, appearances)) (IdentifierMap.find_opt name tbl.rows))
     |> List.sort (fun (a, _, _) (b, _, _) -> compare b.row_last_change a.row_last_change)
   in
   Util.iter_with_context (fun tbl (row, name, appearances) -> check_var_in_expr place tbl name row.row_type appearances) tbl used
+
+let check_expr (place: place) (tbl: state_tbl) (expr: texpr): state_tbl =
+  check_variables_consumed_by_expression place tbl (count_appearances_of_variables expr)
+
+(* The initializers of the temporaries that the expression names. *)
+let initializers_of_temporaries_named_in (tbl: state_tbl) (expr: texpr): initializer_of_temporary list =
+  IdentifierMap.bindings (count_appearances_of_variables expr)
+  |> List.filter_map (fun (name, _) -> IdentifierMap.find_opt name tbl.initializers_of_temporaries)
+
+(* The control lifting moves expressions of one statement into temporaries: the
+   two bounds of a `for`, and the right side of an assignment, which comes
+   apart from the indexes of the left side. Such expressions are operands of
+   one statement (#192). In one expression, a borrow that one operand makes
+   lasts while the operands after it are evaluated, so those cannot consume the
+   borrowed variable. Here the borrow has ended with the temporary's own
+   statement, so this checks the later expression against it again (#217). *)
+let check_later_expression_consumes_no_variable_borrowed_for_earlier_one (place: place) (tbl: state_tbl) (initializers_of_earlier_expressions: initializer_of_temporary list) (consumed_by_later: appearances_by_variable): unit =
+  List.iter (fun (initializer_of_earlier_expression: initializer_of_temporary) ->
+      List.iter (fun { borrowed_variable; state_during_borrow } ->
+          let (ty, state_now) = get_entry_or_fail place tbl borrowed_variable in
+          (* A borrow that is still in progress is around the whole statement,
+             and the later expression was checked under it. *)
+          if state_now <> state_during_borrow then
+            Option.iter (fun (appearances: appearances) ->
+                ignore (check_var_in_expr place (update_tbl place tbl borrowed_variable state_during_borrow) borrowed_variable ty appearances))
+              (IdentifierMap.find_opt borrowed_variable consumed_by_later))
+        initializer_of_earlier_expression.borrows_in_progress_around_initializer)
+    initializers_of_earlier_expressions
 
 (* Linearity checking *)
 
@@ -410,8 +462,12 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
   | TLetTmp (name, ty, expr) ->
      (* Add an entry to the table. *)
      let tbl: state_tbl = add_entry place tbl name ty in
-     let tbl: state_tbl = check_expr place tbl expr in
-     tbl
+     let consumed: appearances_by_variable = count_appearances_of_variables expr in
+     let initializer_of_temporary: initializer_of_temporary =
+       { borrows_in_progress_around_initializer = tbl.borrows_in_progress; variables_consumed_by_initializer = consumed }
+     in
+     let tbl: state_tbl = { tbl with initializers_of_temporaries = IdentifierMap.add name initializer_of_temporary tbl.initializers_of_temporaries } in
+     check_variables_consumed_by_expression place tbl consumed
   | TAssignTmp (name, expr) ->
     let tbl: state_tbl = check_expr place tbl expr in
     begin
@@ -454,6 +510,8 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      tbl
   | TAssign (span, lvalue, rvalue) ->
      let place: place = place_inside place span in
+     check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
+       (initializers_of_temporaries_named_in tbl rvalue) (count_appearances_of_variables lvalue);
      let tbl: state_tbl = check_expr place tbl lvalue in
      let tbl: state_tbl = check_expr place tbl rvalue in
      tbl
@@ -503,6 +561,9 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      check_loop_body place tbl body
   | TFor (span, _, start, final, body) ->
      let place: place = place_inside place span in
+     check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
+       (initializers_of_temporaries_named_in tbl start)
+       (merge_list (List.map (fun (final_bound: initializer_of_temporary) -> final_bound.variables_consumed_by_initializer) (initializers_of_temporaries_named_in tbl final)));
      let tbl: state_tbl = check_expr place tbl start in
      let tbl: state_tbl = check_expr place tbl final in
      check_loop_body place tbl body
@@ -519,10 +580,13 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
           linearity_error place (CannotBorrow { mode; name = original; state = reported_state state_before_borrow })
      in
      let tbl: state_tbl = update_tbl place tbl original state_during_borrow in
+     let borrows_in_progress_outside: borrow_in_progress list = tbl.borrows_in_progress in
+     let tbl: state_tbl = { tbl with borrows_in_progress = { borrowed_variable = original; state_during_borrow } :: borrows_in_progress_outside } in
      (* Add the rename. *)
      let tbl: state_tbl = add_entry place tbl rename ref_type in
      (* Traverse the body. *)
      let tbl: state_tbl = check_stmt place tbl body in
+     let tbl: state_tbl = { tbl with borrows_in_progress = borrows_in_progress_outside } in
      (* The borrow ends. A read borrow that began inside another read borrow
         leaves the variable borrowed: the outer borrow goes on. *)
      let tbl: state_tbl = update_tbl place tbl original state_before_borrow in

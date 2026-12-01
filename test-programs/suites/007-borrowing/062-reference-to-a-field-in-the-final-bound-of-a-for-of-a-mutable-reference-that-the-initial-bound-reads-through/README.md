@@ -1,0 +1,1 @@
+Test that a reference to a field of what a mutable reference points to cannot be passed in the final bound of a `for` when the initial bound reads through the reference (issue #217). `for i from r->n to bumpInner(&(r->inner))` is `060` with `&(r->inner)` in place of `r`. Before, the statement was accepted.

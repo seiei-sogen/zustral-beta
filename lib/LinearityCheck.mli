@@ -17,7 +17,8 @@ type var_state =
   | Consumed
 
 (** The state table maps the variables in scope to their type and their
-    consumption state. *)
+    consumption state. It also holds the borrows in progress around the
+    statement being checked, and what the initializer of each temporary did. *)
 type state_tbl
 
 (** Represents the number of times a given variable appears in an expression in different ways. *)

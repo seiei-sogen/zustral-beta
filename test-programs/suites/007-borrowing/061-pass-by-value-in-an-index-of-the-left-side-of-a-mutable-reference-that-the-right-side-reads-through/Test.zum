@@ -1,0 +1,46 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Pointer, Address, allocateBuffer, nullCheck, deallocate, spanWrite);
+
+module body Test is
+    record Inner: Free is
+        m: Index;
+    end;
+
+    record Count: Free is
+        n: Index;
+        inner: Inner;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return 3;
+    end;
+
+    function allocateOrDie(): Pointer[Index] is
+        let address: Address[Index] := allocateBuffer(4);
+        case nullCheck(address) of
+            when Some(value: Pointer[Index]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    generic [R: Region, S: Region]
+    function storeThrough(r: &![Count, R], pointerReference: &![Pointer[Index], S]): Unit is
+        var sp: Span![Index, S] := spanWrite(pointerReference, 0, 3);
+        sp[bump(r)] := r->n;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 0, inner => Inner(m => 0));
+        var pointer: Pointer[Index] := allocateOrDie();
+        storeThrough(&!c, &!pointer);
+        deallocate(pointer);
+        printLn(c.n);
+        return ExitSuccess();
+    end;
+end module body.
