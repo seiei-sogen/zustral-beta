@@ -70,6 +70,11 @@ for cc in "${COMPILERS[@]}"; do
   plain=$(python3 "$RUNTIME/check.py" "$T/wrapping-add/plain" | tail -n 1)
   echo "-- $cc: with the sanitizer [$sanitized], without -fstrict-overflow [$no_strict_overflow], without the sanitizer [$plain]"
   expect "$cc: sanitizer stops the harness" "${sanitized%%:*}" "harness exited with -4"
+  if [[ " ${NIX_HARDENING_ENABLE:-} " == *" strictoverflow "* ]]; then
+    expect "$cc: the nix wrapper hides the wrap from the sanitizer" "$no_strict_overflow" "match 276642 / mismatch 0"
+  else
+    expect "$cc: no wrapper, so -fstrict-overflow is not needed" "${no_strict_overflow%%:*}" "harness exited with -4"
+  fi
   expect "$cc: comparison alone" "$plain" "match 276642 / mismatch 0"
 done
 fi
@@ -89,7 +94,7 @@ target() { # expected compiler-and-flags...
   local expected=$1 actual=accepted first
   shift
   first=$("$@" -fsyntax-only -w -I"$RUNTIME" "$T/guarded.c" 2>&1 | grep -m 1 error) && actual=other-error
-  [[ $first == *"Zustral supports gcc and clang"* ]] && actual=rejected
+  [[ $first == *"Zustral supports gcc, and clang except on its MSVC-compatible targets"* ]] && actual=rejected
   printf '%-9s %s\n' "$actual" "$*"
   expect "$*" "$actual" "$expected"
 }
