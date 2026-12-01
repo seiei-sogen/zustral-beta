@@ -89,3 +89,12 @@ remainder-ignored: 2646 mismatches
 carry-into-next-power-of-two-ignored: 529 mismatches
 all observations as the plan says
 exit 0
+
+#### clang of nixpkgs 23.05 (11.1.0) does not link the sanitized test program: nix-shell -I nixpkgs=$HOME/.cache/zustral/nixpkgs-23.05 -p clang --run 'clang --version | head -n 1; clang -O1 -w -fsanitize=undefined -fsanitize-undefined-trap-on-error -fstrict-overflow -o /dev/null docs/research/decimal-prototype/runtime/harness.c'
+clang version 11.1.0
+harness-489bdc.o: in function `zd_mul':
+harness.c:(.text+0x1bd): undefined reference to `__muloti4'
+harness-489bdc.o: in function `zd_widen':
+harness.c:(.text+0x71d): undefined reference to `__muloti4'
+clang-11: error: linker command failed with exit code 1 (use -v to see invocation)
+exit 1
