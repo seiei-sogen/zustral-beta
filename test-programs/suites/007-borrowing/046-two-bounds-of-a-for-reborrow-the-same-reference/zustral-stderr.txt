@@ -1,1 +1,25 @@
-{}
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "Cannot reborrow the variable " },
+    { "type": "code", "content": "r" },
+    { "type": "text", "content": " because it is already " },
+    { "type": "text", "content": "borrowed (read-write)" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/046-two-bounds-of-a-for-reborrow-the-same-reference/Test.zum",
+    "startp": { "line": 14, "column": 8 },
+    "end": { "line": 16, "column": 16 }
+  },
+  "context": [
+    [ 12, "    generic [R: Region]" ],
+    [ 13, "    function printFromBumpToBump(r: &![Count, R]): Unit is" ],
+    [ 14, "        for i from bump(&~r) to bump(&~r) do" ],
+    [ 15, "            printLn(i);" ],
+    [ 16, "        end for;" ],
+    [ 17, "        return nil;" ],
+    [ 18, "    end;" ]
+  ]
+}

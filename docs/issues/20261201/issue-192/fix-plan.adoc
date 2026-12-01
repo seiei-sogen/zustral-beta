@@ -116,7 +116,7 @@ Cannot borrow (mutably) the variable c because it is already borrowed (read-only
 * `CONTEXT.md`: 「脱糖」と「線形性の検査」の項を、合わせる。
 * `README.md`: #192 を、「次にやること」から「選んだ既定」の表へ移す。日付を直す。
 
-`lib/LiftControlPass.ml` は、いま、コメントを除いて 201 行ある。検査をこのファイルに書くと、200 行の約束を越える。呼び出しの2行だけを足す。
+`lib/LiftControlPass.ml` は、いま、コメントを除いて 201 行ある。検査をこのファイルに書くと、200 行の約束を越える。呼び出しの2行だけを足す。`open` は足さず、呼び出しの行に、モジュールの名前を書く。左辺のパスは、`Ast.AAssign` の枝のパターンで取り出す。行は増えない。
 
 == テスト
 
@@ -131,7 +131,7 @@ Cannot borrow (mutably) the variable c because it is already borrowed (read-only
 通るままであることを固定するテスト。直す前も、直した後も通る。
 
 * `047-assign-field-of-a-variable-from-its-own-mutable-borrow`: `c.n := bump(&!c)` と、引数の参照 `r` での `r\->n := bump(&~r)`。代入される変数は数えない。いまは、欄への代入を固定するテストがない。
-* `048-assignments-whose-right-side-is-each-kind-of-expression`: 代入の右辺に、式の種類を一通り書く。変数を集める関数の枝を、すべて実行する。
+* `048-assignments-whose-right-side-is-each-kind-of-expression`: 代入の右辺に、式の種類を一通り書く。変数を集める関数の枝を、パスの添字の枝のほかは、すべて実行する。添字を書くにはスパンが要り、スパンを作るには安全でないモジュールが要る。添字の枝は、043 と 044 が実行する。
 
 == 確認
 
@@ -147,3 +147,19 @@ Cannot borrow (mutably) the variable c because it is already borrowed (read-only
 * 関数ポインタの変数を呼ぶ式と、その変数の書き込みの借用（`show(fp(1), touch(&!fp))`）。1つの式の中でも、いまは通る。#179 の規則の側の話である。
 * エラーの順。この検査は、型検査より前に走る。この形の文に型エラーもあると、このエラーが先に出る。
 * 線形の変数の文面。持ち上げの前の文には、型がない。ほかの組が線形の変数を消費していても、文面は「cannot be read」になる。1つの式の中では「cannot be consumed」である。
+
+== 実装の記録
+
+* 2つのコミットに分けた。1つ目は、テストだけを足した。`python3 test-programs/runner.py 007-borrowing 04` で、042 から 046 の5件が「Zustral compiler succeeded, but was expected to fail.」で落ち、047 と 048 は通った。2つ目で、検査と文書を足し、計測値を記録し直した。7件とも通る。
+* 直す前のコンパイラでは、5つのプログラムは通った。gcc での出力は、042 が `0 1`、043 が `9 1`、044 が `9 0`、045 と 046 が `1 2` である。042 の下限と 044 の右辺は、`bump` の前の値を読んだ。043 の添字は、`bump` の後の値を読み、`sp[1]` に書いた。
+* 直した後、5つのプログラムは、どれも `Linearity Error` になる。位置は、その文である。`for` は `for` の行から `end for;` の行まで、代入は代入の文の1行である。
+** 042、043、044: `The variable c cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow.`
+** 045: `Cannot borrow (mutably) the variable c because it is already borrowed (read-write).`
+** 046: `Cannot reborrow the variable r because it is already borrowed (read-write).`
+* 「現状」の表の形を、直した後のコンパイラで試した。`for` の形と、添字のある代入の形は、どれも断られる。借り直しの `for i from r\->n to bump(&~r)` は、`The variable r cannot be read while it is borrowed (mutably)` になる。`n := bumpIndex(&!n)`、`c.n := bump(&!c)`、`c.n := c.n + 1` は通り、gcc と clang で同じ出力になる。1つの式に書いた形は、前と同じエラーである。
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。カバレッジの検査は、新しいモジュールの行を1つも挙げなかった。
+* `tools/refactoring/measure.sh --record` で、計測値を記録し直した。新しい2つのファイルの行が増え、`lib/LiftControlPass.ml` は 221 行から 223 行になった。コメントを除くと 203 行で、200 行の約束を越えたままである。
+* 計画と違えたこと。
+** `lib/LiftControlPass.ml` で、呼び出しの2行のほかに、`Ast.AAssign` の枝のパターンを変えた。左辺のパスに名前を付けるためである。`open` を足すと行が増えるので、呼び出しの行にモジュールの名前を書いた。「変更」の節を直した。
+** 048 には、計画が挙げた式の種類のほかに、`if` 式と、名前付きの引数の呼び出しと、`&!` も書いた。変数を集める関数の枝を、パスの添字の枝のほかは、このテストだけで実行する。「テスト」の節を直した。
+** 計画のファイルは、1つ目のコミットに入れなかった。計画は、作業の途中で、`bf12dc9` として先にコミットされていた。

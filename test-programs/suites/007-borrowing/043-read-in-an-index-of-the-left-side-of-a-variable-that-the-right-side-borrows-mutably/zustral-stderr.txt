@@ -1,1 +1,24 @@
-{}
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "c" },
+    {
+      "type": "text",
+      "content": " cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/043-read-in-an-index-of-the-left-side-of-a-variable-that-the-right-side-borrows-mutably/Test.zum",
+    "startp": { "line": 33, "column": 12 },
+    "end": { "line": 33, "column": 33 }
+  },
+  "context": [
+    [ 31, "            sp[0] := 9;" ],
+    [ 32, "            sp[1] := 9;" ],
+    [ 33, "            sp[c.n] := bump(&!c);" ],
+    [ 34, "            printLn(sp[0]);" ],
+    [ 35, "            printLn(sp[1]);" ]
+  ]
+}
