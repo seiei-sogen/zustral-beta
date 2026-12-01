@@ -1,0 +1,73 @@
+= issue #205 の修正計画: `zustral compile --help` の `bin` を `exe` にして、`--error-format` を載せる
+
+== 目的
+
+issue #205 は、`zustral compile --help` の文面が、実際のオプションと合っていないことを報告している。
+
+終わりの条件は、文面の `bin` が `exe` になることと、`--error-format` の行（`plain` か `json`。既定は `plain`）があることである。
+
+== 現状
+
+`zustral compile --help` は、次を出す（`test-programs/cli/005-compile-help/expected.txt` が固定している）。
+
+----
+    --target-type   One of `bin`, `tc`, `c`. Default is `bin`.
+    --no-entrypoint  Don't compile an entrypoint. Incompatible with
+                    `bin` target.
+----
+
+`zustral compile A.zum --target-type=bin --entrypoint=A:main --output=a` は、「Unknown target type `bin`」で失敗する（実行して確かめた）。`cli/CliParser.ml` の `parse_target_type` が受けるのは、`exe`、`c`、`tc` である。`--error-format` の行はない。
+
+文面を出すのは、`cli/CliEngine.ml` の `print_compile_usage` である。
+
+== 変更
+
+* `cli/CliEngine.ml` の `print_compile_usage`:
+** `--target-type` の行の `bin` を、2つとも `exe` にする。
+** `--no-entrypoint` の説明の `bin` を、`exe` にする。
+** `--error-format` の行を足す。値は `plain` と `json`、既定は `plain` である。#174 の決定（引数のどこかに `--error-format=json` があれば、どのエラーも JSON で出す）を、ここで言う。
+
+足す文面は、次の3行である。
+
+----
+    --error-format  One of `plain`, `json`. Default is `plain`. With
+                    `json`, every error is printed as JSON, also an
+                    error of the command line.
+----
+
+== テスト
+
+最初に書く、失敗するテスト: `test-programs/cli/005-compile-help/expected.txt` を、直した後の文面に書き換える。直す前は、落ちる。
+
+== 確認
+
+* 計測値: `cli/CliEngine.ml` の行数と、入出力の数が変わる。`measure.sh --record` で記録し直す。
+* カバレッジ: 足す行は、005 が実行する。
+* エラーメッセージのテスト: 使い方の文面は、エラーではない。
+
+== 範囲外
+
+* `zustral --help`（コマンドの一覧）の文面。`--error-format` は `compile` のオプションである。
+* README の「次にやること」の書き換え。調整役が、実行の終わりに書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の2点に、変更とテストが対応している。
+* 見つけたこと: `bin` は、`--no-entrypoint` の説明にもある。issue は「使い方の文面の `bin` を、`exe` にする」としているので、そこも直す。「変更」に足した。
+
+=== 2回目
+
+* 見つけたこと: 文書の中に、`--target-type` の値として `bin` を書いた場所がないかを `grep` で探した。直す対象は、ない。
+* `--no-entrypoint` が実行ファイルと両立しないことは、`cli/CliParser.ml` の `parse_target_type` で確かめた。
+
+=== 3回目
+
+* 頭から読み直した。新しく見つけたことはない。
+
+== 実装の記録
+
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。base との比較（`check.sh`）は、CI に任せる。
+* `tools/refactoring/expected/metrics.tsv` の `cli/CliEngine.ml` の行を記録し直した。
+* コードレビューで直したこと: `--error-format` の説明を、「引数のどこにあっても」から、「コマンドラインのエラーも JSON で出す」に変えた。`compile` より前に書いた `--error-format=json` は、知らないオプションとして断られる（`test-programs/cli/057`）ので、「どこにあっても」は言いすぎである。
