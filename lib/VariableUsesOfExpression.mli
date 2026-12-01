@@ -15,7 +15,9 @@ type variable_use =
   | BorrowedMutably
   | Reborrowed
 
-(** Every variable the expression names, with how it uses it. *)
+(** Every variable the expression names, with how it uses it. The name of a
+    called function is not one of them, also when it is a function pointer
+    variable. *)
 val variable_uses_of_expression : Ast.aexpr -> (qident * variable_use) list
 
 (** The variables that the index expressions of a path name. The variable at
