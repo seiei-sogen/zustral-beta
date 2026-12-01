@@ -63,13 +63,13 @@ for line in between("| リテラル | 型 |", "**どちらでもない位置。*
     if not line.startswith("|"):
         break
     rows += 1
-    row = re.fullmatch(r"\| `(\d[\d']*)` \| `Decimal\[(\d+), (\d+)\]` \|", line)
+    row = re.fullmatch(r"\| `([+-]?\d+(?:'\d+)*)` \| `Decimal\[(\d+), (\d+)\]` \|", line)
     if not row:
         mismatches += 1
         print(f"3.2 {line}: not an integer literal and its type")
         continue
     literal, precision, scale = row.groups()
-    computed_precision = len(str(int(literal.replace("'", ""))))
+    computed_precision = len(str(abs(int(literal.replace("'", "")))))
     if computed_precision > 38:
         mismatches += 1
         print(f"3.2 {literal}: has {computed_precision} digits, and more than 38 is a compile error")
