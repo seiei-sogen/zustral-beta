@@ -1,0 +1,21 @@
+import Zustral.Pervasive (minimum_index as lowest);
+
+module body Test is
+    record Count: Free is
+        n: Index;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return count->n;
+    end;
+
+    function main(): ExitCode is
+        var lowest: Count := Count(n => 1);
+        for i from minimum_index to bump(&!lowest) do
+            printLn(i);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

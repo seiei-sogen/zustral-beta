@@ -26,8 +26,7 @@ let rec lift (supply: Supply.t) (stmt: Ast.astmt): AstLC.astmt * Supply.t =
   | Ast.ADestructure (span, m, qbl, e, s) ->
      let (s, supply) = lift supply s in
      (AstLC.ADestructure (span, m, qbl, transform e, s), supply)
-  | Ast.AAssign (span, (Ast.LValue (_, target_path) as lv), e) ->
-     ExpressionsLiftedApartShareNoMutablyBorrowedVariable.check_expressions_lifted_apart_share_no_mutably_borrowed_variable (Error.AtSpan span) VariableUsesOfExpression.[variable_uses_of_expression e; variable_uses_of_index_expressions_of_path target_path];
+  | Ast.AAssign (span, lv, e) ->
      let (tmp, supply): identifier * Supply.t = fresh_ident supply in
      let e = transform e in
      let lv = transform_lvalue lv in
@@ -110,7 +109,6 @@ let rec lift (supply: Supply.t) (stmt: Ast.astmt): AstLC.astmt * Supply.t =
            )
        ), supply)
   | Ast.AFor {span; name; initial; final; body} ->
-     ExpressionsLiftedApartShareNoMutablyBorrowedVariable.check_expressions_lifted_apart_share_no_mutably_borrowed_variable (Error.AtSpan span) VariableUsesOfExpression.[variable_uses_of_expression initial; variable_uses_of_expression final];
      let (tmp_initial, supply): identifier * Supply.t = fresh_ident supply in
      let (tmp_final, supply): identifier * Supply.t = fresh_ident supply in
      let (body, supply) = lift supply body in

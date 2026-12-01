@@ -1,0 +1,33 @@
+module body Test is
+    record Count: Free is
+        n: Index;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Index is
+        count->n := count->n + 1;
+        return count->n;
+    end;
+
+    function main(): ExitCode is
+        var first: Count := Count(n => 0);
+        var inside: Count := Count(n => 0);
+        var otherwise: Count := Count(n => 0);
+        var afterwards: Count := Count(n => 0);
+        if first.n = 0 then
+            for i from first.n to bump(&!first) do
+                for j from inside.n to bump(&!inside) do
+                    printLn(j);
+                end for;
+            end for;
+        else
+            for k from otherwise.n to bump(&!otherwise) do
+                printLn(k);
+            end for;
+        end if;
+        for l from afterwards.n to bump(&!afterwards) do
+            printLn(l);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

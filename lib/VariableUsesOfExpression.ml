@@ -14,18 +14,18 @@ type variable_use =
   | BorrowedMutably
   | Reborrowed
 
-let rec variable_uses_of_expression (expr: Ast.aexpr): (qident * variable_use) list =
+let rec variable_uses_of_expression (expr: Ast.aexpr): (identifier * variable_use) list =
   match expr with
   | Ast.NilConstant | Ast.BoolConstant _ | Ast.IntConstant _ | Ast.FloatConstant _ | Ast.StringConstant _ | Ast.SizeOf _ ->
      []
   | Ast.Variable name | Ast.BorrowExpr (ReadBorrow, name) ->
-     [(name, ReadOrBorrowedImmutably)]
+     [(local_name name, ReadOrBorrowedImmutably)]
   | Ast.BorrowExpr (WriteBorrow, name) ->
-     [(name, BorrowedMutably)]
+     [(local_name name, BorrowedMutably)]
   | Ast.Reborrow name ->
-     [(name, Reborrowed)]
+     [(local_name name, Reborrowed)]
   | Ast.Path (head, elems) | Ast.RefPath (head, elems) ->
-     (head, ReadOrBorrowedImmutably) :: variable_uses_of_index_expressions_of_path elems
+     (local_name head, ReadOrBorrowedImmutably) :: variable_uses_of_index_expressions_of_path elems
   | Ast.ArithmeticNegation operand | Ast.Negation operand | Ast.Deref operand | Ast.Typecast (operand, _) ->
      variable_uses_of_expression operand
   | Ast.ArithmeticExpression (_, left, right) | Ast.Comparison (_, left, right) | Ast.Conjunction (left, right) | Ast.Disjunction (left, right) ->
@@ -39,10 +39,10 @@ let rec variable_uses_of_expression (expr: Ast.aexpr): (qident * variable_use) l
   | Ast.FunctionCall (_, Ast.Named named_arguments) ->
      variable_uses_of_expressions (List.map snd named_arguments)
 
-and variable_uses_of_expressions (exprs: Ast.aexpr list): (qident * variable_use) list =
+and variable_uses_of_expressions (exprs: Ast.aexpr list): (identifier * variable_use) list =
   List.concat_map variable_uses_of_expression exprs
 
-and variable_uses_of_index_expressions_of_path (elems: Ast.path_elem list): (qident * variable_use) list =
+and variable_uses_of_index_expressions_of_path (elems: Ast.path_elem list): (identifier * variable_use) list =
   List.concat_map (fun (elem: Ast.path_elem) ->
       match elem with
       | Ast.SlotAccessor _ | Ast.PointerSlotAccessor _ -> []
