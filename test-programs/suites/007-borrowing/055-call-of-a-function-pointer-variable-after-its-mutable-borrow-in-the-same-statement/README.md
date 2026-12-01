@@ -1,0 +1,1 @@
+Test that a function pointer variable cannot be called in the statement that borrows it mutably, when the call comes after the borrow (issue #216). `show(touch(&!f), f(1))` is `054` with the arguments in the other order. Before, the statement was accepted.

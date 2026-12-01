@@ -1,0 +1,1 @@
+Test that a function pointer variable cannot be called in an index of the left side of an assignment when the right side borrows it mutably (issue #216). `sp[f(0)] := touch(&!f)` is the rule of issue #192 for a read that is a call of the variable. Before, the call was not counted as a read, and the statement was accepted.

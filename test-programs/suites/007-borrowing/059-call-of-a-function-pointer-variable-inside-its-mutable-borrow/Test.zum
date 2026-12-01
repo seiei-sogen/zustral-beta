@@ -1,0 +1,13 @@
+module body Test is
+    function addOne(x: Index): Index is
+        return x + 1;
+    end;
+
+    function main(): ExitCode is
+        var f: Fn[Index, Index] := addOne;
+        borrow r: &![Fn[Index, Index], R] := &!f do
+            printLn(f(1));
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.

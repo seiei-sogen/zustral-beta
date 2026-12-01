@@ -226,8 +226,9 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      merge_list (List.map c args)
   | TVarMethodCall { args; _ } ->
      merge_list (List.map c args)
-  | TFptrCall (_, _, args, _) ->
-     merge_list (List.map c args)
+  | TFptrCall (function_pointer_variable, _, args, _) ->
+     (* The call reads the variable (#216). *)
+     merge_list (IdentifierMap.singleton function_pointer_variable consumed_once :: List.map c args)
   | TCast (e, _) | TImplicitCast (e, _) ->
      c e
   | TComparison (_, lhs, rhs) ->

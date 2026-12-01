@@ -1,0 +1,1 @@
+Test that a function pointer variable can be called before and after the statement that borrows it mutably, and that a function of the module can be called in a statement that borrows mutably a variable of another name (issue #216). The rule of `054` is about one statement: the borrow ends with its statement.

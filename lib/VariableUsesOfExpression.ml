@@ -32,12 +32,16 @@ let rec variable_uses_of_expression (expr: Ast.aexpr): (identifier * variable_us
      variable_uses_of_expressions [left; right]
   | Ast.IfExpression (condition, then_value, else_value) ->
      variable_uses_of_expressions [condition; then_value; else_value]
-  (* The name of the called function is left out: the linearity check does not
-     count the call of a function pointer variable as a use of it either. *)
-  | Ast.Embed (_, _, arguments) | Ast.FunctionCall (_, Ast.Positional arguments) ->
+  | Ast.Embed (_, _, arguments) ->
      variable_uses_of_expressions arguments
-  | Ast.FunctionCall (_, Ast.Named named_arguments) ->
-     variable_uses_of_expressions (List.map snd named_arguments)
+  (* The call of a function pointer variable reads the variable (#216). The
+     name of a called function is in the list too: it is not the name of a
+     variable in scope, as such a variable would be the one called, so no
+     borrow in the statement can name it. *)
+  | Ast.FunctionCall (called, Ast.Positional arguments) ->
+     (local_name called, ReadOrBorrowedImmutably) :: variable_uses_of_expressions arguments
+  | Ast.FunctionCall (called, Ast.Named named_arguments) ->
+     (local_name called, ReadOrBorrowedImmutably) :: variable_uses_of_expressions (List.map snd named_arguments)
 
 and variable_uses_of_expressions (exprs: Ast.aexpr list): (identifier * variable_use) list =
   List.concat_map variable_uses_of_expression exprs

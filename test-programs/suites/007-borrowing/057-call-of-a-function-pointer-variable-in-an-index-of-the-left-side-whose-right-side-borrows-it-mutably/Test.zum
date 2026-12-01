@@ -1,0 +1,39 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Pointer, Address, allocateBuffer, nullCheck, deallocate, spanWrite);
+
+module body Test is
+    function addOne(x: Index): Index is
+        return x + 1;
+    end;
+
+    generic [R: Region]
+    function touch(f: &![Fn[Index, Index], R]): Index is
+        return 0;
+    end;
+
+    function allocateOrDie(): Pointer[Index] is
+        let address: Address[Index] := allocateBuffer(2);
+        case nullCheck(address) of
+            when Some(value: Pointer[Index]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    function main(): ExitCode is
+        var f: Fn[Index, Index] := addOne;
+        var pointer: Pointer[Index] := allocateOrDie();
+        borrow ref: &![Pointer[Index], R] := &!pointer do
+            var sp: Span![Index, R] := spanWrite(ref, 0, 1);
+            sp[0] := 9;
+            sp[1] := 9;
+            sp[f(0)] := touch(&!f);
+            printLn(sp[0]);
+            printLn(sp[1]);
+        end borrow;
+        deallocate(pointer);
+        return ExitSuccess();
+    end;
+end module body.

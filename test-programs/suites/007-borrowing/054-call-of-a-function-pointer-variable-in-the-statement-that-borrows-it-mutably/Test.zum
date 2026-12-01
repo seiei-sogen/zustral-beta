@@ -1,0 +1,22 @@
+module body Test is
+    function addOne(x: Index): Index is
+        return x + 1;
+    end;
+
+    generic [R: Region]
+    function touch(f: &![Fn[Index, Index], R]): Index is
+        return 0;
+    end;
+
+    function show(a: Index, b: Index): Unit is
+        printLn(a);
+        printLn(b);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var f: Fn[Index, Index] := addOne;
+        show(f(1), touch(&!f));
+        return ExitSuccess();
+    end;
+end module body.

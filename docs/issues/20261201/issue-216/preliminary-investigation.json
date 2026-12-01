@@ -1,0 +1,50 @@
+{
+  "number": 216,
+  "title": "関数ポインタの変数を呼ぶ式が、書き込みの借用と同じ文の読み取りを断る規則（#179）に数えられない",
+  "base_commit": "6bac6fb769343c19320cc9f2b285516fa968107e",
+  "summary": "関数ポインタの変数 `f` の呼び出し `f(1)` を、その変数の読み取りに数える。線形性の検査（1つの式）と、#192 の検査（`for` の下限と上限、代入の右辺と左辺の添字）の両方である。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "直し方が issue に1つだけ書いてあり、規則は #179 と #192 で決まっている。",
+  "current_behavior": "6bac6fb769343c19320cc9f2b285516fa968107e のコンパイラで再現した。`var f: Fn[Index, Index] := addOne;` の後の `show(f(1), touch(&!f));`、`show(touch(&!f), f(1));`、`for i from f(1) to touch(&!f) do`、`sp[f(0)] := touch(&!f);` が、どれもコンパイルを通り、実行できた（出力は順に `2 0`、`0 2`、出力なし、`9 0`）。`touch` は `&![Fn[Index, Index], R]` を受け取るだけの関数で、安全でないモジュールは要らない。",
+  "how_it_works_now": "型検査の `TypeCheckExpr.augment_call` は、呼び出しの名前と同じ名前の変数が有効範囲にあれば、その変数の呼び出し（`TFptrCall`）にする。変数がなければ、宣言の呼び出しにする。線形性の検査の `LinearityCheck.count_appearances_of_variables` は、式の中で変数が現れた回数を数える。`TFptrCall` の枝は、引数だけを数え、呼び出す変数を数えない。#192 の検査は、型の付く前の文で行う。`VariableUsesOfExpression.variable_uses_of_expression` が式の使う変数を集め、`ExpressionsLiftedApartShareNoMutablyBorrowedVariable` が、持ち上げで分かれる式の間で比べる。`Ast.FunctionCall` の枝は、引数だけを集め、呼び出しの名前を集めない。",
+  "why_it_is_this_way": [
+    {
+      "claim": "`TFptrCall` の枝が引数だけを数えるのは、#143 の修正（cc47cbd0、#170）で数え方を書き直したときからである。その前の形も、呼び出す変数を数えていなかったかどうかは、辿っていない。",
+      "source": "`git log -S'TFptrCall (_, _, args, _)' -- lib/LinearityCheck.ml` の最初のコミットが cc47cbd0",
+      "kind": "inferred"
+    },
+    {
+      "claim": "#192 の検査が呼び出しの名前を集めないのは、線形性の検査に合わせたからである。わざと選んだ規則ではなく、合わせた先の抜けである。",
+      "source": "lib/VariableUsesOfExpression.ml のコメント「The name of the called function is left out: the linearity check does not count the call of a function pointer variable as a use of it either.」（d59b265c、#215）と、issue #216 の「原因」",
+      "kind": "quoted"
+    },
+    {
+      "claim": "#192 の PR は、この抜けを見つけたが、#179 の規則の側の話なので、直さなかった。",
+      "source": "docs/issues/20261201/issue-192/fix-plan.adoc の「範囲外」と、issue #216 の「経緯」",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [
+    "安全なコードだけで関数ポインタの変数を書き換えられるかは、issue も確かめていない。この修正は、書き換えられるかどうかによらず、規則をそろえる。"
+  ],
+  "related_code": [
+    "lib/LinearityCheck.ml: count_appearances_of_variables",
+    "lib/VariableUsesOfExpression.ml: variable_uses_of_expression",
+    "lib/VariableUsesOfExpression.mli",
+    "lib/TypeCheckExpr.ml: augment_call"
+  ],
+  "related_tests": [
+    "test-programs/suites/007-borrowing/039-read-of-a-variable-in-the-statement-that-borrows-it-mutably（#179）",
+    "test-programs/suites/007-borrowing/042 から 053（#192）"
+  ],
+  "affected_ci_checks": [
+    "end-to-end tests",
+    "metrics equal the record",
+    "every line is executed by a test",
+    "equivalence with the base branch（差は 0 のはず。通っていたプログラムのうち、断るようになるものが、リポジトリにないこと）"
+  ],
+  "risks": [
+    "型の付く前の文では、呼び出しの名前が関数か変数かが分からない。名前をいつも読み取りとして集めても、誤って断らないことを確かめる必要がある。同じ名前の変数が有効範囲にあれば、型検査はその変数の呼び出しにする（`augment_call`）。変数がなければ、その名前の `&!` は書けない。"
+  ]
+}
