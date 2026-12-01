@@ -34,7 +34,9 @@ let exponent = 'e' | 'E'
 let sign = '+' | '-'
 let period = '.'
 
-let comment = "--" [^ '\r' '\n']* newline?
+(* Without the newline after it: the rule of `newline` counts the line. A
+   comment that ends the file has no newline to count (issue #199). *)
+let comment = "--" [^ '\r' '\n']*
 
 (* Token regexes *)
 
@@ -52,7 +54,7 @@ let float_constant = dec_digits period dec_digits? (exponent sign? dec_digits)?
 
 rule token = parse
   (* Comments *)
-  | comment { new_line lexbuf; token lexbuf }
+  | comment { token lexbuf }
   (* Brackets *)
   | "(" { LPAREN }
   | ")" { RPAREN }

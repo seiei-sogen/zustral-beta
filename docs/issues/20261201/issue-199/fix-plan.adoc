@@ -1,0 +1,63 @@
+= issue #199 の修正計画: コメントの規則は、行を数えない。改行の規則に数えさせる
+
+== 目的
+
+issue #199 は、ファイルが改行のないコメントで終わると、ファイルの終わりで起きるエラーの行が、1つ大きくなることを報告している。
+
+終わりの条件は、issue の再現のファイル（5行）で、構文エラーの位置が5行目になることである。
+
+== 現状
+
+`origin/master`（2e0293fb）で確かめた。5行目が改行のない `-- the end` で、`end module body.` のないファイルをコンパイルすると、`Parse Error` の位置が `line 6, column 0` になる。
+
+原因は、`lib/Lexer.mll` である。`comment` は `"--" [^ '\r' '\n']* newline?` で、後ろの改行を、あれば含める。規則 `| comment { new_line lexbuf; token lexbuf }` は、改行がなくても `new_line` を呼ぶ。
+
+`cli/Os.ml` の `read_file_to_string` は、ファイルの終わりの空白と改行を切り落とす（#172）。だから、元のファイルがコメントと改行で終わっていても、字句解析には、改行のないコメントで終わる文字列が届く。コメントで終わるファイルは、どれも当てはまる。
+
+関係するテストは、同じ #172 の流れの `test-programs/suites/032-other-errors/032-error-after-blank-lines-at-the-start-of-the-file-points-at-its-line` である。
+
+リスク: コメントの後ろの改行を数える場所が変わる。途中のコメントの後の位置が変わらないことは、既存のテストのすべてが確かめる。
+
+== 変更
+
+* `lib/Lexer.mll` の `comment` から `newline?` を外す。規則 `comment` から `new_line lexbuf` を外す。コメントの後ろの改行は、`newline` の規則（`| newline { new_line lexbuf; token lexbuf }`）が数える。issue が挙げた直し方である。
+
+`comment` を使うのは、`token` の規則の1か所だけである（`grep -n comment lib/Lexer.mll`）。
+
+== テスト
+
+最初に書く、失敗するテスト: `test-programs/suites/032-other-errors/037-error-at-the-end-of-a-file-that-ends-in-a-comment-without-a-newline-points-at-its-last-line`。issue の再現のファイルを `Test.zum` にする（モジュールの名前は `Test`）。`zustral-stderr.txt` の `span` は、直す前は `line 6, column 0`、直した後は `line 5, column 10` である。`Test.zum` は、最後の改行なしでコミットする。
+
+== 確認
+
+* 計測値: `lib/Lexer.mll` の行数が変わる。`measure.sh --record` で記録し直す。
+* カバレッジ: `coverage.txt` は CI の検査が比べない（`coverage.sh --unexecuted --check` は、実行されない行がないことだけを見る）。通ることを確かめる。
+* エラーメッセージのテスト: 文面は増えない。
+* base との比較（`check.sh`）: 新しいテストの差だけが出る見込みである。
+
+== 範囲外
+
+* `read_file_to_string` が、ファイルの終わりの空白を切り落とすこと（#172 が決めた）。
+* README の「次にやること」の書き換え。調整役が、実行の終わりに書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue が求めること（位置が5行目になる）に、変更とテストが対応している。
+* 見つけたこと: `\r\n` で終わるコメント。`[^ '\r' '\n']*` は `\r` の前で止まり、`newline` の規則が `\r\n` を1つの改行として数える。直す前と同じ数え方である。
+
+=== 2回目
+
+* 見つけたこと: 文字列リテラルの中の `--` は、`read_string` の規則が読むので、`comment` の変更は届かない。
+* 調整役のメモは、`coverage.txt` の1行目が変わると見ていた。CI がその記録を比べるかを確かめて、「確認」を直した。
+
+=== 3回目
+
+* 頭から読み直した。新しく見つけたことはない。テストのディレクトリの名前は、032 と同じ形（何が、どこを指すか）である。
+
+== 実装の記録
+
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査は、すべて `ok` だった。base との比較（`check.sh`）は、CI に任せる。
+* issue の手順で確かめた。直す前は `line 6, column 0`、直した後は `line 5, column 10` である。`context` に、3行目から5行目が出るようになった。
+* `tools/refactoring/expected/metrics.tsv` の `lib/Lexer.mll` の行を記録し直した。

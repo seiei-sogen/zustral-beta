@@ -1,0 +1,28 @@
+{
+  "number": 199,
+  "title": "ファイルが改行のないコメントで終わると、ファイルの終わりのエラーの行が1つ大きくなる",
+  "base_commit": "2e0293fb7895e4d890aa7c5749f9bea8ef186226",
+  "summary": "ファイルが、後ろに改行のないコメントで終わると、ファイルの終わりで起きる構文エラーの位置が、1行下の 0 桁になる。位置が、ファイルの最後の行になることを求めている。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "いまのコードで再現し、原因と直し方が issue に書いてある。",
+  "current_behavior": "origin/master（2e0293fb）で確かめた。5行で、5行目が改行のない `-- the end` のファイル（`end module body.` がない）を `zustral compile Test.zum --entrypoint=Test:main --target-type=c --output=c.c --error-format=json` でコンパイルすると、`Parse Error` の `span` が `\"startp\": { \"line\": 6, \"column\": 0 }` になる。`context` は 4行目と5行目だけである。",
+  "how_it_works_now": "`cli/Os.ml` の `read_file_to_string` が、ファイルの終わりの空白と改行を切り落とす（`without_whitespace_at_the_end`、#172）。だから、コメントで終わるファイルは、元に改行があっても、字句解析には改行のないコメントで終わる文字列が届く。`lib/Lexer.mll` の `comment` は `\"--\" [^ '\\r' '\\n']* newline?` で、後ろの改行を、あれば含める。規則 `| comment { new_line lexbuf; token lexbuf }` は、改行があってもなくても `new_line` を呼ぶ。ファイルの終わりのコメントで、行の番号が1つ進み、桁が 0 に戻る。構文解析のエラーは、そのときの `lexbuf` の位置を使う。",
+  "why_it_is_this_way": [
+    {
+      "claim": "`comment` の規則は、フォークの元の Austral から来たままである。改行のないコメントでも行を数えることを、選んだ記録はない。",
+      "source": "git log -S'newline?' -- lib/Lexer.mll（cf922fd4 だけ）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "「最後の行が、改行で終わらないコメントのファイル。ファイルの終わりで起きるエラーが、1 行下の 0 桁を指す。`lib/Lexer.mll` の `comment` の規則が、改行がなくても `new_line` を呼ぶからである。作業の中で見つけた。別の issue にする。」",
+      "source": "docs/issues/20261124/issue-172/fix-plan.adoc",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [],
+  "related_code": ["lib/Lexer.mll: comment, token", "cli/Os.ml: without_whitespace_at_the_end"],
+  "related_tests": ["test-programs/suites/032-other-errors/032-error-after-blank-lines-at-the-start-of-the-file-points-at-its-line"],
+  "affected_ci_checks": ["end-to-end tests", "metrics equal the record", "every line is executed by a test", "equivalence with the base branch（差を報告するだけで、落ちない）"],
+  "risks": ["`Test.zum` は、最後の改行なしでコミットする必要がある。", "コメントの後ろの改行を数える場所が、`comment` の規則から `newline` の規則へ移る。途中のコメントの行の数え方が変わらないことは、既存のテストのすべてで確かめる。"]
+}
