@@ -1,0 +1,23 @@
+module body Test is
+    record Pair: Free is
+        x: Int64;
+        y: Int64;
+    end;
+
+    generic [R: Region]
+    function addFortyOneToX(ref: &![Pair, R]): Unit is
+        ref->x := ref->x + 41;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var r: Pair := Pair(x => 1, y => 2);
+        r.x := r.y;
+        printLn(r.x);
+        r.y := r.x + 40;
+        printLn(r.y);
+        addFortyOneToX(&!r);
+        printLn(r.x);
+        return ExitSuccess();
+    end;
+end module body.

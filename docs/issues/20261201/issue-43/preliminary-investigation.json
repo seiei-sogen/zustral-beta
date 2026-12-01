@@ -1,0 +1,46 @@
+{
+  "number": 43,
+  "title": "代入の右辺を一時変数へ移す処理が守る性質を、end-to-end のテストが確かめていない",
+  "base_commit": "a739c534b18a4a3c84ed8f380a9fcc05136b250a",
+  "summary": "`LiftControlPass` は、代入の右辺を一時変数へ移し、右辺の読み取りの借用を、左辺の書き込みの借用より先に終わらせている。`r.x := r.y;`、`r.y := r.x + 40;`、`ref->x := ref->x + 41;` が通ることを確かめる end-to-end のテストを足す。",
+  "depends_on": [],
+  "status": "done",
+  "reason": "足すテストは issue が3つ挙げている。確かめ方は docs/plan.md の B6 にある。コンパイラは変えない。",
+  "current_behavior": "edbd4398b8a11ebca1715abaf949e5fbd852d2a6 のコンパイラで確かめた。3つの代入は通り、実行すると `2`、`42`、`43` を出力する。`lib/LiftControlPass.ml` の `Ast.AAssign` の枝を、右辺を一時変数へ移さない形（`AstLC.AAssign (span, transform_lvalue lv, transform e)`）にした変異のコンパイラでは、`python test-programs/runner.py` で 18 件のテストが落ちた（足したテストを入れると 19 件）。issue を立てたときは、284 件すべてが通ったと書いてある。",
+  "how_it_works_now": "`LiftControlPass.lift` の `Ast.AAssign` の枝は、代入 `lv := e` を、`LetTmp (tmp, e)` と `AAssign (lv, Temporary tmp)` の2つの文のブロックにする。`DesugarPaths` と `DesugarBorrows` は、パス `r.y` を、その式のある文だけを包む読み取りの `borrow` 文にし、左辺のパス `r.x` を、代入の文だけを包む書き込みの `borrow` 文にする。2つの文に分かれているので、読み取りの借用は、書き込みの借用が始まる前に終わる。分けなければ、2つの `borrow` 文が入れ子になり、線形性の検査（`LinearityCheck.check_stmt` の `TBorrow` の枝）が、書き込みで借用されている変数の読み取りの借用を断る。",
+  "why_it_is_this_way": [
+    {
+      "claim": "代入の右辺を一時変数へ移す処理は、フォーク元の Austral からある。",
+      "source": "`git log -S'AstLC.LetTmp' -- lib/LiftControlPass.ml` の最初のコミットが cf922fd4（フォークの起点）",
+      "kind": "inferred"
+    },
+    {
+      "claim": "この処理を外しても end-to-end のテストが通ることは、#22 の修正の調査で、処理を外して runner.py を走らせて見つけた。そのとき壊れたことを知らせたのは、標準ライブラリのビルドだけだった。",
+      "source": "issue #43 の「現象」",
+      "kind": "quoted"
+    },
+    {
+      "claim": "issue の「なぜ直すか」が挙げる、標準ライブラリのテストの失敗（#36）は、直っている。CI は標準ライブラリをビルドし、テストも実行する。",
+      "source": "docs/plan.md の B1 の「結果。」、.github/workflows/build-and-test.yml の `build the stdlib` と `test the stdlib`",
+      "kind": "quoted"
+    }
+  ],
+  "unanswered_by_the_record": [
+    "変異で落ちる 18 件のテストが、いつ、どの issue で足されたかは、1件ずつは辿っていない。名前からは、#179、#192 と、代入の型検査のテスト（019-assignment）が多い。"
+  ],
+  "related_code": [
+    "lib/LiftControlPass.ml: lift（Ast.AAssign の枝）",
+    "lib/DesugarBorrows.ml",
+    "lib/LinearityCheck.ml: check_stmt（TBorrow の枝）"
+  ],
+  "related_tests": [
+    "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow",
+    "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow",
+    "test-programs/suites/019-assignment"
+  ],
+  "affected_ci_checks": [
+    "end-to-end tests",
+    "equivalence with the base branch（テストを足すだけなので、差は 0）"
+  ],
+  "risks": []
+}

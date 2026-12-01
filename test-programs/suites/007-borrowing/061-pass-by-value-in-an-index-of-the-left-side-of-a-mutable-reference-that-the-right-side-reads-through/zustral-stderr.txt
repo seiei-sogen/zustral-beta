@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "r" },
+    {
+      "type": "text",
+      "content": " cannot be consumed while it is borrowed (immutably)."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/061-pass-by-value-in-an-index-of-the-left-side-of-a-mutable-reference-that-the-right-side-reads-through/Test.zum",
+    "startp": { "line": 34, "column": 8 },
+    "end": { "line": 34, "column": 28 }
+  },
+  "context": [
+    [
+      32,
+      "    function storeThrough(r: &![Count, R], pointerReference: &![Pointer[Index], S]): Unit is"
+    ],
+    [
+      33,
+      "        var sp: Span![Index, S] := spanWrite(pointerReference, 0, 3);"
+    ],
+    [ 34, "        sp[bump(r)] := r->n;" ],
+    [ 35, "        return nil;" ],
+    [ 36, "    end;" ]
+  ]
+}
