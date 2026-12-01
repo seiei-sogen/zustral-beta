@@ -1,0 +1,1 @@
+Test that the two bounds of a `for` cannot both borrow the same variable mutably (issue #192). `for i from bump(&!c) to bump(&!c)` passes two write references to `c` in one statement, as `show(bump(&!c), bump(&!c))` does in one call. Before, the statement was accepted, and the loop went from 1 to 2.

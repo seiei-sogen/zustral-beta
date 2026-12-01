@@ -1,0 +1,1 @@
+Test that a variable cannot be read in one bound of a `for` when the other bound borrows it mutably (issue #192). `for i from c.n to bump(&!c)` reads `c` in the lower bound and passes a write reference to `c` in the upper bound: the loop would depend on the order the bounds are evaluated in. Before, the read was accepted, and took the value from before `bump` ran.

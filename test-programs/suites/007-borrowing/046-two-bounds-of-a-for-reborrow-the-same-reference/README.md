@@ -1,0 +1,1 @@
+Test that the two bounds of a `for` cannot both reborrow the same reference (issue #192). `for i from bump(&~r) to bump(&~r)` makes two write references from `r` in one statement. Before, the statement was accepted, and the loop went from 1 to 2.

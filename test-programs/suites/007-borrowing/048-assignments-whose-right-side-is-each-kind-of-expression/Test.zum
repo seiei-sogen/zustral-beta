@@ -1,0 +1,36 @@
+module body Test is
+    record Count: Free is
+        n: Int32;
+    end;
+
+    generic [R: Region]
+    function bump(count: &![Count, R]): Int32 is
+        count->n := count->n + 1;
+        return count->n;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 3);
+        var n: Int32 := 0;
+        var u: Unit := nil;
+        var t: Bool := false;
+        var s: ByteSize := 0;
+        u := nil;
+        n := -c.n;
+        t := n < 0;
+        t := t and (n < 1);
+        t := t or (n < 1);
+        t := not t;
+        n := (n : Int32);
+        s := sizeof(Int32);
+        n := if t then n else bump(count => &!c);
+        borrow r: &![Count, R] := &!c do
+            n := bump(&~r);
+        end borrow;
+        borrow q: &[Count, Q] := &c do
+            n := !(&(q->n));
+        end borrow;
+        printLn(n);
+        return ExitSuccess();
+    end;
+end module body.

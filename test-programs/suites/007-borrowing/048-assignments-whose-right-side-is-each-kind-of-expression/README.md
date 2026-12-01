@@ -1,0 +1,1 @@
+Test that an assignment compiles whose right side is each kind of expression that appears on no other right side in the tests: `nil`, `-`, a comparison, `and`, `or`, `not`, a type annotation, `sizeof`, a call with named arguments, `&~`, `!` and `->` (issue #192). The check of issue #192 collects the variables of every right side. Before, this was accepted too.

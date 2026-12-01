@@ -1,0 +1,1 @@
+Test that a field of a variable can be assigned the result of a call that borrows the same variable mutably (issue #192): `c.n := bump(&!c)`, and `r->n := bump(&~r)` with `r` a write reference. The assigned variable does not count as a use, because the assignment does not read it. Before, this was accepted too.
