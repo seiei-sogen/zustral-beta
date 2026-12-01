@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "f" },
+    {
+      "type": "text",
+      "content": " cannot be read while it is borrowed (mutably): the reference can change it. Read it through the reference, or before the borrow."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/056-call-of-a-function-pointer-variable-in-one-bound-of-a-for-whose-other-bound-borrows-it-mutably/Test.zum",
+    "startp": { "line": 13, "column": 8 },
+    "end": { "line": 15, "column": 16 }
+  },
+  "context": [
+    [ 11, "    function main(): ExitCode is" ],
+    [ 12, "        var f: Fn[Index, Index] := addOne;" ],
+    [ 13, "        for i from f(1) to touch(&!f) do" ],
+    [ 14, "            printLn(i);" ],
+    [ 15, "        end for;" ],
+    [ 16, "        return ExitSuccess();" ],
+    [ 17, "    end;" ]
+  ]
+}

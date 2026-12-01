@@ -1,0 +1,98 @@
+= issue #216 の修正計画: 関数ポインタの変数の呼び出しを、その変数の読み取りに数える
+
+== 目的
+
+issue #216 は、関数ポインタの変数を呼ぶ式が、書き込みの借用と同じ文の読み取りを断る規則（#179、#192）に数えられないことを報告している。
+
+終わりの条件は、次の2つである。
+
+* 関数ポインタの変数 `f` の呼び出しと、`&!f` を、1つの文に書くと、線形性のエラーになる。1つの式でも、`for` の下限と上限でも、代入の右辺と左辺の添字でも、同じである。
+* 関数ポインタの変数を呼ばないプログラムと、呼ぶ変数を同じ文や、その変数の書き込みの借用の中で使わないプログラムは、通ったままである。
+
+== 現状
+
+`6bac6fb7` のコンパイラで確かめた。次の4つの文は、どれもコンパイルを通る。`f` は `var f: Fn[Index, Index] := addOne;`、`touch` は `&![Fn[Index, Index], R]` を受け取る関数である。
+
+[cols="3,1"]
+|===
+| 文 | 実行したときの出力
+
+| `show(f(1), touch(&!f));` | `2`、`0`
+| `show(touch(&!f), f(1));` | `0`、`2`
+| `for i from f(1) to touch(&!f) do printLn(i); end for;` | なし
+| `sp[f(0)] := touch(&!f);` の後に `sp[0]` と `sp[1]` を出す | `9`、`0`
+|===
+
+関係するコードは、次の2つである。
+
+* `lib/LinearityCheck.ml` の `count_appearances_of_variables`: `TFptrCall` の枝が、引数だけを数える。
+* `lib/VariableUsesOfExpression.ml` の `variable_uses_of_expression`: `Ast.FunctionCall` の枝が、引数だけを集める。コメントと `.mli` は、線形性の検査に合わせて、呼び出しの名前を集めないと書いている。
+
+リスクは、型の付く前の文では、呼び出しの名前が関数か変数かが分からないことである。
+
+* 同じ名前の変数が有効範囲にあれば、型検査は、その変数の呼び出しにする（`TypeCheckExpr.augment_call`）。
+* 変数がなければ、その名前の `&!` は書けない。型検査が断る。
+* だから、呼び出しの名前をいつも読み取りとして集めても、関数の呼び出しを誤って断ることはない。読み取りどうしは、ぶつからない。
+
+== 変更
+
+* `lib/LinearityCheck.ml`: `TFptrCall` の枝で、呼び出す変数を、1回の使用に数える。
+* `lib/VariableUsesOfExpression.ml`: `Ast.FunctionCall` の枝で、呼び出しの名前を、読み取りとして集める。`Ast.Embed` は名前を持たないので、枝を分ける。
+* `lib/VariableUsesOfExpression.mli`: 説明を、集めるものに合わせる。
+* `docs/walkthrough.md`: 脱糖の節（#192 の検査）と、線形性の検査の節に、関数ポインタの変数の呼び出しが読み取りであることを書く。
+
+== テスト
+
+最初に書く、失敗するテストは、`test-programs/suites/007-borrowing` の次の6つである。054 から 057 と 059 は、直す前はコンパイルを通るので、失敗する。
+
+* `054-call-of-a-function-pointer-variable-in-the-statement-that-borrows-it-mutably`: `show(f(1), touch(&!f))`。
+* `055-call-of-a-function-pointer-variable-after-its-mutable-borrow-in-the-same-statement`: `show(touch(&!f), f(1))`。issue の2つ目の例の順である。
+* `056-call-of-a-function-pointer-variable-in-one-bound-of-a-for-whose-other-bound-borrows-it-mutably`: `for i from f(1) to touch(&!f)`。
+* `057-call-of-a-function-pointer-variable-in-an-index-of-the-left-side-whose-right-side-borrows-it-mutably`: `sp[f(0)] := touch(&!f)`。
+* `059-call-of-a-function-pointer-variable-inside-its-mutable-borrow`: `borrow r: &![Fn[Index, Index], R] := &!f do printLn(f(1)); end borrow;`。変数を値で読む `040` と同じ規則である。直す前は通る。
+* `058-call-of-a-function-pointer-variable-and-its-mutable-borrow-in-separate-statements`: 断りすぎないことを確かめる。別々の文なら、借用の前でも後でも呼べる。モジュールの関数の呼び出し `addOne(3)` は、別の名前の変数 `f` を借用する文に書ける。直す前も通る。
+
+エラーの文面は、#179 の `The variable `f` cannot be read while it is borrowed (mutably)` である。新しい文面はない。
+
+== 確認
+
+* 計測値: 行数が変わる。`measure.sh --record` で記録し直す。
+* カバレッジ: 新しい枝（`Ast.FunctionCall` の `Named` の枝で名前を集める行）が、テストで実行されること。
+* base との等価性: リポジトリのプログラムで、差が 0 であること。差があれば、通っていたプログラムを断るようになったということなので、調べる。
+
+== 範囲外
+
+* 書き込みの参照を値として渡す式（`bump(r)`）を、書き込みの借用に数えること。issue #217 である。
+* 安全なコードだけで関数ポインタの変数を書き換えられるかを調べること。issue も確かめていない。規則は、書き換えられるかどうかによらない。
+* `README.md` の「次にやること」。調整役が書く。
+
+== セルフレビュー
+
+=== 1回目
+
+* issue の「直すとき」の2つ（線形性の検査、#192 の検査）に、変更とテストが対応している。`for` と、代入の添字にも、テストがある。
+* 見つけたこと: issue の例は `refMutToPointer` と `store`（安全でないモジュール）で変数を書き換える。エラーを確かめるテストには要らないので、`&!` を受け取るだけの `touch` にした。「現状」にそう書いた。
+* 見つけたこと: 断りすぎを確かめるテストがなかった。058 を足した。
+
+=== 2回目
+
+* 頭から読み直した。`Ast.FunctionCall` の枝は、引数が位置で書かれた形と、名前で書かれた形の2つある。両方で名前を集めると「変更」に書いてあるが、名前で書かれた形で関数ポインタの変数を呼ぶテストがない。カバレッジの検査が、その行の実行を確かめる（既存のテストが、名前付きの引数の呼び出しを持つ）。関数ポインタは仮引数の名前を持たないので、名前付きの引数では呼べないはずである（推測）。「確認」に書いた。
+* 呼び出し元: `variable_uses_of_expression` を使うのは、#192 の検査（`lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml`）だけである（`grep` で確かめた）。`count_appearances_of_variables` を使うのは `LinearityCheck` の中だけである。
+
+=== 3回目
+
+* 頭から読み直した。`docs/walkthrough.md` は、2つの節で規則を述べている（脱糖の節と、線形性の検査の節）。両方を直すと「変更」に書いてある。
+* ほかには見つからなかった。
+
+== 実装の記録
+
+計画のとおりに実装した。base との等価性の検査は、プログラム 3120 件のうち 8 件の差を報告した。新しいテスト（054 から 057）を、base のコンパイラが通すからである。既存のテスト、例、標準ライブラリは、すべて通る。
+
+コードレビューで、次を直した。
+
+* `lib/LinearityCheck.ml` のコメントと `docs/walkthrough.md` が、「呼び出しは、引数より先に、変数を読む」と書いていた。その順は、コンパイラのどこも決めていない（評価順の固定は、引数だけを一時変数へ移す）。数え方は順によらないので、順の記述を消した。
+* 変数の書き込みの借用（`borrow` 文）の本体で、その変数を呼ぶ式も、断るようになる。変数を値で読むときと同じ規則で、同じ経路を通る。「目的」の2つ目の条件を、それに合わせて書き直し、テスト 059 を足した。
+
+直さなかったことは、次のとおりである。
+
+* 誤ったプログラムの一部で、出るエラーが変わる。`for i from addOne(1) to touch(&!addOne)`（`addOne` はモジュールの関数）は、前は型検査が借用を断った。いまは、#192 の検査が先に、`addOne` を変数と呼ぶ線形性のエラーを出す。この検査は型の付く前の文で行うので、名前が変数かどうかを知らない。変数でない名前を値として書いた式（`Ast.Variable`）でも、前から同じである。どちらも、通らないプログラムである。
