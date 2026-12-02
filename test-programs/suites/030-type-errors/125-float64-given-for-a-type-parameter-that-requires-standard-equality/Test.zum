@@ -1,0 +1,19 @@
+import Standard.Equality (
+    Equality,
+    equal
+);
+
+module body Test is
+    generic [T: Free(Equality)]
+    function same(a: T, b: T): Bool is
+        return equal(&a, &b);
+    end;
+
+    function main(): ExitCode is
+        let x: Float64 := 1.5;
+        if same(x, x) then
+            printLn("same");
+        end if;
+        return ExitSuccess();
+    end;
+end module body.

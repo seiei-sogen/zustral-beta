@@ -5,3 +5,6 @@ right, and named arguments in the order of the call, not of the declaration.
 Every program prints from inside its operands, so its output is the order. The
 C compiler does not choose: gcc evaluates the arguments of a C call from the
 last to the first, and clang from the first to the last.
+
+One order is not from left to right. An assignment evaluates its right side
+before the index of its left side (test 029, issue #43).

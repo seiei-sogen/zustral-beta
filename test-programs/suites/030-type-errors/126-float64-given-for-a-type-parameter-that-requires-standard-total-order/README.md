@@ -1,0 +1,1 @@
+Test that a `Float64` cannot be given for a type parameter that requires `TotalOrder` of `Standard.Order` (issue #44). The standard library gives `Float32` and `Float64` only `PartialOrder`: a NaN has no order with any value. `cli.txt` reaches the standard library through `$DIR`, because the tools that run this command from another directory replace only `$DIR`.

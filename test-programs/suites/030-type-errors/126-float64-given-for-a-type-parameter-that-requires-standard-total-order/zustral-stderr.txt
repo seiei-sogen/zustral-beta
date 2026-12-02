@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Type constraint not satisfied: the type " },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": " does not implement the typeclass " },
+    { "type": "code", "content": "TotalOrder" },
+    { "type": "text", "content": "." },
+    { "type": "break" },
+    {
+      "type": "text",
+      "content": "This constraint is for the type variable "
+    },
+    { "type": "code", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/Test.zum",
+    "startp": { "line": 25, "column": 8 },
+    "end": { "line": 27, "column": 15 }
+  },
+  "context": [
+    [ 23, "    function main(): ExitCode is" ],
+    [ 24, "        let x: Float64 := 1.5;" ],
+    [ 25, "        if isLess(x, x) then" ],
+    [ 26, "            printLn(\"less\");" ],
+    [ 27, "        end if;" ],
+    [ 28, "        return ExitSuccess();" ],
+    [ 29, "    end;" ]
+  ]
+}
