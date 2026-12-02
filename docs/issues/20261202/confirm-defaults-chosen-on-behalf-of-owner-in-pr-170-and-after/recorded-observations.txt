@@ -1,7 +1,7 @@
 #### 2026-12-02、Claude Code のクラウド環境（x86-64 の Linux）、nix-shell の中: docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh
 #### gcc は nix の 12.2.0。clang は nix の外の 18.1.3（shell.nix に clang はない）。終了コードは 0。
 
-#### commit 0b3f7ae, gcc (GCC) 12.2.0, Ubuntu clang version 18.1.3 (1ubuntu1)
+#### commit 0b4c378, gcc (GCC) 12.2.0, Ubuntu clang version 18.1.3 (1ubuntu1)
 ok      the suite passes with gcc: 1534 tests
 ok      the suite passes with clang: 1534 tests
 ok      the suite called the C compiler 312 times with gcc and 312 times with clang
@@ -77,9 +77,11 @@ ok      4-#192 tested suite 007-borrowing/029-assign-variable-from-its-own-borro
 ok      4-#192 tested suite 007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow
 ok      4-#90-#144 tested suite 040-region-as-value-type/001-function-parameter-static
 ok      4-#175 tested suite 031-declaration-errors/091-constraint-of-a-region-type-parameter
+ok      4-#175 tested suite 031-declaration-errors/092-constraint-of-a-region-type-parameter-of-an-instance
 ok      4-#174 tested cli 053-unknown-command-with-error-format-json-issue-174
-ok      4-#174 tested unit UnexecutedWordingTest Unexpected exception is an internal error
+ok      4-#174 tested unit UnexecutedWordingTest Exception is reported in the format the arguments ask for
 ok      4-#33 tested cli 031-c-compiler-failure
+ok      4-#33 tested cli 005-compile-help
 ok      4-#33 observed names-and-files-that-are-gone
 ok      4-#39 tested suite 004-union/006-tags-follow-the-declaration-order
 ok      4-#68 recorded docs/decimal.md 生成した C は、gcc（5 以上）か clang でコンパイルする。
