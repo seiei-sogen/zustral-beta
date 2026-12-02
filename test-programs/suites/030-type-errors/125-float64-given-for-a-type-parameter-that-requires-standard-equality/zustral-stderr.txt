@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Type constraint not satisfied: the type " },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": " does not implement the typeclass " },
+    { "type": "code", "content": "Equality" },
+    { "type": "text", "content": "." },
+    { "type": "break" },
+    {
+      "type": "text",
+      "content": "This constraint is for the type variable "
+    },
+    { "type": "code", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum",
+    "startp": { "line": 14, "column": 8 },
+    "end": { "line": 16, "column": 15 }
+  },
+  "context": [
+    [ 12, "    function main(): ExitCode is" ],
+    [ 13, "        let x: Float64 := 1.5;" ],
+    [ 14, "        if same(x, x) then" ],
+    [ 15, "            printLn(\"same\");" ],
+    [ 16, "        end if;" ],
+    [ 17, "        return ExitSuccess();" ],
+    [ 18, "    end;" ]
+  ]
+}

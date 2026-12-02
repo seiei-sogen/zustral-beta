@@ -1,0 +1,13 @@
+module body Test is
+    generic [R: Region]
+    function store(ref: &![Int32, R]): Unit is
+        !(ref) := 5;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var x: Int32 := 0;
+        store(&!x);
+        return ExitSuccess();
+    end;
+end module body.

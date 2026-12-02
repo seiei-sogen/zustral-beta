@@ -1,0 +1,1 @@
+./zustral compile --target-type=c $DIR/../../../../standard/src/Equality.zui,$DIR/../../../../standard/src/Equality.zum $DIR/Test.zum --entrypoint=Test:main --output=$C_PATH --error-format=json

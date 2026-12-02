@@ -1,0 +1,2134 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "README の「次にやること」の1番（PR #170 と、その後に選んだ既定を確かめる）を閉じるための現状",
+    "generated_at": "2026-12-02T00:40:47Z",
+    "repo_root": "/home/user/zustral-beta",
+    "git_ref": "claude/relaxed-hypatia-7pmb1c 81157092ccc65a20f649c23a45ac9607e2731872。コンパイラ、テスト、文書の木は、origin/master の fe70987f37f2abaf8f7f5f4b2abc6a8f63cb28a4 と同じである。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "4つの点が挙げる既定と振る舞いの1つ1つを、いまの master で、どのコードが実装し、どのテストが固定しているか。1本のプログラムをコンパイラに通して確かめるコマンドは何か。確かめる対象の実体を知るために選んだ。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "この項目は、誰が何を確かめれば閉じるのか。違う判断にするときの手順は何か。所有者がすでに決めたものはどれか。項目の終わりの条件が、コードではなく記録で決まるので選んだ。"
+      }
+    ],
+    "omitted": "related_files は 20 件に絞った。4つの点が挙げる issue ごとの計画（docs/issues/20261124/ の 18 件と docs/issues/20261201/ の 12 件の fix-plan.adoc）は、how.flows の各項目の出典から辿れるので、一覧には入れていない。"
+  },
+  "problem": {
+    "summary": "README の「次にやること」の1番は、PR #170 と、その後の PR が所有者の代わりに選んだ既定と、変わった振る舞いを、所有者が確かめる項目である。確かめる対象は4つの点にまたがる 43 項目で、所有者が確かめた記録はまだない。",
+    "scope": "含めたのは、README.md:112-116 の4つの点が挙げる既定と振る舞い、それを実装するコードと固定するテスト、項目の経緯と所有者の決定の記録である。外したのは、「次にやること」の2番以降（残っている不具合、#37、Decimal の実装）、既定そのものの良し悪しの評価、コンパイラとテストの実行である。 2026-12-02 に訂正した。計画の検証で、実行して分かったこと（#192 と #194 のテストの見落とし、`~` の件、取り消しを試した結果、clang での実行）を足した。"
+  },
+  "related_files": [
+    {
+      "path": "test-programs/runner.py",
+      "relevance": "high",
+      "role": "スイートのテストを1件ずつコンパイル、gcc、実行、期待ファイルとの比較まで行う。プローブはこの手順を写せばよい",
+      "key_symbols": [
+        {
+          "name": "_test_cmd",
+          "kind": "function",
+          "location": "test-programs/runner.py:392",
+          "note": "cli.txt がなければ compile Test.zum --entrypoint=Test:main --target-type=c --output=<c> --error-format=json。ZUSTRAL 環境変数でコンパイラを替える"
+        },
+        {
+          "name": "_run_success_test",
+          "kind": "function",
+          "location": "test-programs/runner.py:415",
+          "note": "gcc -fwrapv -Wno-builtin-declaration-mismatch <c> -lm -o <bin>。clang は使わない"
+        },
+        {
+          "name": "collect_tests",
+          "kind": "function",
+          "location": "test-programs/runner.py:255",
+          "note": "zustral-stderr.txt、program-stdout.txt、program-stderr.txt、cli.txt の有無でテストの種類を決める"
+        },
+        {
+          "name": "filter_tests",
+          "kind": "function",
+          "location": "test-programs/runner.py:713",
+          "note": "第1引数はスイート名、第2引数はテスト名の部分一致"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/cli-runner.py",
+      "relevance": "high",
+      "role": "コマンドラインのテストを空のディレクトリで実行し、終了コード、残ったファイル、stdout、stderr を expected.txt と比べる",
+      "key_symbols": [
+        {
+          "name": "run",
+          "kind": "function",
+          "location": "test-programs/cli-runner.py:57",
+          "note": "入力をコピーした一時ディレクトリを cwd と TMPDIR にして実行する"
+        },
+        {
+          "name": "scrub",
+          "kind": "function",
+          "location": "test-programs/cli-runner.py:49",
+          "note": "cwd を $CWD、一時 C ファイルを $TMP.c、C コンパイラの stderr を $CC_STDERR に置き換える"
+        },
+        {
+          "name": "arguments",
+          "kind": "function",
+          "location": "test-programs/cli-runner.py:39",
+          "note": "args.txt を空白で分けるので、空白を含む引数は書けない"
+        }
+      ]
+    },
+    {
+      "path": "docs/llm/plan-fix-all-open-bug-issues-20261117.md",
+      "relevance": "high",
+      "role": "PR #170 の計画。2.2節の既定、5.0節の振る舞いの変化、7節の作業の記録",
+      "key_symbols": [
+        {
+          "name": "2.2節 表1",
+          "kind": "config",
+          "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:62",
+          "note": "10 行"
+        },
+        {
+          "name": "棚卸しの表",
+          "kind": "config",
+          "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:29",
+          "note": "判断が要る 15、既定で直す 13、直さない 2"
+        },
+        {
+          "name": "5.0節",
+          "kind": "config",
+          "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:336",
+          "note": "9 項目、最後は変えていないこと"
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "relevance": "high",
+      "role": "確かめる4点の出典。点1は 94-104 行、点4は 78-90 行",
+      "key_symbols": [
+        {
+          "name": "次にやること 1",
+          "kind": "config",
+          "location": "README.md:112",
+          "note": "4点の列挙"
+        }
+      ]
+    },
+    {
+      "path": "lib/LinearityCheck.ml",
+      "relevance": "high",
+      "role": "#179、#216、#217 の線形性の規則",
+      "key_symbols": [
+        {
+          "name": "error_write_borrowed_and_used",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:401",
+          "note": "Free の型でも書き込みの借用中の読み取りを断る（#179）"
+        },
+        {
+          "name": "count_appearances_of_variables",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:223",
+          "note": "TFptrCall が変数の読み取りに数える（#216、254 行）"
+        },
+        {
+          "name": "check_later_expression_consumes_no_variable_borrowed_for_earlier_one",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:435",
+          "note": "持ち上げで分かれた式どうしを検査し直す（#217）。呼び出しは 513 行と 564 行"
+        }
+      ]
+    },
+    {
+      "path": "lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml",
+      "relevance": "high",
+      "role": "#192 の、for の上下限と代入の左右の検査（型検査より前の AST で行う）",
+      "key_symbols": [
+        {
+          "name": "check_expressions_lifted_apart_of_every_statement_share_no_mutably_borrowed_variable",
+          "kind": "function",
+          "location": "lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml:12",
+          "note": "DesugaringPass.ml:17 から呼ばれる"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml",
+      "relevance": "high",
+      "role": "比較の可否（#125、Z15）と単項の - の型検査（X9、#162）",
+      "key_symbols": [
+        {
+          "name": "augment_comparison",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:683",
+          "note": "700 行で is_comparable を使う"
+        },
+        {
+          "name": "augment_arithmetic_negation",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:730",
+          "note": "符号付き整数、浮動小数点、TrappingArithmetic 付きの型変数だけを受ける"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "high",
+      "role": "代入の右辺の型検査（Z14）、for の境界（Y10）、定数の借用（#144）、when の case 名（Y2）",
+      "key_symbols": [
+        {
+          "name": "augment_let_tmp",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:199",
+          "note": "代入の右辺を check_annotated_expr に通す"
+        },
+        {
+          "name": "augment_let_loop_bound",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:216",
+          "note": "境界を Index の型を付ける"
+        },
+        {
+          "name": "augment_borrow",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:415",
+          "note": "425 行で CannotBorrowConstant"
+        }
+      ]
+    },
+    {
+      "path": "lib/LiftControlPass.ml",
+      "relevance": "medium",
+      "role": "代入の右辺を一時変数へ先に移す（5.0-9、#43）。for の上下限も一時変数にする",
+      "key_symbols": [
+        {
+          "name": "Ast.AAssign の腕",
+          "kind": "function",
+          "location": "lib/LiftControlPass.ml:29",
+          "note": "LetTmp の後に AAssign"
+        }
+      ]
+    },
+    {
+      "path": "lib/EvaluationOrderOfExpression.ml",
+      "relevance": "medium",
+      "role": "評価順の固定（Z17、#53）。名前付き引数を書いた順に評価する",
+      "key_symbols": [
+        {
+          "name": "fix_evaluation_order_of_expression",
+          "kind": "function",
+          "location": "lib/EvaluationOrderOfExpression.ml:24",
+          "note": "Compiler.ml:83 から段として呼ばれる"
+        },
+        {
+          "name": "fix_evaluation_order_of_call_arguments",
+          "kind": "function",
+          "location": "lib/EvaluationOrderOfExpression.ml:134",
+          "note": "written_order で並べ替える"
+        }
+      ]
+    },
+    {
+      "path": "lib/LineageOfMonomorph.ml",
+      "relevance": "medium",
+      "role": "#176 の単相化の打ち切り",
+      "key_symbols": [
+        {
+          "name": "maximum_times_a_generic_declaration_deepens",
+          "kind": "const",
+          "location": "lib/LineageOfMonomorph.ml:53",
+          "note": "8"
+        }
+      ]
+    },
+    {
+      "path": "cli/Os.ml",
+      "relevance": "medium",
+      "role": "#194 の引用符、#207 の一時ファイルのエラー",
+      "key_symbols": [
+        {
+          "name": "compile_c_code",
+          "kind": "function",
+          "location": "cli/Os.ml:104",
+          "note": "cc <src> -fwrapv -lm -o <out> を Filename.quote で囲む"
+        },
+        {
+          "name": "create_temporary_file_with_suffix",
+          "kind": "function",
+          "location": "cli/Os.ml:69",
+          "note": "Sys_error を WriteError にする"
+        }
+      ]
+    },
+    {
+      "path": "cli/ErrorReportingModeOfArguments.ml",
+      "relevance": "medium",
+      "role": "#174 の JSON 出力の判定",
+      "key_symbols": [
+        {
+          "name": "error_reporting_mode_of_arguments",
+          "kind": "function",
+          "location": "cli/ErrorReportingModeOfArguments.ml:13",
+          "note": "引数のどこかに --error-format=json があれば JSON"
+        }
+      ]
+    },
+    {
+      "path": "lib/builtin/Pervasive.zui",
+      "relevance": "medium",
+      "role": "#60 の PrintableSpanElement、#162 の TrappingArithmetic",
+      "key_symbols": [
+        {
+          "name": "PrintableSpanElement",
+          "kind": "type",
+          "location": "lib/builtin/Pervasive.zui:126",
+          "note": "Nat8 だけのインスタンス（146 行）"
+        }
+      ]
+    },
+    {
+      "path": "standard/src/Equality.zui",
+      "relevance": "medium",
+      "role": "#44 のインスタンスの宣言。Order.zui も同じ形",
+      "key_symbols": [
+        {
+          "name": "instance PartialEquality(Float32)",
+          "kind": "config",
+          "location": "standard/src/Equality.zui:46",
+          "note": "Float は Partial だけ"
+        }
+      ]
+    },
+    {
+      "path": "lib/CIdent.ml",
+      "relevance": "medium",
+      "role": "C の予約語の名前の退避（Z10、5.0-4）",
+      "key_symbols": [
+        {
+          "name": "render",
+          "kind": "function",
+          "location": "lib/CIdent.ml:40",
+          "note": "完全一致の予約語だけに au_ckw_"
+        }
+      ]
+    },
+    {
+      "path": "lib/Env.ml",
+      "relevance": "medium",
+      "role": "#39 の union の case の順",
+      "key_symbols": [
+        {
+          "name": "get_union_cases",
+          "kind": "function",
+          "location": "lib/Env.ml:349",
+          "note": "宣言の順に返す"
+        }
+      ]
+    },
+    {
+      "path": "docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh",
+      "relevance": "medium",
+      "role": "観察を再実行して記録と比べる既存のスクリプト。確認用スクリプトの手本",
+      "key_symbols": [
+        {
+          "name": "expect",
+          "kind": "function",
+          "location": "docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh:25",
+          "note": "違えば DIFFERS 行を出し、最後に exit 1"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/run-every-ci-check-locally.sh",
+      "relevance": "low",
+      "role": "CI の 14 個の検査。生成した C の比較（equivalence）は含まない",
+      "key_symbols": []
+    },
+    {
+      "path": "test/CRendererTest.ml",
+      "relevance": "low",
+      "role": "生成した C の文字列を比べる唯一の単体テスト（識別子の描き方だけ）",
+      "key_symbols": [
+        {
+          "name": "test_render_identifier",
+          "kind": "test",
+          "location": "test/CRendererTest.ml:25",
+          "note": "doubled は退避しない"
+        }
+      ]
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "字句と構文",
+      "path": "lib/Lexer.mll, lib/Parser.mly",
+      "responsibility": "数値リテラルの区切りと符号（#47、#48）、コメントの行（#199）、単項の - を CArithmeticNegation にする（X9）",
+      "collaborators": [
+        "lib/AbstractionPass.ml",
+        "lib/LiteralTyping.ml"
+      ]
+    },
+    {
+      "component": "型検査",
+      "path": "lib/TypeCheckExpr.ml, lib/TypingPass.ml, lib/TypeSystem.ml",
+      "responsibility": "比較の可否、符号の反転の型、代入の右辺の注釈付き検査、for の境界、定数の借用、when の case 名",
+      "collaborators": [
+        "lib/TypeErrors.ml",
+        "lib/NegatableType.ml"
+      ]
+    },
+    {
+      "component": "宣言の検査",
+      "path": "lib/ExtractionPass.ml, lib/TypeClasses.ml",
+      "responsibility": "メソッドの型引数は領域だけ（Z6）、#175 の4つの抜け",
+      "collaborators": [
+        "lib/DeclarationErrors.ml",
+        "lib/TypeclassMethodMentionsTypeclassParameter.ml"
+      ]
+    },
+    {
+      "component": "借用の文単位の検査",
+      "path": "lib/ExpressionsLiftedApart*.ml, lib/VariableUsesOfExpression.ml",
+      "responsibility": "持ち上げで分かれる式の間の書き込みの借用と読み取り（#192、#216）",
+      "collaborators": [
+        "lib/DesugaringPass.ml"
+      ]
+    },
+    {
+      "component": "線形性の検査",
+      "path": "lib/LinearityCheck.ml",
+      "responsibility": "Free の変数の書き込み借用中の読み取り（#179）、関数ポインタの呼び出し（#216）、持ち上げた一時変数の借用（#217）",
+      "collaborators": [
+        "lib/LinearityErrors.ml"
+      ]
+    },
+    {
+      "component": "評価順の固定",
+      "path": "lib/EvaluationOrderOf*.ml",
+      "responsibility": "副作用のある被演算子と引数を書いた順に一時変数へ入れる（Z17）",
+      "collaborators": [
+        "lib/Compiler.ml",
+        "lib/Monomorphize.ml"
+      ]
+    },
+    {
+      "component": "単相化と C の生成",
+      "path": "lib/Monomorphize.ml, lib/CodeGen.ml, lib/CIdent.ml",
+      "responsibility": "インスタンスの探し方（Z4）、型変数の符号の反転の具体化、#176 の打ち切り、C の名前とキャスト",
+      "collaborators": [
+        "lib/LineageOfMonomorph.ml",
+        "lib/TypeMatch.ml"
+      ]
+    },
+    {
+      "component": "コマンドライン",
+      "path": "cli/",
+      "responsibility": "引数の解析、ヘルプ、エラーの形式（#174）、C コンパイラの呼び出し（#194）、一時ファイル（#207）",
+      "collaborators": [
+        "lib/CliErrors.ml"
+      ]
+    },
+    {
+      "component": "標準ライブラリ",
+      "path": "standard/src, standard/test",
+      "responsibility": "#44 のインスタンスと、その自己検査テスト（standard/test_bin）",
+      "collaborators": [
+        "standard/Makefile"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "確かめる対象は、PR #170（cc47cbd、親は 51421b6 だけのスカッシュ）と、その後 2026-11-24 から 12-01 に1 issue 1 PR で入った変更である。振る舞いは、字句と構文、型検査、宣言の検査、借用の検査（AST の段と線形性の段の2か所）、評価順の固定の段、単相化と C の生成、cli/ のどこかで決まる。固定しているのは、test-programs/suites の期待ファイル（多くは --error-format=json の stderr か、実行の stdout）、test-programs/cli の expected.txt、test/ の OCaml 単体テスト、standard/test の自己検査である。生成した C の文字列を記録と比べるテストは、識別子の描き方の単体テストしかない。プローブは runner.py と同じコマンドで1本コンパイルし、gcc で実行し、必要なら --target-type=c の出力を直接読む。",
+    "key_concepts": [
+      {
+        "name": "スイートのテストの種類",
+        "meaning": "zustral-stderr.txt があればコンパイルの失敗、program-stdout.txt だけなら成功と出力、program-stderr.txt があれば実行時の失敗。cli.txt があればコマンドを替える",
+        "evidence": "test-programs/runner.py:285"
+      },
+      {
+        "name": "持ち上げ（LiftControlPass）",
+        "meaning": "代入の右辺と for の上下限を一時変数の文に移す。1つの文の被演算子が別の文に分かれるので、#192、#216、#217 の検査が要る",
+        "evidence": "lib/LiftControlPass.ml:29"
+      },
+      {
+        "name": "評価順の固定の段",
+        "meaning": "型の付いた木の後、単相化の前に、副作用のありうる被演算子を書いた順に一時変数へ入れる",
+        "evidence": "lib/Compiler.ml:83"
+      },
+      {
+        "name": "単相化の段のエラーは位置を持たない",
+        "meaning": "#162 の型変数の符号の反転と #176 の打ち切りは NoSpan で、JSON の span が null になる",
+        "evidence": "lib/Monomorphize.ml:276"
+      },
+      {
+        "name": "error-format=json",
+        "meaning": "スイートの runner は常に JSON を付けるので、期待の stderr は JSON である。平文の文面は cli のテストにしかない",
+        "evidence": "test-programs/runner.py:411"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "[runner] python3 test-programs/runner.py <スイート名の一部> <テスト名の一部>",
+        "steps": [
+          {
+            "location": "test-programs/runner.py:404",
+            "symbol": "_test_cmd",
+            "action": "ZUSTRAL か ./zustral で compile <dir>/Test.zum --entrypoint=Test:main --target-type=c --output=<tmp>/<suite>_<name>.c --error-format=json。cli.txt があれば $DIR と $C_PATH を置き換え、空白で分ける"
+          },
+          {
+            "location": "test-programs/runner.py:440",
+            "symbol": "_run_success_test",
+            "action": "gcc -fwrapv -Wno-builtin-declaration-mismatch <c> -lm -o <bin>、続けて <bin> を実行"
+          },
+          {
+            "location": "test-programs/runner.py:486",
+            "symbol": "_run_success_test",
+            "action": "stdout を strip して program-stdout.txt と完全一致で比べる"
+          },
+          {
+            "location": "test-programs/runner.py:574",
+            "symbol": "_run_failure_test",
+            "action": "コンパイラの stderr を trim_lines して zustral-stderr.txt と比べる"
+          }
+        ],
+        "result": "リポジトリの根で実行する。一時ディレクトリは zustral_e2e_ で、失敗したら残る。--replace-stderr は期待ファイルを書き換えるので、確かめるときは付けない。"
+      },
+      {
+        "trigger": "[cli-runner] python3 test-programs/cli-runner.py [--compiler PATH] <テスト名>",
+        "steps": [
+          {
+            "location": "test-programs/cli-runner.py:58",
+            "symbol": "run",
+            "action": "args.txt と expected.txt など以外の入力を空の一時ディレクトリへコピーする"
+          },
+          {
+            "location": "test-programs/cli-runner.py:64",
+            "symbol": "run",
+            "action": "[compiler, *args] を cwd と TMPDIR をそのディレクトリにして実行。timeout 600"
+          },
+          {
+            "location": "test-programs/cli-runner.py:66",
+            "symbol": "run",
+            "action": "exit、files（残ったファイル名）、--- stdout、--- stderr を scrub して並べ、expected.txt と完全一致で比べる"
+          }
+        ],
+        "result": "テスト名は完全一致。既定のコンパイラはリポジトリの根の zustral。--record は expected.txt を書き換えるので、確かめるときは付けない。"
+      },
+      {
+        "trigger": "[1-#194] compile Hello.zum --entrypoint=Hello:main --output=x;touch${IFS}pwned",
+        "steps": [
+          {
+            "location": "README.md:100",
+            "symbol": "PR #226",
+            "action": "出力先のパスをシェルに展開させず、1つのファイル名として扱う"
+          },
+          {
+            "location": "cli/Os.ml:104",
+            "symbol": "compile_c_code",
+            "action": "cc の2つのパスを Filename.quote で囲む"
+          },
+          {
+            "location": "test-programs/cli/059-output-path-with-shell-characters-issue-194/expected.txt:2",
+            "symbol": "059",
+            "action": "exit 0、files は x;touch${IFS}pwned の1つだけ（開いて確かめた）"
+          },
+          {
+            "location": "test/OsTest.ml:65",
+            "symbol": "test_compile_c_code_with_paths_the_shell_would_split",
+            "action": "空白と引用符を含むパスで出力ができる（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/cli/031-c-compiler-failure/expected.txt:14",
+            "symbol": "031",
+            "action": "Command の行が cc '$TMP.c' -fwrapv -lm -o 'broken'（開いて確かめた）"
+          }
+        ],
+        "result": "; や ${IFS} はファイル名の一部になる。~ と $VAR が展開されないことを名指すテストはない。"
+      },
+      {
+        "trigger": "[1-#207a] compile Hello.zum --entrypoint=Hello: または :main",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #231",
+            "action": "--entrypoint の空の名前を断る"
+          },
+          {
+            "location": "cli/CliParser.ml:51",
+            "symbol": "parse_entrypoint",
+            "action": "モジュール名と関数名がどちらも空でないときだけ受ける"
+          },
+          {
+            "location": "test-programs/cli/060-entrypoint-without-function-name-issue-207/expected.txt:12",
+            "symbol": "060、061",
+            "action": "exit 255、Invalid entrypoint format `Hello:` と The entrypoint must be supplied in the form `Module:name`（開いて確かめた）"
+          }
+        ],
+        "result": "コマンドラインの引数のエラーとして、形を言って 255 で終わる。"
+      },
+      {
+        "trigger": "[1-#207b] 一時ディレクトリがない状態で compile",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #231",
+            "action": "一時ファイルを作れないことを書き込みのエラーにする"
+          },
+          {
+            "location": "cli/Os.ml:69",
+            "symbol": "create_temporary_file_with_suffix",
+            "action": "Sys_error を WriteError（path は一時ディレクトリ）にする"
+          },
+          {
+            "location": "test/OsTest.ml:83",
+            "symbol": "test_temporary_file_in_a_directory_that_does_not_exist",
+            "action": "WriteError の path がそのディレクトリで、reason が .c: No such file or directory で終わる（開いて確かめた）"
+          }
+        ],
+        "result": "内部エラーではなく書き込みのエラーになる。cli のテストは TMPDIR を設定するので、単体テストだけが固定する。"
+      },
+      {
+        "trigger": "[1-#207c] ファイル名やソースに UTF-8 でないバイト",
+        "steps": [
+          {
+            "location": "README.md:104",
+            "symbol": "#227",
+            "action": "所有者の判断が要るので #227 に分けた"
+          },
+          {
+            "location": "README.md:119",
+            "symbol": "#227",
+            "action": "U+FFFD に置き換えるか、断るかが未決"
+          }
+        ],
+        "result": "直していない。固定するテストはない。"
+      },
+      {
+        "trigger": "[1-#199] 改行のない -- コメントで終わるファイルの構文エラー",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #234",
+            "action": "ファイルの終わりのエラーの行を正す"
+          },
+          {
+            "location": "lib/Lexer.mll:39",
+            "symbol": "comment",
+            "action": "コメントは改行を含まず、newline の規則（161 行）が行を数える"
+          },
+          {
+            "location": "test-programs/suites/032-other-errors/037-error-at-the-end-of-a-file-that-ends-in-a-comment-without-a-newline-points-at-its-last-line/zustral-stderr.txt:7",
+            "symbol": "032/037",
+            "action": "Error during parse. の位置が 5 行 10 桁（開いて確かめた）"
+          }
+        ],
+        "result": "最後の行（コメントの行）を指す。"
+      },
+      {
+        "trigger": "[1-#205] zustral compile --help",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #236",
+            "action": "bin を exe にし、--error-format を載せる"
+          },
+          {
+            "location": "cli/CliEngine.ml:111",
+            "symbol": "exec の help 表示",
+            "action": "print_endline で文面を出す"
+          },
+          {
+            "location": "test-programs/cli/005-compile-help/expected.txt:11",
+            "symbol": "005",
+            "action": "One of `exe`, `tc`, `c`. Default is `exe`. と --error-format の3行（開いて確かめた）"
+          }
+        ],
+        "result": "exit 0 で、exe と --error-format を含む使い方を stdout に出す。"
+      },
+      {
+        "trigger": "[1-#219] test-programs/suites/012-numbers の add-*、sub-* などのテスト",
+        "steps": [
+          {
+            "location": "README.md:103",
+            "symbol": "PR #238",
+            "action": "108 件を名前どおりの演算子にし、make.py と Makefile を消した"
+          },
+          {
+            "location": "test-programs/suites/012-numbers/add-Int16-Index/Test.zum",
+            "symbol": "959be26",
+            "action": "コンパイラのコードは変えていない。Test.zum 108 個を書き換えた（git show で数えた）"
+          },
+          {
+            "location": "test-programs/suites/012-numbers/add-Int16-Index/zustral-stderr.txt",
+            "symbol": "012-numbers",
+            "action": "型の違う演算の型エラー（開いて確かめた）"
+          }
+        ],
+        "result": "テストだけの変更である。確かめることは、生成スクリプトを消したことの是非になる。"
+      },
+      {
+        "trigger": "[1-#200] 変数や関数の多いプログラムのコンパイル時間",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #229",
+            "action": "型検査と C の書き出しを2乗で遅くしない"
+          },
+          {
+            "location": "lib/CRenderer.ml:152",
+            "symbol": "concat_without_copying_the_last_list",
+            "action": "文の並びの連結を変える。ほかに lib/Env.ml と lib/LexEnv.ml"
+          },
+          {
+            "location": "test/ConcatWithoutCopyingTheLastListTest.ml",
+            "symbol": "単体テスト",
+            "action": "連結の結果だけを確かめる（文書に名前があるだけ）"
+          }
+        ],
+        "result": "出力は変わらない。速さを固定するテストはない。"
+      },
+      {
+        "trigger": "[1-#44a] import Standard.Equality / Order で Int32 などの equal、compare",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #233",
+            "action": "整数型、浮動小数点型、Bool のインスタンスを足す"
+          },
+          {
+            "location": "standard/src/Equality.zui:34",
+            "symbol": "instance 宣言",
+            "action": "Unit、Bool、整数型に PartialEquality と Equality。Order.zui:55 に PartialOrder と TotalOrder"
+          },
+          {
+            "location": "standard/test/Equality.zum:149",
+            "symbol": "float32Test など",
+            "action": "assert で値を確かめ、standard/test_bin が CI の stdlib-test で走る（開いて確かめた）"
+          }
+        ],
+        "result": "期待ファイルではなく自己検査で固定する。#232（Order の equal と Equality の equal を同じモジュールに取り込めない）は残っている。"
+      },
+      {
+        "trigger": "[1-#44b] Float64 の値を Equality や TotalOrder を要する関数に渡す",
+        "steps": [
+          {
+            "location": "README.md:102",
+            "symbol": "PR #233",
+            "action": "Float32、Float64 は Partial だけ。Decimal は #61 と決める"
+          },
+          {
+            "location": "standard/src/Equality.zui:31",
+            "symbol": "コメント",
+            "action": "NaN が自分と等しくないので Equality にしない"
+          },
+          {
+            "location": "standard/test/Equality.zum:157",
+            "symbol": "assertNanIsNotPartiallyEquivalentToItself",
+            "action": "NaN の部分的な等しさだけを確かめる（開いて確かめた）"
+          }
+        ],
+        "result": "Float に Equality がないことを、型エラーとして固定するテストはない。"
+      },
+      {
+        "trigger": "[1-#216] show(f(1), touch(&!f))、borrow 文の本体での f(1)",
+        "steps": [
+          {
+            "location": "README.md:101",
+            "symbol": "PR #235",
+            "action": "関数ポインタの変数の呼び出しを読み取りに数え、線形性のエラーにする"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:253",
+            "symbol": "count_appearances_of_variables",
+            "action": "TFptrCall が変数を1回使う"
+          },
+          {
+            "location": "lib/VariableUsesOfExpression.ml:37",
+            "symbol": "variable_uses_of_expression",
+            "action": "呼ばれる名前を ReadOrBorrowedImmutably に入れる（for と代入の検査用）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/054-call-of-a-function-pointer-variable-in-the-statement-that-borrows-it-mutably/zustral-stderr.txt",
+            "symbol": "007/054-057、059",
+            "action": "The variable f cannot be read while it is borrowed (mutably)（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/058-call-of-a-function-pointer-variable-and-its-mutable-borrow-in-separate-statements/program-stdout.txt",
+            "symbol": "007/058",
+            "action": "別の文なら通り 2,0,3,4,0 を出す（開いて確かめた）"
+          }
+        ],
+        "result": "同じ文か borrow の本体での呼び出しは断られる。"
+      },
+      {
+        "trigger": "[1-#217] for i from r->n to bump(r)、sp[bump(r)] := r->n",
+        "steps": [
+          {
+            "location": "README.md:101",
+            "symbol": "PR #237",
+            "action": "持ち上げで分かれる式の間でも、借用中の書き込みの参照の消費を断る"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:435",
+            "symbol": "check_later_expression_consumes_no_variable_borrowed_for_earlier_one",
+            "action": "一時変数の初期化の時の借用の状態で、後の式の消費を検査し直す。TAssign（511 行）と TFor（562 行）から呼ぶ"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/060-pass-by-value-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through/zustral-stderr.txt",
+            "symbol": "007/060-062",
+            "action": "The variable r cannot be consumed while it is borrowed (immutably).（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/063-both-bounds-of-a-for-read-through-a-mutable-reference-that-a-later-statement-passes-by-value/program-stdout.txt",
+            "symbol": "007/063",
+            "action": "後の文で渡すのは通る（開いて確かめた）"
+          }
+        ],
+        "result": "1つの呼び出しの中と同じエラーになる。"
+      },
+      {
+        "trigger": "[1-#43] r.x := r.y、ref->x := ref->x + 41",
+        "steps": [
+          {
+            "location": "README.md:96",
+            "symbol": "PR #239",
+            "action": "代入の持ち上げが守る性質を end-to-end で確かめる"
+          },
+          {
+            "location": "lib/LiftControlPass.ml:29",
+            "symbol": "Ast.AAssign の腕",
+            "action": "右辺を一時変数の文へ先に移すので、読みの借用が書きの借用より先に終わる。コードは変えていない"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes/program-stdout.txt",
+            "symbol": "007/064",
+            "action": "2、42、43（開いて確かめた）"
+          }
+        ],
+        "result": "テストだけの追加である。"
+      },
+      {
+        "trigger": "[2.2-#47] 1'、#xFF''FF、+-1.5、1.5e+-3",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:64",
+            "symbol": "X8",
+            "action": "末尾や連続の区切りを禁じる"
+          },
+          {
+            "location": "lib/Lexer.mll:45",
+            "symbol": "dec_digits",
+            "action": "digit+ ('\\'' digit+)*。16進、2進、8進も同じ形（48-50 行）"
+          },
+          {
+            "location": "test-programs/suites/035-literal-forms/027-digit-separator-at-the-end/zustral-stderr.txt",
+            "symbol": "035/027、028",
+            "action": "Character not allowed in source text: '（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/035-literal-forms/025-two-signs-before-a-float/zustral-stderr.txt",
+            "symbol": "035/025、026",
+            "action": "Error during parse.（開いて確かめた）"
+          }
+        ],
+        "result": "区切りは2つの数字の間だけ。余分な符号は構文エラー。"
+      },
+      {
+        "trigger": "[2.2-#48] a+5、a -1、a - -1",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:65",
+            "symbol": "X9",
+            "action": "符号を字句から外す"
+          },
+          {
+            "location": "lib/Lexer.mll:46",
+            "symbol": "dec_constant",
+            "action": "符号を持たない。float_constant の符号は指数部だけ（51 行）"
+          },
+          {
+            "location": "test-programs/suites/035-literal-forms/031-sign-before-a-number-is-an-operator/program-stdout.txt",
+            "symbol": "035/031",
+            "action": "8、2、2、4 …（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/035-literal-forms/024-sign-after-the-period-is-not-part-of-the-float/zustral-stderr.txt",
+            "symbol": "035/024",
+            "action": "1.+5 は Float64 と整数の算術の型エラー（開いて確かめた）"
+          }
+        ],
+        "result": "符号は演算子として読まれる。"
+      },
+      {
+        "trigger": "[2.2-#162-#26] -x（Int8 から Int64、Float32、Float64）、Int8 の -128 の反転",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:66",
+            "symbol": "X9",
+            "action": "単項の - を符号の反転のノードにする"
+          },
+          {
+            "location": "lib/Parser.mly:407",
+            "symbol": "CArithmeticNegation",
+            "action": "構文のノード"
+          },
+          {
+            "location": "lib/CodeGen.ml:271",
+            "symbol": "MArithmeticNegation",
+            "action": "au_negate_int8 などの関数呼び出しにする"
+          },
+          {
+            "location": "test-programs/suites/012-numbers/negate-signed-integers/program-stdout.txt",
+            "symbol": "012-numbers/negate-*",
+            "action": "-127、32767、-5 …（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/012-numbers/negate-least-Int8/program-stderr.txt",
+            "symbol": "negate-least-Int8、Int64",
+            "action": "Overflow in negation (Int8) で止まる（開いて確かめた）"
+          }
+        ],
+        "result": "符号付きと浮動小数点の値を反転し、最小値はトラップする。"
+      },
+      {
+        "trigger": "[2.2-#162-tyvar] generic [T: Type(TrappingArithmetic)] function neg(x: T): T is return -x; に Int32、Float64、Nat8",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:67",
+            "symbol": "X9",
+            "action": "制約が要り、符号なしで具体化すると単相化でエラー。位置なし"
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:739",
+            "symbol": "is_parameter_with_trapping_arithmetic",
+            "action": "制約のある型変数だけを受ける"
+          },
+          {
+            "location": "lib/Monomorphize.ml:268",
+            "symbol": "TArithmeticNegation",
+            "action": "NegatableType.of_type が None なら ArithmeticNegationTypeArgumentNotSigned を NoSpan で出す"
+          },
+          {
+            "location": "test-programs/suites/008-typeclasses/024-negate-value-of-type-parameter-with-trapping-arithmetic/program-stdout.txt",
+            "symbol": "008/024",
+            "action": "-5、-2.500000（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/104-negate-value-of-type-parameter-given-unsigned-type/zustral-stderr.txt",
+            "symbol": "030/103、104",
+            "action": "制約なしは型エラー。Nat8 は span が null のエラー（開いて確かめた）"
+          }
+        ],
+        "result": "既定のとおり。エラーに位置がないことも固定されている。"
+      },
+      {
+        "trigger": "[2.2-#53] f() + g()、add3(p(1), p(2), p(3))",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:68",
+            "symbol": "Z17",
+            "action": "式の評価順を左から右にする"
+          },
+          {
+            "location": "lib/EvaluationOrderOfExpression.ml:24",
+            "symbol": "fix_evaluation_order_of_expression",
+            "action": "副作用のありうる被演算子を一時変数に入れる。入口は Compiler.ml:83"
+          },
+          {
+            "location": "test-programs/suites/020-evaluation-order/001-arithmetic-operands-left-to-right/program-stdout.txt",
+            "symbol": "020/001-028",
+            "action": "f、g、3（開いて確かめた）"
+          }
+        ],
+        "result": "gcc で左から右の出力になる。runner は gcc だけを使うので、clang での同じ出力は CI では確かめていない。020/015 は #179 で消え、いまは 27 件。"
+      },
+      {
+        "trigger": "[2.2-#128-#157] インスタンスか型クラスのメソッドに generic [T: Free]",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:69",
+            "symbol": "Z6",
+            "action": "メソッド自身の、領域でない型引数を宣言の時点でエラーにする"
+          },
+          {
+            "location": "lib/TypeClasses.ml:232",
+            "symbol": "check_method_type_parameters_are_regions",
+            "action": "MethodTypeParameterNotRegion を出す"
+          },
+          {
+            "location": "test-programs/suites/031-declaration-errors/083-typeclass-method-with-free-type-parameter/README.md",
+            "symbol": "031/083、084",
+            "action": "型クラスかインスタンスの宣言の位置でエラー（開いて確かめた）"
+          }
+        ],
+        "result": "宣言の位置で、型引数が Region の宇宙にないと言うエラーになる。"
+      },
+      {
+        "trigger": "[2.2-#128-search] 型クラスと汎用の関数が Lib、レコードとインスタンスが呼ぶ側のモジュール",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:70",
+            "symbol": "Z4",
+            "action": "すべてのインスタンスから探す"
+          },
+          {
+            "location": "lib/TypeMatch.ml:269",
+            "symbol": "try_get_instance",
+            "action": "InstancesOfEveryModule なら all_instances から探す。単相化の TVarMethodCall（Monomorphize.ml:223）が使う"
+          },
+          {
+            "location": "test-programs/suites/041-generics-over-named-types/011-instance-in-callers-module/program-stdout.txt",
+            "symbol": "041/011、012",
+            "action": "point、7、7（開いて確かめた）"
+          }
+        ],
+        "result": "呼ぶ側のモジュールのインスタンスが見つかる。"
+      },
+      {
+        "trigger": "[2.2-#124] 届かない empty_args",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:71",
+            "symbol": "Y11",
+            "action": "消す"
+          },
+          {
+            "location": "lib/",
+            "symbol": "empty_args",
+            "action": "lib、cli、test に empty_args はない（grep で確かめた）"
+          }
+        ],
+        "result": "コードがないことが結果である。固定するテストはない（要らない）。"
+      },
+      {
+        "trigger": "[2.2-#144] borrow 文で定数を書き込みで借用する",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:72",
+            "symbol": "Y11",
+            "action": "定数を名指すエラーにする"
+          },
+          {
+            "location": "lib/TypingPass.ml:425",
+            "symbol": "augment_borrow",
+            "action": "CannotBorrowConstant"
+          },
+          {
+            "location": "test-programs/suites/044-unexecuted-declarations-and-late-stages/108-borrow-constant-mutably/zustral-stderr.txt",
+            "symbol": "044/108",
+            "action": "Cannot borrow the constant c: only a variable can be borrowed.（開いて確かめた）"
+          }
+        ],
+        "result": "取り込んだ定数も 033/032、033 で同じ文面（#178）。"
+      },
+      {
+        "trigger": "[2.2-#34] docs/paths.md の左辺値",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:73",
+            "symbol": "S4",
+            "action": "!ref := e を文書から消す"
+          },
+          {
+            "location": "docs/paths.md:115",
+            "symbol": "L-Values",
+            "action": "消したのではなく、構文解析が !(ref) := x; を受けないと書いてある"
+          }
+        ],
+        "result": "文書だけの変更である。!(ref) := x が構文エラーになることを固定するテストはない。"
+      },
+      {
+        "trigger": "[5.0-1] var v: T := x; v := y;（y は U 型）",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:336",
+            "symbol": "Z14",
+            "action": "代入の型の不一致が let と同じ Cannot cast to T from U"
+          },
+          {
+            "location": "lib/TypingPass.ml:199",
+            "symbol": "augment_let_tmp",
+            "action": "右辺の一時変数を、左辺の型を注釈として check_annotated_expr に通す"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/073-let-and-assign-another-type-parameter/zustral-stderr.txt",
+            "symbol": "030/073、011-bugs/github-381b",
+            "action": "代入の行で Cannot cast to T from U（開いて確かめた）"
+          }
+        ],
+        "result": "代入でも let と同じ文面になる。"
+      },
+      {
+        "trigger": "[5.0-2] var x: Int32 := 0; x := 20; を --target-type=c",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:337",
+            "symbol": "Z14",
+            "action": "右辺のリテラルに ((au_int32_t) 20) のキャストが付く"
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:941",
+            "symbol": "check_annotated",
+            "action": "注釈の型へのキャストを型の付いた木に入れ、CodeGen.ml:261 の MCast が C のキャストにする"
+          }
+        ],
+        "result": "生成した C にだけ見える。C の文字列を比べるテストはない。"
+      },
+      {
+        "trigger": "[5.0-3] let i: Index := 1; printLn(-i);（ByteSize、Nat8 から Nat64 も）",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:338",
+            "symbol": "X9",
+            "action": "コンパイル時のエラーになった"
+          },
+          {
+            "location": "lib/NegatableType.ml:20",
+            "symbol": "negatable_types",
+            "action": "符号付き整数4つと浮動小数点2つだけ"
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:747",
+            "symbol": "augment_arithmetic_negation",
+            "action": "ArithmeticNegationOperandNotSigned"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/102-negate-value-of-unsigned-type/zustral-stderr.txt",
+            "symbol": "030/102",
+            "action": "Nat8 の -n が型エラー（開いて確かめた）"
+          }
+        ],
+        "result": "Nat8 だけが固定されている。Index、ByteSize、Nat16 から Nat64 を名指すテストはない。"
+      },
+      {
+        "trigger": "[5.0-4] 変数 character、doubled を使う関数を --target-type=c",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:339",
+            "symbol": "Z10",
+            "action": "予約語で始まるだけの名前に au_ckw_ が付かない"
+          },
+          {
+            "location": "lib/CIdent.ml:40",
+            "symbol": "render",
+            "action": "c_reserved_words との完全一致だけを退避する"
+          },
+          {
+            "location": "test/CRendererTest.ml:29",
+            "symbol": "test_render_identifier",
+            "action": "doubled は doubled、double は au_ckw_double（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/cli/038-c-names-reserved-words-issue-92/README.md",
+            "symbol": "cli/038",
+            "action": "成功だけを見る。C は equivalence.py が比べると書いてある（開いて確かめた）"
+          }
+        ],
+        "result": "単体テストが識別子の描き方を固定する。生成した C 全体の比較はない。"
+      },
+      {
+        "trigger": "[5.0-5] for i from 0 to 3 do ... を --target-type=c",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:340",
+            "symbol": "Y10",
+            "action": "境界の整数リテラルに size_t へのキャストが付かない"
+          },
+          {
+            "location": "lib/TypingPass.ml:216",
+            "symbol": "augment_let_loop_bound",
+            "action": "境界を Index の型を付け、キャストを入れない"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/115-for-initial-bound-not-index/zustral-stderr.txt",
+            "symbol": "030/115、117",
+            "action": "境界の型のエラーの文面だけ（開いて確かめた）"
+          }
+        ],
+        "result": "生成した C にだけ見える。キャストがないことを固定するテストはない。"
+      },
+      {
+        "trigger": "[5.0-6] import Lib (Mode, Down); で case の when Up do",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:341",
+            "symbol": "Y2",
+            "action": "取り込んでいない case の名前はエラー"
+          },
+          {
+            "location": "lib/TypingPass.ml:609",
+            "symbol": "CaseNotImportedUnderThatName",
+            "action": "union と case を名指す"
+          },
+          {
+            "location": "test-programs/suites/009-names/014-case-matched-by-a-name-that-is-not-imported/zustral-stderr.txt",
+            "symbol": "009/011、014",
+            "action": "The union Mode has a case named Up, but the module does not import that case under that name.（開いて確かめた）"
+          }
+        ],
+        "result": "どちらの形も型エラーになる。"
+      },
+      {
+        "trigger": "[5.0-7] let r: &[Int32, R] := &x; r = r",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:342",
+            "symbol": "Z15",
+            "action": "参照どうしの = が型エラー"
+          },
+          {
+            "location": "lib/TypeSystem.ml:48",
+            "symbol": "is_comparable",
+            "action": "ReadRef、WriteRef を false にする。TypeCheckExpr.ml:700 が使う"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/120-references-are-not-comparable/zustral-stderr.txt",
+            "symbol": "030/120、122",
+            "action": "Values of the type &[Int32, R] cannot be compared.（開いて確かめた）"
+          }
+        ],
+        "result": "型エラーになる。"
+      },
+      {
+        "trigger": "[5.0-8] f(b => p(2), a => p(1)) のように名前付き引数を宣言と違う順で書く",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:343",
+            "symbol": "Z17",
+            "action": "書いた順に評価する"
+          },
+          {
+            "location": "lib/EvaluationOrderOfExpression.ml:134",
+            "symbol": "fix_evaluation_order_of_call_arguments",
+            "action": "written_order の順に並べて一時変数へ入れる"
+          },
+          {
+            "location": "test-programs/suites/020-evaluation-order/003-named-call-arguments-in-written-order/program-stdout.txt",
+            "symbol": "020/003、023",
+            "action": "1、2、3、312（開いて確かめた）"
+          }
+        ],
+        "result": "関数とメソッドの両方で書いた順になる（gcc でだけ確かめている）。"
+      },
+      {
+        "trigger": "[5.0-9] sp[at(1)] := at(2) の評価順",
+        "steps": [
+          {
+            "location": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:344",
+            "symbol": "Z17",
+            "action": "右辺を左辺のパスより先に評価する。変えていない"
+          },
+          {
+            "location": "lib/LiftControlPass.ml:29",
+            "symbol": "Ast.AAssign の腕",
+            "action": "右辺を LetTmp で先に置き、後で AAssign"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes/program-stdout.txt",
+            "symbol": "007/064",
+            "action": "借用の順の性質だけを確かめる（開いて確かめた）"
+          }
+        ],
+        "result": "変化ではない。右辺と左辺の添字の出力の順を固定するテストは見つからなかった。"
+      },
+      {
+        "trigger": "[4-#125] generic [T: Type] function eq(a: T, b: T): Bool is return a = b;",
+        "steps": [
+          {
+            "location": "README.md:80",
+            "symbol": "PR #188",
+            "action": "型変数の値どうしの比較を型エラーにする"
+          },
+          {
+            "location": "lib/TypeSystem.ml:46",
+            "symbol": "is_comparable",
+            "action": "TyVar を false にする"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/123-values-of-a-type-parameter-are-not-comparable/zustral-stderr.txt",
+            "symbol": "030/123",
+            "action": "Values of the type T cannot be compared.（開いて確かめた）"
+          }
+        ],
+        "result": "汎用の関数の中で型エラーになる。比べるには Standard.Equality が要る。"
+      },
+      {
+        "trigger": "[4-#176] Option[T] を渡して自分を呼ぶ汎用の関数",
+        "steps": [
+          {
+            "location": "README.md:81",
+            "symbol": "PR #189",
+            "action": "単相化の段で、8 回深くなったら宣言を名指すエラー"
+          },
+          {
+            "location": "lib/LineageOfMonomorph.ml:80",
+            "symbol": "lineages_with_monomorphs_registered_by",
+            "action": "times_deepened が 8 以上なら NoSpan のエラー"
+          },
+          {
+            "location": "lib/Monomorphize.ml:580",
+            "symbol": "instantiate_monomorphs",
+            "action": "系譜を渡す"
+          },
+          {
+            "location": "test-programs/suites/034-early-and-late-stage-errors/037-generic-function-calls-itself-with-a-growing-type-argument/zustral-stderr.txt",
+            "symbol": "034/037-043、038/042",
+            "action": "The generic declaration grow keeps using itself ... 8 times。span は null。浅くなる 9 段は通る（開いて確かめた）"
+          }
+        ],
+        "result": "コンパイルが終わり、位置のないエラーになる。"
+      },
+      {
+        "trigger": "[4-#60] let s: Span[Int32, R] := ...; print(s);",
+        "steps": [
+          {
+            "location": "README.md:82",
+            "symbol": "PR #190",
+            "action": "printSpan を PrintableSpanElement に移し、Nat8 だけが実装する"
+          },
+          {
+            "location": "lib/builtin/Pervasive.zui:126",
+            "symbol": "PrintableSpanElement",
+            "action": "146 行に Nat8 のインスタンス、148 行に Printable(Span[B, R])"
+          },
+          {
+            "location": "test-programs/suites/030-type-errors/124-print-of-a-span-of-integers/zustral-stderr.txt",
+            "symbol": "030/124",
+            "action": "Printable has no instance which matches for Span[Int32, R]（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/008-typeclasses/028-instance-of-printable-span-element-for-own-type/program-stdout.txt",
+            "symbol": "008/028",
+            "action": "自分の型のインスタンスで印字できる（開いて確かめた）"
+          }
+        ],
+        "result": "Nat8 以外のスパンの print は型エラーになる。"
+      },
+      {
+        "trigger": "[4-#179] showCellThenNumber(x, bump(&!x))、borrow 文の本体での x の読み取り",
+        "steps": [
+          {
+            "location": "README.md:83",
+            "symbol": "PR #193",
+            "action": "Free の型でも、書き込みで借用中の変数は読めない。評価順の段の一時変数への退避を消した"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:401",
+            "symbol": "error_write_borrowed_and_used",
+            "action": "Free なら ReadWhileBorrowedWrite"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/039-read-of-a-variable-in-the-statement-that-borrows-it-mutably/zustral-stderr.txt",
+            "symbol": "007/039-041、038/006",
+            "action": "The variable x cannot be read while it is borrowed (mutably)（開いて確かめた）"
+          }
+        ],
+        "result": "線形性のエラーになる。以前の 020/015 は消えた。"
+      },
+      {
+        "trigger": "[4-#192] for i from c.n to bump(&!c)、s[i] := bump(&!i)、x := f(&!x)",
+        "steps": [
+          {
+            "location": "README.md:84",
+            "symbol": "PR #215",
+            "action": "#179 の規則を、持ち上げで分かれる式に及ぼす。代入される変数は数えない"
+          },
+          {
+            "location": "lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml:19",
+            "symbol": "AAssign と AFor の腕",
+            "action": "右辺と左辺の添字、上限と下限の変数の使い方を比べる"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably/zustral-stderr.txt",
+            "symbol": "007/042-046、049-053",
+            "action": "cannot be read while it is borrowed (mutably)（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow/program-stdout.txt",
+            "symbol": "007/047",
+            "action": "c.n := bump(&!c) が通り 10、110（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+            "symbol": "007/029",
+            "action": "`n := bump(&!n);` が通り、6、16、16、0 を出力する（開いて確かめた）"
+          }
+        ],
+        "result": "既定のとおり。x := f(&!x) の変数そのものの形は 007/029 が、欄の形は 007/047 が固定している。"
+      },
+      {
+        "trigger": "[4-#90-#144] function f(r: Static): Unit、Pointer[Static]",
+        "steps": [
+          {
+            "location": "README.md:85",
+            "symbol": "PR #195",
+            "action": "ベータ版では断らない。PR は README だけを変えた"
+          },
+          {
+            "location": "lib/CodeGen.ml:153",
+            "symbol": "gen_type の MonoRegionTy",
+            "action": "領域に C の型を与える"
+          },
+          {
+            "location": "test-programs/suites/040-region-as-value-type/001-function-parameter-static/program-stdout.txt",
+            "symbol": "040 スイート（37 件）",
+            "action": "ok を出す（開いて確かめた）"
+          }
+        ],
+        "result": "受け付けて動く。"
+      },
+      {
+        "trigger": "[4-#175] generic [R: Region(TC)] の関数やインスタンス、型引数を使わないメソッド、型引数のある組み込み型のインスタンス",
+        "steps": [
+          {
+            "location": "README.md:86",
+            "symbol": "PR #201",
+            "action": "Region 宇宙の型引数の制約を宣言のエラーにする（ほかに3つの抜け）"
+          },
+          {
+            "location": "lib/ExtractionPass.ml:188",
+            "symbol": "check_constraints_of_type_parameters",
+            "action": "Region の型引数の制約を断る。メソッドは ExtractionPass.ml:525、インスタンスは TypeClasses.ml:57"
+          },
+          {
+            "location": "test-programs/suites/031-declaration-errors/091-constraint-of-a-region-type-parameter/README.md",
+            "symbol": "031/089-092",
+            "action": "宣言の位置のエラー。033/004 と 007 は消えた（開いて確かめた）"
+          }
+        ],
+        "result": "どれも宣言の位置でエラーになる。"
+      },
+      {
+        "trigger": "[4-#174] nosuchcommand --error-format=json、--error-format=json compile ...",
+        "steps": [
+          {
+            "location": "README.md:87",
+            "symbol": "PR #208",
+            "action": "引数のどこかにあれば、どのエラーも JSON"
+          },
+          {
+            "location": "cli/ErrorReportingModeOfArguments.ml:13",
+            "symbol": "error_reporting_mode_of_arguments",
+            "action": "List.mem で判定する。Cli.ml:20 がすべての例外をこの形式で出す"
+          },
+          {
+            "location": "test-programs/cli/053-unknown-command-with-error-format-json-issue-174/expected.txt",
+            "symbol": "cli/053-058",
+            "action": "Command Line Arguments Error の JSON。056 は json と plain の両方で JSON（開いて確かめた）"
+          },
+          {
+            "location": "test/UnexecutedWordingTest.ml:80",
+            "symbol": "内部エラー",
+            "action": "内部エラーの JSON は単体テストだけ（開いて確かめた）"
+          }
+        ],
+        "result": "JSON で出し、255 で終わる。"
+      },
+      {
+        "trigger": "[4-#33] compile がエラーで終わったときのカレントディレクトリと TMPDIR",
+        "steps": [
+          {
+            "location": "README.md:88",
+            "symbol": "PR #187",
+            "action": "一時ファイルを残すオプションも error.html も足さない。PR は README と .gitignore だけ"
+          },
+          {
+            "location": "lib/HtmlError.ml",
+            "symbol": "なし",
+            "action": "PR #170 の X3 で消えた（ファイルがないことを確かめた）"
+          },
+          {
+            "location": "test-programs/cli/023-type-error-plain-issue-33/expected.txt:2",
+            "symbol": "cli/023 と全 cli",
+            "action": "files: が空。TMPDIR が cwd なので一時ファイルも残らない（開いて確かめた）"
+          }
+        ],
+        "result": "何も残らない。追加のオプションはない。"
+      },
+      {
+        "trigger": "[4-#39] union Color is case Red; case Green; case Blue; end; のタグを @embed で読む",
+        "steps": [
+          {
+            "location": "README.md:89",
+            "symbol": "PR #204",
+            "action": "C のタグを宣言の順にし、最初を 0 にする"
+          },
+          {
+            "location": "lib/Env.ml:349",
+            "symbol": "get_union_cases",
+            "action": "List.rev で宣言の順に返す"
+          },
+          {
+            "location": "test-programs/suites/004-union/006-tags-follow-the-declaration-order/program-stdout.txt",
+            "symbol": "004/006、036/054",
+            "action": "Color: 012 など。実行時に読むので C の文字列は比べない（開いて確かめた）"
+          }
+        ],
+        "result": "タグは宣言の順の番号になる。"
+      },
+      {
+        "trigger": "[4-#68] 生成した C を gcc 5 未満、-m32、clang の MSVC ターゲットでコンパイル",
+        "steps": [
+          {
+            "location": "README.md:90",
+            "symbol": "PR #223",
+            "action": "対応環境を決めた。検査は D2（#74）、strtod を使わない approximate は D1（#73）"
+          },
+          {
+            "location": "docs/decimal.md:48",
+            "symbol": "2節",
+            "action": "仕様の文面。コンパイラのコードは変えていない（PR は文書だけ）"
+          },
+          {
+            "location": "docs/issues/20261201/issue-68/recorded-observations.txt",
+            "symbol": "再現スクリプト",
+            "action": "試作の 276642 件の一致と、候補の検査の受け入れと拒否の表（開いて確かめた）"
+          }
+        ],
+        "result": "いまのコンパイラは、対応しない環境を断らない。コンパイラのテストはない。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "README は 2.2節を 13 項目と言うが、表1は 10 行である。13 は、いまの 10 行が覆う棚卸しの項目の数である。計画の最初の版（コミット 89ab5f07）は 11 行で「14 個は既定を決めて直す。1 個は直さない」と書いていた。#60 の行が「直さない」へ移って、10 行で 13 個になった。",
+        "evidence": [
+          "README.md:114",
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:29",
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:62"
+        ]
+      },
+      {
+        "description": "表2の4行のうち、#90・#144 の領域の2行は棚卸しの 15 に入っていない（issue に判断が要ると書かれていなかった）",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:75",
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:80"
+        ]
+      },
+      {
+        "description": "Z15 の記録は型変数の比較を受けると書くが、後の #125（PR #188）が型エラーに変えた。計画の文面は古い",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:286",
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:408",
+          "lib/TypeSystem.ml:46"
+        ]
+      },
+      {
+        "description": "表2の #60 は宣言できないと書くが、後の PR #190 が型クラス PrintableSpanElement を足して直した",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:82",
+          "lib/builtin/Pervasive.zui:126"
+        ]
+      },
+      {
+        "description": "#179（PR #193）が評価順の固定の段から一時変数への退避を消し、020/015 を消した。作業の記録の 020 の 28 個は、いまは 27 個",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:415",
+          "lib/EvaluationOrderDependence.mli:19"
+        ]
+      },
+      {
+        "description": "S4 の既定は文書から消すだが、docs/paths.md は受けないと書き残している",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:73",
+          "docs/paths.md:115"
+        ]
+      },
+      {
+        "description": "5.0-2（代入の右辺のキャスト）と 5.0-5（for の境界の size_t）は生成した C にだけ見える。C の文字列を記録と比べるテストは CRendererTest の識別子だけで、equivalence.py は2つのビルドの差を PR で警告するだけで CI を落とさない",
+        "evidence": [
+          "test/CRendererTest.ml:25",
+          ".github/workflows/build-and-test.yml:82",
+          "tools/refactoring/run-every-ci-check-locally.sh:9"
+        ]
+      },
+      {
+        "description": "評価順のテストと gcc と clang で同じという記録は、runner が gcc だけを呼ぶので、clang 側は CI で確かめていない",
+        "evidence": [
+          "test-programs/runner.py:441",
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:415"
+        ]
+      },
+      {
+        "description": "固定するテストがない項目: #194 の ~、#44 の Float に Equality と TotalOrder がないこと、5.0-3 の Index・ByteSize・Nat16 以上、5.0-2、5.0-5、5.0-9 の出力の順、S4、#200 の速さ、#68。#194 の $ を含む出力先は cli/059 が、#192 の x := f(&!x) の変数の形は 007/029 が固定している（最初の版は、この2つを固定されていないと誤って書いた）。",
+        "evidence": [
+          "test-programs/suites/030-type-errors/102-negate-value-of-unsigned-type/Test.zum:3",
+          "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+          "test-programs/cli/059-output-path-with-shell-characters-issue-194/args.txt:1"
+        ]
+      },
+      {
+        "description": "PR #170 の後に同じファイルを変えた PR: Lexer.mll（#172、#199）、Parser.mly（#172）、TypeCheckExpr.ml（#35、#175）、LiteralTyping.ml（#38）、TypingPass.ml（#178）、TypeSystem.ml（#125）、Monomorphize.ml（#176）、EvaluationOrder*（#179）、TypeClasses・ExtractionPass・TypeMatch（#175、#87）、Env.ml（#200、#87、#39、#176）、CRenderer.ml（#200）",
+        "evidence": [
+          "lib/LiteralTyping.ml:93",
+          "lib/Env.ml:353"
+        ]
+      },
+      {
+        "description": "作業の記録の単位のコミット 48 個（886cb21 から 1132f56）は、このクローンに1つもない。クローンは浅く（50 コミット）、cc47cbd の親は 51421b6 の1つだけなので、master からは届かない",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:374"
+        ]
+      },
+      {
+        "description": "ローカルの master は 1fe5213 で古い。HEAD と origin/master は fe70987。git log cc47cbd..master では #215 以降が抜ける",
+        "evidence": [
+          "README.md:112"
+        ]
+      },
+      {
+        "description": "単相化の段のエラー（#162 の型変数、#176）は span が null。期待ファイルは位置のなさごと固定している",
+        "evidence": [
+          "test-programs/suites/030-type-errors/104-negate-value-of-type-parameter-given-unsigned-type/zustral-stderr.txt",
+          "lib/LineageOfMonomorph.ml:81"
+        ]
+      },
+      {
+        "description": "test-programs/README.md は期待ファイルの名前を output.txt と error.txt と書くが、runner は program-stdout.txt と zustral-stderr.txt を読む",
+        "evidence": [
+          "test-programs/README.md:14",
+          "test-programs/runner.py:275"
+        ]
+      },
+      {
+        "description": "docs/decimal.md の2節は、対応しない環境を検査がエラーにすると現在形で書くが、検査はまだ入っていない（D2）",
+        "evidence": [
+          "docs/decimal.md:48",
+          "README.md:90"
+        ]
+      },
+      {
+        "description": "PR #170 の作業ブランチ claude/gifted-lamport-4f17ln は、リモートに残っている（先頭は 32708c2）。作業の記録の単位のコミットは、このブランチを取得すれば読める見込みである。取得はしていない。",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:16"
+        ]
+      },
+      {
+        "description": "5.0 節の9つ目（代入は右辺を先に評価する）の近くに、020-evaluation-order の 018 と 027 がある。名前は、代入の添字の被演算子の順を扱うと読める。右辺と左辺の順を固定しているかは、中身を開いて確かめていない。",
+        "evidence": [
+          "test-programs/suites/020-evaluation-order/027-operands-in-the-index-of-an-assigned-element-left-to-right/Test.zum:1",
+          "test-programs/suites/020-evaluation-order/018-operands-left-to-right-in-every-kind-of-statement/Test.zum:1"
+        ]
+      },
+      {
+        "description": "#194 の `~` は、直す前のコードでも展開されなかった。コンパイラは、環境変数が PATH だけのシェルで C コンパイラを呼ぶ。HOME がないので、dash は `~` を展開しない（`env -i PATH=\"$PATH\" /bin/sh -c 'echo ~'` は `~` を出力する）。`~` のテストは、修正を外しても通るので、回帰を捕まえない。/bin/sh が bash の環境では試していない。",
+        "evidence": [
+          "cli/Os.ml:94",
+          "README.md:100"
+        ]
+      },
+      {
+        "description": "PR の取り消しは、22 個のうち 16 個で衝突する。コミット fe70987 の使い捨ての作業ツリーで、既定を選んだ PR のそれぞれに `git revert --no-commit` を試した。衝突しないのは #229、#234、#236、#237、#238、#239 の 6 個。文書と記録（README.md、docs/、CONTEXT.md、tools/refactoring/expected/）だけで衝突するのは #187、#188、#195、#201、#208、#223、#231、#233、#235 の 9 個。コード、テスト、検査の道具で衝突するのは #170（146 ファイル。文書と記録を除いて 141）、#189、#190、#193、#204、#215、#226 の 7 個。README の「その PR を取り消して、issue を開き直す」は、ほとんどの既定で、そのままでは実行できない。",
+        "evidence": [
+          "README.md:76",
+          "README.md:98"
+        ]
+      },
+      {
+        "description": "スイートの 1531 件は、gcc 13.3.0 でも、gcc という名前で clang 18.1.3 を呼ぶ形でも、全件が通る（2026-12-02 に実行した）。C コンパイラを呼ぶのは、コンパイルの失敗を期待しないテストだけである。CI は clang で実行しない。",
+        "evidence": [
+          "test-programs/runner.py:441"
+        ]
+      },
+      {
+        "description": "テストが固定していない振る舞いのうち、#44 の Float64 と Equality、5.0-3 の Index・ByteSize・Nat16・Nat32・Nat64、5.0-2、5.0-5、5.0-9、S4（`!(ref) := 5;` は Error during parse.）は、2026-12-02 に fe70987 のコンパイラで実行して、文書のとおりだった。5.0-9 は `sp[at(1)] := value(9);` が 9、1 の順に出力する。",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:336"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "README の「次にやること」の1番は、所有者が既定を確かめるための項目である。エージェントが検査を回せば閉じる項目ではない。",
+        "rationale": "PR #170 の本文の「確かめてほしいこと」が、選んだ既定の表を所有者に示し、「変えたいものがあれば、取り込む前に直す」と書いた。README の項目は、同じ PR が「PR #170 を確かめて、master に入れる。確かめる点は2つある」として足した。マージの後、PR #210 が「PR #170 は、master に入っている。確かめる点は3つある」に書き換え、PR #222 が4つにした。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "本文の「確かめてほしいこと」の節が、既定の表 10 行を挙げ、変えたいものは取り込む前に直すと書いている。"
+          },
+          {
+            "source": "cc47cbd README.md",
+            "supports": "項目を「PR #170 を確かめて、master に入れる」として足した。確かめる点は 2.2 節と 5.0 節の2つだった。"
+          },
+          {
+            "source": "e8b6669 README.md",
+            "supports": "PR #210 が、項目を「PR #170 と、その後に選んだ既定を確かめる」に変え、選んだ既定の表を3つ目の点に足した。"
+          },
+          {
+            "source": "fe70987 README.md",
+            "supports": "PR #222 が、2026-12-01 の 10 件を4つ目の点に足した。"
+          },
+          {
+            "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:60",
+            "supports": "「既定を変えたいときは、その単位を名指しして、どうしたいかを伝えてほしい」と、所有者に向けて書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": [
+          {
+            "explanation": "いまの master が文書どおりに振る舞うことをエージェントが実行して確かめれば、項目は閉じる。",
+            "evidence_for": [
+              "2.2 節と 5.0 節の項目は、プログラムを実行すれば観察できる振る舞いである。"
+            ],
+            "evidence_against_or_missing": [
+              "PR #170 の本文も、計画の 2.2 節の60行目も、変えるかどうかを所有者に尋ねている。",
+              "README.md:76 が「所有者の代わりに既定を選んだ」と書いていて、確かめる主体が所有者だと分かる。",
+              "振る舞いが文書どおりであることは、CI が毎回確かめている（fe70987 の check-runs は2つとも success）。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "所有者が項目ごとに確かめた記録は、まだない。",
+        "rationale": "PR #170 は、コメントもレビューもなしに、2026-11-18 に所有者のアカウントでマージされた。2.2 節が挙げる issue のコメントは、どれもマージより前の日付で、内容は不具合の追記である。項目は、2026-12-02 の fe70987 でも「次にやること」の1番に残っている。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "comments は 0、review_comments は 0、レビューは 0 件。merged_at は 2026-11-18T00:25:49Z、merged_by は seiei-sogen。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/124",
+            "supports": "#124、#128、#144、#157、#162 のコメント 8 件は、2026-11-13 から 2026-11-16 の日付で、どれもマージより前である。#26、#34、#47、#48、#53 にはコメントがない。"
+          },
+          {
+            "source": "README.md:112",
+            "supports": "項目が、調査時点の README に残っている。"
+          }
+        ],
+        "reasoning": "マージは、取り込んでよいという判断を示す。しかし、既定の1つ1つを認めたことは示さない。項目が README に残り続けていることと合わせて、項目ごとの確認は済んでいないと読んだ。",
+        "alternatives": [
+          {
+            "explanation": "所有者は、Claude Code のセッションの中で、口頭で認めている。",
+            "evidence_for": [
+              "#192 と #68 では、セッションでの所有者の指示が、PR の本文と計画に写されている。"
+            ],
+            "evidence_against_or_missing": [
+              "PR #170 と、2026-11-24 の PR の本文には、所有者が認めたという文がない。過去のセッションの記録は、このコンテナにない。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-3",
+        "decision": "違う判断にするときの手順は、PR #170 の項目と、その後の項目で違う。",
+        "rationale": "PR #170 の項目について、計画は「その単位を名指しして、どうしたいかを伝えてほしい」と書いている。その後の項目について、README と PR の本文は「その PR を取り消して、issue を開き直す」と書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:60",
+            "supports": "PR #170 の既定を変える手順は、単位を名指しして伝えることである。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "本文の「取り込みの危険」は、戻すときは PR 全体を取り消せばよいと書いている。項目ごとの戻し方は書いていない。"
+          },
+          {
+            "source": "README.md:76",
+            "supports": "選んだ既定の表について「違う判断にするときは、その PR を取り消して、issue を開き直す」と書いている。README.md:98 と README.md:116 も同じ文である。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/188",
+            "supports": "本文に「所有者の代わりに選んだ既定である。違う判断にするときは、この PR を取り消して、issue を開き直す」とある。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "PR を取り消して既定を戻す手順は、PR #170 でも、その後の PR の多くでも、そのままでは実行できない。違う判断は、issue と、直す PR になる。",
+        "rationale": "コミット fe70987 の作業ツリーで、既定を選んだ 22 個の PR に `git revert --no-commit` を試した。16 個が衝突した。PR #170 は、146 ファイルで衝突した。文書と記録を除いても、141 ファイルである。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "cc47cbd",
+            "supports": "PR #170 は commits が 123 で、master には1つのコミットとして入っている。取り消しは 146 ファイルで衝突する。"
+          },
+          {
+            "source": "git revert --no-commit（fe70987、2026-12-02）",
+            "supports": "衝突しないのは #229、#234、#236、#237、#238、#239 の 6 個だけである。試したのは文面の衝突の有無で、取り消した木のビルドとテストは試していない。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-5",
+        "decision": "#192 は所有者が決めた。#68 は、所有者が計画の実行を指示したが、3つの判断には個別に答えていない。",
+        "rationale": "#192 では、調べた結果と推奨を示し、所有者が推奨を選んだ。#68 では、所有者が計画の実行とマージを指示し、計画は3つの判断とも推奨を選んだものとして進めた。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261201/issue-192/fix-plan.adoc:27",
+            "supports": "「所有者が決めた。調べた結果と推奨を示し、所有者が推奨を選んだ。」"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/215",
+            "supports": "本文に「断る、と決めた。所有者が、調べた結果と推奨を見て選んだ。」とある。"
+          },
+          {
+            "source": "docs/issues/20261201/issue-68/fix-plan.adoc:68",
+            "supports": "「3つの判断には、個別には答えていない。この計画は、3つとも推奨を選んだものとして進めた。」"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/68",
+            "supports": "2026-12-01 のコメントが、決めたこと3つと、所有者が計画の実行と PR のマージを指示したことを書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-6",
+        "decision": "2026-11-24 の実行は、判断が要る issue 10 件に、所有者の代わりに既定を選んで直した。2026-12-01 の実行は、判断が要る issue を直さずに残した。",
+        "rationale": "ファクトリーのスキルは、最初のコミットから「所有者の判断が要る issue は skipped にする」と書いている。2026-11-24 の実行がこの規則と違う進め方をした理由は、記録にない。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "56c5406 .claude/skills/zustral-software-factory/SKILL.md:67",
+            "supports": "スキルを足したコミットの時点で、判断が要る issue を skipped にする規則がある。いまの SKILL.md:77 も同じ文である。"
+          },
+          {
+            "source": "docs/issues/20261124/preliminary-investigation.json",
+            "supports": "#33、#125、#176、#60、#179、#90、#144、#175、#174、#39 の reason が「…と判断した」で、status が done である。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/187",
+            "supports": "2026-11-24 の最初の PR の本文に「所有者の代わりに選んだ既定である」とある。README の表は、この PR が足した（1b5c48a）。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/222",
+            "supports": "2026-12-01 の実行は、判断が要る #191、#37、#21 を直さずに残したと書いている。"
+          }
+        ],
+        "reasoning": "2つの実行の記録を並べると、進め方が違う。理由を書いた文は、スキル、PR の本文、計画のどれにも見つからなかった。",
+        "alternatives": [
+          {
+            "explanation": "所有者が、2026-11-24 のセッションで、既定を選んで進めるよう指示した。",
+            "evidence_for": [
+              "README.md:76 が「所有者の代わりに既定を選んだ」と、隠さずに書いている。"
+            ],
+            "evidence_against_or_missing": [
+              "指示を写した文が、PR の本文にも計画にもない。#192 と #68 では、所有者の指示を写している。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-7",
+        "decision": "PR #170 の本文の「確かめてほしいこと」の表と、計画の 2.2 節の表は、挙げる項目が一致しない。",
+        "rationale": "PR の本文は #42（nixpkgs を git で取得するスクリプトを足す。flake の入力は変えない）を挙げ、#144 の定数の書き込みの借用を挙げていない。計画の 2.2 節は、その逆である。食い違いの理由は、記録にない。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "「確かめてほしいこと」の表は 10 行で、最後の行が #42 である。#144 の行はない。"
+          },
+          {
+            "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:62",
+            "supports": "2.2 節の表は 62 行目から 73 行目の 10 行で、#144 の定数の書き込みの借用を含み、#42 を含まない。"
+          },
+          {
+            "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:23",
+            "supports": "#42 はビルドの環境の不具合で、棚卸しには入れず S2 で直すと書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log、git show",
+        "status": "searched",
+        "scope": "README.md を `-S'その後に選んだ既定を確かめる'`、`-S'所有者の代わりに'`、`-S'その PR を取り消して'`、`-G'確かめる点は'` で検索した。.claude/skills/zustral-software-factory/ の履歴と、cc47cbd..fe70987 の 43 個のコミットを読んだ。",
+        "result_or_reason": "項目は cc47cbd（PR #170）が足し、e8b6669（PR #210）と fe70987（PR #222）が書き換えた。「所有者の代わりに」は 1b5c48a（PR #187）が最初である。issue ごとの PR の番号は、コミットの題から取れる。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "PR #170 の本文、コメント、レビュー。PR #187、#188、#215、#222、#223 の本文。4つの点が挙げる issue 31 件と #71 の状態。#68、#71、#90、#124、#128、#144、#157、#162 のコメント。",
+        "result_or_reason": "31 件はどれも closed/completed である。#71 は開いている。PR #170 にはコメントもレビューもない。所有者の決定が書いてあるのは、PR #215（#192）と、PR #223 と issue #68 のコメント（#68）である。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api search/issues",
+        "status": "no_results",
+        "scope": "`repo:seiei-sogen/zustral-beta is:issue \"所有者の代わり\"` と、開いている issue 37 件の題。",
+        "result_or_reason": "README の1番を追う issue はない。「所有者の代わり」を含む issue は 0 件である。追跡の issue #71 は、この項目を挙げていない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、docs/llm/plan-fix-all-open-bug-issues-20261117.md、docs/issues/20261124/、docs/issues/20261201/、.claude/skills/zustral-software-factory/、AGENTS.md。",
+        "result_or_reason": "確かめる対象の一覧、違う判断にするときの手順、#192 と #68 の所有者の決定は、ここにある。"
+      },
+      {
+        "category": "documents",
+        "source": "Google Drive、Gmail",
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "AGENTS.md:68 が、設計上の決定の経緯は GitHub Issues に残すと決めている。リポジトリの外の文書は探していない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "README.md:70 のとおり個人の開発で、チャットはない。所有者の指示は Claude Code のセッションで出ているが、過去のセッションの記録は、このコンテナにない。PR の本文と計画に写された分だけを読んだ。"
+      },
+      {
+        "category": "observability",
+        "source": "GitHub Actions の check-runs",
+        "status": "searched",
+        "scope": "調査したコミット fe70987 の check-runs。",
+        "result_or_reason": "`build-and-test-linux` と `build` が、どちらも success である。テストが固定している振る舞いは、このコミットで文書どおりである。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "Zustral は手元で実行するコンパイラで、稼働中のサービスがない。エラーを集める仕組みは、リポジトリにない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測は、リポジトリにない。確かめる対象は、文書に書かれた既定と、テストである。"
+      }
+    ],
+    "confidence_summary": "項目が所有者の確認を求めていること、違う判断にするときの手順、#192 と #68 の扱いは、一次資料に書いてある。所有者がまだ確かめていないことは、記録が見つからないことからの判断である。過去のセッションで口頭で認めた可能性は、消せない。2026-11-24 の実行が既定を選んで進めた理由は、記録から答えが出ない。PR の取り消しが衝突することは、試して分かった。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "文書、コミットメッセージ、PR の説明は日本語で書く",
+      "evidence": "AGENTS.md:67"
+    },
+    {
+      "type": "convention",
+      "description": "名前は説明的にし、ディレクトリは論理構造を写す。確認の記録は docs/issues/<日付>/ の下に置く形が既にある",
+      "evidence": "AGENTS.md:47"
+    },
+    {
+      "type": "technical",
+      "description": "スイートのテストのディレクトリに空の期待ファイルを置くと runner が ValueError で止まる。zustral-stderr.txt と program-stdout.txt は同時に置けない",
+      "evidence": "test-programs/runner.py:285"
+    },
+    {
+      "type": "technical",
+      "description": "args.txt と cli.txt は空白で分けるので、空白を含むパスは cli のテストに書けない（#194 は OsTest で確かめた）",
+      "evidence": "test-programs/cli-runner.py:40"
+    },
+    {
+      "type": "technical",
+      "description": "lib と cli にファイルを足すと measure.sh の計測値が変わり、measure.sh --record が要る。docs の下のスクリプトは計測されない",
+      "evidence": "tools/refactoring/measure.sh:1"
+    },
+    {
+      "type": "technical",
+      "description": "新しいエラーの文面にはテストが要り、コンパイラのどの行もテストで実行される検査がある",
+      "evidence": "tools/refactoring/run-every-ci-check-locally.sh:35"
+    },
+    {
+      "type": "dependency",
+      "description": "ビルドと実行は nix-shell の中で行う。クラウド環境では先に fetch-pinned-nixpkgs-with-git.sh を1回実行する",
+      "evidence": "AGENTS.md:12"
+    },
+    {
+      "type": "technical",
+      "description": "コンパイラ自身は cc（Os.compile_c_code）を呼ぶが、runner は --target-type=c の後に gcc を直接呼ぶ。プローブで exe を作るか c にするかで使う C コンパイラが違う",
+      "evidence": "cli/Os.ml:106"
+    },
+    {
+      "type": "technical",
+      "description": "コードは OCaml 4.13 でコンパイルできるように書く（プローブを OCaml で書くなら）",
+      "evidence": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:301"
+    },
+    {
+      "type": "convention",
+      "description": "設計上の決定の経緯は GitHub Issues に残す。所有者が違う判断をした既定は、issue にする。",
+      "evidence": "AGENTS.md:68"
+    },
+    {
+      "type": "business",
+      "description": "既定のうち、所有者が自分で決めたのは #192 だけである。#68 は3つの判断に個別には答えていない。ほかは、エージェントが所有者の代わりに選んだ。所有者が認めたと書けるのは、所有者がそう言った後だけである。",
+      "evidence": "README.md:76、docs/issues/20261201/issue-68/fix-plan.adoc:68、https://github.com/seiei-sogen/zustral-beta/pull/170"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "観察の再実行スクリプト",
+      "description": "作業ツリーに何も書かず mktemp に作業し、expect でずれを DIFFERS と出し、最後に一致なら all observations as the plan says、違えば exit 1。観察を番号で選ぶ環境変数 OBSERVATIONS を持つ",
+      "examples": [
+        "docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh:25",
+        "docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh:141"
+      ],
+      "applies_to": "既定と振る舞いをプローブで再実行するスクリプト"
+    },
+    {
+      "name": "観察の記録",
+      "description": "#### 環境: 実行したコマンド の見出しの下に、スクリプトの出力をそのまま貼る。環境ごとに見出しを分ける",
+      "examples": [
+        "docs/issues/20261201/issue-68/recorded-observations.txt:1",
+        "docs/issues/20261201/issue-68/recorded-observations.txt:53"
+      ],
+      "applies_to": "所有者の確認の記録"
+    },
+    {
+      "name": "テストの名前",
+      "description": "スイートは番号と、何を確かめるかを言う英語の文。cli は番号、内容、末尾に issue-<n>。README.md に issue 番号と以前の振る舞いを書く",
+      "examples": [
+        "test-programs/suites/007-borrowing/054-call-of-a-function-pointer-variable-in-the-statement-that-borrows-it-mutably/README.md:1",
+        "test-programs/cli/059-output-path-with-shell-characters-issue-194/README.md:1"
+      ],
+      "applies_to": "確認で足すテスト"
+    },
+    {
+      "name": "直す前と直した後の記録",
+      "description": "単位ごとに、コミット、直す前の出力、直した後の出力、検査を1行の表にする",
+      "examples": [
+        "docs/llm/plan-fix-all-open-bug-issues-20261117.md:372"
+      ],
+      "applies_to": "確認の結果を書く文書"
+    },
+    {
+      "name": "判断を求める issue の計画",
+      "description": "「目的」「判断」「現状」「変更」「テスト」「確認」「範囲外」「セルフレビュー」の節を持つ AsciiDoc にする。判断の節は、選んだ答えを太字の1文で書き、理由を箇条書きにし、所有者が違う判断をしたときの手順で終える。",
+      "examples": [
+        "docs/issues/20261124/issue-33/fix-plan.adoc:1",
+        "docs/issues/20261201/issue-68/fix-plan.adoc:66"
+      ],
+      "applies_to": "この項目の計画の文書"
+    },
+    {
+      "name": "所有者の決定を PR の本文と計画に写す",
+      "description": "所有者がセッションで決めたことは、PR の本文と計画に、誰が何を見て決めたかを1文で書く。README の表にも「所有者が決めた」と書く。",
+      "examples": [
+        "docs/issues/20261201/issue-192/fix-plan.adoc:27",
+        "README.md:84"
+      ],
+      "applies_to": "所有者が確かめた結果の記録"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "avoid",
+      "description": "所有者の行為なしに、所有者が確かめたと文書に書かない。エージェントが実行して確かめたことと、所有者が認めたことを、分けて書く。",
+      "basis": [
+        "why-1",
+        "why-2"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "PR #170 より後の既定は、「その PR を取り消して、issue を開き直す」の手順を残す。#192 は所有者が決めたので、確かめる対象から外せる。#68 の3つの判断は、対象に残す。",
+      "basis": [
+        "why-3",
+        "why-5"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "違う判断にするときの手順を、「issue を開き直して（PR #170 の項目は新しく立てて）、直す PR を作る」に書き直す。PR の取り消しは、22 個のうち 16 個で衝突する。",
+      "basis": [
+        "why-4"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "確かめる対象の一覧は、計画の 2.2 節の表と、PR #170 の本文の表の、両方から作る。#42 は PR の本文にだけあり、#144 の定数の借用は 2.2 節にだけある。",
+      "basis": [
+        "why-7"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "一覧は、計画の文面ではなく、いまの master の振る舞いで書く。計画の Z15 の記録、表2の #60、020 のテストの数は、後の PR が変えていて、古い。",
+      "basis": [
+        "docs/llm/plan-fix-all-open-bug-issues-20261117.md:286",
+        "docs/llm/plan-fix-all-open-bug-issues-20261117.md:82",
+        "lib/TypeSystem.ml:46",
+        "lib/builtin/Pervasive.zui:126"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "risk",
+      "description": "テストが固定していない振る舞いは、黙って変わりうる。#44 の浮動小数点型に Equality と TotalOrder がないこと、5.0 節の代入の右辺と左辺の添字の評価の順が、それに当たる。#192 の `x := f(&!x)` の変数の形は 007/029 が、`$` を含む出力先は cli/059 が、既に固定している。",
+      "basis": [
+        "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+        "standard/src/Equality.zui:31"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "avoid",
+      "description": "生成した C の文字列を記録と比べるテストは、足さない。リポジトリは、C の文字列を CI で固定していない。equivalence の検査は、2つのビルドの差を PR で知らせるだけである。5.0 節の、C にだけ見える2項目は、`--target-type=c` の出力を1回読んで記録する。",
+      "basis": [
+        ".github/workflows/build-and-test.yml:82",
+        "test/CRendererTest.ml:25"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "評価順（#53）と、clang への対応（#68）は、CI では gcc でしか確かめていない。runner.py が gcc を名指しで呼ぶからである。",
+      "basis": [
+        "test-programs/runner.py:441",
+        "why-5"
+      ],
+      "confidence": "supported"
+    }
+  ],
+  "open_questions": [
+    "項目を閉じる条件が、記録にない。所有者が何をすれば「確かめた」になるかを、計画で決める必要がある。調べた範囲は why.sources_consulted のとおりで、条件を書いた文は見つからなかった。次の確認先は所有者である。",
+    "所有者が、過去のセッションで既定を口頭で認めたかどうかは、分からない。認めていれば、確かめる対象が減る。過去のセッションの記録は、このコンテナにない（why.sources_consulted の team_chat）。次の確認先は所有者である。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "test-programs/runner.py:392",
+      "reason": "プローブ1本のコンパイルのコマンドの正本"
+    },
+    {
+      "path": "test-programs/cli-runner.py:57",
+      "reason": "コマンドラインのプローブの実行と比較の形"
+    },
+    {
+      "path": "docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh:1",
+      "reason": "確認スクリプトと記録の手本"
+    },
+    {
+      "path": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:62",
+      "reason": "点2と点3の項目の出典"
+    },
+    {
+      "path": "README.md:78",
+      "reason": "点4の表と、点1の5項目（100-104 行）"
+    },
+    {
+      "path": "lib/LinearityCheck.ml:401",
+      "reason": "#179、#192、#216、#217 の借用の規則の中心"
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml:683",
+      "reason": "比較と符号の反転の型の規則"
+    }
+  ]
+}

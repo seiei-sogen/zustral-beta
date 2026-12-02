@@ -1,0 +1,30 @@
+import Standard.Order (
+    TotalOrder,
+    Ordering,
+    LessThan,
+    Equal,
+    GreaterThan,
+    compare
+);
+
+module body Test is
+    generic [T: Free(TotalOrder)]
+    function isLess(a: T, b: T): Bool is
+        case compare(&a, &b) of
+            when LessThan do
+                return true;
+            when Equal do
+                return false;
+            when GreaterThan do
+                return false;
+        end case;
+    end;
+
+    function main(): ExitCode is
+        let x: Float64 := 1.5;
+        if isLess(x, x) then
+            printLn("less");
+        end if;
+        return ExitSuccess();
+    end;
+end module body.

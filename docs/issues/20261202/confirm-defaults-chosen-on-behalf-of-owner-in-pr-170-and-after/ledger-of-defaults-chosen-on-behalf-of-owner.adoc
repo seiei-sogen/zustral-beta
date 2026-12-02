@@ -1,0 +1,809 @@
+= 所有者の代わりに選んだ既定の確認表（2026-12-02）
+
+== 読み方
+
+この確認表は、2026-12-02 の master（コミット `fe70987`）の状態を写した記録である。
+PR #170 と、その後の PR で、エージェントが所有者の代わりに選んだ既定と、変わった振る舞いを、45 項目に並べた。
+`README.md` の「次にやること」の1番が挙げていた、4つの点である。
+
+* エージェントが確かめたのは、証拠までである。項目ごとに、選んだ既定がいまの振る舞いであることを、テストか、実行か、文書で示した。
+* その既定でよいかは、所有者の判断である。所有者は、45 項目をまとめて確かめることはせず、判断は issue ですると答えた。「所有者の答え」の節にある。
+* 違う判断にするときは、issue を開き直して、直す PR を作る。PR #170 の項目は、新しい issue を立てる。PR の取り消しは、ほとんどが衝突する。「PR の取り消しを試した結果」の節にある。
+* 記録なので、後から既定が変わっても、この確認表は直さない。その後の変更は、`README.md` の「終わったこと」と issue にある。
+
+証拠は、項目ごとの節に、次の3つの語で書いてある。同じディレクトリの `check-the-evidence-of-every-row-of-the-ledger.sh` が、この確認表から証拠を読んで、1つずつ確かめる。`observed` の観察は、`observations/` の下に、1つ1ファイルで置いてある。出力の記録は `recorded-observations.txt` にある。
+
+[cols="1,4"]
+|===
+| 語 | 意味
+
+| `tested`
+| テストが固定している。スイートのテスト、コマンドラインのテスト、OCaml の単体テスト、標準ライブラリの自己検査のどれかである。CI が、gcc で実行する
+
+| `observed`
+| テストはない。スクリプトが、1回実行して見る。CI は確かめない
+
+| `recorded`
+| 振る舞いの検査ではない。文書に、その文がある
+|===
+
+== 所有者の答え
+
+2026-12-02 に、所有者が答えた。45 項目を、今まとめて確かめて決めるのは、負担が大きい。判断は、立てた issue でしたい。エージェントは、それでよいと答えた。
+
+* 判断が残るのは、issue が開いている2行である。`2.2-#162-type-parameter` は #241 で、`5.0-9` は #244 で決める。
+* ほかの 43 行は、いまの既定のままにする。このうち `4-#192` は、所有者が決めた。`4-#68` は、所有者が計画の実行を指示したが、3つの判断には個別に答えていない。残りの 41 行は、エージェントが選んだもので、所有者は、項目ごとには確かめていない。
+* 違う判断にするときは、閉じた issue を開き直すか、新しい issue を立てる。
+* この答えを受けて、`README.md` の「次にやること」から、この確認表を指す項目を消した。#241 と #244 は、「次にやること」に並べてある。
+
+== 所有者が見るとよい行
+
+4行である。issue で決める2行と、閉じた issue を開き直せば変えられる2行である。挙げた理由は、3つのどれかである。記録が、その行について、所有者の答えを求めたままだった。確かめる中で、既定どうしの食い違いか、規則の例外が見つかった。エージェントが、issue の期待や推奨と違う方を選んだ。
+
+[cols="2,4,3"]
+|===
+| 項目 | 何と何の間の選択か | 条件に当たる理由
+
+| `2.2-#162-type-parameter`
+| 型変数の値の `-x` を、どこで断るか。いまは、`TrappingArithmetic` の制約があれば型検査を通し、符号なしの型で具体化したときに、単相化の段で断る。エラーに位置は出ない。ほかの案は、符号付きの型だけの型クラスを足して型検査で断る形と、実行時に止める形である
+| 計画の 2.2 節が「そう伝えてほしい」と、答えを求めたままである。`4-#125` で選んだ方針（汎用の関数は、どの型引数でもコンパイルできるか、どの型引数でもできないかの、どちらかにする）と食い違う。#241 で決める
+
+| `5.0-9`
+| 代入で、右辺と、左辺の添字の、どちらを先に評価するか。いまは、右辺が先である。`sp[at(1)] := value(9);` は、`9`、`1` の順に出力する。左辺の添字を先にすると、書いた順になる
+| 式の評価順の既定（`2.2-#53`）は、左から右である。代入だけが、その逆である。この順は、誰かが選んだものではない。PR #170 より前からの振る舞いが、残っている。issue #43 の性質（右辺の読みの借用が、左辺の書きの借用より先に終わる）が、いまの順に依存している。#244 で決める
+
+| `4-#33`
+| 一時ファイルを残すオプションと、`error.html` を出すオプションを、足すか。いまは、どちらもない
+| issue #33 は、「期待する挙動」に、オプションで残すことと、オプションで書くことを挙げていた。エージェントは、足さないと決めた。違う判断にするときは、#33 を開き直す
+
+| `4-#68`
+| 生成した C が対応する C コンパイラと環境。`docs/decimal.md` の2節の、利用者への約束である
+| 所有者は、計画の実行を指示した。3つの判断には、個別には答えていない。違う判断にするときは、#68 を開き直す
+|===
+
+上の4行のほかは、読まなくてもよい。気になったときに、次の一覧の表から引ける。
+
+== 一覧
+
+「誰が決めたか」は、5つのどれかである。所有者。所有者（計画の実行を指示したが、個別には答えていない）。エージェント（issue か `docs/plan.md` の推奨に従った）。エージェント（推奨なしに選んだ）。エージェント（issue の期待や推奨と違う方を選んだ）。
+
+「証拠」は、その項目のいちばん強い証拠である。実行したテスト、観察、記録の順に強い。「実行したテスト」は、テストが、選んだ既定そのものを固定している項目にだけ付けた。
+
+45 項目のうち、所有者が決めたのは 1、所有者が計画の実行を指示したのは 1、エージェントが推奨に従ったのは 21、エージェントが推奨なしに選んだのは 21、エージェントが issue の期待や推奨と違う方を選んだのは 1 である。証拠は、実行したテストが 35、観察が 6、記録が 4 である。
+
+[cols="2,5,2,1"]
+|===
+| 項目 | 選んだ既定 | 誰が決めたか | 証拠
+
+| `1-#194`
+| C コンパイラを呼ぶシェルは、出力先のパスを展開しない
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#216`
+| 関数ポインタの変数の呼び出しを、その変数の読み取りに数える。通っていた形を断る
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#217`
+| 持ち上げで分かれる式の間でも、借用されている書き込みの参照の消費を断る。通っていた形を断る
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#44-instances`
+| `Standard.Equality` と `Standard.Order` に、整数型と `Bool` のインスタンスを足す。`Bool` は `false` が `true` より小さい
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#44-float`
+| `Float32` と `Float64` には、`PartialEquality` と `PartialOrder` だけを足す
+| エージェント（推奨なし）
+| 実行したテスト
+| `1-#44-decimal`
+| Decimal のインスタンスは足さない。#61 と一緒に決める
+| エージェント（推奨に従った）
+| 観察
+| `1-#219`
+| 生成スクリプトは、直さずに消す
+| エージェント（推奨なし）
+| 観察
+| `1-#207-split`
+| #207 の3つ目（UTF-8 でないバイト）は直さず、#227 に分ける
+| エージェント（推奨なし）
+| 記録
+| `1-#199`
+| 改行のないコメントで終わるファイルの、ファイルの終わりのエラーは、最後の行を指す
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#205`
+| `zustral compile --help` は `exe` を挙げ、`--error-format` を載せる
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#207-entrypoint`
+| `--entrypoint` の空の名前を、コマンドラインの引数のエラーにする
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#207-temporary-file`
+| 一時ファイルを作れないことを、書き込みのエラーにする
+| エージェント（推奨に従った）
+| 実行したテスト
+| `1-#200`
+| 型検査と C の書き出しを、変数の数と関数の数の2乗で遅くしない
+| エージェント（推奨に従った）
+| 記録
+| `1-#43`
+| 代入の持ち上げが守る性質を、end-to-end のテストで固定する
+| エージェント（推奨に従った）
+| 実行したテスト
+| `2.2-#47`
+| 桁区切りの `'` は、2つの数字の間にだけ書ける
+| エージェント（推奨なし）
+| 実行したテスト
+| `2.2-#48`
+| 符号は字句に含めず、演算子として読む。`a+5` が通る
+| エージェント（推奨に従った）
+| 実行したテスト
+| `2.2-#162-#26`
+| 単項の `-` は、`0 - x` ではなく、符号の反転のノードにする
+| エージェント（推奨に従った）
+| 実行したテスト
+| `2.2-#162-type-parameter`
+| 型変数の値の `-x` は、`TrappingArithmetic` の制約で受け、符号なしの型で具体化すると単相化の段で断る
+| エージェント（推奨なし）
+| 実行したテスト
+| `2.2-#53`
+| 式の評価順は、左から右
+| エージェント（推奨に従った）
+| 実行したテスト
+| `2.2-#128-#157`
+| メソッド自身の、領域でない型引数は、宣言の時点でエラーにする
+| エージェント（推奨なし）
+| 実行したテスト
+| `2.2-#128-instance-search`
+| 汎用の関数から呼ぶメソッドのインスタンスは、すべてのモジュールから探す
+| エージェント（推奨なし）
+| 実行したテスト
+| `2.2-#124`
+| 届かないエラー `empty_args` を消す
+| エージェント（推奨なし）
+| 観察
+| `2.2-#144`
+| 定数の借用は、定数を名指すエラーにする
+| エージェント（推奨なし）
+| 実行したテスト
+| `2.2-#34`
+| `!ref := e` は実装せず、文書を実装に合わせる
+| エージェント（推奨なし）
+| 観察
+| `2.2-#42`
+| nixpkgs を git で取得するスクリプトを足す。flake の入力は変えない
+| エージェント（推奨なし）
+| 記録
+| `5.0-1`
+| 代入の型の不一致の文面が、`let` と同じ「Cannot cast to T from U」になる
+| エージェント（推奨なし）
+| 実行したテスト
+| `5.0-2`
+| 代入の右辺のリテラルに、C でキャストが付く
+| エージェント（推奨なし）
+| 観察
+| `5.0-3`
+| `Index`、`ByteSize`、`Nat` の型の `-x` が、コンパイル時のエラーになる
+| エージェント（推奨に従った）
+| 実行したテスト
+| `5.0-4`
+| 予約語で始まるだけの名前に、C で `au_ckw_` が付かない
+| エージェント（推奨なし）
+| 実行したテスト
+| `5.0-5`
+| `for` の境界の整数リテラルに、C で `size_t` へのキャストが付かない
+| エージェント（推奨なし）
+| 観察
+| `5.0-6`
+| 取り込んでいない case の名前を `when` に書くと、エラーになる
+| エージェント（推奨に従った）
+| 実行したテスト
+| `5.0-7`
+| 参照どうしの `=` が、型エラーになる
+| エージェント（推奨に従った）
+| 実行したテスト
+| `5.0-8`
+| 名前付き引数を、宣言の順ではなく、書いた順に評価する
+| エージェント（推奨に従った）
+| 実行したテスト
+| `5.0-9`
+| 代入は、右辺を、左辺の添字より先に評価する。PR #170 は変えていない
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#125`
+| 型変数の値どうしの比較を、型エラーにする
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#176`
+| 型引数が深くなり続ける汎用の宣言を、8 回で、単相化の段で止める
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#60`
+| `printSpan` を、`Nat8` だけが実装する型クラス `PrintableSpanElement` に移す
+| エージェント（推奨に従った）
+| 実行したテスト
+| `4-#179`
+| 書き込みで借用されている変数は、`Free` の型でも、読めない
+| エージェント（推奨に従った）
+| 実行したテスト
+| `4-#192`
+| #179 の規則を、`for` の上下限と、代入の右辺と左辺の添字にも及ぼす。代入される変数は数えない
+| 所有者
+| 実行したテスト
+| `4-#90-#144`
+| 領域を値の型として書けることは、ベータ版では断らない
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#175`
+| `Region` 宇宙の型引数に付けた制約は、宣言のエラーにする
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#174`
+| 引数のどこかに `--error-format=json` があれば、どのエラーも JSON で出す
+| エージェント（推奨なし）
+| 実行したテスト
+| `4-#33`
+| 一時ファイルを残すオプションも、`error.html` を出すオプションも、足さない
+| エージェント（issue と違う方）
+| 実行したテスト
+| `4-#39`
+| union の C のタグが宣言の順になることを、保証する
+| エージェント（推奨に従った）
+| 実行したテスト
+| `4-#68`
+| 生成した C は、gcc（5 以上）か clang でコンパイルし、コンパイル先に `+__int128+` が要る
+| 所有者（個別には答えていない）
+| 記録
+|===
+
+== PR の取り消しを試した結果
+
+コミット `fe70987` を取り出した使い捨ての作業ツリーで、既定を選んだ PR のそれぞれに `git revert --no-commit` を試した。22 個のうち、16 個が衝突する。
+
+試したのは、文面の衝突の有無だけである。衝突しない 6 個も、取り消した木のビルドとテストは試していない。
+
+「文書と記録だけ」は、衝突するファイルが、`README.md`、`CONTEXT.md`、`docs/`、`tools/refactoring/expected/` の下だけであることを言う。
+
+[cols="1,1,3,3"]
+|===
+| PR | コミット | 選んだ既定の項目 | 結果
+
+| #170 | `cc47cbd` | `2.2-` と `5.0-` で始まる 20 項目 | コード、テスト、検査の道具で衝突する
+| #187 | `1b5c48a` | `4-#33` | 文書と記録だけで衝突する
+| #188 | `ca3c0e5` | `4-#125` | 文書と記録だけで衝突する
+| #189 | `c854994` | `4-#176` | コード、テスト、検査の道具で衝突する
+| #190 | `28ac44a` | `4-#60` | コード、テスト、検査の道具で衝突する
+| #193 | `1578c2d` | `4-#179` | コード、テスト、検査の道具で衝突する
+| #195 | `a51ca66` | `4-#90-#144` | 文書と記録だけで衝突する
+| #201 | `ad70dac` | `4-#175` | 文書と記録だけで衝突する
+| #204 | `33c5fd6` | `4-#39` | コード、テスト、検査の道具で衝突する
+| #208 | `14453ce` | `4-#174` | 文書と記録だけで衝突する
+| #215 | `d59b265` | `4-#192` | コード、テスト、検査の道具で衝突する
+| #223 | `2e0293f` | `4-#68` | 文書と記録だけで衝突する
+| #226 | `1cbe455` | `1-#194` | コード、テスト、検査の道具で衝突する
+| #229 | `6bac6fb` | `1-#200` | 衝突しない
+| #231 | `0d6010e` | `1-#207-entrypoint`、`1-#207-temporary-file`、`1-#207-split` | 文書と記録だけで衝突する
+| #233 | `c57257c` | `1-#44-instances`、`1-#44-float`、`1-#44-decimal` | 文書と記録だけで衝突する
+| #234 | `718c004` | `1-#199` | 衝突しない
+| #235 | `edbd439` | `1-#216` | 文書と記録だけで衝突する
+| #236 | `ef7013b` | `1-#205` | 衝突しない
+| #237 | `a739c53` | `1-#217` | 衝突しない
+| #238 | `959be26` | `1-#219` | 衝突しない
+| #239 | `568eb5b` | `1-#43` | 衝突しない
+|===
+
+== 項目ごとの記録
+
+=== 点 1。2026-12-01 の 10 件で、作業役が選んだこと
+
+==== `1-#194`
+
+選んだ既定:: zustral が C コンパイラを呼ぶときのシェルは、`--output` の値の `+~+`、`$VAR`、`;`、空白を解釈せず、出力先をそのまま1つのファイル名として扱う（`+--output=~/a+` は `+~+` という名前のディレクトリの下を指す）。引用符なしの `$VAR` は、これまでどおり利用者のシェルが展開する。
+選ばなかった案::
+* シェルを通さずに、`Unix.create_process` で C コンパイラを実行する案（`docs/issues/20261201/issue-194/fix-plan.adoc` の 27 行目）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #194 の本文である。
+証拠::
+* `tested cli 059-output-path-with-shell-characters-issue-194`
+* `tested unit OsTest compile_c_code with paths the shell would split`
+* `observed tilde-and-dollar-in-the-output-path`
+差分を読む先:: PR #226（`1cbe455`）。違う判断にするときは、#194 を開き直す。
+補足:: `+~+` は、直す前のコードでも展開されなかった。コンパイラは、環境変数が `PATH` だけのシェルで C コンパイラを呼ぶ（`cli/Os.ml` の 94 行目）。`HOME` がないので、dash は `+~+` を展開しない。README の「`+~+` を、もう展開しない」は、`/bin/sh` が dash の環境では、直す前からそうだった。bash は、`HOME` がなくても、`+~+` をユーザーのホームディレクトリに展開する（`+env -i PATH="$PATH" bash -c 'echo ~'+` で確かめた）。`/bin/sh` が bash の環境（macOS など）では、#194 が、`+~+` の扱いを変えたことになる。直す前のコンパイラを、その環境で動かしては、いない。
+
+==== `1-#216`
+
+選んだ既定:: 関数ポインタの変数の呼び出しは、その変数の読み取りに数える。その変数を書き込みで借用する文の中（1つの式、`for` の下限と上限、代入の右辺と添字）か、その `borrow` 文の本体で呼ぶと、線形性のエラーになる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #216 の本文である。
+証拠::
+* `tested suite 007-borrowing/054-call-of-a-function-pointer-variable-in-the-statement-that-borrows-it-mutably`
+* `tested suite 007-borrowing/058-call-of-a-function-pointer-variable-and-its-mutable-borrow-in-separate-statements`
+差分を読む先:: PR #235（`edbd439`）。違う判断にするときは、#216 を開き直す。
+
+==== `1-#217`
+
+選んだ既定:: 書き込みの参照を値として渡す式も、持ち上げで別の文に分かれる式の間で、先の式の借用が続いているものとして検査する。`+for i from r->n to bump(r)+` と `+sp[bump(r)] := r->n+` は、1つの式 `+show(r->n, bump(r))+` と同じ線形性のエラーになる。
+選ばなかった案::
+* issue の案どおり、持ち上げが作った一時変数の文と、その値を使う文を、1つの式として消費の回数を数える案（`docs/issues/20261201/issue-217/fix-plan.adoc` の 86 行目）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #217 の本文である。
+証拠::
+* `tested suite 007-borrowing/060-pass-by-value-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through`
+* `tested suite 007-borrowing/063-both-bounds-of-a-for-read-through-a-mutable-reference-that-a-later-statement-passes-by-value`
+差分を読む先:: PR #237（`a739c53`）。違う判断にするときは、#217 を開き直す。
+補足:: issue #217 に従ったのは、断るという向きである。直し方は、issue が挙げた案（issue は、試していないと断っている）と違う。
+
+==== `1-#44-instances`
+
+選んだ既定:: 標準ライブラリの `Standard.Equality` に、`Unit`、`Bool`、組み込みの整数型（`Index` と `ByteSize` を含む）のインスタンスがある。`Standard.Order` に、`Bool` と、同じ整数型のインスタンスがある。`Bool` の順序は、`false` が `true` より小さい。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #44 の本文である。
+証拠::
+* `tested stdlib standard/test/Equality.zum int32Test`
+* `tested stdlib standard/test/Order.zum boolTest`
+差分を読む先:: PR #233（`c57257c`）。違う判断にするときは、#44 を開き直す。
+補足:: `Bool` の順序は、README の箇条書きにない、作業役の選択である。組み込みの `<` と同じにした（`docs/issues/20261201/issue-44/fix-plan.adoc` の 42 行目）。
+
+==== `1-#44-float`
+
+選んだ既定:: 標準ライブラリの `Float32` と `Float64` には、`PartialEquality` と `PartialOrder` のインスタンスだけがあり、`Equality` と `TotalOrder` のインスタンスはない。NaN は自分と等しくなく、`partialCompare` は `Incomparable` を返す。
+選ばなかった案::
+* 浮動小数点型にも `Equality` と `TotalOrder` のインスタンスを足す案（`docs/issues/20261201/issue-44/fix-plan.adoc` の 41 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、issue #44 の本文である。
+証拠::
+* `tested suite 030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality`
+* `tested suite 030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order`
+* `tested stdlib standard/test/Equality.zum float64Test`
+* `tested stdlib standard/test/Order.zum float64Test`
+差分を読む先:: PR #233（`c57257c`）。違う判断にするときは、#44 を開き直す。
+補足:: テストが固定するのは `Float64` である。`Float32` に `Equality` と `TotalOrder` がないことを固定するテストはない。
+
+==== `1-#44-decimal`
+
+選んだ既定:: Decimal の型には、`Standard.Equality` と `Standard.Order` のインスタンスを足していない。P と S を型変数にする仕組み（#61）と一緒に決める。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #44 の本文である。
+証拠::
+* `observed names-and-files-that-are-gone`
+* `recorded README.md Decimal のインスタンスは、足していない。`
+差分を読む先:: PR #233（`c57257c`）。Decimal のインスタンスをどう用意するかは、#61 と一緒に決める。
+
+==== `1-#219`
+
+選んだ既定:: 生成スクリプト `test-programs/make.py` と `test-programs/Makefile` は、直さずに消した。`012-numbers` の 108 件は、名前どおりの演算子（`+`、`-`、`/`）に書き換え、どれも通った。
+選ばなかった案::
+* 演算子を `op` から選び、JSON の形で書き出し、手書きのテストを消さないようにスクリプトを直す案（`docs/issues/20261201/issue-219/fix-plan.adoc` の 34 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、issue #219 の本文である。
+証拠::
+* `observed names-and-files-that-are-gone`
+差分を読む先:: PR #238（`959be26`）。違う判断にするときは、#219 を開き直す。
+補足:: 証拠は、スクリプトを消したことの観察である。書き換えた 108 件は、スイートのテストとして、CI が実行している。
+
+==== `1-#207-split`
+
+選んだ既定:: #207 の3つ目（ファイル名やソースに UTF-8 でないバイトがあると、`--error-format=json` の出力が UTF-8 として読めなくなる）は直さず、所有者の判断を待つ issue #227 に分けた。#227 は開いており、誰も再現していない。
+選ばなかった案::
+* #207 の PR の中で、UTF-8 でないバイトを U+FFFD に置き換えるか、UTF-8 でないソースを断るかを選んで直す案（issue #207 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、`docs/issues/20261201/issue-assignment-to-workers.json` の 40 行目である。
+証拠::
+* `recorded README.md 3つ目（UTF-8 でないバイト）は、所有者の判断が要るので、#227 に分けた。`
+差分を読む先:: PR #231（`0d6010e`）。3つ目をどう直すかは、#227 で決める。
+
+=== 点 1。同じ 10 件の、判断を含まない修正
+
+==== `1-#199`
+
+選んだ既定:: 改行のないコメントで終わるファイルで、ファイルの終わりに起きるエラーは、最後の行（コメントの行）を指す。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #199 の本文である。
+証拠::
+* `tested suite 032-other-errors/037-error-at-the-end-of-a-file-that-ends-in-a-comment-without-a-newline-points-at-its-last-line`
+差分を読む先:: PR #234（`718c004`）。違う判断にするときは、#199 を開き直す。
+
+==== `1-#205`
+
+選んだ既定:: `zustral compile --help` は、`--target-type` の値と既定に `exe` を挙げ、`--error-format`（`plain` か `json`、既定は `plain`）の行を載せる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #205 の本文である。
+証拠::
+* `tested cli 005-compile-help`
+差分を読む先:: PR #236（`ef7013b`）。違う判断にするときは、#205 を開き直す。
+
+==== `1-#207-entrypoint`
+
+選んだ既定:: `--entrypoint` のモジュール名か関数名が空なら（`Hello:`、`:main`）、コマンドラインの引数のエラーとして `Module:name` の形を言い、255 で終わる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #207 の本文である。
+証拠::
+* `tested cli 060-entrypoint-without-function-name-issue-207`
+* `tested cli 061-entrypoint-without-module-name-issue-207`
+差分を読む先:: PR #231（`0d6010e`）。違う判断にするときは、#207 を開き直す。
+
+==== `1-#207-temporary-file`
+
+選んだ既定:: 一時ディレクトリがなく一時ファイルを作れないときは、内部エラーではなく、一時ディレクトリのパスと理由を言う書き込みのエラー（`WriteError`）にする。
+選ばなかった案::
+* 一時ファイルを作れないことのために、新しいエラーの種類を足す案（`docs/issues/20261201/issue-207/fix-plan.adoc` の 38 行目）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #207 の本文である。
+証拠::
+* `tested unit OsTest temporary file in a directory that does not exist`
+差分を読む先:: PR #231（`0d6010e`）。違う判断にするときは、#207 を開き直す。
+
+==== `1-#200`
+
+選んだ既定:: 出力は変えずに、型検査と C の書き出しを、関数の中の変数の数と関数の数に対して2乗で遅くならないようにした。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #200 の本文である。
+証拠::
+* `recorded README.md コンパイル時間: #228`
+差分を読む先:: PR #229（`6bac6fb`）。違う判断にするときは、#200 を開き直す。
+補足:: この行の証拠は、既定（2乗で遅くしない）を確かめていない。残りの作業の issue が README にあることを示すだけである。速さを固定するテストはない。`test/ConcatWithoutCopyingTheLastListTest.ml` の単体テストが確かめるのは、連結の結果だけなので、証拠には挙げていない。残りは #228 が追っている。
+
+==== `1-#43`
+
+選んだ既定:: コンパイラは変えず、`r.x := r.y`、`r.y := r.x + 40`、`++ref->x := ref->x + 41++` が通ることを、end-to-end のテストで固定した。右辺の読みの借用は、左辺の書きの借用より先に終わる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #43 の本文である。
+証拠::
+* `tested suite 007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes`
+差分を読む先:: PR #239（`568eb5b`）。違う判断にするときは、#43 を開き直す。
+
+=== 点 2。PR #170 で選んだ既定
+
+==== `2.2-#47`
+
+選んだ既定:: 桁区切りの `'` は2つの数字の間にだけ書け、末尾（`1'`）や連続（`#xFF''FF`）の `'` は字句のエラー「Character not allowed in source text」になる。
+選ばなかった案::
+* 末尾や連続の桁区切りを許す（PR #170 より前の字句のまま）（issue #47 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 035-literal-forms/027-digit-separator-at-the-end`
+* `tested suite 035-literal-forms/028-digit-separators-in-a-row`
+差分を読む先:: PR #170（`cc47cbd`）の単位 X8。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#48`
+
+選んだ既定:: 符号は字句に含まれず、演算子として構文解析されるので、`a+5` は `8`、`a -1` は `2`、`a - -1` は `4` になる。
+選ばなかった案::
+* 符号をリテラルの一部として読むいまの規則を残し、エラーの文面で演算子の前後に空白を入れるよう促す（issue #48 の本文）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #48 の本文である。
+証拠::
+* `tested suite 035-literal-forms/031-sign-before-a-number-is-an-operator`
+* `tested suite 035-literal-forms/024-sign-after-the-period-is-not-part-of-the-float`
+差分を読む先:: PR #170（`cc47cbd`）の単位 X9。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#162-#26`
+
+選んだ既定:: 単項の `-` は `0 - x` ではなく符号の反転のノードになり、符号付きの整数と浮動小数点の値を反転し、整数の最小値の反転は `Overflow in negation` で止まる。
+選ばなかった案::
+* 単項の `-` は `0 - x` のまま残し、汎用の関数では `trappingSubtract` などのメソッドを使ってもらう（そのときはエラーの文面が書いていない `0` を言わないようにする）（issue #162 の本文）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、`docs/plan.md` の 200 行目である。
+証拠::
+* `tested suite 012-numbers/negate-Float64`
+* `tested suite 012-numbers/negate-signed-integers`
+* `tested suite 012-numbers/negate-least-Int8`
+差分を読む先:: PR #170（`cc47cbd`）の単位 X9。違う判断にするときは、新しい issue を立てる。
+補足:: 計画の理由の列は「`docs/plan.md` の L3」と書く。推奨の文があるのは L1 である（`docs/plan.md` の 200 行目）。
+
+==== `2.2-#162-type-parameter`
+
+選んだ既定:: `TrappingArithmetic` の制約を持つ型変数の値の `-x` は通るが、符号なしの型で具体化すると単相化の段で位置のない型エラーになる。
+選ばなかった案::
+* 符号なしの型で具体化したときは、コンパイル時ではなく実行時に止める（`docs/llm/plan-fix-all-open-bug-issues-20261117.md` の 67 行目）。
+* 符号付きの型だけが実装する型クラスを足し、それを制約に求める（`docs/llm/plan-fix-all-open-bug-issues-20261117.md` の 67 行目）。
+* 汎用の関数では単項の `-` を使えないままにし、`trappingSubtract` などのメソッドを使ってもらう（issue #162 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 008-typeclasses/024-negate-value-of-type-parameter-with-trapping-arithmetic`
+* `tested suite 030-type-errors/103-negate-value-of-type-parameter-without-trapping-arithmetic`
+* `tested suite 030-type-errors/104-negate-value-of-type-parameter-given-unsigned-type`
+差分を読む先:: PR #170（`cc47cbd`）の単位 X9。違う判断にするときは、新しい issue を立てる。
+補足:: 「所有者が見るとよい行」の1つである。`4-#125` で選んだ方針と食い違う。`4-#125` と同じ方針は、PR #170 より前から、`docs/plan.md` の C1 に書いてある（279 行目）。`TrappingArithmetic` の制約で `-x` を書いた汎用の関数は、`Int32` を渡すとコンパイルでき、`Nat8` を渡すとコンパイルできない。エラーに位置は出ない（JSON の `span` が `null` である）。判断を求める issue は、#241 である。
+
+==== `2.2-#53`
+
+選んだ既定:: 演算子の両辺と関数の引数は左から右に評価され、`f() + g()` は f、g、3 の順に出力する。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #53 の本文である。
+証拠::
+* `tested suite 020-evaluation-order/001-arithmetic-operands-left-to-right`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z17。違う判断にするときは、新しい issue を立てる。
+補足:: 代入だけは、左から右ではない。`5.0-9` にある。
+
+==== `2.2-#128-#157`
+
+選んだ既定:: 型クラスかインスタンスのメソッドが、`Region` の宇宙でない自分の型引数（`generic [V: Free]`）を持つと、その宣言の位置で Declaration Error になる。
+選ばなかった案::
+* 単相化が、メソッド自身の型引数を扱えるようにする（issue #157 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 031-declaration-errors/083-typeclass-method-with-free-type-parameter`
+* `tested suite 031-declaration-errors/084-instance-method-with-free-type-parameter`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z6。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#128-instance-search`
+
+選んだ既定:: 汎用の関数から呼ぶ型クラスのメソッドのインスタンスは、汎用の関数のモジュールから見えるものだけでなく、すべてのモジュールのインスタンスから探され、呼び出し側のモジュールのインスタンスも見つかる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 041-generics-over-named-types/011-instance-in-callers-module`
+* `tested suite 041-generics-over-named-types/012-instance-in-callers-module-for-argument-of-generic-instance`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z4。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#124`
+
+選んだ既定:: 届かないエラー `empty_args` は消され、`lib/`、`cli/`、`test/` のどこにもない。
+選ばなかった案::
+* 消さずに、型で表して要らなくする（issue #124 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `observed names-and-files-that-are-gone`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Y11。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#144`
+
+選んだ既定:: `borrow` 文で定数を借用すると、「Cannot borrow the constant c: only a variable can be borrowed.」という定数を名指す型エラーになる。
+選ばなかった案::
+* コードに残っていた届かない枝のとおり、定数を書き込みで借用することを許す（issue #144 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 044-unexecuted-declarations-and-late-stages/108-borrow-constant-mutably`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Y11。違う判断にするときは、新しい issue を立てる。
+
+==== `2.2-#34`
+
+選んだ既定:: `docs/paths.md` の L-Values の節は、参照の先への代入を左辺値に挙げず、構文解析が `!(ref) := x;` を受けないと書いており、構文解析は広げていない。
+選ばなかった案::
+* 構文解析を広げて、`!ref := e` を受け付ける（issue #34 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `observed dereference-on-the-left-side-of-an-assignment`
+* `recorded docs/paths.md A dereference is not an L-value: the parser does not accept`
+差分を読む先:: PR #170（`cc47cbd`）の単位 S4。違う判断にするときは、新しい issue を立てる。
+補足:: 計画の既定は「文書から消す」と書く。実際の `docs/paths.md` は、消さずに、構文解析が受けないと書いている。構文エラーになることを固定するテストはない。規則がないことが既定なので、テストにしても、誰かが規則を足したときにしか落ちない。
+
+==== `2.2-#42`
+
+選んだ既定:: `tools/coding-agent-setup/fetch-pinned-nixpkgs-with-git.sh` が nixpkgs のタグ 23.05 を git で取得し、`shell.nix` は `$HOME/.cache/zustral/nixpkgs-23.05` の `.git/HEAD` がタグのコミットのときだけそれを使い、flake の入力は変えていない。
+選ばなかった案::
+* `flake.nix` の入力を `git+https://` の形で書き、git の読み取りで取得できるようにする（issue #42 の本文）。
+* 環境のセットアップスクリプトで、入力を先に取得しておく（issue #42 の本文）。
+* nix を使わないビルドの手順（opam）を用意する（issue #42 の本文）。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `recorded tools/coding-agent-setup/fetch-pinned-nixpkgs-with-git.sh Fetches the nixpkgs tag that shell.nix pins, with git`
+* `recorded shell.nix nixpkgsCheckoutMadeWithGit`
+* `recorded flake.nix github:NixOS/nixpkgs/nixos-23.05`
+差分を読む先:: PR #170（`cc47cbd`）の単位 S2。違う判断にするときは、新しい issue を立てる。
+補足:: 証拠は、スクリプトがあること、`shell.nix` がその置き場を読むこと、flake の入力が元のままであることを、文で確かめるだけである。計画の S2 の説明は、環境変数 `ZUSTRAL_NIXPKGS_CHECKOUT` を使うと書く。いまの `shell.nix` は環境変数を読まず、`+~/.cache/zustral/+` の下のチェックアウトがタグのコミットのときだけ、それを使う。
+
+=== 点 3。PR #170 で、issue が求めた修正のほかに変わった振る舞い
+
+==== `5.0-1`
+
+選んだ既定:: 代入の右辺の型が左辺と合わないと、`let` と同じ「Cannot cast to T from U」が代入の行に出る。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `tested suite 030-type-errors/073-let-and-assign-another-type-parameter`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z14。違う判断にするときは、新しい issue を立てる。
+
+==== `5.0-2`
+
+選んだ既定:: 代入の右辺のリテラルは、生成した C で `((au_int32_t) 20)` のように左辺の型へのキャストが付く。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `observed cast-on-the-literal-assigned`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z14。違う判断にするときは、新しい issue を立てる。
+
+==== `5.0-3`
+
+選んだ既定:: 符号なしの整数型（`Nat8` から `Nat64`、`Index`、`ByteSize`）の値の `-x` は、実行時に止まるのではなく、コンパイル時の型エラーになる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、`docs/plan.md` の 216 行目である。
+証拠::
+* `tested suite 030-type-errors/102-negate-value-of-unsigned-type`
+* `observed negation-of-index-and-byte-size`
+差分を読む先:: PR #170（`cc47cbd`）の単位 X9。違う判断にするときは、新しい issue を立てる。
+補足:: テストが固定するのは `Nat8` である。符号を反転できる型は、`lib/NegatableType.ml` の6つの型の一覧で決まる。一覧にない型は、同じ枝を通る。`Index` と `ByteSize` は、スクリプトが実行して確かめる。
+
+==== `5.0-4`
+
+選んだ既定:: C の予約語と完全に一致する名前だけに `au_ckw_` が付き、`character` や `doubled` のように予約語で始まるだけの名前は、そのまま C に出る。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue #92 は、予約語とぶつかる名前を変えると書くだけで、予約語で始まるだけの名前には触れていない。
+証拠::
+* `tested unit CRendererTest render_identifier`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z10。違う判断にするときは、新しい issue を立てる。
+
+==== `5.0-5`
+
+選んだ既定:: `for` の境界は `Index` の型が付き、生成した C の境界の整数リテラルに `size_t` へのキャストは付かない。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが推奨なしに選んだ。issue と `docs/plan.md` に、この既定を推す文はない。
+証拠::
+* `observed no-size-t-cast-on-the-bounds-of-a-for`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Y10。違う判断にするときは、新しい issue を立てる。
+
+==== `5.0-6`
+
+選んだ既定:: モジュールが取り込んでいない case の名前（`import Lib (Mode, Down, pick)` のときの `Up`）を `when` に書くと、union と case を名指す型エラーになる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #50 の本文である。
+証拠::
+* `tested suite 009-names/014-case-matched-by-a-name-that-is-not-imported`
+* `tested suite 009-names/011-case-matched-by-a-name-it-was-not-imported-under`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Y2。違う判断にするときは、新しい issue を立てる。
+
+==== `5.0-7`
+
+選んだ既定:: 参照（`&[T, R]` と `&![T, R]`）どうしの `=` は、アドレスを比べずに型エラーになる。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #125 の本文である。
+証拠::
+* `tested suite 030-type-errors/120-references-are-not-comparable`
+* `tested suite 030-type-errors/122-write-references-are-not-comparable`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z15。違う判断にするときは、新しい issue を立てる。
+補足:: 計画の Z15 の記録は、型変数の値の比較は受けると書く。その後、#125（PR #188）が型エラーに変えた。`4-#125` にある。
+
+==== `5.0-8`
+
+選んだ既定:: 名前付き引数は、宣言の順ではなく書いた順に評価され、`+weigh(tens => p(1), ones => p(2), hundreds => p(3))+` は `1`、`2`、`3` の順に出力する。
+選ばなかった案:: issue にも計画にも、ほかの案は書いていない。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #53 の本文である。
+証拠::
+* `tested suite 020-evaluation-order/003-named-call-arguments-in-written-order`
+* `tested suite 020-evaluation-order/023-named-method-arguments-in-written-order`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z17。違う判断にするときは、新しい issue を立てる。
+補足:: issue #53 は、名前付き引数に触れていない。書いた順は、ソースの上で左から右の順に当たる。
+
+==== `5.0-9`
+
+選んだ既定:: 代入は、右辺を一時変数に入れて先に評価し、その後で左辺のパス（添字など）を評価する。
+選ばなかった案:: PR #170 の時点の issue と計画には、ほかの案は書いていない。書いた順（左辺の添字が先で、右辺が後）にする案は、#244 にある。
+誰が決めたか:: エージェントが推奨なしに選んだ。この順は、PR #170 より前からの振る舞いである。PR #170 は、変えずに残した（`docs/llm/plan-fix-all-open-bug-issues-20261117.md` の 344 行目）。issue #53 が左から右を推しているのは、演算子の両辺と、関数の引数についてで、代入には触れていない。
+証拠::
+* `tested suite 020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side`
+* `tested suite 007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes`
+差分を読む先:: PR #170（`cc47cbd`）の単位 Z17。どちらの順にするかは、#244 で決める。
+補足:: 「所有者が見るとよい行」の1つである。式の評価順（`2.2-#53`）は左から右だが、代入は右辺が先である。`sp[at(1)] := value(9);` は、`9`、`1` の順に出力する。issue #43 が、この順に依存している。PR #170 より前から、この順である。
+
+=== 点 4。判断が要る issue に選んだ既定
+
+==== `4-#125`
+
+選んだ既定:: 汎用の関数の中で、型変数の値どうしを `=` や `<` などで比べると、型エラーになる。汎用のコードで比べるには `Equality` の型クラスを使う。
+選ばなかった案::
+* 単相化の後で、具体的な型引数ごとに比べられるかを検査する案（`docs/issues/20261124/issue-125/fix-plan.adoc` の 16 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、`docs/issues/20261124/issue-125/fix-plan.adoc` の 19 行目である。
+証拠::
+* `tested suite 030-type-errors/123-values-of-a-type-parameter-are-not-comparable`
+差分を読む先:: PR #188（`ca3c0e5`）。違う判断にするときは、#125 を開き直す。
+補足:: `2.2-#162-type-parameter` の既定は、この方針と食い違う。判断を求める issue は、#241 である。順序の比較（`<` など）と等しさの比較（`=`、`/=`）で、受ける型を分けるかは、決めていない。issue #125 は、これも決めることに挙げていた。計画は、範囲外にした（`docs/issues/20261124/issue-125/fix-plan.adoc` の 70 行目）。いまは、同じ型を受ける。
+
+==== `4-#176`
+
+選んだ既定:: 同じ汎用の宣言が、それまでのどの回よりも入れ子の深い型引数で自分を使うことが 8 回あると、単相化の段で、宣言を名指す位置のないエラー（Generic Error）にしてコンパイルを止める。型検査では断らない。
+選ばなかった案::
+* 型引数が大きくなる自己呼び出しを、型検査で断る案（`docs/issues/20261124/issue-176/fix-plan.adoc` の 15 行目）。
+* 単相化の周回の数に 128 の上限を置く案（最初の実装で、コードレビューが止まらない形を見つけて作り直した）（`docs/issues/20261124/issue-176/fix-plan.adoc` の 26 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、issue #176 の本文である。
+証拠::
+* `tested suite 034-early-and-late-stage-errors/037-generic-function-calls-itself-with-a-growing-type-argument`
+差分を読む先:: PR #189（`c854994`）。違う判断にするときは、#176 を開き直す。
+
+==== `4-#60`
+
+選んだ既定:: `printSpan` は `Printable` から外れ、`Nat8` だけがインスタンスを持つ型クラス `PrintableSpanElement` のメソッドになった。`Nat8` でない要素のスパンの `print` は型エラーになる。インスタンスの形の規則は緩めていない。
+選ばなかった案::
+* インスタンスの形の規則を緩め、`instance Printable(Span[Nat8, R])` のような型変数と具体的な型の混ざった引数を許す案（issue と `docs/plan.md` は「外す」ことだけを推し、どちらの方法で外すかは推していない）（`docs/issues/20261124/issue-60/fix-plan.adoc` の 16 行目）。
+* 数値型の `printSpan` が、要素を区切って出力する案（issue の1つ目の案）（`docs/issues/20261124/issue-60/fix-plan.adoc` の 75 行目）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #60 の本文である。
+証拠::
+* `tested suite 030-type-errors/124-print-of-a-span-of-integers`
+* `tested suite 008-typeclasses/028-instance-of-printable-span-element-for-own-type`
+差分を読む先:: PR #190（`28ac44a`）。違う判断にするときは、#60 を開き直す。
+
+==== `4-#179`
+
+選んだ既定:: 書き込みで借用されている変数は、`Free` の型でも、その借用をする文の中と `borrow` 文の本体では読めず、`show(x, bump(&!x))` は線形性のエラーになる。評価順の固定の段から、そういう変数を一時変数へ移す仕組みは消えた。
+選ばなかった案::
+* 値としての読み取りを受け続け、評価順（左から右）で結果を決める案（issue #179 の本文）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、issue #179 の本文である。
+証拠::
+* `tested suite 007-borrowing/039-read-of-a-variable-in-the-statement-that-borrows-it-mutably`
+* `tested suite 007-borrowing/040-read-of-a-variable-inside-its-mutable-borrow`
+差分を読む先:: PR #193（`1578c2d`）。違う判断にするときは、#179 を開き直す。
+
+==== `4-#192`
+
+選んだ既定:: `for` の下限と上限の間と、代入の右辺と左辺の添字の式の間でも、片方が `&!x` か `+&~x+` で借用する変数を、もう片方は使えない。代入される変数は数えないので、`x := f(&!x)` と `x.n := f(&!x)` は通る。
+選ばなかった案::
+* 無名の借用の `borrow` 文で、ソースの文の全体を包む案（`docs/issues/20261201/issue-192/fix-plan.adoc` の 31 行目）。
+* 代入される変数も数え、`&!x` を書いた文には `x` をほかに書けないとする案（`docs/issues/20261201/issue-192/fix-plan.adoc` の 43 行目）。
+* この2つの形を断らずに受け続ける案（issue #192 の本文）。
+誰が決めたか:: 所有者が決めた。出典は、`docs/issues/20261201/issue-192/fix-plan.adoc` の 27 行目である。
+証拠::
+* `tested suite 007-borrowing/042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably`
+* `tested suite 007-borrowing/043-read-in-an-index-of-the-left-side-of-a-variable-that-the-right-side-borrows-mutably`
+* `tested suite 007-borrowing/029-assign-variable-from-its-own-borrow`
+* `tested suite 007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow`
+差分を読む先:: PR #215（`d59b265`）。違う判断にするときは、#192 を開き直す。
+補足:: `x := f(&!x)` の、変数そのものの形は `007-borrowing/029` が、欄の形は `007-borrowing/047` が固定している。
+
+==== `4-#90-#144`
+
+選んだ既定:: 領域を値の型として書くこと（`f(r: Static)`、`Pointer[Static]`）は、ベータ版では断らず、受け付けて動く。本実装の仕様を書くときに決める。#144 の 9 も、同じ判断で閉じた。
+選ばなかった案::
+* 領域を値の型の位置に書くことを、型を読む所でコンパイルエラーにする案（`docs/issues/20261124/issue-90/fix-plan.adoc` の 64 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、`docs/issues/20261124/issue-90/fix-plan.adoc` の 23 行目である。
+証拠::
+* `tested suite 040-region-as-value-type/001-function-parameter-static`
+差分を読む先:: PR #195（`a51ca66`）。違う判断にするときは、#90 を開き直す。
+補足:: 決めるのを、本実装の仕様を書くときまで延ばす、という既定である。
+
+==== `4-#175`
+
+選んだ既定:: `Region` 宇宙の型引数に付けた制約は、関数でもインスタンスでも、宣言の位置のエラーになる。領域は、どのインスタンスの引数にもならない。
+選ばなかった案::
+* `Region` 宇宙の型引数への制約に意味を決めて受ける案（`docs/issues/20261124/issue-175/fix-plan.adoc` の 30 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、`docs/issues/20261124/issue-175/fix-plan.adoc` の 32 行目である。
+証拠::
+* `tested suite 031-declaration-errors/091-constraint-of-a-region-type-parameter`
+* `tested suite 031-declaration-errors/092-constraint-of-a-region-type-parameter-of-an-instance`
+差分を読む先:: PR #201（`ad70dac`）。違う判断にするときは、#175 を開き直す。
+
+==== `4-#174`
+
+選んだ既定:: プログラム名を除く引数のどこかに、引数1つの全体として `--error-format=json` があれば、知らないコマンドなどの引数の解析の失敗と内部エラーを含め、どのエラーも JSON で出して 255 で終わる。
+選ばなかった案::
+* 出力の形式を、引数の解析の結果と最上位の受け皿の2か所で決める案（`docs/issues/20261124/issue-174/fix-plan.adoc` の 23 行目）。
+誰が決めたか:: エージェントが推奨なしに選んだ。出典は、issue #174 の本文である。
+証拠::
+* `tested cli 053-unknown-command-with-error-format-json-issue-174`
+* `tested unit UnexecutedWordingTest Exception is reported in the format the arguments ask for`
+差分を読む先:: PR #208（`14453ce`）。違う判断にするときは、#174 を開き直す。
+
+==== `4-#33`
+
+選んだ既定:: 一時ファイルを残すオプションも、`error.html` を出すオプションもない。コンパイルが失敗しても、カレントディレクトリにも一時ディレクトリにも、何も残らない。生成した C は `--target-type=c` で、機械で読むエラーは `--error-format=json` で得る。
+選ばなかった案::
+* 調査のために一時ファイルを残すオプションを足す案（issue が期待する挙動として書いた）（issue #33 の本文）。
+* 出力先を指定したときだけ `error.html` と `calltree.html` を書くオプションを足す案（issue が期待する挙動として書いた）（issue #33 の本文）。
+誰が決めたか:: エージェントが issue の期待や推奨と違う方を選んだ。issue #33 の「期待する挙動」は、オプションで残すことと、オプションで書くことを挙げていた。足さないと決めたのは、`docs/issues/20261124/issue-33/fix-plan.adoc` の 12 行目である。
+証拠::
+* `tested cli 031-c-compiler-failure`
+* `tested cli 005-compile-help`
+* `observed names-and-files-that-are-gone`
+差分を読む先:: PR #187（`1b5c48a`）。違う判断にするときは、#33 を開き直す。
+補足:: 「所有者が見るとよい行」の1つである。`031-c-compiler-failure` は、一時ファイルの C を作ってから、C コンパイラが失敗するテストである。残るファイルがないことを固定している。`005-compile-help` は、`zustral compile --help` の文面を固定している。オプションを足すと、この文面が変わる。
+
+==== `4-#39`
+
+選んだ既定:: union の C のタグは、宣言の順の番号になり、最初の case が 0 である。これをコンパイラの性質として保証するので、番号を外へ渡す側に、名前から番号への対応表は要らない。
+選ばなかった案::
+* 順序を保証せず、case の番号を外へ渡す側が、順序に頼らない渡し方をする案（issue #39 の本文）。
+* 環境の宣言の一覧そのものを古い順にする案（直し方の案）（`docs/issues/20261124/issue-39/fix-plan.adoc` の 50 行目）。
+誰が決めたか:: エージェントが issue か `docs/plan.md` の推奨に従った。出典は、`docs/plan.md` の 251 行目である。
+証拠::
+* `tested suite 004-union/006-tags-follow-the-declaration-order`
+差分を読む先:: PR #204（`33c5fd6`）。違う判断にするときは、#39 を開き直す。
+
+==== `4-#68`
+
+選んだ既定:: 生成した C は、gcc（5 以上）か clang（MSVC 互換のコンパイル先を除く）でコンパイルし、コンパイル先に `+__int128+` が要る、と `docs/decimal.md` の2節が約束する。いまのコンパイラは対応しない環境を断らず（検査は D2、#74 で入る）、`+__int128+` のない環境のための実装は作らない。`approximate` は `strtod` に頼らず整数の演算だけで書く（D1、#73 で入る）。
+選ばなかった案::
+* `+__SIZEOF_INT128__+` だけを見て、clang の MSVC 互換のコンパイル先と 5 より前の gcc を受け付ける案（A'）（`docs/issues/20261201/issue-68/fix-plan.adoc` の 99 行目）。
+* A に加えてポインタが8バイトであることを見て、wasm32 と x32 も断る案（B）（`docs/issues/20261201/issue-68/fix-plan.adoc` の 103 行目）。
+* CI が確かめる環境（x86-64 の Linux）だけを受け付ける案（C）（`docs/issues/20261201/issue-68/fix-plan.adoc` の 107 行目）。
+* `+__int128+` のない環境も受け付ける案（D）（`docs/issues/20261201/issue-68/fix-plan.adoc` の 111 行目）。
+* `+__int128+` のない環境のための実装（64ビット整数2つの構造体、E17）を作る案（`docs/issues/20261201/issue-68/fix-plan.adoc` の 134 行目）。
+* issue #68 を、D1 の2つ目の PR まで開けておく案（`docs/issues/20261201/issue-68/fix-plan.adoc` の 142 行目）。
+* `Float64` への変換で、libc の `strtod` に頼ってよい条件を決めて検査する案（観察で採れないと分かった）（`docs/issues/20261201/issue-68/fix-plan.adoc` の 146 行目）。
+誰が決めたか:: 所有者が実行を指示したが、個別には答えていない。出典は、`docs/issues/20261201/issue-68/fix-plan.adoc` の 68 行目である。
+証拠::
+* `recorded docs/decimal.md 生成した C は、gcc（5 以上）か clang でコンパイルする。`
+差分を読む先:: PR #223（`2e0293f`）。違う判断にするときは、#68 を開き直す。
+補足:: 「所有者が見るとよい行」の1つである。コンパイラのテストはない。PR #223 は文書だけを変えた。対応しない環境を断る検査は D2（#74）で、`strtod` を使わない `approximate` は D1（#73）で入る。スイートの全件が clang 18.1.3 で通ることは、スクリプトが確かめる。CI は clang で実行しない。CI に足す提案は、#243 である。
+
