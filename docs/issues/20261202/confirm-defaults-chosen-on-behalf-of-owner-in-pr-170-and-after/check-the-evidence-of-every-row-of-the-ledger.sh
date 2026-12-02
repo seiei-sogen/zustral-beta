@@ -85,7 +85,9 @@ reason_the_evidence_does_not_hold() {
       ;;
     "tested unit")
       [[ -x _build/default/test/$first.exe ]] || { echo "no such executable"; return 1; }
-      grep -qF ":$others" <<< "$("_build/default/test/$first.exe" -list-test)" || { echo "no test of that name is in the suite"; return 1; }
+      # A line of the list is `<suite>:<number>:<name of the test>`.
+      "_build/default/test/$first.exe" -list-test | awk -v name="$others" '{ sub(/^[^:]*:[0-9]+:/, "") } $0 == name { found = 1 } END { exit !found }' \
+        || { echo "no test of that name is in the suite"; return 1; }
       [[ $unit_exit -eq 0 ]] || { echo "make test failed: $work/unit.log"; return 1; }
       ;;
     "tested stdlib")
@@ -129,6 +131,14 @@ for row in "${!strongest_evidence_of_row[@]}"; do
     none) differs "$row has no line of evidence" ;;
   esac
 done
+
+# ---- The overview table and its totals repeat the rows. The owner reads them first.
+
+if reason=$(python3 "$here/differences-between-the-overview-table-and-the-rows.py" "$ledger"); then
+  ok "the overview table and its totals agree with the rows"
+else
+  differs "the overview table: $reason"
+fi
 
 # ---- The table of reverts: lines `| #<PR> | `<commit>` | <rows> | <result>`.
 

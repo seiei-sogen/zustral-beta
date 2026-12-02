@@ -1,0 +1,494 @@
+[
+ {
+  "row": "2.2-#47",
+  "supports": "選ばなかった案",
+  "quote": "桁区切りの `'` が末尾や連続で現れる形を許すかどうかを決める。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/47"
+ },
+ {
+  "row": "2.2-#48",
+  "supports": "選ばなかった案",
+  "quote": "今の規則を残し、エラーに「演算子の前後に空白を入れる」と出す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/48"
+ },
+ {
+  "row": "2.2-#48",
+  "supports": "誰が決めたか",
+  "quote": "1つ目を推す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/48"
+ },
+ {
+  "row": "2.2-#162-#26",
+  "supports": "選ばなかった案",
+  "quote": "それとも、今のままにして、汎用の関数では `trappingSubtract` などのメソッドを使うことにするか。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/162"
+ },
+ {
+  "row": "2.2-#162-#26",
+  "supports": "誰が決めたか",
+  "quote": "どちらも、そうする。`a+5` と `a -1` が通るようになる。",
+  "source": "docs/plan.md:200"
+ },
+ {
+  "row": "2.2-#162-type-parameter",
+  "supports": "選ばなかった案",
+  "quote": "実行時に止める形や、符号付きの型だけの型クラスを足す形にしたいなら、そう伝えてほしい",
+  "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:67"
+ },
+ {
+  "row": "2.2-#162-type-parameter",
+  "supports": "選ばなかった案",
+  "quote": "実行時に止める形や、符号付きの型だけの型クラスを足す形にしたいなら、そう伝えてほしい",
+  "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:67"
+ },
+ {
+  "row": "2.2-#162-type-parameter",
+  "supports": "選ばなかった案",
+  "quote": "それとも、今のままにして、汎用の関数では `trappingSubtract` などのメソッドを使うことにするか。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/162"
+ },
+ {
+  "row": "2.2-#53",
+  "supports": "誰が決めたか",
+  "quote": "左から右を推す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/53"
+ },
+ {
+  "row": "2.2-#128-#157",
+  "supports": "選ばなかった案",
+  "quote": "直し方の案は、単相化がメソッド自身の型引数を扱えるようにするか、宣言の段で「メソッドの型引数は領域だけ」というエラーにするか、である。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/157"
+ },
+ {
+  "row": "2.2-#124",
+  "supports": "選ばなかった案",
+  "quote": "消すか、型で表して要らなくするかは、R11（#104）と R24（#117）で決める。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/124"
+ },
+ {
+  "row": "2.2-#144",
+  "supports": "選ばなかった案",
+  "quote": "借用を調べるコードには、「定数を書き込みで借用するのは、かまわない」という、届かない枝がある（`lib/TypingPass.ml` の `augment_borrow`）。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/144"
+ },
+ {
+  "row": "2.2-#34",
+  "supports": "選ばなかった案",
+  "quote": "構文解析を広げて、`!ref := e` を受け付ける",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/34"
+ },
+ {
+  "row": "2.2-#42",
+  "supports": "選ばなかった案",
+  "quote": "`flake.nix` の入力を、`github:` ではなく `git+https://` の形で書く。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/42"
+ },
+ {
+  "row": "2.2-#42",
+  "supports": "選ばなかった案",
+  "quote": "環境のセットアップスクリプトで、入力を先に取得しておく",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/42"
+ },
+ {
+  "row": "2.2-#42",
+  "supports": "選ばなかった案",
+  "quote": "nix を使わないビルドの手順（opam）を用意する",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/42"
+ },
+ {
+  "row": "5.0-3",
+  "supports": "誰が決めたか",
+  "quote": "符号なしの型は、コンパイルエラー。",
+  "source": "docs/plan.md:216"
+ },
+ {
+  "row": "5.0-4",
+  "supports": "補足",
+  "quote": "予約語とぶつかる名前は、そこで別の名前に変える。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/92"
+ },
+ {
+  "row": "5.0-6",
+  "supports": "誰が決めたか",
+  "quote": "取り込んでいない元の名前では照合できない。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/50"
+ },
+ {
+  "row": "5.0-7",
+  "supports": "誰が決めたか",
+  "quote": "単位、真偽、整数、浮動小数点、アドレス、ポインタ、関数ポインタを比べられるとし、名前のある型、参照、スパンを比べられないとしていた。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/125"
+ },
+ {
+  "row": "5.0-8",
+  "supports": "誰が決めたか",
+  "quote": "左から右を推す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/53"
+ },
+ {
+  "row": "4-#125",
+  "supports": "選ばなかった案",
+  "quote": "単相化の後で検査する案は、採らない。",
+  "source": "docs/issues/20261124/issue-125/fix-plan.adoc:16"
+ },
+ {
+  "row": "4-#125",
+  "supports": "補足",
+  "quote": "順序の比較と等しさの比較で、受ける型を分けること。いまは、同じ型を受ける。",
+  "source": "docs/issues/20261124/issue-125/fix-plan.adoc:70"
+ },
+ {
+  "row": "4-#125",
+  "supports": "誰が決めたか",
+  "quote": "所有者の代わりに選んだ既定である。違う判断にするときは、この PR を取り消して、issue を開き直す。",
+  "source": "docs/issues/20261124/issue-125/fix-plan.adoc:19"
+ },
+ {
+  "row": "4-#176",
+  "supports": "選ばなかった案",
+  "quote": "型検査で断る案は、採らない。",
+  "source": "docs/issues/20261124/issue-176/fix-plan.adoc:15"
+ },
+ {
+  "row": "4-#176",
+  "supports": "選ばなかった案",
+  "quote": "最初の実装は、単相化の周回（前の周が登録した具体化を作る1回り）の数に、128 の上限を置いた。",
+  "source": "docs/issues/20261124/issue-176/fix-plan.adoc:26"
+ },
+ {
+  "row": "4-#176",
+  "supports": "誰が決めたか",
+  "quote": "単相化で作る型の入れ子の深さに上限を置くか、型引数が大きくなる自己呼び出しを型検査で断るかを、決める必要がある。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/176"
+ },
+ {
+  "row": "4-#60",
+  "supports": "選ばなかった案",
+  "quote": "規則を緩める案は、`instance Printable(Span[Nat8, R])` のように、型変数と具体的な型が混ざった引数を許す。",
+  "source": "docs/issues/20261124/issue-60/fix-plan.adoc:16"
+ },
+ {
+  "row": "4-#60",
+  "supports": "選ばなかった案",
+  "quote": "数値のスパンを、要素を区切って出力すること（issue の1つ目の案）。",
+  "source": "docs/issues/20261124/issue-60/fix-plan.adoc:75"
+ },
+ {
+  "row": "4-#60",
+  "supports": "誰が決めたか",
+  "quote": "2つ目を推す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/60"
+ },
+ {
+  "row": "4-#179",
+  "supports": "選ばなかった案",
+  "quote": "受け続けるなら、いまのままでよい。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/179"
+ },
+ {
+  "row": "4-#179",
+  "supports": "誰が決めたか",
+  "quote": "「驚きゼロ」の方針には、こちらが合う。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/179"
+ },
+ {
+  "row": "4-#192",
+  "supports": "選ばなかった案",
+  "quote": "issue は、「断るなら、`borrow` 文が、ソースの文の全体を包む必要がある」と書いている。これは採らない。",
+  "source": "docs/issues/20261201/issue-192/fix-plan.adoc:31"
+ },
+ {
+  "row": "4-#192",
+  "supports": "選ばなかった案",
+  "quote": "採らない理由は、#179 の理由（読んだ値が、評価の順で変わる）が当てはまらないからである。",
+  "source": "docs/issues/20261201/issue-192/fix-plan.adoc:43"
+ },
+ {
+  "row": "4-#192",
+  "supports": "選ばなかった案",
+  "quote": "この2つの形も断るか。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/192"
+ },
+ {
+  "row": "4-#192",
+  "supports": "誰が決めたか",
+  "quote": "所有者が決めた。調べた結果と推奨を示し、所有者が推奨を選んだ。",
+  "source": "docs/issues/20261201/issue-192/fix-plan.adoc:27"
+ },
+ {
+  "row": "4-#90-#144",
+  "supports": "選ばなかった案",
+  "quote": "領域を値の型として書くことを断ること。本実装の仕様で決める。",
+  "source": "docs/issues/20261124/issue-90/fix-plan.adoc:64"
+ },
+ {
+  "row": "4-#90-#144",
+  "supports": "誰が決めたか",
+  "quote": "所有者の代わりに選んだ既定である。違う判断にするときは、issue を開き直す。",
+  "source": "docs/issues/20261124/issue-90/fix-plan.adoc:23"
+ },
+ {
+  "row": "4-#175",
+  "supports": "選ばなかった案",
+  "quote": "意味を決める案は、採らない。",
+  "source": "docs/issues/20261124/issue-175/fix-plan.adoc:30"
+ },
+ {
+  "row": "4-#175",
+  "supports": "誰が決めたか",
+  "quote": "issue が「エラーにするか、意味を決める」とした点で、所有者の代わりに選んだ既定である。",
+  "source": "docs/issues/20261124/issue-175/fix-plan.adoc:32"
+ },
+ {
+  "row": "4-#174",
+  "supports": "選ばなかった案",
+  "quote": "2か所で決めると、片方だけを直したときに、コンパイルのエラーと引数のエラーで、形式が食い違うからである。",
+  "source": "docs/issues/20261124/issue-174/fix-plan.adoc:23"
+ },
+ {
+  "row": "4-#174",
+  "supports": "誰が決めたか",
+  "quote": "引数の解析そのものに失敗した場合の扱いは、決める必要がある。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/174"
+ },
+ {
+  "row": "4-#33",
+  "supports": "選ばなかった案",
+  "quote": "一時ファイルは、C のコンパイルが終わったら消す。調査のために残したいときだけ、オプションで残す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/33"
+ },
+ {
+  "row": "4-#33",
+  "supports": "選ばなかった案",
+  "quote": "`error.html` と `calltree.html` は、既定では書かない。オプションで出力先を指定したときだけ書く。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/33"
+ },
+ {
+  "row": "4-#33",
+  "supports": "誰が決めたか",
+  "quote": "どちらのオプションも足さない。",
+  "source": "docs/issues/20261124/issue-33/fix-plan.adoc:12"
+ },
+ {
+  "row": "4-#39",
+  "supports": "選ばなかった案",
+  "quote": "保証せず、case の番号を外へ渡す側が、順序に頼らない渡し方をする",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/39"
+ },
+ {
+  "row": "4-#39",
+  "supports": "選ばなかった案",
+  "quote": "環境の一覧そのものを古い順にする案は、採らない。",
+  "source": "docs/issues/20261124/issue-39/fix-plan.adoc:50"
+ },
+ {
+  "row": "4-#39",
+  "supports": "誰が決めたか",
+  "quote": "タグの列挙を、宣言の順に出す。",
+  "source": "docs/plan.md:251"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "A'。`+__SIZEOF_INT128__+` だけを見る",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:99"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "B。A に加えて、ポインタが8バイトであることを見る",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:103"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "C。CI が確かめる環境だけを受け付ける",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:107"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "D。`+__int128+` のない環境も受け付ける",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:111"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "作るなら、E17 を D1 の前に移し、その項目だけの計画を先に立てる。",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:134"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "D1 の2つ目の PR まで開けておくなら、PR 1 から、`docs/check-plan.py` の変更と、issue を閉じる手順を外す。",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:142"
+ },
+ {
+  "row": "4-#68",
+  "supports": "選ばなかった案",
+  "quote": "後の道は採れない。",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:146"
+ },
+ {
+  "row": "4-#68",
+  "supports": "誰が決めたか",
+  "quote": "3つの判断には、個別には答えていない。",
+  "source": "docs/issues/20261201/issue-68/fix-plan.adoc:68"
+ },
+ {
+  "row": "1-#194",
+  "supports": "選ばなかった案",
+  "quote": "シェルを通さずに `cc` を実行する形（`Unix.create_process`）には、しない。",
+  "source": "docs/issues/20261201/issue-194/fix-plan.adoc:27"
+ },
+ {
+  "row": "1-#194",
+  "supports": "誰が決めたか",
+  "quote": "出力先のパスを、そのまま1つのファイル名として使う。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/194"
+ },
+ {
+  "row": "1-#216",
+  "supports": "誰が決めたか",
+  "quote": "関数ポインタの変数の呼び出しを、その変数の読み取りに数える。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/216"
+ },
+ {
+  "row": "1-#217",
+  "supports": "選ばなかった案",
+  "quote": "消費する変数を足し合わせるだけでは、断れない。",
+  "source": "docs/issues/20261201/issue-217/fix-plan.adoc:86"
+ },
+ {
+  "row": "1-#217",
+  "supports": "誰が決めたか",
+  "quote": "型の付いた後の段で、持ち上げが分けた文を、1つの式として扱う必要がある。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/217"
+ },
+ {
+  "row": "1-#44-float",
+  "supports": "選ばなかった案",
+  "quote": "浮動小数点型に `Equality` と `TotalOrder` を足さないのは、NaN があるからである。",
+  "source": "docs/issues/20261201/issue-44/fix-plan.adoc:41"
+ },
+ {
+  "row": "1-#44-float",
+  "supports": "誰が決めたか",
+  "quote": "組み込みの整数型と浮動小数点型、`Bool` に対するインスタンス",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/44"
+ },
+ {
+  "row": "1-#44-decimal",
+  "supports": "誰が決めたか",
+  "quote": "Decimal のインスタンスの扱いは、P と S を型変数にする仕組みの検討と一緒に決める",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/44"
+ },
+ {
+  "row": "1-#219",
+  "supports": "選ばなかった案",
+  "quote": "直すには、演算子、JSON の出力、いまの位置、既にあるディレクトリ、手書きのテストを消さない `clean` の、すべてを書き直すことになる。",
+  "source": "docs/issues/20261201/issue-219/fix-plan.adoc:34"
+ },
+ {
+  "row": "1-#219",
+  "supports": "誰が決めたか",
+  "quote": "`test-programs/make.py` と `test-programs/Makefile` は、演算子を `op` から選び、いまの形（JSON）を書き出し、手書きのテストを消さないように直すか、2つとも消す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/219"
+ },
+ {
+  "row": "1-#207-split",
+  "supports": "選ばなかった案",
+  "quote": "置き換える（U+FFFD）か、UTF-8 でないソースを断るかの、判断が要る。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/207"
+ },
+ {
+  "row": "1-#207-split",
+  "supports": "誰が決めたか",
+  "quote": "3つ目（UTF-8 でないバイト）は、issue が「判断が要る」と書いているので範囲外とし、作業役が新しい issue に分ける。",
+  "source": "docs/issues/20261201/issue-assignment-to-workers.json:40"
+ },
+ {
+  "row": "1-#199",
+  "supports": "誰が決めたか",
+  "quote": "位置が、5 行目になる。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/199"
+ },
+ {
+  "row": "1-#205",
+  "supports": "誰が決めたか",
+  "quote": "使い方の文面の `bin` を、`exe` にする。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/205"
+ },
+ {
+  "row": "1-#207-entrypoint",
+  "supports": "誰が決めたか",
+  "quote": "期待する動き: コマンドラインの引数のエラーとして、`--entrypoint` の形（`モジュール:関数`）を言う。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/207"
+ },
+ {
+  "row": "1-#207-temporary-file",
+  "supports": "選ばなかった案",
+  "quote": "`WriteError` を使い回して、新しいエラーの種類は足さない。",
+  "source": "docs/issues/20261201/issue-207/fix-plan.adoc:38"
+ },
+ {
+  "row": "1-#207-temporary-file",
+  "supports": "誰が決めたか",
+  "quote": "期待する動き: 書き込みのエラーとして、一時ファイルを作れなかったことと、そのパスを言う。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/207"
+ },
+ {
+  "row": "1-#200",
+  "supports": "誰が決めたか",
+  "quote": "どちらの形でも、N を 2 倍にすると、時間がほぼ 2 倍になる。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/200"
+ },
+ {
+  "row": "1-#43",
+  "supports": "誰が決めたか",
+  "quote": "`test-programs/suites/` に、次の形の代入が通ることを確かめるテストを足す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/43"
+ },
+ {
+  "row": "1-#44-instances",
+  "supports": "誰が決めたか",
+  "quote": "組み込みの整数型と浮動小数点型、`Bool` に対するインスタンス",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/44"
+ },
+ {
+  "row": "1-#44-instances",
+  "supports": "補足",
+  "quote": "`Bool` の順序は、組み込みの `<` と同じにする。",
+  "source": "docs/issues/20261201/issue-44/fix-plan.adoc:42"
+ },
+ {
+  "row": "5.0-9",
+  "supports": "選ばなかった案",
+  "quote": "評価順を言語として決める。左から右を推す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/53"
+ },
+ {
+  "row": "5.0-9",
+  "supports": "誰が決めたか",
+  "quote": "代入は、右辺を、左辺のパスより先に評価する（Z17 は変えていない。issue #43 が、この順に依存している）。",
+  "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:344"
+ },
+ {
+  "row": "4-#33",
+  "supports": "誰が決めたか",
+  "quote": "一時ファイルは、C のコンパイルが終わったら消す。調査のために残したいときだけ、オプションで残す。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/33"
+ },
+ {
+  "row": "2.2-#162-type-parameter",
+  "supports": "補足",
+  "quote": "単相化の後で検査する案は、採らなかった。",
+  "source": "docs/plan.md:279"
+ },
+ {
+  "row": "4-#125",
+  "supports": "補足",
+  "quote": "受ける型を分けるかどうかも決める。",
+  "source": "https://github.com/seiei-sogen/zustral-beta/issues/125"
+ }
+]
