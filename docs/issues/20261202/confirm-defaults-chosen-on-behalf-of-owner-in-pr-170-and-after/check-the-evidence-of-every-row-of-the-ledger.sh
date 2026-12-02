@@ -6,6 +6,10 @@
 # Run it inside the nix shell, from any directory:
 #   nix-shell --command 'docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh'
 #
+# It needs two things that the nix shell does not give: a `clang` in PATH (shell.nix has none),
+# and the history back to the commits of the table of reverts (a clone of depth 50 does not
+# reach PR #170). Without them it says so and exits 2, before it checks anything.
+#
 # It prints one line per piece of evidence, `ok` or `DIFFERS`, and exits 1 if any differs.
 # It builds the compiler and the tests of the standard library, and changes no file that git tracks.
 # Its logs are in a temporary directory, which it keeps only when something differs.
@@ -30,6 +34,11 @@ remove_the_worktree_and_the_logs_of_a_run_without_differences() {
   [[ $some_evidence_differs -ne 0 ]] || rm -rf "$work"
 }
 trap remove_the_worktree_and_the_logs_of_a_run_without_differences EXIT
+
+command -v clang > /dev/null || { echo "CANNOT RUN: no clang in PATH"; exit 2; }
+for commit in $commit_the_reverts_were_tried_on $(sed -n 's/^| #[0-9]* | `\([0-9a-f]\{7\}\)` | .*/\1/p' "$ledger"); do
+  git cat-file -e "$commit^{commit}" 2> /dev/null || { echo "CANNOT RUN: this clone does not hold the commit $commit"; exit 2; }
+done
 
 status_before=$(git status --porcelain)
 echo "#### commit $(git rev-parse --short HEAD), $(gcc --version | head -1), $(clang --version | head -1)"

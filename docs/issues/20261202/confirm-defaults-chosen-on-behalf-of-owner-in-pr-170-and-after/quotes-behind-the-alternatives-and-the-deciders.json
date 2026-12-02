@@ -490,5 +490,11 @@
   "supports": "補足",
   "quote": "受ける型を分けるかどうかも決める。",
   "source": "https://github.com/seiei-sogen/zustral-beta/issues/125"
+ },
+ {
+  "row": "1-#194",
+  "supports": "補足",
+  "quote": "[|\"PATH=\" ^ path|]",
+  "source": "cli/Os.ml:94"
  }
 ]

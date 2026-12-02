@@ -5,8 +5,9 @@ The ledger's "選ばなかった案", "誰が決めたか" and some of its "補�
 of issue bodies and of documents. quotes-behind-the-alternatives-and-the-deciders.json keeps
 each quote with the row it supports and its source: `path:line`, or the URL of an issue.
 
-A quote of a file must be within two lines of the line named. A quote of an issue must be in
-the body of the issue, which this script reads with `gh api`: it needs the network.
+A quote of a file must begin on the line named. A quote of an issue must be in the body of
+the issue, which this script reads with `gh api`: it needs the network. Every line of a file
+that the ledger cites ("`path` の N 行目") must have a quote here.
 
 Run it from the root of the repository:
   python3 docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-quotes-against-their-sources.py
@@ -31,10 +32,15 @@ for entry in quotes:
         text = body_of_issue[number]
     else:
         path, line = entry["source"].rsplit(":", 1)
-        lines = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-        text = "\n".join(lines[max(0, int(line) - 3) : int(line) + 2])
+        text = pathlib.Path(path).read_text(encoding="utf-8").split("\n")[int(line) - 1]
     if entry["quote"] not in text:
         missing += 1
         print(f"NOT FOUND {entry['row']} {entry['supports']} {entry['source']}: {entry['quote']}")
+ledger = (pathlib.Path(__file__).parent / "ledger-of-defaults-chosen-on-behalf-of-owner.adoc").read_text(encoding="utf-8")
+quoted = {entry["source"] for entry in quotes}
+for path, line in sorted(set(re.findall(r"`([^`]+)` の (\d+) 行目", ledger))):
+    if f"{path}:{line}" not in quoted:
+        missing += 1
+        print(f"NO QUOTE for the line the ledger cites: {path}:{line}")
 print(f"{len(quotes)} quotes, {missing} not found")
 sys.exit(1 if missing else 0)
