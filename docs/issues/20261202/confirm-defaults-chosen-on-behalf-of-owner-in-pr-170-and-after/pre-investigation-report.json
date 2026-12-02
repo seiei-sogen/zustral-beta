@@ -188,7 +188,7 @@
           "name": "augment_let_loop_bound",
           "kind": "function",
           "location": "lib/TypingPass.ml:216",
-          "note": "境界を Index として型付けする"
+          "note": "境界を Index の型を付ける"
         },
         {
           "name": "augment_borrow",
@@ -454,7 +454,7 @@
       },
       {
         "name": "評価順の固定の段",
-        "meaning": "型付きの木の後、単相化の前に、副作用のありうる被演算子を書いた順に一時変数へ入れる",
+        "meaning": "型の付いた木の後、単相化の前に、副作用のありうる被演算子を書いた順に一時変数へ入れる",
         "evidence": "lib/Compiler.ml:83"
       },
       {
@@ -1071,7 +1071,7 @@
           {
             "location": "lib/TypeCheckExpr.ml:941",
             "symbol": "check_annotated",
-            "action": "注釈の型へのキャストを型付きの木に入れ、CodeGen.ml:261 の MCast が C のキャストにする"
+            "action": "注釈の型へのキャストを型の付いた木に入れ、CodeGen.ml:261 の MCast が C のキャストにする"
           }
         ],
         "result": "生成した C にだけ見える。C の文字列を比べるテストはない。"
@@ -1139,7 +1139,7 @@
           {
             "location": "lib/TypingPass.ml:216",
             "symbol": "augment_let_loop_bound",
-            "action": "境界を Index として型付けし、キャストを入れない"
+            "action": "境界を Index の型を付け、キャストを入れない"
           },
           {
             "location": "test-programs/suites/030-type-errors/115-for-initial-bound-not-index/zustral-stderr.txt",

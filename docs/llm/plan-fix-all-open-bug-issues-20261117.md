@@ -58,6 +58,7 @@
 issue が「どちらにするか決める」と書いている項目である。
 issue か `docs/plan.md` に推奨があるものは、推奨を既定にして直す。
 既定を変えたいときは、その単位を名指しして、どうしたいかを伝えてほしい。
+2026-12-02 の時点の状態は、確認表（`docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/ledger-of-defaults-chosen-on-behalf-of-owner.adoc`）にある。その後の変更は、`README.md` の「終わったこと」と issue にある。
 
 | 項目 | 既定 | 理由 |
 |---|---|---|
@@ -332,6 +333,7 @@ issue か `docs/plan.md` に推奨があるものは、推奨を既定にして�
 ### 5.0 単位を進める中で変わった振る舞い
 
 issue が求めた修正のほかに、次の振る舞いが変わった。
+2026-12-02 の時点の状態は、確認表（`docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/ledger-of-defaults-chosen-on-behalf-of-owner.adoc`）にある。その後の変更は、`README.md` の「終わったこと」と issue にある。
 
 - 代入の型の不一致の文面が、`let` と同じ「Cannot cast to T from U」になった（Z14）。代入の右辺を、`let` と同じ検査に通すようにしたからである。
 - 代入の右辺のリテラルに、C でキャストが付く（Z14）。たとえば `((au_int32_t) 20)` になる。
