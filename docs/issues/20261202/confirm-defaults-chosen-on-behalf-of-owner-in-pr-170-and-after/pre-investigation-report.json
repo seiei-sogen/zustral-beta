@@ -2,7 +2,7 @@
   "meta": {
     "schema_version": 2,
     "subject": "README の「次にやること」の1番（PR #170 と、その後に選んだ既定を確かめる）を閉じるための現状",
-    "generated_at": "2026-12-02T00:00:12Z",
+    "generated_at": "2026-12-02T00:40:47Z",
     "repo_root": "/home/user/zustral-beta",
     "git_ref": "claude/relaxed-hypatia-7pmb1c 81157092ccc65a20f649c23a45ac9607e2731872。コンパイラ、テスト、文書の木は、origin/master の fe70987f37f2abaf8f7f5f4b2abc6a8f63cb28a4 と同じである。",
     "investigations": [
@@ -19,7 +19,7 @@
   },
   "problem": {
     "summary": "README の「次にやること」の1番は、PR #170 と、その後の PR が所有者の代わりに選んだ既定と、変わった振る舞いを、所有者が確かめる項目である。確かめる対象は4つの点にまたがる 43 項目で、所有者が確かめた記録はまだない。",
-    "scope": "含めたのは、README.md:112-116 の4つの点が挙げる既定と振る舞い、それを実装するコードと固定するテスト、項目の経緯と所有者の決定の記録である。外したのは、「次にやること」の2番以降（残っている不具合、#37、Decimal の実装）、既定そのものの良し悪しの評価、コンパイラとテストの実行である。"
+    "scope": "含めたのは、README.md:112-116 の4つの点が挙げる既定と振る舞い、それを実装するコードと固定するテスト、項目の経緯と所有者の決定の記録である。外したのは、「次にやること」の2番以降（残っている不具合、#37、Decimal の実装）、既定そのものの良し悪しの評価、コンパイラとテストの実行である。 2026-12-02 に訂正した。計画の検証で、実行して分かったこと（#192 と #194 のテストの見落とし、`~` の件、取り消しを試した結果、clang での実行）を足した。"
   },
   "related_files": [
     {
@@ -1349,9 +1349,14 @@
             "location": "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow/program-stdout.txt",
             "symbol": "007/047",
             "action": "c.n := bump(&!c) が通り 10、110（開いて確かめた）"
+          },
+          {
+            "location": "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+            "symbol": "007/029",
+            "action": "`n := bump(&!n);` が通り、6、16、16、0 を出力する（開いて確かめた）"
           }
         ],
-        "result": "既定のとおり。x := f(&!x) の変数そのものの形は、欄の形（047）でしか固定していない。"
+        "result": "既定のとおり。x := f(&!x) の変数そのものの形は 007/029 が、欄の形は 007/047 が固定している。"
       },
       {
         "trigger": "[4-#90-#144] function f(r: Static): Unit、Pointer[Static]",
@@ -1487,7 +1492,7 @@
     ],
     "gotchas": [
       {
-        "description": "README は 2.2節を 13 項目と言うが、表1は 10 行である。棚卸しの表は 15 = 13 + 2 で、2 は #125 と #60。複数の issue の行（#162・#26、#128・#157）を issue ごとに数えると 12 になり、13 の数え方は文書から決まらない",
+        "description": "README は 2.2節を 13 項目と言うが、表1は 10 行である。13 は、いまの 10 行が覆う棚卸しの項目の数である。計画の最初の版（コミット 89ab5f07）は 11 行で「14 個は既定を決めて直す。1 個は直さない」と書いていた。#60 の行が「直さない」へ移って、10 行で 13 個になった。",
         "evidence": [
           "README.md:114",
           "docs/llm/plan-fix-all-open-bug-issues-20261117.md:29",
@@ -1546,10 +1551,11 @@
         ]
       },
       {
-        "description": "固定するテストがない項目: #194 の ~ と $VAR、#44 の Float に Equality がないこと、5.0-3 の Index・ByteSize・Nat16 以上、5.0-2、5.0-5、5.0-9 の出力の順、S4、#200 の速さ、#68、#192 の x := f(&!x) の変数の形",
+        "description": "固定するテストがない項目: #194 の ~、#44 の Float に Equality と TotalOrder がないこと、5.0-3 の Index・ByteSize・Nat16 以上、5.0-2、5.0-5、5.0-9 の出力の順、S4、#200 の速さ、#68。#194 の $ を含む出力先は cli/059 が、#192 の x := f(&!x) の変数の形は 007/029 が固定している（最初の版は、この2つを固定されていないと誤って書いた）。",
         "evidence": [
           "test-programs/suites/030-type-errors/102-negate-value-of-unsigned-type/Test.zum:3",
-          "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow/README.md:1"
+          "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+          "test-programs/cli/059-output-path-with-shell-characters-issue-194/args.txt:1"
         ]
       },
       {
@@ -1603,6 +1609,32 @@
         "evidence": [
           "test-programs/suites/020-evaluation-order/027-operands-in-the-index-of-an-assigned-element-left-to-right/Test.zum:1",
           "test-programs/suites/020-evaluation-order/018-operands-left-to-right-in-every-kind-of-statement/Test.zum:1"
+        ]
+      },
+      {
+        "description": "#194 の `~` は、直す前のコードでも展開されなかった。コンパイラは、環境変数が PATH だけのシェルで C コンパイラを呼ぶ。HOME がないので、dash は `~` を展開しない（`env -i PATH=\"$PATH\" /bin/sh -c 'echo ~'` は `~` を出力する）。`~` のテストは、修正を外しても通るので、回帰を捕まえない。/bin/sh が bash の環境では試していない。",
+        "evidence": [
+          "cli/Os.ml:94",
+          "README.md:100"
+        ]
+      },
+      {
+        "description": "PR の取り消しは、22 個のうち 16 個で衝突する。コミット fe70987 の使い捨ての作業ツリーで、既定を選んだ PR のそれぞれに `git revert --no-commit` を試した。衝突しないのは #229、#234、#236、#237、#238、#239 の 6 個。文書と記録（README.md、docs/、CONTEXT.md、tools/refactoring/expected/）だけで衝突するのは #187、#188、#195、#201、#208、#223、#231、#233、#235 の 9 個。コード、テスト、検査の道具で衝突するのは #170（143 ファイル）、#189、#190、#193、#204、#215、#226 の 7 個。README の「その PR を取り消して、issue を開き直す」は、ほとんどの既定で、そのままでは実行できない。",
+        "evidence": [
+          "README.md:76",
+          "README.md:98"
+        ]
+      },
+      {
+        "description": "スイートの 1531 件は、gcc 13.3.0 でも、gcc という名前で clang 18.1.3 を呼ぶ形でも、全件が通る（2026-12-02 に実行した）。C コンパイラを呼ぶのは、コンパイルの失敗を期待しないテストだけである。CI は clang で実行しない。",
+        "evidence": [
+          "test-programs/runner.py:441"
+        ]
+      },
+      {
+        "description": "テストが固定していない振る舞いのうち、#44 の Float64 と Equality、5.0-3 の Index・ByteSize・Nat16・Nat32・Nat64、5.0-2、5.0-5、5.0-9、S4（`!(ref) := 5;` は Error during parse.）は、2026-12-02 に fe70987 のコンパイラで実行して、文書のとおりだった。5.0-9 は `sp[at(1)] := value(9);` が 9、1 の順に出力する。",
+        "evidence": [
+          "docs/llm/plan-fix-all-open-bug-issues-20261117.md:336"
         ]
       }
     ]
@@ -1711,20 +1743,20 @@
       },
       {
         "id": "why-4",
-        "decision": "PR #170 の項目は、PR を取り消して戻すことが、もうできない。違う判断は、新しい issue と PR になる。",
-        "rationale": "PR #170 は、43 件の issue を1つのスカッシュコミット cc47cbd にまとめている。その後に 43 個のコミットが master に載っていて、その多くが同じファイルを変えている。",
-        "confidence": "inferred",
+        "decision": "PR を取り消して既定を戻す手順は、PR #170 でも、その後の PR の多くでも、そのままでは実行できない。違う判断は、issue と、直す PR になる。",
+        "rationale": "コミット fe70987 の作業ツリーで、既定を選んだ 22 個の PR に `git revert --no-commit` を試した。16 個が衝突した。PR #170 は、コードとテストの 143 ファイルで衝突した。",
+        "confidence": "direct",
         "evidence": [
           {
             "source": "cc47cbd",
-            "supports": "PR #170 は commits が 123 で、master には1つのコミットとして入っている。"
+            "supports": "PR #170 は commits が 123 で、master には1つのコミットとして入っている。取り消しは 143 ファイルで衝突する。"
           },
           {
-            "source": "git log cc47cbd..fe70987",
-            "supports": "PR #170 の後に、43 個のコミットがある。#38、#125、#179、#192、#216、#217、#43 は、PR #170 が入れた符号の反転、比較、評価順の固定の上に載っている。"
+            "source": "git revert --no-commit（fe70987、2026-12-02）",
+            "supports": "衝突しないのは #229、#234、#236、#237、#238、#239 の 6 個だけである。試したのは文面の衝突の有無で、取り消した木のビルドとテストは試していない。"
           }
         ],
-        "reasoning": "1つのコミットから1項目だけを取り消す手順は、記録のどこにも書かれていない。後のコミットが同じコードに依存しているので、git revert は衝突すると見込んだ。実際に試してはいない。",
+        "reasoning": null,
         "alternatives": []
       },
       {
@@ -1877,7 +1909,7 @@
         "result_or_reason": "利用の計測は、リポジトリにない。確かめる対象は、文書に書かれた既定と、テストである。"
       }
     ],
-    "confidence_summary": "項目が所有者の確認を求めていること、違う判断にするときの手順、#192 と #68 の扱いは、一次資料に書いてある。所有者がまだ確かめていないことは、記録が見つからないことからの判断である。過去のセッションで口頭で認めた可能性は、消せない。2026-11-24 の実行が既定を選んで進めた理由と、PR #170 の項目を1つだけ戻せるかどうかは、記録から答えが出ない。"
+    "confidence_summary": "項目が所有者の確認を求めていること、違う判断にするときの手順、#192 と #68 の扱いは、一次資料に書いてある。所有者がまだ確かめていないことは、記録が見つからないことからの判断である。過去のセッションで口頭で認めた可能性は、消せない。2026-11-24 の実行が既定を選んで進めた理由は、記録から答えが出ない。PR の取り消しが衝突することは、試して分かった。"
   },
   "constraints": [
     {
@@ -2012,11 +2044,11 @@
     },
     {
       "action": "change",
-      "description": "PR #170 の既定について、違う判断にするときの手順を「新しい issue を立てる」に書き直す。PR #170 は1つのコミットで、後のコミットがその上に載っているからである。",
+      "description": "違う判断にするときの手順を、「issue を開き直して（PR #170 の項目は新しく立てて）、直す PR を作る」に書き直す。PR の取り消しは、22 個のうち 16 個で衝突する。",
       "basis": [
         "why-4"
       ],
-      "confidence": "inferred"
+      "confidence": "direct"
     },
     {
       "action": "change",
@@ -2039,10 +2071,10 @@
     },
     {
       "action": "risk",
-      "description": "テストが固定していない振る舞いは、黙って変わりうる。#194 の `~` と `$VAR`、#44 の浮動小数点型に Equality がないこと、5.0 節の `Index`、`ByteSize`、`Nat16` 以上の `-x`、#192 の `x := f(&!x)` の変数の形、S4 の `!(ref) := x` の構文エラーが、それに当たる。",
+      "description": "テストが固定していない振る舞いは、黙って変わりうる。#44 の浮動小数点型に Equality と TotalOrder がないこと、5.0 節の代入の右辺と左辺の添字の評価の順が、それに当たる。#192 の `x := f(&!x)` の変数の形は 007/029 が、`$` を含む出力先は cli/059 が、既に固定している。",
       "basis": [
-        "test-programs/suites/030-type-errors/102-negate-value-of-unsigned-type/Test.zum:3",
-        "test-programs/suites/007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow/README.md:1"
+        "test-programs/suites/007-borrowing/029-assign-variable-from-its-own-borrow/Test.zum:16",
+        "standard/src/Equality.zui:31"
       ],
       "confidence": "supported"
     },
@@ -2066,13 +2098,8 @@
     }
   ],
   "open_questions": [
-    "2.2節の 13 項目の数え方。表1の 10 行と、issue ごとに数えた 12 のどちらとも合わない。#47 を末尾と連続の2項目に数えると 13 になるが、文書に根拠はない。PR #170 の本文か計画の履歴を見る（このクローンは浅く、計画の以前の版は見られない）",
-    "5.0-2 と 5.0-5 の C の形が、いまの master でも記録どおりか。--target-type=c で1本書き出して読むしかない（実行していない）",
-    "5.0-9 の右辺が左辺の添字より先という順を出力で固定するテストは見つからなかった。全スイートを Test.zum の形で探し切ってはいない",
     "項目を閉じる条件が、記録にない。所有者が何をすれば「確かめた」になるかを、計画で決める必要がある。調べた範囲は why.sources_consulted のとおりで、条件を書いた文は見つからなかった。次の確認先は所有者である。",
-    "所有者が、過去のセッションで既定を口頭で認めたかどうかは、分からない。認めていれば、確かめる対象が減る。過去のセッションの記録は、このコンテナにない（why.sources_consulted の team_chat）。次の確認先は所有者である。",
-    "PR #170 の項目を1つだけ戻せるかは、試していない。違う判断になった項目の作業量を左右する。次の確認は、その項目が出たときに、作業ツリーで git revert を試すことである。",
-    "スイートを clang で回した結果は、記録にない。runner.py は gcc を名指しで呼ぶ（test-programs/runner.py:441）。#68 は clang にも対応すると決めた。評価順（#53）が clang でも書いた順になるかは、PR #170 の時点の 600 個の乱数のプログラムでしか確かめていない。次の確認は、gcc の名前で clang を呼ぶ形でスイートを1回通すことである。"
+    "所有者が、過去のセッションで既定を口頭で認めたかどうかは、分からない。認めていれば、確かめる対象が減る。過去のセッションの記録は、このコンテナにない（why.sources_consulted の team_chat）。次の確認先は所有者である。"
   ],
   "suggested_entry_points": [
     {
