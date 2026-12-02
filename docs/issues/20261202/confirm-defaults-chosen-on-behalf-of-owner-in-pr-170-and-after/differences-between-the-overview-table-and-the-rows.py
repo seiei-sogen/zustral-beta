@@ -30,15 +30,21 @@ in_table = {
     for row, decider, evidence in re.findall(r"^\| `([^`]+)`\n\| .*\n\| (.*)\n\| (.*)$", overview, re.M)
 }
 
+differences = []
 in_sections = {}
 for section in re.split(r"^==== ", sections, flags=re.M)[1:]:
-    row = re.match(r"`([^`]+)`\n", section).group(1)
-    decider = re.search(r"^誰が決めたか:: (.+?)。", section, re.M).group(1)
+    heading = re.match(r"`([^`]+)`\n", section)
+    decider = re.search(r"^誰が決めたか:: (.+?)。", section, re.M)
+    if heading is None or decider is None:
+        differences.append(f"the section `{section.splitlines()[0]}` has no row name in backticks, or no line of who decided")
+        continue
     words = re.findall(r"^\* `(tested|observed|recorded) ", section, re.M)
     strongest = max(words, key=STRENGTH.index) if words else None
-    in_sections[row] = (LABEL_OF_DECIDER.get(decider, f"知らない分類「{decider}」"), LABEL_OF_EVIDENCE.get(strongest, "証拠なし"))
+    in_sections[heading.group(1)] = (
+        LABEL_OF_DECIDER.get(decider.group(1), f"知らない分類「{decider.group(1)}」"),
+        LABEL_OF_EVIDENCE.get(strongest, "証拠なし"),
+    )
 
-differences = []
 for row in sorted(in_table.keys() | in_sections.keys()):
     if row not in in_table:
         differences.append(f"{row} is not in the overview table")
