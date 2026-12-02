@@ -1,0 +1,11 @@
+module body Test is
+    function main(): ExitCode is
+        var x: Int32 := 0;
+        x := 20;
+        for i from 0 to 3 do
+            printLn(i);
+        end for;
+        printLn(x);
+        return ExitSuccess();
+    end;
+end module body.

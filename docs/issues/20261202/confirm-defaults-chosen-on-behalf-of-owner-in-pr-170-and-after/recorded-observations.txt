@@ -1,0 +1,109 @@
+#### 2026-12-02、Claude Code のクラウド環境（x86-64 の Linux）、nix-shell の中: docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh
+#### gcc は nix の 12.2.0。clang は nix の外の 18.1.3（shell.nix に clang はない）。終了コードは 0。
+
+#### commit 0b4ad13, gcc (GCC) 12.2.0, Ubuntu clang version 18.1.3 (1ubuntu1)
+ok      the suite called the C compiler 312 times with gcc and 312 times with clang
+ok      the suite passes with gcc: 1534 tests
+ok      the suite passes with clang: 1534 tests
+ok      1-#194 tested cli 059-output-path-with-shell-characters-issue-194
+ok      1-#194 tested unit OsTest compile_c_code with paths the shell would split
+ok      1-#194 observed tilde-and-dollar-in-the-output-path
+ok      1-#216 tested suite 007-borrowing/054-call-of-a-function-pointer-variable-in-the-statement-that-borrows-it-mutably
+ok      1-#216 tested suite 007-borrowing/058-call-of-a-function-pointer-variable-and-its-mutable-borrow-in-separate-statements
+ok      1-#217 tested suite 007-borrowing/060-pass-by-value-in-the-final-bound-of-a-for-of-a-mutable-reference-that-the-initial-bound-reads-through
+ok      1-#217 tested suite 007-borrowing/063-both-bounds-of-a-for-read-through-a-mutable-reference-that-a-later-statement-passes-by-value
+ok      1-#44-instances tested stdlib standard/test/Equality.zum int32Test
+ok      1-#44-instances tested stdlib standard/test/Order.zum boolTest
+ok      1-#44-float tested suite 030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality
+ok      1-#44-float tested suite 030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order
+ok      1-#44-float tested stdlib standard/test/Equality.zum float64Test
+ok      1-#44-float tested stdlib standard/test/Order.zum float64Test
+ok      1-#44-decimal observed names-and-files-that-are-gone
+ok      1-#44-decimal recorded README.md Decimal のインスタンスは、足していない。
+ok      1-#219 observed names-and-files-that-are-gone
+ok      1-#219 tested suite 012-numbers/add-Int16-Index
+ok      1-#207-split recorded README.md 3つ目（UTF-8 でないバイト）は、所有者の判断が要るので、#227 に分けた。
+ok      1-#199 tested suite 032-other-errors/037-error-at-the-end-of-a-file-that-ends-in-a-comment-without-a-newline-points-at-its-last-line
+ok      1-#205 tested cli 005-compile-help
+ok      1-#207-entrypoint tested cli 060-entrypoint-without-function-name-issue-207
+ok      1-#207-entrypoint tested cli 061-entrypoint-without-module-name-issue-207
+ok      1-#207-temporary-file tested unit OsTest temporary file in a directory that does not exist
+ok      1-#200 tested unit ConcatWithoutCopyingTheLastListTest the result ends with the last list itself
+ok      1-#200 recorded README.md コンパイル時間: #228
+ok      1-#43 tested suite 007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes
+ok      2.2-#47 tested suite 035-literal-forms/027-digit-separator-at-the-end
+ok      2.2-#47 tested suite 035-literal-forms/028-digit-separators-in-a-row
+ok      2.2-#48 tested suite 035-literal-forms/031-sign-before-a-number-is-an-operator
+ok      2.2-#48 tested suite 035-literal-forms/024-sign-after-the-period-is-not-part-of-the-float
+ok      2.2-#162-#26 tested suite 012-numbers/negate-Float64
+ok      2.2-#162-#26 tested suite 012-numbers/negate-signed-integers
+ok      2.2-#162-#26 tested suite 012-numbers/negate-least-Int8
+ok      2.2-#162-type-parameter tested suite 008-typeclasses/024-negate-value-of-type-parameter-with-trapping-arithmetic
+ok      2.2-#162-type-parameter tested suite 030-type-errors/103-negate-value-of-type-parameter-without-trapping-arithmetic
+ok      2.2-#162-type-parameter tested suite 030-type-errors/104-negate-value-of-type-parameter-given-unsigned-type
+ok      2.2-#53 tested suite 020-evaluation-order/001-arithmetic-operands-left-to-right
+ok      2.2-#128-#157 tested suite 031-declaration-errors/083-typeclass-method-with-free-type-parameter
+ok      2.2-#128-#157 tested suite 031-declaration-errors/084-instance-method-with-free-type-parameter
+ok      2.2-#128-instance-search tested suite 041-generics-over-named-types/011-instance-in-callers-module
+ok      2.2-#128-instance-search tested suite 041-generics-over-named-types/012-instance-in-callers-module-for-argument-of-generic-instance
+ok      2.2-#124 observed names-and-files-that-are-gone
+ok      2.2-#144 tested suite 044-unexecuted-declarations-and-late-stages/108-borrow-constant-mutably
+ok      2.2-#34 observed dereference-on-the-left-side-of-an-assignment
+ok      2.2-#34 recorded docs/paths.md A dereference is not an L-value: the parser does not accept
+ok      2.2-#42 observed script-that-fetches-the-pinned-nixpkgs
+ok      5.0-1 tested suite 030-type-errors/073-let-and-assign-another-type-parameter
+ok      5.0-2 observed cast-on-the-literal-assigned
+ok      5.0-3 tested suite 030-type-errors/102-negate-value-of-unsigned-type
+ok      5.0-3 observed negation-of-index-and-byte-size
+ok      5.0-4 tested unit CRendererTest render_identifier
+ok      5.0-5 observed no-size-t-cast-on-the-bounds-of-a-for
+ok      5.0-6 tested suite 009-names/014-case-matched-by-a-name-that-is-not-imported
+ok      5.0-6 tested suite 009-names/011-case-matched-by-a-name-it-was-not-imported-under
+ok      5.0-7 tested suite 030-type-errors/120-references-are-not-comparable
+ok      5.0-7 tested suite 030-type-errors/122-write-references-are-not-comparable
+ok      5.0-8 tested suite 020-evaluation-order/003-named-call-arguments-in-written-order
+ok      5.0-8 tested suite 020-evaluation-order/023-named-method-arguments-in-written-order
+ok      5.0-9 tested suite 020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side
+ok      5.0-9 tested suite 007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes
+ok      4-#125 tested suite 030-type-errors/123-values-of-a-type-parameter-are-not-comparable
+ok      4-#176 tested suite 034-early-and-late-stage-errors/037-generic-function-calls-itself-with-a-growing-type-argument
+ok      4-#60 tested suite 030-type-errors/124-print-of-a-span-of-integers
+ok      4-#60 tested suite 008-typeclasses/028-instance-of-printable-span-element-for-own-type
+ok      4-#179 tested suite 007-borrowing/039-read-of-a-variable-in-the-statement-that-borrows-it-mutably
+ok      4-#179 tested suite 007-borrowing/040-read-of-a-variable-inside-its-mutable-borrow
+ok      4-#192 tested suite 007-borrowing/042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably
+ok      4-#192 tested suite 007-borrowing/043-read-in-an-index-of-the-left-side-of-a-variable-that-the-right-side-borrows-mutably
+ok      4-#192 tested suite 007-borrowing/029-assign-variable-from-its-own-borrow
+ok      4-#192 tested suite 007-borrowing/047-assign-field-of-a-variable-from-its-own-mutable-borrow
+ok      4-#90-#144 tested suite 040-region-as-value-type/001-function-parameter-static
+ok      4-#175 tested suite 031-declaration-errors/091-constraint-of-a-region-type-parameter
+ok      4-#174 tested cli 053-unknown-command-with-error-format-json-issue-174
+ok      4-#174 tested unit UnexecutedWordingTest Unexpected exception is an internal error
+ok      4-#33 tested cli 023-type-error-plain-issue-33
+ok      4-#33 observed names-and-files-that-are-gone
+ok      4-#39 tested suite 004-union/006-tags-follow-the-declaration-order
+ok      4-#68 recorded docs/decimal.md 生成した C は、gcc（5 以上）か clang でコンパイルする。
+ok      revert of PR #170 (cc47cbd): コード、テスト、検査の道具で衝突する
+ok      revert of PR #187 (1b5c48a): 文書と記録だけで衝突する
+ok      revert of PR #188 (ca3c0e5): 文書と記録だけで衝突する
+ok      revert of PR #189 (c854994): コード、テスト、検査の道具で衝突する
+ok      revert of PR #190 (28ac44a): コード、テスト、検査の道具で衝突する
+ok      revert of PR #193 (1578c2d): コード、テスト、検査の道具で衝突する
+ok      revert of PR #195 (a51ca66): 文書と記録だけで衝突する
+ok      revert of PR #201 (ad70dac): 文書と記録だけで衝突する
+ok      revert of PR #204 (33c5fd6): コード、テスト、検査の道具で衝突する
+ok      revert of PR #208 (14453ce): 文書と記録だけで衝突する
+ok      revert of PR #215 (d59b265): コード、テスト、検査の道具で衝突する
+ok      revert of PR #223 (2e0293f): 文書と記録だけで衝突する
+ok      revert of PR #226 (1cbe455): コード、テスト、検査の道具で衝突する
+ok      revert of PR #229 (6bac6fb): 衝突しない
+ok      revert of PR #231 (0d6010e): 文書と記録だけで衝突する
+ok      revert of PR #233 (c57257c): 文書と記録だけで衝突する
+ok      revert of PR #234 (718c004): 衝突しない
+ok      revert of PR #235 (edbd439): 文書と記録だけで衝突する
+ok      revert of PR #236 (ef7013b): 衝突しない
+ok      revert of PR #237 (a739c53): 衝突しない
+ok      revert of PR #238 (959be26): 衝突しない
+ok      revert of PR #239 (568eb5b): 衝突しない
+#### 45 rows: 37 tested, 6 observed only, 2 recorded only. 22 reverts.
+#### every piece of evidence is as the ledger says
