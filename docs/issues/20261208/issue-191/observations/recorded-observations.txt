@@ -1,0 +1,122 @@
+#### 2026-12-08、コミット 56c8e5c6、Linux x86_64
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py --compiler /tmp/claude-0/s/515781604033/scratchpad/zustral-built-at-e6e79e31 --column before-the-fix
+ok    A01IssueProgram  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A02BorrowStatement  Internal Error（4 行目）: Internal compiler error: variable i not in state table.
+ok    A03LetInitializer  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A04IfCondition  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A05NestedForBound  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A06NestedForBothBounds  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A07AssignFieldFromBorrow  Internal Error（15 行目）: Internal compiler error: variable i not in state table.
+ok    A08WhileCondition  Internal Error（10 行目）: Internal compiler error: variable i not in state table.
+ok    A09ReturnInsideLoop  Internal Error（10 行目）: Internal compiler error: variable i not in state table.
+ok    A10TwoBorrowsAndRead  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A11SameNameInTwoLoops  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    A12NestedLoopsBothBorrowed  Internal Error（10 行目）: Internal compiler error: variable i not in state table.
+ok    A13CaseExpression  Internal Error（12 行目）: Internal compiler error: variable i not in state table.
+ok    A14LinearValueConsumedAfterLoop  Internal Error（14 行目）: Internal compiler error: variable i not in state table.
+ok    A15ReferenceReturnedByGenericFunctionInsideBorrow  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+ok    B01AssignLoopVariable  Generic Error（4 行目）: Cannot assign a value to i because it is immutable.
+ok    B02MutableBorrowOfLoopVariable  Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B03MutableBorrowStatementOfLoopVariable  Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B04ReborrowOfLoopVariable  Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index
+ok    B05LoopVariableInItsOwnBound  Generic Error（8 行目）: I can't find a variable named i.
+ok    B06BorrowAfterLoop  Generic Error（11 行目）: I can't find a variable named i.
+ok    B07SameNameNested  Generic Error（4 行目）: push_var: var with the name i already exists
+ok    B08ReturnReferenceToLoopVariable  Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].
+ok    B09LetAnnotatesReferenceWithRegionParameter  Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]
+ok    B10AssignReferenceToVariableOfOuterRegion  Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]
+ok    B11BorrowReusesNameOfOuterRegion  Generic Error（7 行目）: Region map already has a region with this name
+26 件のうち、一致 26 件、不一致 0 件（列: いまのコンパイラ、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    A01IssueProgram  出力 0 1 2
+ok    A02BorrowStatement  出力 0 0 1 1 2 2
+ok    A03LetInitializer  出力 0 1 2
+ok    A04IfCondition  出力 0 11 2
+ok    A05NestedForBound  出力 0 1 1 2 2 3
+ok    A06NestedForBothBounds  出力 0 1 1 2
+ok    A07AssignFieldFromBorrow  出力 0 2 4
+ok    A08WhileCondition  出力 0 1 2
+ok    A09ReturnInsideLoop  出力 4
+ok    A10TwoBorrowsAndRead  出力 0 3 6
+ok    A11SameNameInTwoLoops  出力 0 1 5 6
+ok    A12NestedLoopsBothBorrowed  出力 10 11 11 12
+ok    A13CaseExpression  出力 0 101 2
+ok    A14LinearValueConsumedAfterLoop  出力 40 41 42 40
+ok    A15ReferenceReturnedByGenericFunctionInsideBorrow  出力 0 1 2
+ok    B01AssignLoopVariable  Generic Error（4 行目）: Cannot assign a value to i because it is immutable.
+ok    B02MutableBorrowOfLoopVariable  Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B03MutableBorrowStatementOfLoopVariable  Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B04ReborrowOfLoopVariable  Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index
+ok    B05LoopVariableInItsOwnBound  Generic Error（8 行目）: I can't find a variable named i.
+ok    B06BorrowAfterLoop  Generic Error（11 行目）: I can't find a variable named i.
+ok    B07SameNameNested  Generic Error（4 行目）: push_var: var with the name i already exists
+ok    B08ReturnReferenceToLoopVariable  Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].
+ok    B09LetAnnotatesReferenceWithRegionParameter  Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]
+ok    B10AssignReferenceToVariableOfOuterRegion  Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]
+ok    B11BorrowReusesNameOfOuterRegion  Generic Error（7 行目）: Region map already has a region with this name
+26 件のうち、一致 26 件、不一致 0 件（列: 直した後、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix --c-compiler clang
+ok    A01IssueProgram  出力 0 1 2
+ok    A02BorrowStatement  出力 0 0 1 1 2 2
+ok    A03LetInitializer  出力 0 1 2
+ok    A04IfCondition  出力 0 11 2
+ok    A05NestedForBound  出力 0 1 1 2 2 3
+ok    A06NestedForBothBounds  出力 0 1 1 2
+ok    A07AssignFieldFromBorrow  出力 0 2 4
+ok    A08WhileCondition  出力 0 1 2
+ok    A09ReturnInsideLoop  出力 4
+ok    A10TwoBorrowsAndRead  出力 0 3 6
+ok    A11SameNameInTwoLoops  出力 0 1 5 6
+ok    A12NestedLoopsBothBorrowed  出力 10 11 11 12
+ok    A13CaseExpression  出力 0 101 2
+ok    A14LinearValueConsumedAfterLoop  出力 40 41 42 40
+ok    A15ReferenceReturnedByGenericFunctionInsideBorrow  出力 0 1 2
+ok    B01AssignLoopVariable  Generic Error（4 行目）: Cannot assign a value to i because it is immutable.
+ok    B02MutableBorrowOfLoopVariable  Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B03MutableBorrowStatementOfLoopVariable  Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B04ReborrowOfLoopVariable  Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index
+ok    B05LoopVariableInItsOwnBound  Generic Error（8 行目）: I can't find a variable named i.
+ok    B06BorrowAfterLoop  Generic Error（11 行目）: I can't find a variable named i.
+ok    B07SameNameNested  Generic Error（4 行目）: push_var: var with the name i already exists
+ok    B08ReturnReferenceToLoopVariable  Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].
+ok    B09LetAnnotatesReferenceWithRegionParameter  Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]
+ok    B10AssignReferenceToVariableOfOuterRegion  Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]
+ok    B11BorrowReusesNameOfOuterRegion  Generic Error（7 行目）: Region map already has a region with this name
+26 件のうち、一致 26 件、不一致 0 件（列: 直した後、cc: Ubuntu clang version 18.1.3 (1ubuntu1)）
+#### 終了コード 0
+
+#### nix-shell の外: python3 docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    A01IssueProgram  出力 0 1 2
+ok    A02BorrowStatement  出力 0 0 1 1 2 2
+ok    A03LetInitializer  出力 0 1 2
+ok    A04IfCondition  出力 0 11 2
+ok    A05NestedForBound  出力 0 1 1 2 2 3
+ok    A06NestedForBothBounds  出力 0 1 1 2
+ok    A07AssignFieldFromBorrow  出力 0 2 4
+ok    A08WhileCondition  出力 0 1 2
+ok    A09ReturnInsideLoop  出力 4
+ok    A10TwoBorrowsAndRead  出力 0 3 6
+ok    A11SameNameInTwoLoops  出力 0 1 5 6
+ok    A12NestedLoopsBothBorrowed  出力 10 11 11 12
+ok    A13CaseExpression  出力 0 101 2
+ok    A14LinearValueConsumedAfterLoop  出力 40 41 42 40
+ok    A15ReferenceReturnedByGenericFunctionInsideBorrow  出力 0 1 2
+ok    B01AssignLoopVariable  Generic Error（4 行目）: Cannot assign a value to i because it is immutable.
+ok    B02MutableBorrowOfLoopVariable  Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B03MutableBorrowStatementOfLoopVariable  Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.
+ok    B04ReborrowOfLoopVariable  Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index
+ok    B05LoopVariableInItsOwnBound  Generic Error（8 行目）: I can't find a variable named i.
+ok    B06BorrowAfterLoop  Generic Error（11 行目）: I can't find a variable named i.
+ok    B07SameNameNested  Generic Error（4 行目）: push_var: var with the name i already exists
+ok    B08ReturnReferenceToLoopVariable  Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].
+ok    B09LetAnnotatesReferenceWithRegionParameter  Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]
+ok    B10AssignReferenceToVariableOfOuterRegion  Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]
+ok    B11BorrowReusesNameOfOuterRegion  Generic Error（7 行目）: Region map already has a region with this name
+26 件のうち、一致 26 件、不一致 0 件（列: 直した後、cc: cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0）
+#### 終了コード 0
+
