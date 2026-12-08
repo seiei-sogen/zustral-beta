@@ -407,7 +407,7 @@ and error_write_borrowed_and_used (place: place) (name: identifier) (ty: ty): st
 (* Checks each variable of the table that the expression uses, from the one
    changed last, so an error names the same variable as when the check went
    through the whole table. A variable that the expression does not use keeps
-   its state. *)
+   its state. A variable missing from the table is skipped (issue #247). *)
 let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (consumed: appearances_by_variable): state_tbl =
   let used: (state_row * identifier * appearances) list =
     IdentifierMap.bindings consumed

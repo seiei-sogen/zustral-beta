@@ -6,6 +6,7 @@
 
 JSON のすべての文字列から `パス:行` と `パス:行-行` を拾い、ファイルがあることと、
 その行があることを確かめる。1つでも欠けていれば、欠けたものを出して、終了コード 1 で終わる。
+拾うパスは、`/` を含むか、拡張子を持つものである。`Makefile:3` のような、どちらもないものは拾わない。
 
 行番号は、調査した時点の木のものである。その木のコミットは、JSON の `meta.git_ref` が書いている。
 作業ツリーではなく、そのコミットのファイルを `git show` で読む。後の修正で行がずれても、
@@ -18,7 +19,7 @@ import subprocess
 import sys
 
 REPORT_BESIDE_THIS_SCRIPT = pathlib.Path(__file__).with_name("pre-investigation-report.json")
-CITATION = re.compile(r"(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.[A-Za-z]+):(\d+)(?:-(\d+))?")
+CITATION = re.compile(r"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+|[\w.-]+\.[A-Za-z]+):(\d+)(?:-(\d+))?")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
