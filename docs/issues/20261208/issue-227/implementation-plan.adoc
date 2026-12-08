@@ -455,21 +455,21 @@ ASCII の字句は、変わらない。`+_+` だけの枝は、ASCII の文字�
 
 == 単位 4: UTF-8 でない引数を断る
 
-* [ ] `test-programs/cli-runner.py` と `tools/refactoring/equivalence.py` が `args.txt` を読む所に、`errors="surrogateescape"` を足す。UTF-8 でないバイトを、引数に戻すときに、同じバイトに戻る。`args.txt` を読むのは、この2か所だけである。
-* [ ] `test-programs/cli/062-argument-that-is-not-utf-8-issue-227`。`A02` の形に、`--error-format=json` を付ける。`args.txt` は、`\xFF\xFE` の2バイトを、そのまま持つ。ファイルの名前は、ASCII である。
-* [ ] `test-programs/cli/063-argument-that-is-not-utf-8-after-a-malformed-flag-issue-227`。`A13` の形に、`--error-format=json` を付ける。形の悪いフラグを、UTF-8 でない引数より前に置く。期待するのは、UTF-8 でない引数のエラーである。
-* [ ] 検査。直す前のコンパイラで、062 と 063 が `FAIL` になる。
-* [ ] `test/WithEachByteThatIsNotUtf8InHexadecimalTest.ml` を足し、`test/dune` に名前を足す。入力と、期待する文字列を、手で書いて並べる。空の文字列、ASCII だけの文字列、正しい UTF-8 の「売上」、`T\xFF\xFE.zum`、途中で切れた文字、必要より長い形、文字として `\xFF` を含む文字列である。
-* [ ] `cli/WithEachByteThatIsNotUtf8InHexadecimal.mli` と、渡された文字列をそのまま返す `.ml` を置く。検査。`make test` で、このテストが落ちる。
-* [ ] 道具の変更と、062 と、063 と、単体テストと、そのまま返す実装を、コミットする。
-* [ ] `cli/WithEachByteThatIsNotUtf8InHexadecimal.ml` を実装する。文字列を、頭から1回歩く。UTF-8 の文字は、そのまま写す。UTF-8 の文字が始まらないバイトは、`\x` と 16 進の2桁に書き換える。
+* [x] `test-programs/cli-runner.py` と `tools/refactoring/equivalence.py` が `args.txt` を読む所に、`errors="surrogateescape"` を足す。UTF-8 でないバイトを、引数に戻すときに、同じバイトに戻る。`args.txt` を読むのは、この2か所だけである。
+* [x] `test-programs/cli/062-argument-that-is-not-utf-8-issue-227`。`A02` の形に、`--error-format=json` を付ける。`args.txt` は、`\xFF\xFE` の2バイトを、そのまま持つ。ファイルの名前は、ASCII である。
+* [x] `test-programs/cli/063-argument-that-is-not-utf-8-after-a-malformed-flag-issue-227`。`A13` の形に、`--error-format=json` を付ける。形の悪いフラグを、UTF-8 でない引数より前に置く。期待するのは、UTF-8 でない引数のエラーである。
+* [x] 検査。直す前のコンパイラで、062 と 063 が `FAIL` になる。
+* [x] `test/WithEachByteThatIsNotUtf8InHexadecimalTest.ml` を足し、`test/dune` に名前を足す。入力と、期待する文字列を、手で書いて並べる。空の文字列、ASCII だけの文字列、正しい UTF-8 の「売上」、`T\xFF\xFE.zum`、途中で切れた文字、必要より長い形、文字として `\xFF` を含む文字列である。
+* [x] `cli/WithEachByteThatIsNotUtf8InHexadecimal.mli` と、渡された文字列をそのまま返す `.ml` を置く。検査。`make test` で、このテストが落ちる。
+* [x] 道具の変更と、062 と、063 と、単体テストと、そのまま返す実装を、コミットする。
+* [x] `cli/WithEachByteThatIsNotUtf8InHexadecimal.ml` を実装する。文字列を、頭から1回歩く。UTF-8 の文字は、そのまま写す。UTF-8 の文字が始まらないバイトは、`\x` と 16 進の2桁に書き換える。
 +
 [source,ocaml]
 ----
 val with_each_byte_that_is_not_utf8_in_hexadecimal : string -> string
 ----
-* [ ] `lib/CliErrors.ml` に、`ArgumentIsNotUtf8 of string` と、判断 3 の文面を足す。運ぶ文字列は、バイトを書き換えた後の引数である。
-* [ ] `cli/ArgumentThatMustBeUtf8.ml` を足す。
+* [x] `lib/CliErrors.ml` に、`ArgumentIsNotUtf8 of string` と、判断 3 の文面を足す。運ぶ文字列は、バイトを書き換えた後の引数である。
+* [x] `cli/ArgumentThatMustBeUtf8.ml` を足す。
 +
 [source,ocaml]
 ----
@@ -477,11 +477,11 @@ val argument_that_must_be_utf8 : string -> string
 ----
 +
 UTF-8 なら、引数をそのまま返す。そうでなければ、書き換えた引数を持たせて、`cli_error NoSpan (ArgumentIsNotUtf8 …)` を上げる。
-* [ ] `cli/CliUtil.ml` の `parse_args` を、`+List.map parse_arg (List.map argument_that_must_be_utf8 rest)+` にする。内側の `List.map` が、どの引数も確かめ終えてから、外側が読む。
-* [ ] `README.md` の「使い方」に、引数も UTF-8 でなければならない、と足す。
-* [ ] `tools/refactoring/measure.sh --record` で、記録し直す。`lib/CliErrors.ml` の `strings` の列が、1 増える。
-* [ ] 検査。062 と 063 が `PASS` になる。コマンドラインのテストの全件が `PASS` である。`make test` が通る。
-* [ ] 検査。観察 6 のスクリプトが、終了コード 0 で終わる。
+* [x] `cli/CliUtil.ml` の `parse_args` を、`+List.map parse_arg (List.map argument_that_must_be_utf8 rest)+` にする。内側の `List.map` が、どの引数も確かめ終えてから、外側が読む。
+* [x] `README.md` の「使い方」に、引数も UTF-8 でなければならない、と足す。
+* [x] `tools/refactoring/measure.sh --record` で、記録し直す。`lib/CliErrors.ml` の `strings` の列が、1 増える。
+* [x] 検査。062 と 063 が `PASS` になる。コマンドラインのテストの全件が `PASS` である。`make test` が通る。
+* [x] 検査。観察 6 のスクリプトが、終了コード 0 で終わる。
 
 `parse_args` に置く理由は、2つある。この関数が、すでに、実行ファイルの名前を飛ばして、引数を1つずつ読んでいる。`Cli.main` が引数に最初に触るのも、ここである。その前に引数を読むのは、`--error-format=json` と完全に一致するかを見る所だけで、引数を出力しない。
 

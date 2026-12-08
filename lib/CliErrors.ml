@@ -25,6 +25,7 @@ type t =
   | UnknownFlagType of string
   | WriteError of { path: string; reason: string }
   | ReadError of { path: string; reason: string }
+  | ArgumentIsNotUtf8 of string
 
 let render (error: t): err_text =
   match error with
@@ -138,4 +139,12 @@ let render (error: t): err_text =
        Text ":";
        Break;
        Text reason
+     ]
+  | ArgumentIsNotUtf8 argument_with_those_bytes_in_hexadecimal ->
+     [
+       Text "The argument ";
+       Code argument_with_those_bytes_in_hexadecimal;
+       Text " is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as ";
+       Code "\\x";
+       Text " and two hexadecimal digits."
      ]
