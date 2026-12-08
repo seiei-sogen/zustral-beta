@@ -1,0 +1,1 @@
+Test that an argument of a call can borrow the variable of a `for` loop for reading (issue #191): `peek(&i)` reads `i` through the reference in each iteration. Before, the linearity checker did not put the variable of a loop in its table of variables, so the borrow ended in the internal error `variable i not in state table`.
