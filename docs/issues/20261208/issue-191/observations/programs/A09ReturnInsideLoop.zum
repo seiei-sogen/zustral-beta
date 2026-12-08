@@ -1,0 +1,20 @@
+module body A09ReturnInsideLoop is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function firstAtLeast(limit: Index): Index is
+        for i from 0 to 9 do
+            if i >= limit then
+                return peek(&i);
+            end if;
+        end for;
+        return 99;
+    end;
+
+    function main(): ExitCode is
+        printLn(firstAtLeast(4));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,349 @@
+= issue #191 の計画: `for` ループの変数を、読みで借用できるようにする
+
+== 目的
+
+issue #191 は、`for` ループの変数を借用すると、コンパイラが内部エラーで止まる不具合である。
+
+[source]
+----
+generic [R: Region]
+function peek(n: &[Index, R]): Index is
+    return !n;
+end;
+
+function main(): ExitCode is
+    for i from 0 to 2 do
+        printLn(peek(&i));
+    end for;
+    return ExitSuccess();
+end;
+----
+
+`zustral compile` は、終了コード 255 で、``Internal compiler error: variable `i` not in state table.`` を出す。
+
+issue の「期待する動き」は、2つの案を「または」で並べている。
+
+案 A:: コンパイルが通って、`0`、`1`、`2` を出力する。
+案 B:: ループの変数は借用できないと決めて、位置の付いたエラーにする。
+
+どちらにするかは、言語の規則の選択である。所有者が決める。`README.md` の「次にやること」と、2026-12-01 のファクトリーの仕分け（`docs/issues/20261201/issue-assignment-to-workers.json`）が、そう書いている。
+
+この計画は、案 A を推奨として実装し、PR で所有者の判断を受ける。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. issue のプログラムが、コンパイルを通って、`0`、`1`、`2` を出力する。gcc でも clang でも、同じである。
+. ループの変数を読みで借用する形は、どれも内部エラーにならない。下の表の A の 14 形で確かめる。
+. ループの変数への代入と、書き込みの借用は、これまでどおり、位置の付いたエラーになる。テストが固定する。
+. 直す前に通っていたプログラムは、同じ出力で通る。断られていたプログラムは、同じエラーで断られる。スイート、例、標準ライブラリ、base との比較で確かめる。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。
+. 所有者が、案 A か案 B かを言う。その言葉を、日付と一緒に、この計画と `README.md` に写す。マージは、所有者が頼んだときだけ行う。
+
+== 現状
+
+=== 原因
+
+. 型検査（`lib/TypingPass.ml` の `augment_for`）は、ループの変数を、`let` の変数と同じ「書き換えられない局所変数」（`VarLocal Immutable`）として登録する。型は `Index` である。
+. 型検査（`augment_borrow`）は、読みの借用を、どの変数にも許す。書き込みの借用は、書き換えられない局所変数には許さない。
+. 脱糖（`lib/DesugarBorrows.ml`）は、無名の借用 `&i` を、それを含む文を包む `borrow` 文に書き換える。
+. 線形性の検査（`lib/LinearityCheck.ml` の `check_stmt`）は、変数ごとの状態の表を持つ。引数、`let`、分解、`case` の束縛、一時変数、借用の参照は、表に入れる。`TFor` の枝だけは、ループの変数を表に入れない。
+. `TBorrow` の枝は、借用される変数を、`get_state` で表から引く。ループの変数は表にないので、内部エラーになる。
+
+式の中で `i` を読むだけなら通る。式の検査（`check_variables_consumed_by_expression`）が、表にない名前を飛ばすからである。
+
+スコープにある変数のうち、表にないのは、ループの変数だけである（観察 3）。
+
+=== 経緯
+
+* この作りは、上流の Austral から来た。`TFor` の枝は、2022-06 から、変数を表に入れない。無名の借用 `&i` が `borrow` 文に脱糖されるようになったのは、2023-06-03 である。変数を表に入れない理由を書いた記録はない。
+* `lib/LinearityCheck.ml` のコメント「The variable of a `for` loop is not in the table.」は、PR #202 が足した。決まりではなく、前からある事実の説明である。
+* issue #179 の PR（#193）のコードレビューが、この不具合を見つけた。2026-12-01 のファクトリーの実行は、所有者の判断が要るとして、見送った。issue にコメントはない。
+
+=== 計画を書く前に試した観察
+
+2026-12-08 に、コミット `640991ec` でビルドしたコンパイラで試した。コンパイラの木は、`origin/master` の `e6e79e31` と同じである。「直した後」は、試作で試した。試作は、下の「単位 2」の `lib/LinearityCheck.ml` の変更だけを入れたものである。C コンパイラは、nix の gcc 12.2.0 である。
+
+試作は4つ作った。差分は、`observations/variants-tried-before-the-plan/` に、パッチで置いてある。どれも、`e6e79e31` の `lib/LinearityCheck.ml` に当たる。試作は捨てる。単位 2 で、テストの後に書き直す。
+
+観察 1。借用の形ごとの結果。::
+`observations/programs/` の 21 本を、1本ずつコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、行、説明の最初の文である。
+
+[#table-of-observations,cols="3,5,5,3"]
+|===
+| プログラム | 形 | いまのコンパイラ | 直した後
+
+| `A01IssueProgram`
+| issue のプログラム。呼び出しの引数で `&i`
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 2`
+
+| `A02BorrowStatement`
+| `borrow` 文で借用する。本体で `!r` と `i` を読む
+| `Internal Error（4 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 0 1 1 2 2`
+
+| `A03LetInitializer`
+| `let` の初期値で `&i`
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 2`
+
+| `A04IfCondition`
+| `if` の条件で `&i`。枝の中で `i` を読む
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 11 2`
+
+| `A05NestedForBound`
+| 内側の `for` の下限で `&i`。上限で `i` を読む
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 1 2 2 3`
+
+| `A06NestedForBothBounds`
+| 内側の `for` の下限と上限の両方で `&i`
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 1 2`
+
+| `A07AssignFieldFromBorrow`
+| 欄への代入と、変数への代入の、右辺で `&i`
+| `Internal Error（15 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 2 4`
+
+| `A08WhileCondition`
+| `while` の条件で `&i`
+| `Internal Error（10 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 2`
+
+| `A09ReturnInsideLoop`
+| ループの中の `return` で `&i`
+| `Internal Error（10 行目）: Internal compiler error: variable i not in state table.`
+| `出力 4`
+
+| `A10TwoBorrowsAndRead`
+| 1つの呼び出しで、`&i` を2回と、`i` の読み取り
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 3 6`
+
+| `A11SameNameInTwoLoops`
+| 同じ名前 `i` のループを2つ並べ、どちらでも `&i`
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 5 6`
+
+| `A12NestedLoopsBothBorrowed`
+| 入れ子のループで、外の `&i` と内の `&j`
+| `Internal Error（10 行目）: Internal compiler error: variable i not in state table.`
+| `出力 10 11 11 12`
+
+| `A13CaseExpression`
+| `case` の式で `&i`。枝の中で `i` を読む
+| `Internal Error（12 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 101 2`
+
+| `A14LinearValueConsumedAfterLoop`
+| 線形の値の `&box` と `&i` を、1つの呼び出しで。ループの後で `box` を消費する
+| `Internal Error（14 行目）: Internal compiler error: variable i not in state table.`
+| `出力 40 41 42 40`
+
+| `B01AssignLoopVariable`
+| ループの変数への代入 `i := 5`
+| `Generic Error（4 行目）: Cannot assign a value to i because it is immutable.`
+| `Generic Error（4 行目）: Cannot assign a value to i because it is immutable.`
+
+| `B02MutableBorrowOfLoopVariable`
+| 書き込みの借用 `&!i`
+| `Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.`
+| `Type Error（9 行目）: Cannot borrow the variable i mutably because the variable is immutable.`
+
+| `B03MutableBorrowStatementOfLoopVariable`
+| `borrow` 文での書き込みの借用
+| `Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.`
+| `Type Error（4 行目）: Cannot borrow the variable i mutably because the variable is immutable.`
+
+| `B04ReborrowOfLoopVariable`
+| 借り直し `&~i`
+| `Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index`
+| `Generic Error（9 行目）: Cannot reborrow something that is not a mutable reference: Index`
+
+| `B05LoopVariableInItsOwnBound`
+| 自分の上限の式で `&i`
+| `Generic Error（8 行目）: I can't find a variable named i.`
+| `Generic Error（8 行目）: I can't find a variable named i.`
+
+| `B06BorrowAfterLoop`
+| ループの後で `&i`
+| `Generic Error（11 行目）: I can't find a variable named i.`
+| `Generic Error（11 行目）: I can't find a variable named i.`
+
+| `B07SameNameNested`
+| 同じ名前 `i` の `for` の入れ子
+| `Generic Error（4 行目）: push_var: var with the name i already exists`
+| `Generic Error（4 行目）: push_var: var with the name i already exists`
+|===
+
+A の 14 形は、いまは、どれも同じ内部エラーである。直した後は、どれも通る。B の 7 形は、変わらない。型検査が、位置の付いたエラーで断る。
+
+clang 18.1.3 でも、「直した後」の列と同じ結果になった。`cc` という名前で clang を呼ぶスクリプトを、`PATH` の先頭に置いて試した。必ず失敗するコマンドを同じ形で置くと、コンパイルが「Failed to run C compiler.」で止まる。だから、置いたスクリプトが、実際に呼ばれている。
+
+表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを実行して、列と比べる。
+
+観察 2。直す前に通っていたプログラムは、通るままである。::
+試作のコンパイラで、`python3 test-programs/runner.py` の 1534 件が、すべて `PASS` である。エラーを期待するテストは、エラーの文面と位置まで比べるので、エラーが変わらないことも分かる。
+
+観察 3。直した後は、式が使う名前で、表にないものがない。::
+試作に、「式が使う名前が表になければ、内部エラーにする」という仕掛けを足した（`the-fix-plus-a-probe-that-fails-when-an-expression-names-a-variable-missing-from-the-table.patch`）。スイートの 1534 件、`run-examples.sh`、標準ライブラリのビルドとテストを通した。仕掛けは、1回も働かなかった。
+
+観察 4。生成する C は、ループの変数のアドレスを取るだけである。::
+issue のプログラムの `main` は、次の C になる（`--target-type=c`）。
++
+[source,c]
+----
+size_t i = _t128;
+for (; i <= _t129; i++) {
+    au_index_t* i_tmp_ref1 = &(i);
+    mono_15(((au_index_t) mono_14(i_tmp_ref1)));
+}
+----
++
+`au_index_t` は、`size_t` の別名である（`lib/prelude.c`）。
+
+観察 5。`borrow` 文の枝だけを直すと、3つの形が止まったままになる。::
+`TBorrow` の枝を、「変数が表になければ、状態を `Unconsumed` とみなし、表を書き換えない」形にした試作を作った（`only-the-borrow-branch-tolerates-a-variable-missing-from-the-table.patch`）。続いている借用の記録（`borrows_in_progress`）は、そのままにした。A05、A06、A07 が、同じ内部エラーのままだった。issue #217 の調べ直し（`check_later_expression_consumes_no_variable_borrowed_for_earlier_one`）も、借用された変数を表から引くからである。ほかの A の 11 形は、通った。
+
+観察 6。表に入れて、消さないと、同じ名前のループを並べたプログラムが止まる。::
+ループの終わりで変数を表から消さない試作を作った（`the-loop-variable-is-added-to-the-table-and-never-removed.patch`）。A11 と、既存のテスト `036-type-checker-paths/044-names-free-after-their-scope` のプログラムが、「An entry exists in the state table with this name」の内部エラーになった。消し忘れは、既存のテストが捕まえる。
+
+== 判断
+
+*案 A にする。ループの変数を、`let` の変数と同じに状態の表に入れて、読みの借用を通す。*
+
+* 型検査は、すでに案 A である。ループの変数は書き換えられない局所変数で、読みの借用は、どの変数にも許している。内部エラーが出るのは、線形性の検査の表に、この変数だけが抜けているからである。抜けを埋めれば、2つの段の規則がそろう。
+* 安全である。本体は、ループの変数を書き換えられない。代入も、書き込みの借用も、型検査が断る（表の B01、B02、B03）。参照が生きているのは、借用を含む文か、`borrow` 文の本体の間だけである。その間は、1回の反復の中にある。ループが変数を進めるのは、反復と反復の間である。
+* 案 B は、規則を1つ増やす。「書き換えられない局所変数のうち、ループの変数だけは借用できない」という規則である。この規則が守るものは、見つからなかった。`README.md` の柱の 1（コンパクト）と 3（驚き最小）に合わない。利用者は、`let j: Index := i;` を足して回避することになる。
+* 案 B は、直す量も多い。ループの変数を `let` の変数と見分ける印、新しいエラーの種類、その文面のテストが要る。いまは、どの段も、ループの変数を見分けていない。
+* 直す前に通っていたプログラムの振る舞いは、変わらない（観察 2）。
+
+誰が決めたか。エージェントが選んだ。所有者は、まだ決めていない。案 A は、issue が並べた2つの案の、1つ目である。所有者の言葉が届いたら、日付と一緒に、ここに写す。
+
+== 変わること、PR、依存
+
+利用者に見える変化は、1つである。ループの変数の読みの借用（`f(&i)` と、`borrow r: &[Index, R] := &i do`）が、内部エラーにならず、コンパイルを通る。
+
+変えるファイルは、次のとおりである。
+
+* `lib/LinearityCheck.ml`: `TFor` の枝と、コメント1つ。
+* `test-programs/suites/007-borrowing/` に 2 件、`test-programs/suites/015-mutability/` に 2 件のテスト。
+* `docs/walkthrough.md`: 線形性の検査の規則 1。
+* `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
+* `README.md`: 「終わったこと」と「次にやること」。
+* `docs/issues/20261208/issue-191/`: この計画、事前調査、観察、計測値の合計。
+
+PR は1つである。ブランチは `claude/jolly-pascal-fwrwd6` で、`Closes #191` を付ける。依存する PR はない。`origin/master` の `e6e79e31` の上に積む。
+
+== 単位 1: 落ちるテストを足す
+
+* [ ] `test-programs/suites/007-borrowing/065-read-borrow-of-the-variable-of-a-for-loop`。issue のプログラムである。期待する出力は、`0`、`1`、`2` である。
+* [ ] `test-programs/suites/007-borrowing/066-read-borrow-of-the-variable-of-a-for-loop-in-a-bound-of-an-inner-for-and-in-the-right-side-of-an-assignment`。A05、A06、A07 の形である。内側の `for` の下限、両方の範囲、欄への代入の右辺で借用する。
+* [ ] 検査。直す前のコンパイラで、2件とも `FAIL` になる。原因は、issue の内部エラーである。
+* [ ] 2件だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+
+結果は、「実行の記録」に書く。
+
+足さないテストもある。A02、A03、A04、A08 から A14 の形は、テストにしない。065 を通す直し方なら、どれも通る（観察 5）。約束を破る変更を、065 と 066 より先に捕まえることがない。この 10 形は、観察の表とスクリプトが記録する。同じ名前のループを並べる形（A11）の消し忘れは、既存のテスト 044 が捕まえる（観察 6）。
+
+== 単位 2: ループの変数を、状態の表に入れる
+
+* [ ] `lib/LinearityCheck.ml` の `TFor` の枝を、次の形にする。`TLet` の枝と同じに、本体の前に入れて、本体の後に消す。
++
+[source,ocaml]
+----
+  | TFor (span, name, start, final, body) ->
+     …（範囲の式の検査は、変えない）
+     (* The type checker gives the variable of a loop the type Index
+        (TypingPass.augment_for). *)
+     let tbl: state_tbl = add_entry place tbl name index_type in
+     let tbl: state_tbl = check_loop_body place tbl body in
+     remove_entry place tbl name
+----
+* [ ] `check_variables_consumed_by_expression` のコメントから、「The variable of a `for` loop is not in the table.」の文を消す。直した後は、事実でない。
+* [ ] `docs/walkthrough.md` の規則 1 に、`for` のループの変数を足す。
+* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。`lib/LinearityCheck.ml` の行数が変わる。
+* [ ] 検査。065 と 066 が `PASS` になる。スイートの全件が `PASS` である。
+* [ ] 検査。066 は、観察 5 の直し方（`borrow` 文の枝だけ）では `FAIL` になる。一時的にその形にして確かめ、`git checkout` で戻す。
+
+`TFor` は、変数の型を持たない。表に入れる型は、`Type.index_type` を使う。型検査（`augment_for`）と C の生成（`CSizeType`）も、ループの変数の型を、それぞれの場所で決めている。
+
+== 単位 3: ループの変数が書き換えられないことを、テストで固定する
+
+判断の2つ目の理由は、「本体は、ループの変数を書き換えられない」に頼っている。いまは、`let` の変数についてのテスト（`015-mutability/001`、`003`、`004`）だけがあり、ループの変数についてのテストはない。
+
+* [ ] `test-programs/suites/015-mutability/005-cant-assign-the-variable-of-a-for-loop`。`i := 5` が、``Cannot assign a value to `i` because it is immutable.`` になる。
+* [ ] `test-programs/suites/015-mutability/006-cant-anon-mutborrow-the-variable-of-a-for-loop`。`bump(&!i)` が、``Cannot borrow the variable `i` mutably because the variable is immutable.`` になる。
+* [ ] 検査。2件とも `PASS` である。
+* [ ] 検査。`augment_for` の `VarLocal Immutable` を、一時的に `VarLocal Mutable` に変えると、2件とも `FAIL` になる。`git checkout` で戻す。既にある振る舞いを固定するテストなので、落ちることは、こうして見る。
+
+== 単位 4: 観察の記録、README、検査
+
+* [ ] `observations/check-the-table-of-observations-of-the-plan.py` を、コミットした後の、変更のない木のコンパイラで実行する。「直した後」の列を、nix の gcc、nix の外の gcc、clang で確かめる。「いまのコンパイラ」の列は、`e6e79e31` でビルドしたコンパイラで確かめる。出力を、`observations/recorded-observations.txt` に置く。
+* [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
+* [ ] `README.md`。「次にやること」から #191 の行を消す。「終わったこと」の表に、#191 の行を足す。日付を直す。立てた issue を足す。誰が決めたかは、所有者の言葉に合わせて書く。
+* [ ] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
+* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [ ] 検査。`tools/refactoring/check.sh FETCH_HEAD --quick`（base との比較）で、差が出るのは、新しいテストだけである。
+
+== 所有者の答えが届いたら
+
+案 A でよい、と答えたら::
+言葉と日付を、「判断」の節と `README.md` に写す。マージは、頼まれてから行う。
+
+案 B にする、と答えたら::
+単位 2 を取り消す。型検査に、ループの変数の借用を断るエラーを足す。065 と 066 は、そのエラーを期待するテストに変える。観察の表の A の行の「直した後」も変わる。計画を書き直してから進める。
+
+このセッションの間に答えがなければ::
+PR は、マージせずに残す。`README.md` は、エージェントが選んだ、と書いたままにする。
+
+== 別の issue にするもの
+
+* 式の検査は、表にない名前を、黙って飛ばす。直した後は、飛ばされる名前がない（観察 3）。飛ばす代わりに内部エラーにすれば、束縛を足して表に入れ忘れたとき、その変数の最初の使用で分かる。今回の不具合は、借用したときにしか見えなかった。提案である。
+* `for` の変数は、モジュールの宣言と同じ名前でも、断られない。`let` の変数は、``The variable `helper` collides with the name of a declaration.`` で断られる。`augment_for` が、`check_var_doesnt_collide_with_decl` を呼ばないからである。いまのコンパイラで、実行して確かめた。#191 より前からあり、この修正とは関係がない。不具合である。
+* `lib/Stages.ml` の `TCast` のコメントが古い。「`LiftControlPass` が `for` の範囲のまわりに置く `Index`」と書いているが、いまの `LiftControlPass` は、キャストを置かない。文書の不具合である。
+
+番号は、立てた後で、ここと `README.md` に書く。
+
+== 採らなかった案
+
+案 B。ループの変数の借用を断る。::
+「判断」の理由のとおりである。所有者が選べば、「所有者の答えが届いたら」の手順で作り直す。
+
+`borrow` 文の枝だけを直す。::
+表にない変数の借用を、状態を見ずに通す形である。入れ子の `for` の範囲と、代入の右辺で、同じ内部エラーが残る（観察 5）。表を引く場所が増えるたびに、同じ手当てが要る。原因は、表に変数が抜けていることなので、そこを直す。
+
+`TFor` に、変数の型を持たせる。::
+`TLet` は型を持つが、`TFor` は持たない。持たせると、`TFor` を組み立てる所と、分解する所を、すべて直すことになる。型は、いつも `Index` である。直す量に見合わない。
+
+式の検査の「飛ばす」を、この PR で内部エラーに変える。::
+頼まれた範囲の外である。新しい内部エラーの行には、それを実行するテストが要る。別の issue にする。
+
+== 範囲外
+
+* `lib/LinearityCheck.ml` を分けるリファクタリング。707 行ある。`AGENTS.md` の「1ファイルは 200 行以内」に合わないが、前からであり、この修正で増えるのは 3 行である。
+* 上流の Austral への報告。同じ不具合が、上流にもある。
+* `for` 文と借用の、言語仕様の文書。リポジトリに、まだない。
+
+== 確かめていないこと
+
+* 案 B は、実装していない。直す量は、コードを読んで見積もった。
+* 上流の Austral の issue は、検索を1回しただけである。見つからなかった。
+* C コンパイラは、gcc 12.2.0、gcc 13.3.0、clang 18.1.3 だけで試す。
+* ループの変数の参照を、領域の外へ持ち出せないことは、ループの変数では試していない。領域の検査は、変数の種類を見ないので、`let` の変数と同じになるはずである。
+
+== レビュー
+
+後で書く。
+
+== 実行の記録
+
+後で書く。
+
+== セルフレビュー
+
+後で書く。

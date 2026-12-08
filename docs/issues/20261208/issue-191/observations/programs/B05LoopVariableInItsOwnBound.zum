@@ -1,0 +1,13 @@
+module body B05LoopVariableInItsOwnBound is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to peek(&i) do
+            printLn(i);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

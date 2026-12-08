@@ -1,0 +1,21 @@
+module body A13CaseExpression is
+    generic [R: Region]
+    function half(n: &[Index, R]): Option[Index] is
+        if !n = 1 then
+            return None();
+        end if;
+        return Some(value => !n);
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            case half(&i) of
+                when Some(value: Index) do
+                    printLn(value);
+                when None do
+                    printLn(i + 100);
+            end case;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

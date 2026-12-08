@@ -1,0 +1,20 @@
+module body A14LinearValueConsumedAfterLoop is
+    record Box: Linear is
+        n: Index;
+    end;
+
+    generic [R: Region, S: Region]
+    function add(box: &[Box, R], n: &[Index, S]): Index is
+        return box->n + !n;
+    end;
+
+    function main(): ExitCode is
+        let box: Box := Box(n => 40);
+        for i from 0 to 2 do
+            printLn(add(&box, &i));
+        end for;
+        let { n: Index } := box;
+        printLn(n);
+        return ExitSuccess();
+    end;
+end module body.

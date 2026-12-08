@@ -1,0 +1,13 @@
+module body B04ReborrowOfLoopVariable is
+    generic [R: Region]
+    function bump(n: &![Index, R]): Index is
+        return 1;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            printLn(bump(&~i));
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

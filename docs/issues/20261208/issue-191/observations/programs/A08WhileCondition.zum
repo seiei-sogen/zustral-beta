@@ -1,0 +1,17 @@
+module body A08WhileCondition is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            var n: Index := 0;
+            while n < peek(&i) do
+                n := n + 1;
+            end while;
+            printLn(n);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

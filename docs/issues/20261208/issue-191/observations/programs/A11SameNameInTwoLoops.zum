@@ -1,0 +1,16 @@
+module body A11SameNameInTwoLoops is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 1 do
+            printLn(peek(&i));
+        end for;
+        for i from 5 to 6 do
+            printLn(peek(&i));
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

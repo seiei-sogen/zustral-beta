@@ -1,0 +1,11 @@
+module body A02BorrowStatement is
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            borrow r: &[Index, R] := &i do
+                printLn(!r);
+                printLn(i);
+            end borrow;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

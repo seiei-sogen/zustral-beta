@@ -1,0 +1,34 @@
+diff --git a/lib/LinearityCheck.ml b/lib/LinearityCheck.ml
+index 40c59948..2a1f375a 100644
+--- a/lib/LinearityCheck.ml
++++ b/lib/LinearityCheck.ml
+@@ -412,7 +412,9 @@ let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (cons
+   let used: (state_row * identifier * appearances) list =
+     IdentifierMap.bindings consumed
+     |> List.filter_map (fun (name, appearances) ->
+-           Option.map (fun row -> (row, name, appearances)) (IdentifierMap.find_opt name tbl.rows))
++           (match IdentifierMap.find_opt name tbl.rows with
++            | Some row -> Some (row, name, appearances)
++            | None -> internal_err place ("PROBE: expression uses a name that is not in the table: " ^ ident_string name)))
+     |> List.sort (fun (a, _, _) (b, _, _) -> compare b.row_last_change a.row_last_change)
+   in
+   Util.iter_with_context (fun tbl (row, name, appearances) -> check_var_in_expr place tbl name row.row_type appearances) tbl used
+@@ -559,14 +561,16 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
+      let place: place = place_inside place span in
+      let tbl: state_tbl = check_expr place tbl cond in
+      check_loop_body place tbl body
+-  | TFor (span, _, start, final, body) ->
++  | TFor (span, name, start, final, body) ->
+      let place: place = place_inside place span in
+      check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
+        (initializers_of_temporaries_named_in tbl start)
+        (merge_list (List.map (fun (final_bound: initializer_of_temporary) -> final_bound.variables_consumed_by_initializer) (initializers_of_temporaries_named_in tbl final)));
+      let tbl: state_tbl = check_expr place tbl start in
+      let tbl: state_tbl = check_expr place tbl final in
+-     check_loop_body place tbl body
++     let tbl: state_tbl = add_entry place tbl name index_type in
++     let tbl: state_tbl = check_loop_body place tbl body in
++     remove_entry place tbl name
+   | TBorrow { original; mode; body; rename; ref_type; span; _ } ->
+      let place: place = place_inside place span in
+      let state_before_borrow: var_state = get_state place tbl original in
