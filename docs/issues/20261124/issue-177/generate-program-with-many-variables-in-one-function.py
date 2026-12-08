@@ -1,6 +1,10 @@
 """issue #177 の測定に使うプログラムを書き出す。
 
     python3 generate-program-with-many-variables-in-one-function.py SHAPE N > program.zum
+    python3 generate-program-with-many-variables-in-one-function.py SHAPE N interface > program.zui
+
+2つ目の形は、名前が `-in-interface` で終わる SHAPE だけが受ける。モジュールのインターフェースを書き出す。
+コンパイラには、`program.zui,program.zum` と渡す。
 
 SHAPE は次のどれかである。
 
@@ -17,6 +21,8 @@ SHAPE は次のどれかである。
 - union-per-type: union を N 個宣言し、型ごとに1つの関数で、値を作って `case` 文に通す。
 - typeclass-per-type: 型クラスを N 個宣言し、それぞれに `Int32` のインスタンスを1つ置いて、メソッドを1回呼ぶ。
 - nested-if、nested-while、nested-for、nested-case、nested-borrow: `main` の中で、その文を N 段の入れ子にする。
+- union-per-type-in-interface: union-per-type の N 個の union を、モジュールのインターフェースで宣言する。
+- typeclass-per-type-in-interface: typeclass-per-type の N 個の型クラスとインスタンスを、モジュールのインターフェースで宣言する。
 """
 
 import sys
@@ -31,6 +37,8 @@ OPENING_AND_CLOSING_OF_NESTED_STATEMENT = {
     "nested-borrow": ("borrow ref{depth}: &[Box, R{depth}] := &box do\n", "end borrow;\n"),
 }
 
+SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE = ("union-per-type-in-interface", "typeclass-per-type-in-interface")
+
 SHAPES = (
     *SHAPES_WITH_ONE_RECORD_PER_VARIABLE,
     "methods-in-one-instance",
@@ -38,6 +46,7 @@ SHAPES = (
     "union-per-type",
     "typeclass-per-type",
     *OPENING_AND_CLOSING_OF_NESTED_STATEMENT,
+    *SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE,
 )
 
 HEADER = """module body Test is
@@ -84,9 +93,14 @@ def program_with_one_instance_per_type(n: int) -> str:
     return "".join(lines)
 
 
-def program_with_one_union_per_type(n: int) -> str:
+def one_union_per_type(n: int) -> list[str]:
+    return [f"    union U{i}: Free is case A{i}; case B{i} is value: Int32; end;\n" for i in range(n)]
+
+
+def program_with_one_union_per_type(n: int, unions_are_in_the_interface: bool) -> str:
     lines = ["module body Test is\n"]
-    lines += [f"    union U{i}: Free is case A{i}; case B{i} is value: Int32; end;\n" for i in range(n)]
+    if not unions_are_in_the_interface:
+        lines += one_union_per_type(n)
     for i in range(n):
         lines.append(
             f"    function use{i}(): Int32 is\n"
@@ -99,10 +113,15 @@ def program_with_one_union_per_type(n: int) -> str:
     return "".join(lines)
 
 
-def program_with_one_typeclass_per_type(n: int) -> str:
+def typeclass_of_type(i: int) -> str:
+    return f"    typeclass C{i}(T: Free) is method m{i}(x: T): T; end;\n"
+
+
+def program_with_one_typeclass_per_type(n: int, typeclasses_are_in_the_interface: bool) -> str:
     lines = ["module body Test is\n"]
     for i in range(n):
-        lines.append(f"    typeclass C{i}(T: Free) is method m{i}(x: T): T; end;\n")
+        if not typeclasses_are_in_the_interface:
+            lines.append(typeclass_of_type(i))
         lines.append(f"    instance C{i}(Int32) is method m{i}(x: Int32): Int32 is return x; end; end;\n")
     lines += chain_of_functions_that_each_call_the_one_before(n, "m{i}({before})")
     lines.append(main_that_calls_the_last_function_of_the_chain(n))
@@ -127,15 +146,24 @@ def program_with_one_statement_nested_in_itself(shape: str, n: int) -> str:
     return "".join(lines)
 
 
+def interface_of_program(shape: str, n: int) -> str:
+    """`-in-interface` で終わる形の、モジュールのインターフェース。N 個の宣言と、`main` の宣言を持つ。"""
+    if shape == "union-per-type-in-interface":
+        declarations = one_union_per_type(n)
+    else:
+        declarations = [typeclass_of_type(i) + f"    instance C{i}(Int32);\n" for i in range(n)]
+    return "module Test is\n" + "".join(declarations) + "    function main(): ExitCode;\nend module.\n"
+
+
 def program(shape: str, n: int) -> str:
     if shape == "methods-in-one-instance":
         return program_with_many_methods_in_one_instance(n)
     if shape == "instance-per-type":
         return program_with_one_instance_per_type(n)
-    if shape == "union-per-type":
-        return program_with_one_union_per_type(n)
-    if shape == "typeclass-per-type":
-        return program_with_one_typeclass_per_type(n)
+    if shape in ("union-per-type", "union-per-type-in-interface"):
+        return program_with_one_union_per_type(n, unions_are_in_the_interface=shape.endswith("-in-interface"))
+    if shape in ("typeclass-per-type", "typeclass-per-type-in-interface"):
+        return program_with_one_typeclass_per_type(n, typeclasses_are_in_the_interface=shape.endswith("-in-interface"))
     if shape in OPENING_AND_CLOSING_OF_NESTED_STATEMENT:
         return program_with_one_statement_nested_in_itself(shape, n)
     lines = [HEADER]
@@ -161,4 +189,9 @@ if __name__ == "__main__":
     shape, n = sys.argv[1], int(sys.argv[2])
     if shape not in SHAPES:
         sys.exit(f"unknown shape: {shape}; one of {', '.join(SHAPES)}")
-    sys.stdout.write(program(shape, n))
+    if sys.argv[3:] == ["interface"]:
+        if shape not in SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE:
+            sys.exit(f"{shape} has no interface; the shapes that have one: {', '.join(SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE)}")
+        sys.stdout.write(interface_of_program(shape, n))
+    else:
+        sys.stdout.write(program(shape, n))

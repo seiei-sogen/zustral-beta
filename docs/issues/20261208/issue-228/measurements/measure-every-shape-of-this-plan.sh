@@ -8,6 +8,7 @@
 #   docs/issues/20261208/issue-228/measurements/measure-every-shape-of-this-plan.sh instructions-at-larger-sizes COMPILER
 #   docs/issues/20261208/issue-228/measurements/measure-every-shape-of-this-plan.sh instructions-at-the-largest-size COMPILER
 #   docs/issues/20261208/issue-228/measurements/measure-every-shape-of-this-plan.sh instructions-of-many-statements COMPILER
+#   docs/issues/20261208/issue-228/measurements/measure-every-shape-of-this-plan.sh instructions-of-declarations-in-an-interface COMPILER
 #   docs/issues/20261208/issue-228/measurements/measure-every-shape-of-this-plan.sh standard-library LABEL=COMPILER [LABEL=COMPILER]
 #
 # times は、利用者 CPU 時間を、コンパイラごとに 5 回、交互に測る。ほかの重い処理を止めてから実行する。
@@ -16,6 +17,8 @@
 # 直した後は、times の N では時間が短すぎて、伸び方が見えない。直す前のコンパイラでは、1回に何分もかかる N である。
 # instructions-at-the-largest-size は、times-at-larger-sizes のいちばん大きい N で、時間が命令数より速く伸びる形を1つ数える。
 # instructions-of-many-statements は、1つの関数に文が並ぶ2つの形を、スタックが溢れる手前の N まで数える。1回に 10 分ほどかかる。
+# instructions-of-declarations-in-an-interface は、union と型クラスを、モジュールのインターフェースで宣言した形を数える。
+# ほかの形は、どれも、本体だけのモジュールである。
 # standard-library は、生成したプログラムではなく、標準ライブラリとそのテスト（`standard/Makefile` の MODULES）を
 # C にするまでの利用者 CPU 時間を、同じく 5 回、交互に測る。1行は、コンパイラの名前と、5 回の秒である。
 set -euo pipefail
@@ -56,6 +59,9 @@ instructions-of-many-statements)
   python3 "$here/count-the-instructions-of-each-shape-at-two-sizes.py" --compiler "$1" --functions 12 \
     variables-in-main:6400:12800 function-per-type:6400:12800
   ;;
+instructions-of-declarations-in-an-interface)
+  count "$1" union-per-type-in-interface:1600:3200 typeclass-per-type-in-interface:1600:3200
+  ;;
 standard-library)
   modules=$(make -s -C standard --eval='print-the-modules: ; @echo $(MODULES)' print-the-modules)
   directory=$(mktemp -d)
@@ -75,7 +81,7 @@ standard-library)
   done
   ;;
 *)
-  echo "times、instructions、times-at-larger-sizes、instructions-at-larger-sizes、instructions-at-the-largest-size、instructions-of-many-statements、standard-library のどれかを渡す" >&2
+  echo "times、instructions、times-at-larger-sizes、instructions-at-larger-sizes、instructions-at-the-largest-size、instructions-of-many-statements、instructions-of-declarations-in-an-interface、standard-library のどれかを渡す" >&2
   exit 2
   ;;
 esac

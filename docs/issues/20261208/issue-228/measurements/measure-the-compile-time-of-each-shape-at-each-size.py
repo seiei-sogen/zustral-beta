@@ -35,17 +35,21 @@ def main() -> int:
     print(f"# load average before: {os.getloadavg()[0]:.2f}、コア {os.cpu_count()}、{arguments.runs} 回", flush=True)
     with tempfile.TemporaryDirectory() as directory:
         source = pathlib.Path(directory, "p.zum")
+        interface = pathlib.Path(directory, "p.zui")
         for shape in arguments.shape:
+            modules = f"{interface},{source}" if shape.endswith("-in-interface") else str(source)
             median_of_the_size_before = {}
             for size in arguments.size:
                 source.write_bytes(subprocess.run([sys.executable, str(GENERATOR), shape, str(size)], check=True, capture_output=True).stdout)
+                if shape.endswith("-in-interface"):
+                    interface.write_bytes(subprocess.run([sys.executable, str(GENERATOR), shape, str(size), "interface"], check=True, capture_output=True).stdout)
                 seconds = {label: [] for label, _ in compilers}
                 exit_codes = {label: set() for label, _ in compilers}
                 for _ in range(arguments.runs):
                     for label, path in compilers:
                         output = pathlib.Path(directory, f"{label}.c")
                         output.unlink(missing_ok=True)
-                        user, status = measured_compilation(path, source, output)
+                        user, status = measured_compilation(path, modules, output)
                         seconds[label].append(user)
                         exit_codes[label].add(status)
                 first_c = pathlib.Path(directory, f"{compilers[0][0]}.c")
@@ -65,9 +69,12 @@ def main() -> int:
     return 0
 
 
-def measured_compilation(compiler: str, source: pathlib.Path, output: pathlib.Path) -> tuple[float, int]:
-    """コンパイルを1回実行して、利用者 CPU 時間（秒）と終了コードを返す。シグナルで終わったら、終了コードは負の数である。"""
-    process = subprocess.Popen([compiler, "compile", str(source), "--entrypoint=Test:main", "--target-type=c", f"--output={output}"],
+def measured_compilation(compiler: str, modules: str, output: pathlib.Path) -> tuple[float, int]:
+    """コンパイルを1回実行して、利用者 CPU 時間（秒）と終了コードを返す。シグナルで終わったら、終了コードは負の数である。
+
+    `modules` は、コンパイラに渡すモジュールである。本体だけなら `p.zum`、インターフェースがあれば `p.zui,p.zum` である。
+    """
+    process = subprocess.Popen([compiler, "compile", modules, "--entrypoint=Test:main", "--target-type=c", f"--output={output}"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     _, status, usage = os.wait4(process.pid, 0)
     process.returncode = os.waitstatus_to_exitcode(status)

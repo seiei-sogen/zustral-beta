@@ -23,13 +23,14 @@ issue #228 は、#200 が範囲外にした4項目である。どれも、プロ
 
 issue の「期待する動き」は、「上のそれぞれの形のプログラムで、N を 2 倍にすると、コンパイルの時間がほぼ 2 倍になる。」である。issue は、A、B、C の時間を測っていない。D は、#200 を直した後の `function-per-type` の命令数で、`caml_oldify_local_roots` が全体の 2.5% だと書いている。
 
-この計画は、項目ごとにプログラムの形を作って測り、2乗で伸びていた所を直す。測ると、issue の一覧と違うことが3つ分かった。
+この計画は、項目ごとにプログラムの形を作って測り、2乗で伸びていた所を直す。測ると、issue の一覧と違うことが4つ分かった。
 
-. いちばん大きい原因は、一覧にない。型検査は、メソッドの呼び出しのたびに、モジュールから見えるインスタンスの一覧を作る（`Env.visible_instances`）。一覧に入れるインスタンスの1つ1つを、インスタンスのリストの全体から探す。算術演算子もメソッドの呼び出しである。A の形でも B の形でも、命令数のうち、この所が占める割合がいちばん大きい。
+. 一覧にない所が、大きい。型検査は、メソッドの呼び出しのたびに、モジュールから見えるインスタンスの一覧を作る（`Env.visible_instances`）。一覧に入れるインスタンスの1つ1つを、インスタンスのリストの全体から探す。算術演算子もメソッドの呼び出しである。プログラムがインスタンスを N 個宣言する形では、N の2乗になり、命令数の 9 割を占める。インスタンスを宣言しない形でも、N に比例する大きい定数である。
 . C の形は、行のリストの写しを直しても、線形にならない。書き出す C のバイト数が、入れ子の深さの2乗だからである。字下げが、段ごとに 4 文字ずつ増える。
 . D は、試した N では、時間の伸びの主な原因ではない。先に来る問題は、1つの関数の文が約 15,000 個になると、コンパイラがスタックの溢れで止まることである。
+. union や型クラスを、モジュールのインターフェースで宣言すると、A と B を直した後も、2乗が残る。インターフェースの宣言と、本体の定義を、名前で突き合わせる所（`lib/CombiningPass.ml`）が、宣言のリストをたどる。issue の4項目にない。
 
-この計画は、1 を A、B と一緒に直す。C は、行のリストの写しを直す。字下げ、D、直した後に残る2乗は、別の issue にする。
+この計画は、1 を A、B と一緒に直す。C は、行のリストの写しを直す。字下げ、D、4、直した後に残るほかの2乗は、別の issue にする。
 
 事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
 
@@ -53,7 +54,7 @@ issue の「期待する動き」は、「上のそれぞれの形のプログ�
 
 === 測り方
 
-プログラムは、#177 の生成器（`docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`）が書き出す。この計画で、形を 9 つ足した。
+プログラムは、#177 の生成器（`docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`）が書き出す。この計画で、形を 11 足した。
 
 [cols="3,5,2"]
 |===
@@ -86,7 +87,13 @@ issue の「期待する動き」は、「上のそれぞれの形のプログ�
 | `function-per-type`（#177 の形）
 | 関数と、`main` の中の、その呼び出しの文
 | D
+
+| `union-per-type-in-interface`、`typeclass-per-type-in-interface`
+| `union-per-type` の union と、`typeclass-per-type` の型クラスとインスタンスの宣言。モジュールのインターフェースに置く
+| 一覧にない
 |===
+
+上の 11 の形は、本体だけのモジュールである。最後の2つは、同じモジュールのインターフェースと本体の2つのファイルである。計画の検証で足した（「レビュー」）。
 
 足した形は、1つの関数の中の文の数を、N と関係なく小さく保つ。関数を N 個使う形は、`main` から順に呼ばず、`use{i}` が `use{i-1}` を呼ぶ鎖にしてある。文が N 個並ぶと、D と混ざるからである。
 
@@ -94,8 +101,10 @@ issue の「期待する動き」は、「上のそれぞれの形のプログ�
 
 * `measure-the-compile-time-of-each-shape-at-each-size.py` は、`zustral compile p.zum --entrypoint=Test:main --target-type=c --output=p.c` の利用者 CPU 時間を測る。コンパイラを2つ渡すと、1回ごとに交互に実行する。2つのコンパイラが書いた C が同じかも書く。
 * `count-the-instructions-of-each-shape-at-two-sizes.py` は、同じコンパイルの命令数を、callgrind で数える。命令数は、機械の負荷で変わらない。関数ごとの数と、`lib/` のソースの行ごとの数を書く。行ごとの数は、その行からの呼び出し先を含む。
-* `measure-every-shape-of-this-plan.sh` は、この計画が測る形と N を、1か所に持つ。`times` と `instructions` は、11 の形を測る。`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size` は、直した後では時間が短すぎる形を、N を大きくして測る。`instructions-of-many-statements` は、D の2つの形を、スタックが溢れる手前の N まで数える。`standard-library` は、標準ライブラリのコンパイルの時間を測る。
+* `measure-every-shape-of-this-plan.sh` は、この計画が測る形と N を、1か所に持つ。`times` と `instructions` は、11 の形を測る。`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size` は、直した後では時間が短すぎる形を、N を大きくして測る。`instructions-of-many-statements` は、D の2つの形を、スタックが溢れる手前の N まで数える。`instructions-of-declarations-in-an-interface` は、インターフェースで宣言する2つの形を数える。`standard-library` は、標準ライブラリのコンパイルの時間を測る。
 * `observe-many-statements-in-one-function.sh` は、D についての観察（観察 5）をやり直す。
+* `run-the-suite-with-each-mutant-that-breaks-a-promise.sh` は、約束を破る変異を、直す前のコンパイラに1つずつ入れて、スイートを通す（単位 1）。
+* `compare-every-program-when-the-instances-are-tried-in-reverse-order.sh` は、インスタンスを試す順を逆にしたコンパイラを作って、リポジトリのすべてのプログラムの結果を比べる（単位 2）。
 * `rows-of-the-table-of-compile-times.py` は、時間の記録から、この計画の表の行を書き出す。
 * `check-that-lines-quoted-in-the-plan-are-in-the-records.py` は、この計画が記録から引いた行が、記録にそのままあることを確かめる。この計画の数は、記録から引いた行と表にある。
 
@@ -141,7 +150,7 @@ issue の「期待する動き」は、「上のそれぞれの形のプログ�
 直す前のコンパイラの命令数である。行の割合は、大きい方の N での、全体に対する割合である。
 
 メソッドの呼び出しのたびに、見えるインスタンスの一覧を作る。::
-`Env.visible_instances` は、モジュールが取り込んだインスタンスの ID の1つ1つを、`get_instance_decl` で引く。`get_instance_decl` は、インスタンスのリストの全体を、`List.find_opt` でたどる。利用者が何も取り込まなくても、どのモジュールも、組み込みのモジュール `Pervasive` のインスタンスを 178 個取り込む（`grep -c '^ *instance ' lib/builtin/Pervasive.zui`）。プログラムが宣言するインスタンスは、リストの先頭に積まれるので、組み込みのインスタンスを探すたびに、そのすべてを越える。メソッドの呼び出しが N 回、越えるインスタンスが N 個で、N の2乗になる。型クラスを N 個宣言する形で、命令数のほとんどを占める。
+`Env.visible_instances` は、モジュールが取り込んだインスタンスの ID の1つ1つを、`get_instance_decl` で引く。`get_instance_decl` は、インスタンスのリストの全体を、`List.find_opt` でたどる。利用者が何も取り込まなくても、どのモジュールも、組み込みのモジュール `Pervasive` のインスタンスを 178 個取り込む（`grep -c '^ *instance ' lib/builtin/Pervasive.zui`）。プログラムが宣言するインスタンスは、リストの先頭に積まれるので、組み込みのインスタンスを探すたびに、そのすべてを越える。プログラムがインスタンスを N 個宣言すると、メソッドの呼び出しが N 回、越えるインスタンスが N 個で、N の2乗になる。`typeclass-per-type` と `instance-per-type` が、この形である。命令数の 9 割を占める。
 +
 .`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
 ----
@@ -157,7 +166,7 @@ instance-per-type	400: 6,455,378,307	800: 22,723,696,875	比 3.52
 	 92.82%	Env.ml: (List.find_opt has_id instances)
 ----
 +
-この所は、issue の A と B の形でも、いちばん大きい。`methods-in-one-instance` では、メソッドの本体がメソッドを呼ぶ。`union-per-type` では、`total + value` の `+` が、メソッドの呼び出しである。
+`methods-in-one-instance` と `union-per-type` は、インスタンスを 1 個と 0 個しか宣言しない。越えるのは、組み込みのインスタンスだけで、その数は N によらない。この2つの形では、この所は、N に比例する。2乗ではないが、割合は大きい。`methods-in-one-instance` では、メソッドの本体がメソッドを呼ぶ。`union-per-type` では、`total + value` の `+` が、メソッドの呼び出しである。`union-per-type` の 3200 個では、B の `get_union`（下の 29.35%）の方が大きい。この2つの形が2乗で伸びるのは、issue の A と B の所による（観察 2）。
 
 A。インスタンスのメソッドの本体を置く所と、メソッドを引く所。::
 issue のとおりである。`store_method_body` のほかに、メソッドを ID で引く所（`get_instance_method`）と、インスタンスと名前で引く所（`get_instance_method_from_instance_id_and_method_name`）も、メソッドのリストをたどる。インスタンスの宣言を検査する所にも、2乗が2つある。`InstanceMethodsMatchTypeclass` は、型クラスのメソッドごとに、インスタンスのメソッドの全体を `List.filter` でたどる。`ExtractionPass` の `method_map` は、インスタンスのメソッドごとに、型クラスのメソッドの全体を `List.find_opt` でたどる。
@@ -468,11 +477,12 @@ standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same
 
 *issue の A、B、C の所と、一覧にない「見えるインスタンスの一覧を作る所」を直す。D は、コードを変えない。*
 
-* 見えるインスタンスの一覧を作る所を直さないと、A と B の形は、線形にならない。A と B の所だけを直しても、いちばん大きい2乗が残る（「原因」）。直し方は、A、B と同じで、`Env` のリストを、キーで引く表にすることである。
+* 見えるインスタンスの一覧を作る所を直さないと、型クラスを N 個宣言する形（`typeclass-per-type`）は、線形にならない。issue の A、B、C の所だけを直しても、この形は、2乗のままである（観察 2）。issue の B は、型クラスを引く所（`get_typeclass`）を挙げている。型クラスを N 個持つプログラムは、ふつう、インスタンスも N 個ほど持つ。`methods-in-one-instance` と `union-per-type` は、A、B、C の所だけで線形になる。この所も直すと、命令数が、さらに減る（観察 2）。直し方は、A、B と同じで、`Env` のリストを、キーで引く表にすることである。
 * インスタンスは、ID の表と、型クラスの表の2つで引く。ID の表だけでは足りない（観察 2）。
 * C は、行のリストの写しだけを直す。字下げは変えない。書き出す C をバイト単位で変えないことは、#200 と同じ条件で、リポジトリのすべてのプログラムで確かめられる。字下げをどうするかは、書き出す C の形の選択なので、所有者が決める。
 * D は、試した N では、命令数がほぼ線形で、小さい GC がスタックを見る分は、全体の 1 割に届かない（観察 5）。その先では、コンパイラがスタックの溢れで止まる。直す対象は、時間ではなく、スタックの溢れである。直す量は、この PR のほかの変更の全部より大きい。
 * `instance-per-type` と、入れ子の形に残る2乗は、issue の4項目にない。直し方に、決めることがある（観察 3、観察 4）。
+* インターフェースで宣言した形に残る2乗も、issue の4項目にない。`Env` ではなく、インターフェースと本体を1つにまとめる段（`CombiningPass`）にある。関数やレコードの宣言でも、同じ所を通る。本体だけのモジュールには、現れない（観察 7）。issue にする。
 * 速さを固定するテストは、置かない。#143、#177、#200 と同じである（「経緯」）。代わりに、測るスクリプトと記録を、計画の隣に置く。
 
 誰が決めたか。エージェントが選んだ。所有者は、まだ何も言っていない。issue の「期待する動き」は、4つの形のどれも線形になることである。この計画は、C と D で、issue の期待に届かない。所有者の判断を受けるのは、次の2つである。
@@ -487,6 +497,7 @@ standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same
 変えるファイルは、次のとおりである。
 
 * `lib/Env.ml`、`lib/Env.mli`: インスタンス、インスタンスのメソッド、union、union の case、型クラス、型クラスのメソッドの置き方と引き方。
+* `lib/Id.ml`、`lib/Id.mli`: インスタンスのメソッドの ID（`ins_meth_id`）から、使われなくなる等値の関数を消す（単位 3）。
 * `lib/TypeMatch.ml`、`lib/ExtractionPass.ml`: インスタンスの一覧を使う所。
 * `lib/InstanceMethodsMatchTypeclass.ml`、`lib/ExtractionPass.ml`: メソッドを名前で引く所。
 * `lib/CRenderer.ml`: `render_stmt` と `render_switch_case`。
@@ -494,7 +505,7 @@ standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same
 * `test-programs/suites/`: 順を固定するテスト（単位 1）。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
 * `README.md`: 「終わったこと」と「次にやること」。
-* `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 9 つ足す。
+* `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 11 足す。
 * `docs/issues/20261208/issue-228/`: この計画、事前調査、測るスクリプト、記録、計測値の合計。
 
 PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。
@@ -578,6 +589,7 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 * [ ] `lib/Env.ml` の `ins_meth_env` を、リストから、2つの表にする。メソッドの ID からメソッドを引く表と、インスタンスの ID と名前の組から、メソッドの ID を引く表である。
 * [ ] `get_instance_method` と `store_method_body` は、ID の表を使う。`store_method_body` は、本体の付いたメソッドを、表に置き直すだけにする。
 * [ ] `get_instance_method_from_instance_id_and_method_name` は、組の表で ID を引いてから、ID の表で引く。
+* [ ] `lib/Id.ml` と `lib/Id.mli` の `ins_meth_id` から、`eq` の導出を外す。`equal_ins_meth_id` を呼ぶのは、`get_instance_method` と `store_method_body` の2か所だけで、どちらも、表を引くようになる。表のキーの比較は、`Stdlib.compare` である。導出を残すと、実行されない行になり、検査 `every-line-is-executed` が落ちる。
 * [ ] 計測値を記録し直す。
 * [ ] 検査。スイートの全件が `PASS` である。
 * [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
@@ -626,7 +638,7 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
 
 == 単位 7: 記録、README、検査
 
-* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`4c72bb00` の木でビルドした直す前のコンパイラと、交互に測る。記録を、`measurements/after-the-fix/` に置く。
+* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`4c72bb00` の木でビルドした直す前のコンパイラと、交互に測る。記録を、`measurements/after-the-fix/` に置く。
 * [ ] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
 * [ ] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
 * [ ] 「終わりの条件」の 1 から 5 を、記録で確かめる。
@@ -642,6 +654,7 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
 * コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
 ** インスタンスの解決と、インスタンスの重なりの検査は、1つの型クラスのインスタンスの数の2乗で遅くなる（観察 3）。
 ** 型の名前を引く所は、モジュールの型の数の2乗で遅くなる（観察 3）。
+** インターフェースの宣言と、本体の定義を、名前で突き合わせる所（`CombiningPass` が呼ぶ `CstUtil.get_concrete_def` と `get_concrete_decl`）は、モジュールがインターフェースで宣言するものの数の2乗で遅くなる（観察 7）。
 ** 線形性の検査の `trim_free` は、分岐とループのたびに、状態の表の全体をたどる。入れ子の形で、2乗になる（観察 4）。
 ** C の名前を書き出す所（`CIdent`）は、名前ごとに、C の予約語のリストを `List.mem` でたどる。2乗ではないが、割合が大きい（「範囲外」）。
 ** コンパイラの小さいヒープの大きさ。4 倍にすると、文の多い2つの形で速くなった（観察 5）。既定を変えるかは、ほかのプログラムでも測ってから決める。
@@ -666,6 +679,9 @@ D を、この PR で直す。::
 
 `instance-per-type` と `trim_free` を、この PR で直す。::
 issue の4項目にない。直し方に、決めることがある。それぞれ issue にする。
+
+インターフェースと本体を突き合わせる所を、この PR で直す。::
+issue の4項目にない。`Env` の表とは別の段にある。同じ名前の定義が2つあるときのエラーの出し方に関わるので、テストを先に確かめる必要がある。issue にする。
 
 速さを固定するテストを置く。::
 「経緯」のとおりである。時間の上限を持つテストは、機械の負荷で落ちる。

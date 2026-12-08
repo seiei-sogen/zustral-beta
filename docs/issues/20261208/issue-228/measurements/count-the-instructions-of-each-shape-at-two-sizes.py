@@ -53,8 +53,12 @@ def call_sites_of(annotated: str, least_percent: float) -> list[str]:
 def instructions_by_function(compiler: str, shape: str, size: int, directory: str, least_percent_of_call_site: float | None) -> dict:
     """関数の名前から、その関数自身の命令数への表。合計は `PROGRAM`、呼び出しの行の一覧は `CALL SITES` という名前で入る。"""
     stem = pathlib.Path(directory, f"{shape}-{size}")
+    modules = f"{stem}.zum"
     stem.with_suffix(".zum").write_bytes(subprocess.run([sys.executable, str(GENERATOR), shape, str(size)], check=True, capture_output=True).stdout)
-    subprocess.run(["valgrind", "--tool=callgrind", f"--callgrind-out-file={stem}.callgrind", compiler, "compile", f"{stem}.zum",
+    if shape.endswith("-in-interface"):
+        modules = f"{stem}.zui,{stem}.zum"
+        stem.with_suffix(".zui").write_bytes(subprocess.run([sys.executable, str(GENERATOR), shape, str(size), "interface"], check=True, capture_output=True).stdout)
+    subprocess.run(["valgrind", "--tool=callgrind", f"--callgrind-out-file={stem}.callgrind", compiler, "compile", modules,
                     "--entrypoint=Test:main", "--target-type=c", f"--output={stem}.c"], check=True, capture_output=True)
     stem.with_suffix(".c").unlink()
     annotated = subprocess.run(["callgrind_annotate", "--threshold=100", f"{stem}.callgrind"], check=True, capture_output=True, text=True).stdout
