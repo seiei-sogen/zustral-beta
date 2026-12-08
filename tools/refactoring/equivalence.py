@@ -123,7 +123,8 @@ def example_commands() -> list[tuple[str, list[str]]]:
 
 def cli_commands() -> list[tuple[str, list[str], pathlib.Path]]:
     tests = sorted(p for p in CLI_TESTS.iterdir() if (p / "args.txt").exists()) if CLI_TESTS.exists() else []
-    return [(f"cli/{t.name}", (t / "args.txt").read_text().split(), t) for t in tests]
+    # A byte of args.txt that is not UTF-8 reaches the compiler as the same byte (issue #227).
+    return [(f"cli/{t.name}", (t / "args.txt").read_text(errors="surrogateescape").split(), t) for t in tests]
 
 
 def run_one(compiler: str, outdir: pathlib.Path, name: str, words: list[str], inputs: pathlib.Path | None = None) -> str:
