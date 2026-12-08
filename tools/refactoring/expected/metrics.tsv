@@ -9,7 +9,7 @@ cli/IndexOfFirstByteThatIsNotUtf8.ml	19	0	0	0	0	0	0	0	0	0	0
 cli/LengthOfUtf8CharacterThatBeginsAt.ml	38	0	0	0	0	0	0	0	0	0	0
 cli/Os.ml	112	3	3	1	20	0	1	0	0	0	0
 cli/ProcessStatus.ml	15	0	0	0	1	0	0	0	0	0	0
-cli/ReadSourceFileThatMustBeUtf8.ml	25	0	0	0	1	0	0	0	0	0	0
+cli/ReadSourceFileThatMustBeUtf8.ml	26	1	0	0	1	0	0	0	0	0	0
 cli/RenderExceptionInFormatOfArguments.ml	18	0	0	0	0	0	0	0	0	0	0
 cli/WithEachByteThatIsNotUtf8InHexadecimal.ml	23	0	0	0	0	0	0	0	0	0	0
 lib/AbstractionPass.ml	151	1	0	0	0	0	0	0	0	0	0

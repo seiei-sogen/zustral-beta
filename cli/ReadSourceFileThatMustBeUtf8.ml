@@ -20,6 +20,7 @@ let read_source_file_that_must_be_utf8 (path: string): string =
      let lines_up_to_the_byte: string list = String.split_on_char '\n' (String.sub text 0 index) in
      let line: int = List.length lines_up_to_the_byte in
      let column: int = String.length (List.nth lines_up_to_the_byte (line - 1)) in
-     parse_error
-       (AtSpan (Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }))
-       ParseErrors.SourceFileIsNotUtf8
+     let span_of_the_byte: Span.span =
+       Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }
+     in
+     parse_error (AtSpan span_of_the_byte) ParseErrors.SourceFileIsNotUtf8

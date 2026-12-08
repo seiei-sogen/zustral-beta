@@ -89,9 +89,8 @@ let rec every_sequence_of_length (length: int) (check: string -> unit) (sequence
 let test_every_sequence_of_bytes_at_the_ends_of_the_ranges _ =
   List.iter (fun length ->
       every_sequence_of_length length (fun bytes ->
-          let expected: int option = index_where_no_character_of_the_set_begins bytes 0 in
-          if index_of_first_byte_that_is_not_utf8 bytes <> expected then
-            assert_equal ~msg:(String.escaped bytes) ~printer:text_of_index expected (index_of_first_byte_that_is_not_utf8 bytes))
+          assert_equal ~msg:(String.escaped bytes) ~printer:text_of_index
+            (index_where_no_character_of_the_set_begins bytes 0) (index_of_first_byte_that_is_not_utf8 bytes))
         "")
     [1; 2; 3; 4]
 
