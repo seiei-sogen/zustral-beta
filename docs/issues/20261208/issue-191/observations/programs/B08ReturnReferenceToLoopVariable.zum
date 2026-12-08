@@ -1,0 +1,15 @@
+module body B08ReturnReferenceToLoopVariable is
+    generic [R: Region]
+    function dangle(x: &[Index, R]): &[Index, R] is
+        for i from 0 to 2 do
+            borrow r: &[Index, S] := &i do
+                return r;
+            end borrow;
+        end for;
+        return x;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

@@ -35,7 +35,7 @@ issue の「期待する動き」は、2つの案を「または」で並べて�
 == 終わりの条件
 
 . issue のプログラムが、コンパイルを通って、`0`、`1`、`2` を出力する。gcc でも clang でも、同じである。
-. ループの変数を読みで借用する形は、どれも内部エラーにならない。下の表の A の 14 形で確かめる。
+. ループの変数を読みで借用する形は、どれも内部エラーにならない。下の表の A の形で確かめる。
 . ループの変数への代入と、書き込みの借用は、これまでどおり、位置の付いたエラーになる。テストが固定する。
 . 直す前に通っていたプログラムは、同じ出力で通る。断られていたプログラムは、同じエラーで断られる。スイート、例、標準ライブラリ、base との比較で確かめる。
 . `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。
@@ -65,10 +65,12 @@ issue の「期待する動き」は、2つの案を「または」で並べて�
 
 2026-12-08 に、コミット `640991ec` でビルドしたコンパイラで試した。コンパイラの木は、`origin/master` の `e6e79e31` と同じである。「直した後」は、試作で試した。試作は、下の「単位 2」の `lib/LinearityCheck.ml` の変更だけを入れたものである。C コンパイラは、nix の gcc 12.2.0 である。
 
-試作は4つ作った。差分は、`observations/variants-tried-before-the-plan/` に、パッチで置いてある。どれも、`e6e79e31` の `lib/LinearityCheck.ml` に当たる。試作は捨てる。単位 2 で、テストの後に書き直す。
+試作の差分は、`observations/variants-tried-before-the-plan/` に、パッチで置いてある。どれも、`e6e79e31` の `lib/LinearityCheck.ml` に当たる。試作は捨てる。単位 2 で、テストの後に書き直す。
+
+計画の検証（「レビュー」の節）の間に、観察を足した。表の A15 と、B08 から B11 と、観察 5 の2つ目の形と、観察 7 である。観察 6 は、スイートの全件を実行し直して、書き直した。
 
 観察 1。借用の形ごとの結果。::
-`observations/programs/` の 21 本を、1本ずつコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、行、説明の最初の文である。
+`observations/programs/` のプログラムを、1本ずつコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、行、説明の最初の文である。
 
 [#table-of-observations,cols="3,5,5,3"]
 |===
@@ -144,6 +146,11 @@ issue の「期待する動き」は、2つの案を「または」で並べて�
 | `Internal Error（14 行目）: Internal compiler error: variable i not in state table.`
 | `出力 40 41 42 40`
 
+| `A15ReferenceReturnedByGenericFunctionInsideBorrow`
+| `borrow` 文の本体で、汎用の関数が返した参照を `let` に置いて読む
+| `Internal Error（9 行目）: Internal compiler error: variable i not in state table.`
+| `出力 0 1 2`
+
 | `B01AssignLoopVariable`
 | ループの変数への代入 `i := 5`
 | `Generic Error（4 行目）: Cannot assign a value to i because it is immutable.`
@@ -178,19 +185,39 @@ issue の「期待する動き」は、2つの案を「または」で並べて�
 | 同じ名前 `i` の `for` の入れ子
 | `Generic Error（4 行目）: push_var: var with the name i already exists`
 | `Generic Error（4 行目）: push_var: var with the name i already exists`
+
+| `B08ReturnReferenceToLoopVariable`
+| ループの変数の参照を、関数の領域パラメータの参照として `return` する
+| `Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].`
+| `Type Error（6 行目）: Expected a value of type &[Index, R], but got a value of type &[Index, S].`
+
+| `B09LetAnnotatesReferenceWithRegionParameter`
+| ループの変数の参照を、関数の領域パラメータで注釈した `let` に置く
+| `Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]`
+| `Type Error（6 行目）: Cannot cast to &[Index, R] from &[Index, S]`
+
+| `B10AssignReferenceToVariableOfOuterRegion`
+| ループの変数の参照を、外の領域の参照の変数に代入する
+| `Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]`
+| `Type Error（8 行目）: Cannot cast to &[Index, Outer] from &[Index, Inner]`
+
+| `B11BorrowReusesNameOfOuterRegion`
+| 外の領域と同じ名前の領域で借用して、外の領域の参照の変数に代入する
+| `Generic Error（7 行目）: Region map already has a region with this name`
+| `Generic Error（7 行目）: Region map already has a region with this name`
 |===
 
-A の 14 形は、いまは、どれも同じ内部エラーである。直した後は、どれも通る。B の 7 形は、変わらない。型検査が、位置の付いたエラーで断る。
+A の形は、いまは、どれも同じ内部エラーである。直した後は、どれも通る。B の形は、変わらない。型検査が、位置の付いたエラーで断る。
 
 clang 18.1.3 でも、「直した後」の列と同じ結果になった。`cc` という名前で clang を呼ぶスクリプトを、`PATH` の先頭に置いて試した。必ず失敗するコマンドを同じ形で置くと、コンパイルが「Failed to run C compiler.」で止まる。だから、置いたスクリプトが、実際に呼ばれている。
 
 表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを実行して、列と比べる。
 
 観察 2。直す前に通っていたプログラムは、通るままである。::
-試作のコンパイラで、`python3 test-programs/runner.py` の 1534 件が、すべて `PASS` である。エラーを期待するテストは、エラーの文面と位置まで比べるので、エラーが変わらないことも分かる。
+試作のコンパイラで、`python3 test-programs/runner.py` の全件が、`PASS` である。エラーを期待するテストは、エラーの文面と位置まで比べるので、エラーが変わらないことも分かる。
 
 観察 3。直した後は、式が使う名前で、表にないものがない。::
-試作に、「式が使う名前が表になければ、内部エラーにする」という仕掛けを足した（`the-fix-plus-a-probe-that-fails-when-an-expression-names-a-variable-missing-from-the-table.patch`）。スイートの 1534 件、`run-examples.sh`、標準ライブラリのビルドとテストを通した。仕掛けは、1回も働かなかった。
+試作に、「式が使う名前が表になければ、内部エラーにする」という仕掛けを足した（`the-fix-plus-a-probe-that-fails-when-an-expression-names-a-variable-missing-from-the-table.patch`）。スイートの全件、`run-examples.sh`、標準ライブラリのビルドとテストを通した。仕掛けは、1回も働かなかった。
 
 観察 4。生成する C は、ループの変数のアドレスを取るだけである。::
 issue のプログラムの `main` は、次の C になる（`--target-type=c`）。
@@ -206,18 +233,23 @@ for (; i <= _t129; i++) {
 +
 `au_index_t` は、`size_t` の別名である（`lib/prelude.c`）。
 
-観察 5。`borrow` 文の枝だけを直すと、3つの形が止まったままになる。::
-`TBorrow` の枝を、「変数が表になければ、状態を `Unconsumed` とみなし、表を書き換えない」形にした試作を作った（`only-the-borrow-branch-tolerates-a-variable-missing-from-the-table.patch`）。続いている借用の記録（`borrows_in_progress`）は、そのままにした。A05、A06、A07 が、同じ内部エラーのままだった。issue #217 の調べ直し（`check_later_expression_consumes_no_variable_borrowed_for_earlier_one`）も、借用された変数を表から引くからである。ほかの A の 11 形は、通った。
+観察 5。`borrow` 文の枝だけを直す形は、2つ試した。1つ目は、3つの形が止まったままになる。2つ目は、単位 2 と同じ結果になる。::
+1つ目は、`TBorrow` の枝を、「変数が表になければ、状態を `Unconsumed` とみなし、表を書き換えない」形にした試作である（`only-the-borrow-branch-tolerates-a-variable-missing-from-the-table.patch`）。続いている借用の記録（`borrows_in_progress`）には、変数を入れたままにした。A05、A06、A07 が、同じ内部エラーのままだった。issue #217 の調べ直し（`check_later_expression_consumes_no_variable_borrowed_for_earlier_one`）も、借用された変数を表から引くからである。ほかの A の形は、通った。
++
+2つ目は、表にない変数を、続いている借用の記録にも入れない形である（`only-the-borrow-branch-tolerates-a-variable-missing-from-the-table-and-keeps-it-out-of-the-borrows-in-progress.patch`）。計画の検証で、レビュアーが作った。表のどの行も「直した後」の列と同じになり、スイートの全件も `PASS` だった。試した範囲では、振る舞いで、単位 2 の直し方と見分けられない。
 
 観察 6。表に入れて、消さないと、同じ名前のループを並べたプログラムが止まる。::
-ループの終わりで変数を表から消さない試作を作った（`the-loop-variable-is-added-to-the-table-and-never-removed.patch`）。A11 と、既存のテスト `036-type-checker-paths/044-names-free-after-their-scope` のプログラムが、「An entry exists in the state table with this name」の内部エラーになった。消し忘れは、既存のテストが捕まえる。
+ループの終わりで変数を表から消さない試作を作った（`the-loop-variable-is-added-to-the-table-and-never-removed.patch`）。A11 が、「An entry exists in the state table with this name」の内部エラーになった。スイートでは、既存のテスト `001-trivial/005-hello-world` と `036-type-checker-paths/044-names-free-after-their-scope` が、同じ内部エラーで `FAIL` になった。どちらのプログラムも、同じ名前のループを並べている。消し忘れは、既存のテストが捕まえる。
+
+観察 7。ループの変数の参照は、領域の外へ持ち出せない。::
+表の B08 から B11 である。参照を `return` する形、関数の領域パラメータで注釈した `let` に置く形、外の領域の参照の変数に代入する形、外の領域と同じ名前の領域で借用する形を試した。どれも、型検査が、位置の付いたエラーで断った。直す前も、直した後も、同じである。B08 と B09 は、`let` の変数についての既存のテスト（`030-type-errors/070-return-reference-to-local-as-region-parameter` と `075-let-annotates-reference-to-local-with-region-parameter`）を、ループの変数に替えた形で、エラーの文面は、型の名前のほかは同じである。領域の中で参照を持ち回る形（A15）は、直した後は通る。
 
 == 判断
 
 *案 A にする。ループの変数を、`let` の変数と同じに状態の表に入れて、読みの借用を通す。*
 
 * 型検査は、すでに案 A である。ループの変数は書き換えられない局所変数で、読みの借用は、どの変数にも許している。内部エラーが出るのは、線形性の検査の表に、この変数だけが抜けているからである。抜けを埋めれば、2つの段の規則がそろう。
-* 安全である。本体は、ループの変数を書き換えられない。代入も、書き込みの借用も、型検査が断る（表の B01、B02、B03）。参照が生きているのは、借用を含む文か、`borrow` 文の本体の間だけである。その間は、1回の反復の中にある。ループが変数を進めるのは、反復と反復の間である。
+* 安全である。本体は、ループの変数を書き換えられない。代入も、書き込みの借用も、型検査が断る（表の B01、B02、B03）。参照が生きているのは、借用を含む文か、`borrow` 文の本体の間だけである。参照は、その外へ持ち出せない（観察 7）。その間は、1回の反復の中にある。ループが変数を進めるのは、反復と反復の間である。
 * 案 B は、規則を1つ増やす。「書き換えられない局所変数のうち、ループの変数だけは借用できない」という規則である。この規則が守るものは、見つからなかった。`README.md` の柱の 1（コンパクト）と 3（驚き最小）に合わない。利用者は、`let j: Index := i;` を足して回避することになる。
 * 案 B は、直す量も多い。ループの変数を `let` の変数と見分ける印、新しいエラーの種類、その文面のテストが要る。いまは、どの段も、ループの変数を見分けていない。
 * 直す前に通っていたプログラムの振る舞いは、変わらない（観察 2）。
@@ -248,7 +280,9 @@ PR は1つである。ブランチは `claude/jolly-pascal-fwrwd6` で、`Closes
 
 結果は、「実行の記録」に書く。
 
-足さないテストもある。A02、A03、A04、A08 から A14 の形は、テストにしない。065 を通す直し方なら、どれも通る（観察 5）。約束を破る変更を、065 と 066 より先に捕まえることがない。この 10 形は、観察の表とスクリプトが記録する。同じ名前のループを並べる形（A11）の消し忘れは、既存のテスト 044 が捕まえる（観察 6）。
+足さないテストもある。A01、A05、A06、A07 のほかの A の形は、テストにしない。065 を通す直し方なら、どれも通る（観察 5）。約束を破る変更を、065 と 066 より先に捕まえることがない。これらの形は、観察の表とスクリプトが記録する。同じ名前のループを並べる形（A11）の消し忘れは、既存のテストが捕まえる（観察 6）。B08 から B11 の形も、テストにしない。領域の検査は、変数の種類を見ないので、`let` の変数についての既存のテストと重なる。
+
+065 と 066 が固定するのは、振る舞いである。同じ振る舞いになる別の作り（観察 5 の2つ目）を、落とすことはない。どちらの作りにするかは、テストではなく、「採らなかった案」の理由で決めている。
 
 == 単位 2: ループの変数を、状態の表に入れる
 
@@ -268,7 +302,7 @@ PR は1つである。ブランチは `claude/jolly-pascal-fwrwd6` で、`Closes
 * [ ] `docs/walkthrough.md` の規則 1 に、`for` のループの変数を足す。
 * [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。`lib/LinearityCheck.ml` の行数が変わる。
 * [ ] 検査。065 と 066 が `PASS` になる。スイートの全件が `PASS` である。
-* [ ] 検査。066 は、観察 5 の直し方（`borrow` 文の枝だけ）では `FAIL` になる。一時的にその形にして確かめ、`git checkout` で戻す。
+* [ ] 検査。観察 5 の1つ目の形では、065 は `PASS` になり、066 は `FAIL` になる。066 が 065 と重ならないことを、これで見る。作業用の木にパッチを当ててビルドしたコンパイラを、`ZUSTRAL` で渡して確かめる。このブランチの木は、変えない。
 
 `TFor` は、変数の型を持たない。表に入れる型は、`Type.index_type` を使う。型検査（`augment_for`）と C の生成（`CSizeType`）も、ループの変数の型を、それぞれの場所で決めている。
 
@@ -279,7 +313,7 @@ PR は1つである。ブランチは `claude/jolly-pascal-fwrwd6` で、`Closes
 * [ ] `test-programs/suites/015-mutability/005-cant-assign-the-variable-of-a-for-loop`。`i := 5` が、``Cannot assign a value to `i` because it is immutable.`` になる。
 * [ ] `test-programs/suites/015-mutability/006-cant-anon-mutborrow-the-variable-of-a-for-loop`。`bump(&!i)` が、``Cannot borrow the variable `i` mutably because the variable is immutable.`` になる。
 * [ ] 検査。2件とも `PASS` である。
-* [ ] 検査。`augment_for` の `VarLocal Immutable` を、一時的に `VarLocal Mutable` に変えると、2件とも `FAIL` になる。`git checkout` で戻す。既にある振る舞いを固定するテストなので、落ちることは、こうして見る。
+* [ ] 検査。`augment_for` の `VarLocal Immutable` を `VarLocal Mutable` に変えたコンパイラでは、2件とも `FAIL` になる。既にある振る舞いを固定するテストなので、落ちることは、こうして見る。これも、作業用の木でビルドして、`ZUSTRAL` で渡す。このブランチの木は、変えない。
 
 == 単位 4: 観察の記録、README、検査
 
@@ -304,7 +338,7 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 == 別の issue にするもの
 
 * 式の検査は、表にない名前を、黙って飛ばす。直した後は、飛ばされる名前がない（観察 3）。飛ばす代わりに内部エラーにすれば、束縛を足して表に入れ忘れたとき、その変数の最初の使用で分かる。今回の不具合は、借用したときにしか見えなかった。提案である。
-* `for` の変数は、モジュールの宣言と同じ名前でも、断られない。`let` の変数は、``The variable `helper` collides with the name of a declaration.`` で断られる。`augment_for` が、`check_var_doesnt_collide_with_decl` を呼ばないからである。いまのコンパイラで、実行して確かめた。#191 より前からあり、この修正とは関係がない。不具合である。
+* `for` の変数と、`case` の束縛は、モジュールの宣言と同じ名前でも、断られない。`let` の変数は、``The variable `helper` collides with the name of a declaration.`` で断られる。`augment_for` と、`case` の束縛を登録する所が、`check_var_doesnt_collide_with_decl` を呼ばないからである。いまのコンパイラで、実行して確かめた。#191 より前からあり、この修正とは関係がない。不具合である。
 * `lib/Stages.ml` の `TCast` のコメントが古い。「`LiftControlPass` が `for` の範囲のまわりに置く `Index`」と書いているが、いまの `LiftControlPass` は、キャストを置かない。文書の不具合である。
 
 番号は、立てた後で、ここと `README.md` に書く。
@@ -315,7 +349,7 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 「判断」の理由のとおりである。所有者が選べば、「所有者の答えが届いたら」の手順で作り直す。
 
 `borrow` 文の枝だけを直す。::
-表にない変数の借用を、状態を見ずに通す形である。入れ子の `for` の範囲と、代入の右辺で、同じ内部エラーが残る（観察 5）。表を引く場所が増えるたびに、同じ手当てが要る。原因は、表に変数が抜けていることなので、そこを直す。
+表にない変数の借用を、状態を見ずに通す形である。1つ目の形では、入れ子の `for` の範囲と、代入の右辺で、同じ内部エラーが残る。2つ目の形なら、試した範囲で、振る舞いは単位 2 と同じになる（観察 5）。それでも採らないのは、作りの理由である。表にない変数を見逃す手当てが、表を読む所と書く所のそれぞれに要る。2つ目の形は、パッチのとおり、`TBorrow` の枝の中だけで、その手当てを繰り返している。表を引く場所が増えるたびに、同じ手当てが要る。原因は、表に変数が抜けていることなので、そこを直す。表に入れる形は、スコープにある変数はどれも表にある、という状態に戻す（観察 3）。
 
 `TFor` に、変数の型を持たせる。::
 `TLet` は型を持つが、`TFor` は持たない。持たせると、`TFor` を組み立てる所と、分解する所を、すべて直すことになる。型は、いつも `Index` である。直す量に見合わない。
@@ -325,7 +359,7 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 
 == 範囲外
 
-* `lib/LinearityCheck.ml` を分けるリファクタリング。707 行ある。`AGENTS.md` の「1ファイルは 200 行以内」に合わないが、前からであり、この修正で増えるのは 3 行である。
+* `lib/LinearityCheck.ml` を分けるリファクタリング。`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。前からであり、この修正が足すのは、`TFor` の枝の数行である。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
 * 上流の Austral への報告。同じ不具合が、上流にもある。
 * `for` 文と借用の、言語仕様の文書。リポジトリに、まだない。
 
@@ -334,11 +368,35 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 * 案 B は、実装していない。直す量は、コードを読んで見積もった。
 * 上流の Austral の issue は、検索を1回しただけである。見つからなかった。
 * C コンパイラは、gcc 12.2.0、gcc 13.3.0、clang 18.1.3 だけで試す。
-* ループの変数の参照を、領域の外へ持ち出せないことは、ループの変数では試していない。領域の検査は、変数の種類を見ないので、`let` の変数と同じになるはずである。
+* 単位 2 の直し方と、観察 5 の2つ目の形が、どのプログラムでも同じ振る舞いになるかは、証明していない。観察の表とスイートで、同じだった。検査のコードを読むと、ループの変数の型 `Index` は Free で、書き込みの借用もできないので、表の行に働く規則は見当たらない。
+* ループの変数の参照を領域の外へ持ち出す形は、観察 7 の4つだけを試した。
 
 == レビュー
 
-後で書く。
+=== 敵対的な検証（`/interrogate`）
+
+2026-12-08 に、計画の最初の版（コミット `1d4506b2`）を検証した。レビュアーは、席 1 と席 2 である。別々の作業用の木で、コンパイラをビルドして確かめた。スキルの既定は、席をもう1つ立てる。その席は、この環境で使えないので、脱落した。代わりは、立てていない。
+
+指摘は、計画に入れる前に、自分のビルドで実行し直した。席 1 の指摘は、届いてから、この表に足す。
+
+[cols="1,6,6"]
+|===
+| 席 | 指摘 | 分け方と、直したこと
+
+| 2
+| `borrow` 文の枝だけを直す形には、計画が試さなかった作り方がある。表にない変数を、続いている借用の記録にも入れなければ、A05、A06、A07 も、テスト 066 も、スイートも通る。計画は、066 がこの直し方を捕まえる、と書いていた。
+| 対応する。実行し直して、同じ結果だった。観察 5 に、2つ目の形として書き、パッチを置いた。「採らなかった案」の理由を、振る舞いの理由から、作りの理由に書き直した。単位 1 に、テストが固定するのは振る舞いである、と書いた。単位 2 の検査は、1つ目の形のことだと書いた。
+
+| 2
+| 観察 6 は、落ちる既存のテストを1件、書き落としている。`001-trivial/005-hello-world` も落ちる。
+| 対応する。消さない試作で、スイートの全件を実行し直した。落ちたのは、観察 6 に書いた2件である。
+
+| 2
+| 「この修正で増えるのは 3 行」は、合わない。計画のとおりにコメントも足すと、4 行増える。
+| 対応する。予測の数を、計画から消した。行数は、計測値の記録が持つ。
+|===
+
+席 2 は、ほかの主張も確かめて、合っていたと報告している。観察の表の2つの列と clang、スイートの全件、`tools/refactoring/equivalence.py` でのリポジトリのすべてのプログラムの比較、ループの変数をほかの構文と混ぜたプログラム、単位 3 の変異、経緯の日付である。この段落は、席 2 の報告であり、実行し直していない。
 
 == 実行の記録
 

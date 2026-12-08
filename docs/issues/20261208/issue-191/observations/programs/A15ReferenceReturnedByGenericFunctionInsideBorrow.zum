@@ -1,0 +1,16 @@
+module body A15ReferenceReturnedByGenericFunctionInsideBorrow is
+    generic [R: Region]
+    function same(r: &[Index, R]): &[Index, R] is
+        return r;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            borrow r: &[Index, Inner] := &i do
+                let again: &[Index, Inner] := same(r);
+                printLn(!again);
+            end borrow;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

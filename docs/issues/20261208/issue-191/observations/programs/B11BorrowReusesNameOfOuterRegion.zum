@@ -1,0 +1,15 @@
+module body B11BorrowReusesNameOfOuterRegion is
+    function main(): ExitCode is
+        let outer: Index := 9;
+        borrow keep: &[Index, Outer] := &outer do
+            var kept: &[Index, Outer] := keep;
+            for i from 0 to 2 do
+                borrow r: &[Index, Outer] := &i do
+                    kept := r;
+                end borrow;
+            end for;
+            printLn(!kept);
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.
