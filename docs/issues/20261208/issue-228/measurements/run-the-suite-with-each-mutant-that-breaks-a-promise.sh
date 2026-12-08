@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# 約束を破る変異を、直す前のコンパイラ（4c72bb00）に1つずつ入れてビルドし、このブランチのスイートを通して、
+# 約束を破る変異を、直す前のコンパイラ（master の 1504c2cc）に1つずつ入れてビルドし、このブランチのスイートを通して、
 # 落ちたテストを書き出す。計画の「単位 1」の表の元である。
+# 1504c2cc は、計画の土台の 4c72bb00 に、#227 が入った master である。変異を入れる lib/Env.ml は、2つで同じである。
+# スイートには #227 のテストがあるので、#227 の入ったコンパイラに変異を入れる。
 #
 #   run-the-suite-with-each-mutant-that-breaks-a-promise.sh > before-the-fix/tests-that-fail-when-a-promise-is-broken.txt
 #
@@ -8,7 +10,7 @@
 # 変異は、一時ディレクトリに作る作業用の木に入れる。このブランチの木は、変えない。
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-COMMIT_BEFORE_THE_FIX=4c72bb00
+COMMIT_BEFORE_THE_FIX=1504c2cc
 TREE=$(mktemp -d)
 trap 'git -C "$ROOT" worktree remove --force "$TREE"' EXIT
 git -C "$ROOT" worktree add --quiet --detach "$TREE" "$COMMIT_BEFORE_THE_FIX"
@@ -47,3 +49,6 @@ suite_with_mutant union-cases-by-name-descending "$CASES" "$(sorted_by_name unio
 suite_with_mutant every-instance-is-visible \
   '(module_instances env id) @ instances_imported_by_module' \
   'let _ = instances_imported_by_module in let _ = id in let (Env { instances; _ }) = env in instances'
+suite_with_mutant public-instances-of-every-module-are-imported \
+  'List.filter is_public (module_instances env id)' \
+  'let _ = id in let (Env { instances; _ }) = env in List.filter is_public instances'

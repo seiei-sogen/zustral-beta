@@ -1,0 +1,7 @@
+import Holder (Held);
+
+module body Maker is
+    function make(): Held is
+        return Held(n => 5);
+    end;
+end module body.

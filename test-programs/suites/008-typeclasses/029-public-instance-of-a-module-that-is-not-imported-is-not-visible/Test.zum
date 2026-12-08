@@ -1,0 +1,9 @@
+import Printing (shown);
+import Maker (make);
+
+module body Test is
+    function main(): ExitCode is
+        let n: Int32 := shown(make());
+        return ExitSuccess();
+    end;
+end module body.

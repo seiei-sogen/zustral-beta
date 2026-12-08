@@ -1,0 +1,9 @@
+import Printing (Shown);
+
+module body Holder is
+    instance Shown(Held) is
+        method shown(value: Held): Int32 is
+            return value.n;
+        end;
+    end;
+end module body.

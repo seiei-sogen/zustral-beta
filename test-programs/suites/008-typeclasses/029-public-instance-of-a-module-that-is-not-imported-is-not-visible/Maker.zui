@@ -1,0 +1,5 @@
+import Holder (Held);
+
+module Maker is
+    function make(): Held;
+end module.
