@@ -1,0 +1,15 @@
+module body A12NestedLoopsBothBorrowed is
+    generic [R: Region, S: Region]
+    function add(a: &[Index, R], b: &[Index, S]): Index is
+        return !a + !b;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 1 do
+            for j from 10 to 11 do
+                printLn(add(&i, &j));
+            end for;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

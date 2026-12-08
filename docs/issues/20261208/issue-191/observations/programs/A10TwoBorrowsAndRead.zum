@@ -1,0 +1,13 @@
+module body A10TwoBorrowsAndRead is
+    generic [R: Region, S: Region]
+    function total(first: &[Index, R], second: &[Index, S], third: Index): Index is
+        return (!first + !second) + third;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            printLn(total(&i, &i, i));
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

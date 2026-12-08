@@ -1,0 +1,14 @@
+module body B06BorrowAfterLoop is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            skip;
+        end for;
+        printLn(peek(&i));
+        return ExitSuccess();
+    end;
+end module body.
