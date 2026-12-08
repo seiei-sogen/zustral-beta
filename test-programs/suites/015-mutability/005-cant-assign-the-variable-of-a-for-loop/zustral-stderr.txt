@@ -1,0 +1,21 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    { "type": "text", "content": "Cannot assign a value to " },
+    { "type": "code", "content": "i" },
+    { "type": "text", "content": " because it is immutable." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/015-mutability/005-cant-assign-the-variable-of-a-for-loop/Test.zum",
+    "startp": { "line": 4, "column": 12 },
+    "end": { "line": 4, "column": 19 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        for i from 0 to 2 do" ],
+    [ 4, "            i := 5;" ],
+    [ 5, "        end for;" ],
+    [ 6, "        return ExitSuccess();" ]
+  ]
+}

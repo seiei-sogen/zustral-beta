@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot borrow the variable " },
+    { "type": "code", "content": "i" },
+    {
+      "type": "text",
+      "content": " mutably because the variable is immutable."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/015-mutability/006-cant-anon-mutborrow-the-variable-of-a-for-loop/Test.zum",
+    "startp": { "line": 9, "column": 12 },
+    "end": { "line": 9, "column": 22 }
+  },
+  "context": [
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        for i from 0 to 2 do" ],
+    [ 9, "            bump(&!i);" ],
+    [ 10, "        end for;" ],
+    [ 11, "        return ExitSuccess();" ]
+  ]
+}
