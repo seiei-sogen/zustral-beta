@@ -1,0 +1,1 @@
+Test that an instance that leaves out two methods of its typeclass is reported for the one the typeclass declares first. The instance defines `perimeter`, the second of three methods. The error names `area`, the first, and not `corners`, the last: the methods of a typeclass are checked in the order of their declaration (`Env.get_typeclass_methods`, issue #228).
