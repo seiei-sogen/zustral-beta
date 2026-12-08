@@ -1,0 +1,20 @@
+module body Test is
+    typeclass Shape(T: Free) is
+        method corners(x: T): Int32;
+        method sides(x: T): Int32;
+    end;
+
+    instance Shape(Int32) is
+        method sides(x: Int32): Int32 is
+            return x;
+        end;
+
+        method sides(x: Int32): Int32 is
+            return x;
+        end;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.
