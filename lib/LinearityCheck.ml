@@ -407,7 +407,7 @@ and error_write_borrowed_and_used (place: place) (name: identifier) (ty: ty): st
 (* Checks each variable of the table that the expression uses, from the one
    changed last, so an error names the same variable as when the check went
    through the whole table. A variable that the expression does not use keeps
-   its state. The variable of a `for` loop is not in the table. *)
+   its state. *)
 let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (consumed: appearances_by_variable): state_tbl =
   let used: (state_row * identifier * appearances) list =
     IdentifierMap.bindings consumed
@@ -559,14 +559,18 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      let place: place = place_inside place span in
      let tbl: state_tbl = check_expr place tbl cond in
      check_loop_body place tbl body
-  | TFor (span, _, start, final, body) ->
+  | TFor (span, name, start, final, body) ->
      let place: place = place_inside place span in
      check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
        (initializers_of_temporaries_named_in tbl start)
        (merge_list (List.map (fun (final_bound: initializer_of_temporary) -> final_bound.variables_consumed_by_initializer) (initializers_of_temporaries_named_in tbl final)));
      let tbl: state_tbl = check_expr place tbl start in
      let tbl: state_tbl = check_expr place tbl final in
-     check_loop_body place tbl body
+     (* A `TFor` carries no type for its variable. The type checker gives it
+        the type Index (TypingPass.augment_for). *)
+     let tbl: state_tbl = add_entry place tbl name index_type in
+     let tbl: state_tbl = check_loop_body place tbl body in
+     remove_entry place tbl name
   | TBorrow { original; mode; body; rename; ref_type; span; _ } ->
      let place: place = place_inside place span in
      let state_before_borrow: var_state = get_state place tbl original in
