@@ -1,0 +1,6 @@
+module body Bad is
+    function main(): ExitCode is
+        printLn("îÑè„");
+        return ExitSuccess();
+    end;
+end module body.

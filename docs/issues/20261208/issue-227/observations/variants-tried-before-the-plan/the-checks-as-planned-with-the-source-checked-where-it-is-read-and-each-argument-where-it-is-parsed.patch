@@ -1,0 +1,239 @@
+diff --git a/cli/ArgumentThatMustBeUtf8.ml b/cli/ArgumentThatMustBeUtf8.ml
+new file mode 100644
+index 00000000..a22c7ef4
+--- /dev/null
++++ b/cli/ArgumentThatMustBeUtf8.ml
+@@ -0,0 +1,19 @@
++(* prototype *)
++open Zustral_core
++open Error
++open IndexOfFirstByteThatIsNotUtf8
++
++let argument_that_must_be_utf8 (argument: string): string =
++  let rec with_each_byte_that_is_not_utf8_in_hexadecimal (text: string): string =
++    match index_of_first_byte_that_is_not_utf8 text with
++    | None ->
++       text
++    | Some index ->
++       String.sub text 0 index
++       ^ Printf.sprintf "\\x%02X" (Char.code text.[index])
++       ^ with_each_byte_that_is_not_utf8_in_hexadecimal (String.sub text (index + 1) (String.length text - index - 1))
++  in
++  if index_of_first_byte_that_is_not_utf8 argument = None then
++    argument
++  else
++    cli_error NoSpan (ArgumentIsNotUtf8 (with_each_byte_that_is_not_utf8_in_hexadecimal argument))
+diff --git a/cli/ArgumentThatMustBeUtf8.mli b/cli/ArgumentThatMustBeUtf8.mli
+new file mode 100644
+index 00000000..f4f64673
+--- /dev/null
++++ b/cli/ArgumentThatMustBeUtf8.mli
+@@ -0,0 +1 @@
++val argument_that_must_be_utf8 : string -> string
+diff --git a/cli/CliEngine.ml b/cli/CliEngine.ml
+index fb58a11c..54736890 100644
+--- a/cli/CliEngine.ml
++++ b/cli/CliEngine.ml
+@@ -33,14 +33,14 @@ let make_module_source (m: mod_source): Pipeline.module_source =
+   | ModuleSource { inter_path; body_path; } ->
+      Pipeline.TwoFileModuleSource {
+          int_filename = inter_path;
+-         int_code = read_file_to_string inter_path;
++         int_code = ReadSourceFileThatMustBeUtf8.read_source_file_that_must_be_utf8 inter_path;
+          body_filename = body_path;
+-         body_code = read_file_to_string body_path
++         body_code = ReadSourceFileThatMustBeUtf8.read_source_file_that_must_be_utf8 body_path
+        }
+   | ModuleBodySource { body_path; } ->
+      Pipeline.BodyModuleSource {
+          body_filename = body_path;
+-         body_code = read_file_to_string body_path
++         body_code = ReadSourceFileThatMustBeUtf8.read_source_file_that_must_be_utf8 body_path
+        }
+ 
+ let parse_source_files (mods: mod_source list): (Pipeline.module_source list * source_map) =
+diff --git a/cli/CliUtil.ml b/cli/CliUtil.ml
+index 6569f6ba..8259633a 100644
+--- a/cli/CliUtil.ml
++++ b/cli/CliUtil.ml
+@@ -44,7 +44,7 @@ let parse_args (args: string list): arglist =
+      without it, and then it has no arguments. *)
+   match args with
+   | [] -> ArgList []
+-  | _ :: rest -> ArgList (List.map parse_arg rest)
++  | _ :: rest -> ArgList (List.map (fun argument -> parse_arg (ArgumentThatMustBeUtf8.argument_that_must_be_utf8 argument)) rest)
+ 
+ let arglist_size (ArgList l): int =
+   List.length l
+diff --git a/cli/IndexOfFirstByteThatIsNotUtf8.ml b/cli/IndexOfFirstByteThatIsNotUtf8.ml
+new file mode 100644
+index 00000000..39a53a95
+--- /dev/null
++++ b/cli/IndexOfFirstByteThatIsNotUtf8.ml
+@@ -0,0 +1,33 @@
++(* prototype *)
++let index_of_first_byte_that_is_not_utf8 (text: string): int option =
++  let well_formed_utf8_byte_sequences: (int * int) list list = [
++      [(0x00, 0x7F)];
++      [(0xC2, 0xDF); (0x80, 0xBF)];
++      [(0xE0, 0xE0); (0xA0, 0xBF); (0x80, 0xBF)];
++      [(0xE1, 0xEC); (0x80, 0xBF); (0x80, 0xBF)];
++      [(0xED, 0xED); (0x80, 0x9F); (0x80, 0xBF)];
++      [(0xEE, 0xEF); (0x80, 0xBF); (0x80, 0xBF)];
++      [(0xF0, 0xF0); (0x90, 0xBF); (0x80, 0xBF); (0x80, 0xBF)];
++      [(0xF1, 0xF3); (0x80, 0xBF); (0x80, 0xBF); (0x80, 0xBF)];
++      [(0xF4, 0xF4); (0x80, 0x8F); (0x80, 0xBF); (0x80, 0xBF)];
++    ]
++  in
++  let rec bytes_are_in_ranges (index: int) (ranges: (int * int) list): bool =
++    match ranges with
++    | [] ->
++       true
++    | (lowest, highest) :: ranges_of_later_bytes ->
++       index < String.length text
++       && lowest <= Char.code text.[index]
++       && Char.code text.[index] <= highest
++       && bytes_are_in_ranges (index + 1) ranges_of_later_bytes
++  in
++  let rec index_of_first_such_byte_from (index: int): int option =
++    if index >= String.length text then
++      None
++    else
++      match List.find_opt (bytes_are_in_ranges index) well_formed_utf8_byte_sequences with
++      | Some sequence -> index_of_first_such_byte_from (index + List.length sequence)
++      | None -> Some index
++  in
++  index_of_first_such_byte_from 0
+diff --git a/cli/IndexOfFirstByteThatIsNotUtf8.mli b/cli/IndexOfFirstByteThatIsNotUtf8.mli
+new file mode 100644
+index 00000000..e3732ecf
+--- /dev/null
++++ b/cli/IndexOfFirstByteThatIsNotUtf8.mli
+@@ -0,0 +1 @@
++val index_of_first_byte_that_is_not_utf8 : string -> int option
+diff --git a/cli/ReadSourceFileThatMustBeUtf8.ml b/cli/ReadSourceFileThatMustBeUtf8.ml
+new file mode 100644
+index 00000000..42f4d92d
+--- /dev/null
++++ b/cli/ReadSourceFileThatMustBeUtf8.ml
+@@ -0,0 +1,20 @@
++(* prototype *)
++open Zustral_core
++open Error
++open Span
++open IndexOfFirstByteThatIsNotUtf8
++
++let read_source_file_that_must_be_utf8 (path: string): string =
++  let text: string = Os.read_file_to_string path in
++  match index_of_first_byte_that_is_not_utf8 text with
++  | None ->
++     text
++  | Some index ->
++     (* As the lexer counts: a line ends at its line feed, and a column is a
++        count of bytes from the start of the line. *)
++     let lines_up_to_the_byte: string list = String.split_on_char '\n' (String.sub text 0 index) in
++     let line: int = List.length lines_up_to_the_byte in
++     let column: int = String.length (List.nth lines_up_to_the_byte (line - 1)) in
++     parse_error
++       (AtSpan (Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }))
++       ParseErrors.SourceFileIsNotUtf8
+diff --git a/cli/ReadSourceFileThatMustBeUtf8.mli b/cli/ReadSourceFileThatMustBeUtf8.mli
+new file mode 100644
+index 00000000..26e807cc
+--- /dev/null
++++ b/cli/ReadSourceFileThatMustBeUtf8.mli
+@@ -0,0 +1 @@
++val read_source_file_that_must_be_utf8 : string -> string
+diff --git a/lib/CliErrors.ml b/lib/CliErrors.ml
+index dcb07001..190fbe7f 100644
+--- a/lib/CliErrors.ml
++++ b/lib/CliErrors.ml
+@@ -25,6 +25,7 @@ type t =
+   | UnknownFlagType of string
+   | WriteError of { path: string; reason: string }
+   | ReadError of { path: string; reason: string }
++  | ArgumentIsNotUtf8 of string
+ 
+ let render (error: t): err_text =
+   match error with
+@@ -139,3 +140,11 @@ let render (error: t): err_text =
+        Break;
+        Text reason
+      ]
++  | ArgumentIsNotUtf8 argument_with_bytes_that_are_not_utf8_in_hexadecimal ->
++     [
++       Text "The argument ";
++       Code argument_with_bytes_that_are_not_utf8_in_hexadecimal;
++       Text " is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as ";
++       Code "\\x";
++       Text " and two hexadecimal digits."
++     ]
+diff --git a/lib/Lexer.mll b/lib/Lexer.mll
+index 21dac2cc..6e31d539 100644
+--- a/lib/Lexer.mll
++++ b/lib/Lexer.mll
+@@ -30,6 +30,9 @@ let ascii_char = ['a'-'z' 'A'-'Z' '0'-'9' ' ' '!' '"' '#' '$' '%' '&' ''' ')' '(
+ 
+ let newline = "\r\n" | '\n'
+ 
++let first_byte_of_utf8_character_of_many_bytes = ['\xC2'-'\xF4']
++let utf8_continuation_byte = ['\x80'-'\xBF']
++
+ let exponent = 'e' | 'E'
+ let sign = '+' | '-'
+ let period = '.'
+@@ -160,7 +163,7 @@ rule token = parse
+   | whitespace { token lexbuf }
+   | newline { new_line lexbuf; token lexbuf }
+   | eof { EOF }
+-  | _ {
++  | first_byte_of_utf8_character_of_many_bytes utf8_continuation_byte* | _ {
+     parse_error (AtSpan (Span.from_lexbuf lexbuf)) (InvalidCharacter (Lexing.lexeme lexbuf))
+   }
+ 
+diff --git a/lib/ParseErrors.ml b/lib/ParseErrors.ml
+index 6a3c3882..1dbc060f 100644
+--- a/lib/ParseErrors.ml
++++ b/lib/ParseErrors.ml
+@@ -15,6 +15,7 @@ type t =
+   | StringInvalidCharacter of string
+   | StringEof
+   | TripleStringEof
++  | SourceFileIsNotUtf8
+ 
+ let render (error: t): err_text =
+   match error with
+@@ -44,3 +45,7 @@ let render (error: t): err_text =
+      [
+        Text "End of file in triple string literal."
+      ]
++  | SourceFileIsNotUtf8 ->
++     [
++       Text "The source file is not valid UTF-8: no UTF-8 character begins at this position. Save the file in UTF-8."
++     ]
+diff --git a/test-programs/cli-runner.py b/test-programs/cli-runner.py
+index 60b81a82..a54c34a9 100644
+--- a/test-programs/cli-runner.py
++++ b/test-programs/cli-runner.py
+@@ -37,7 +37,7 @@ def tests() -> list[pathlib.Path]:
+ 
+ 
+ def arguments(test: pathlib.Path) -> list[str]:
+-    return (test / "args.txt").read_text().split()
++    return (test / "args.txt").read_text(errors="surrogateescape").split()
+ 
+ 
+ def environment(test: pathlib.Path) -> dict[str, str]:
+diff --git a/tools/refactoring/equivalence.py b/tools/refactoring/equivalence.py
+index e3acffbb..2e541eca 100755
+--- a/tools/refactoring/equivalence.py
++++ b/tools/refactoring/equivalence.py
+@@ -123,7 +123,7 @@ def example_commands() -> list[tuple[str, list[str]]]:
+ 
+ def cli_commands() -> list[tuple[str, list[str], pathlib.Path]]:
+     tests = sorted(p for p in CLI_TESTS.iterdir() if (p / "args.txt").exists()) if CLI_TESTS.exists() else []
+-    return [(f"cli/{t.name}", (t / "args.txt").read_text().split(), t) for t in tests]
++    return [(f"cli/{t.name}", (t / "args.txt").read_text(errors="surrogateescape").split(), t) for t in tests]
+ 
+ 
+ def run_one(compiler: str, outdir: pathlib.Path, name: str, words: list[str], inputs: pathlib.Path | None = None) -> str:

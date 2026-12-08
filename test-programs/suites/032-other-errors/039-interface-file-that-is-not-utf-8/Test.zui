@@ -1,0 +1,4 @@
+module Test is
+    -- ÿþ
+    function main(): ExitCode;
+end module.

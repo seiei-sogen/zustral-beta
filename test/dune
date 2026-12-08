@@ -3,6 +3,8 @@
   ExpressionParserTest
   UtilTest
   OsTest
+  IndexOfFirstByteThatIsNotUtf8Test
+  WithEachByteThatIsNotUtf8InHexadecimalTest
   CliUtilTest
   CliParserTest
   CRendererTest

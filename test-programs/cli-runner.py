@@ -37,7 +37,8 @@ def tests() -> list[pathlib.Path]:
 
 
 def arguments(test: pathlib.Path) -> list[str]:
-    return (test / "args.txt").read_text().split()
+    # A byte of args.txt that is not UTF-8 reaches the compiler as the same byte (issue #227).
+    return (test / "args.txt").read_text(errors="surrogateescape").split()
 
 
 def environment(test: pathlib.Path) -> dict[str, str]:

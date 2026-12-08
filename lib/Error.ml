@@ -187,11 +187,16 @@ let render_error_to_plain (error: zustral_error): string =
        "  Location:\n"
        ^ "    [no span available]\n"
   and code_text =
-    (match source_ctx with
-     | Some ctx ->
+    (match (source_ctx, location_span location) with
+     | (Some ctx, _) ->
         "  Code:\n"
         ^ (indent_text (source_ctx_to_plain_text ctx) 4)
-     | None ->
+     | (None, Some _) ->
+        (* An error can have a position and no lines: a source file that is
+           not UTF-8 is refused without being quoted (issue #227). *)
+        "  Code:\n"
+        ^ "    [the source lines are not shown]\n"
+     | (None, None) ->
         "  Code:\n"
         ^ "    [no span available]\n")
   in

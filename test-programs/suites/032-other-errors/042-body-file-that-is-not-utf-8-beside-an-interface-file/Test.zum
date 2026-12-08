@@ -1,0 +1,6 @@
+module body Test is
+    -- ÿþ
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.
