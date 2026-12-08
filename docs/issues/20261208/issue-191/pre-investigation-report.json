@@ -1130,7 +1130,7 @@
           },
           {
             "source": "5434a7a8 lib/LinearityCheck.ml",
-            "supports": "フォークする前の上流の最後の形（2023-06-18）。`TFor` の枝は変数を足さず、`TBorrow` の枝は `is_unconsumed` から `get_entry_or_fail` で表を引く。上流にも同じ不具合がある。"
+            "supports": "フォークする前の上流の最後の形（2023-06-18）。`TFor` の枝は変数を足さず、`TBorrow` の枝は `is_unconsumed` から `get_entry_or_fail` で表を引く。作りは、同じである。上流のコンパイラでは、実行していない。"
           },
           {
             "source": "5434a7a8 lib/TypingPass.ml",
