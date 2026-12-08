@@ -537,7 +537,7 @@ typeclass-per-type-in-interface	1600: 3,608,265,427	3200: 12,564,109,757	比 3.4
 * `lib/InstanceMethodsMatchTypeclass.ml`、`lib/ExtractionPass.ml`: メソッドを名前で引く所。
 * `lib/CRenderer.ml`: `render_stmt` と `render_switch_case`。それに、`render_stmt` を呼ぶ `render_decl` の、関数の定義の腕。
 * `lib/ConcatWithoutCopyingTheLastList.ml`、`lib/ConcatWithoutCopyingTheLastList.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml`: 消す。`test/dune` から、名前を消す。
-* `test-programs/suites/`: 順を固定するテスト（単位 1）。取り込んでいないモジュールの公開インスタンスが見えないことを固定するテスト（単位 2 のレビューの後）。
+* `test-programs/suites/`: 順を固定するテスト（単位 1）。取り込んでいないモジュールの公開インスタンスが見えないことを固定するテスト（単位 2 のレビューの後）。インスタンスの2つの誤りのうち、どちらを先に報告するかを固定するテスト（単位 5）。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
 * `README.md`: 「終わったこと」と「次にやること」。
 * `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 11 足す。
@@ -685,12 +685,12 @@ programs 3154, differing 0
 
 == 単位 5: インスタンスの宣言の検査で、メソッドを名前の表で引く（A）
 
-* [ ] `lib/InstanceMethodsMatchTypeclass.ml` は、インスタンスのメソッドを、名前から引く表（`IdentifierMap`）に、先に1回まとめる。型クラスのメソッドごとに、その表を引く。
-* [ ] `lib/ExtractionPass.ml` の `method_map` は、型クラスのメソッドを、名前から引く表に、先に1回まとめる。
-* [ ] 計測値を記録し直す。
-* [ ] 検査。スイートの全件が `PASS` である。
-* [ ] 検査。`methods-in-one-instance` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
-* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+* [x] `lib/InstanceMethodsMatchTypeclass.ml` は、インスタンスのメソッドを、名前から引く表（`IdentifierMap`）に、先に1回まとめる。型クラスのメソッドごとに、その表を引く。
+* [x] `lib/ExtractionPass.ml` の `method_map` は、型クラスのメソッドを、名前から引く表に、先に1回まとめる。
+* [x] 計測値を記録し直す。
+* [x] 検査。スイートの全件が `PASS` である。
+* [x] 検査。`methods-in-one-instance` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
+* [x] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
 
 == 単位 6: C の行を、後ろから積む（C）
 
@@ -972,7 +972,8 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 * 計画と違う所は、2つである。
 ** `get_instance_method_from_instance_id_and_method_name` は、組の表で引いた ID を、`get_instance_method` を呼ばずに、ID の表で直に引く。外れたときの報告を、いまの文面の1か所に保つためである。
 ** 表に足す関数（`add_instance_method`）を置いた。
-* レビュー。コードのレビュアーの指摘は、1件である。型の名前 `ins_meth_env` が、略した名前のままである。検証役は、直さなくてよい、とした。`ins_meth_rec`、`ins_meth_id` と同じ略し方で、この型だけを変えると、隣と揃わなくなる。自分も、そう判断した。直していない。
+* レビュー。コードのレビュアーの指摘は、1件である。型の名前 `ins_meth_env` が、略した名前のままである。検証役は、直さなくてよい、とした。`ins_meth_rec`、`ins_meth_id` と同じ略し方で、この型だけを変えると、隣と揃わなくなる。自分も、そう判断した。直していない。振る舞いのレビュアーは、インスタンスのメソッドを狙って書いたプログラム 29 個と、生成したプログラム 1000 個で、直す前のコンパイラと比べた。違いは、なかった。指摘は、なかった。
+* レビュアーが気づいたこと。`test-programs/runner.py` には、時間の上限がない。メソッドを取り違える変異では、コンパイルしたテストのプログラムが終わらず、スイートが結果を出さなかった。この PR では、変えていない。
 
 === 単位 4（`f13def2c`）
 
@@ -981,6 +982,15 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 ** 表のモジュールは、キーの型が同じでも、持つものごとに分けた（`UnionsById`、`UnionCasesByUnionId`、`TypeclassesById`、`TypeclassMethodsByTypeclassId`）。
 ** `decl_env` の欄の名前を、2つ変えた（`union_cases_by_union_id`、`typeclass_methods_by_typeclass_id`）。何で引く表かを、名前で言うためである。
 ** リストを引く関数を、2つ置いた（`union_cases_of_union_in`、`typeclass_methods_of_typeclass_in`）。
+
+=== 単位 5（`7ef97611`）
+
+* 検査。14 個の検査は、実装役が実行して、`ok` だった。`check.sh` は、3170 個のプログラムで、差が 0 だった。`methods-in-one-instance` の 1600 個と 3200 個の命令数の比は、2.1 より小さかった。この2つは、自分でも実行した。
+* 計画と違う所は、ない。計画が決めていなかった所は、次のとおりである。
+** 2つの表は、新しい関数にせず、使う関数の中に置いた。
+** インスタンスのメソッドの表の値は、その名前の定義のリストである。同じ名前の2つ目を捨てないためである。捨てる変異は、既存のテスト（`057-instance-defines-a-method-twice`）が落とす。
+** 型クラスのメソッドの表は、同じ名前が2つあれば、後の宣言が残る。直す前は、先の宣言を返した。型クラスに同じ名前のメソッドが2つある宣言は、`Env.register` が先に断るので、この違いは現れない。実装役が、実行で確かめた。
+* 足したテスト。インスタンスが、型クラスで先に宣言されたメソッドを定義せず、後のメソッドを2回定義するとき、エラーは、先に宣言されたメソッドについて出る。固定するテストが、なかった。実装役が見つけた。表にまとめる途中で、2つ目の定義を見つけてエラーにする変異は、スイートの全件を通った。`test-programs/suites/031-declaration-errors/094-instance-missing-a-method-and-defining-a-later-one-twice-names-the-one-declared-first` を足した。直す前のコンパイラと、単位 5 のコンパイラで `PASS` で、その変異で `FAIL` である。変異は、作業用の木に入れた。
 
 === 単位 2 から 4 の後始末
 
