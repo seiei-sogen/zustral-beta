@@ -24,7 +24,7 @@ type mod_id
 
 (** The type of instance method IDs. *)
 type ins_meth_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 (** The type of monomorph IDs. *)
 type mono_id

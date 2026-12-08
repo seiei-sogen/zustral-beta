@@ -20,9 +20,6 @@ open Error
 (** The module environment contains module metadata. *)
 type mod_env = mod_rec list
 
-(** The instance method environment contains methods of typeclass instances. *)
-type ins_meth_env = ins_meth_rec list
-
 (* IDs and names are plain data. *)
 module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -> t -> int = Stdlib.compare end)
 module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
@@ -80,6 +77,29 @@ let add_instance (instance: instance_decl) (instances: instance_env): instance_e
       InstancesByTypeclassId.add instance.typeclass_id
         (instance :: instances_of_typeclass_in instances instance.typeclass_id)
         instances.by_typeclass_id;
+  }
+
+module InstanceMethodsById = Map.Make (struct type t = ins_meth_id let compare: t -> t -> int = Stdlib.compare end)
+module InstanceMethodIdsByInstanceIdAndName = Map.Make (struct type t = instance_id * identifier let compare: t -> t -> int = Stdlib.compare end)
+
+(** The instance method environment contains the methods of typeclass
+    instances. Each method is in a table under its ID, and its ID is in a table
+    under its instance and name, so that neither lookup, nor storing a body,
+    looks at every method (#228). The second table holds the ID and not the
+    method, so that storing a body replaces the method in one table only. *)
+type ins_meth_env = {
+    method_by_id: ins_meth_rec InstanceMethodsById.t;
+    method_id_by_instance_id_and_name: ins_meth_id InstanceMethodIdsByInstanceIdAndName.t;
+  }
+
+(* An instance has one method of a name: the caller of `register` rejects an
+   instance that defines a method twice (#91). *)
+let add_instance_method (meth: ins_meth_rec) (methods: ins_meth_env): ins_meth_env =
+  let (InsMethRec { id; instance_id; name; _ }) = meth in
+  {
+    method_by_id = InstanceMethodsById.add id meth methods.method_by_id;
+    method_id_by_instance_id_and_name =
+      InstanceMethodIdsByInstanceIdAndName.add (instance_id, name) id methods.method_id_by_instance_id_and_name;
   }
 
 (** What a monomorph is a monomorph of. With the type arguments, it is the
@@ -152,7 +172,8 @@ let empty_env: env =
     }
   in
   let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id = InstancesByTypeclassId.empty } in
-  Env { mods = []; methods = []; decls; instances; monos; exports = []; supply = Supply.initial; }
+  let methods: ins_meth_env = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_id_and_name = InstanceMethodIdsByInstanceIdAndName.empty } in
+  Env { mods = []; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
 
 (* The lookups by an ID return what they find, not an option. This is the one
    place that reports a miss.
@@ -299,7 +320,7 @@ let register (type id) (place: place) (env: env) (registration: id registration)
         the methods of its typeclass (#91). *)
      let (id, supply) = fresh_ins_meth_id supply in
      let meth = InsMethRec { id; instance_id; method_id; docstring; name; typarams; value_params; rt; body } in
-     (Env { mods; methods = meth :: methods; decls; instances; monos; exports; supply }, id)
+     (Env { mods; methods = add_instance_method meth methods; decls; instances; monos; exports; supply }, id)
 
 let reserve_record_id (env: env): (env * record_id) =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
@@ -345,7 +366,7 @@ let get_instance_decl (place: place) (env: env) (id: instance_id): instance_decl
 let get_instance_method (env: env) (ins_meth_id: ins_meth_id): ins_meth_rec =
   let (Env { methods; _ }) = env in
   registered NoSpan (fun () -> "instance method with ID `" ^ (show_ins_meth_id ins_meth_id) ^ "`")
-    (List.find_opt (fun (InsMethRec { id; _ }) -> equal_ins_meth_id id ins_meth_id) methods)
+    (InstanceMethodsById.find_opt ins_meth_id methods.method_by_id)
 
 let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_method_decl list =
   let (Env { decls; _ }) = env in
@@ -453,8 +474,9 @@ let rec store_method_body (env: env) (ins_meth_id: ins_meth_id) (body: tstmt): e
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
   let meth: ins_meth_rec = get_instance_method env ins_meth_id in
   let new_method: ins_meth_rec = replace_method_body meth body in
-  let methods_without_existing_one: ins_meth_rec list = List.filter (fun (InsMethRec { id; _ }) -> not (equal_ins_meth_id id ins_meth_id)) methods in
-  let env = Env { mods; methods = new_method :: methods_without_existing_one; decls; instances; monos; exports; supply } in
+  (* The method with the body takes the place of the one without. *)
+  let methods = { methods with method_by_id = InstanceMethodsById.add ins_meth_id new_method methods.method_by_id } in
+  let env = Env { mods; methods; decls; instances; monos; exports; supply } in
   env
 
 and replace_method_body (meth: ins_meth_rec) (new_body: tstmt): ins_meth_rec =
@@ -468,13 +490,12 @@ and replace_method_body (meth: ins_meth_rec) (new_body: tstmt): ins_meth_rec =
 
 let get_instance_method_from_instance_id_and_method_name (place: place) (env: env) (instance_id: instance_id) (name: identifier): ins_meth_rec =
   let (Env { methods; _ }) = env in
-  let pred (InsMethRec { instance_id=target_instance_id; name=target_name; _ }): bool =
-    (equal_instance_id instance_id target_instance_id)
-    && (equal_identifier name target_name)
-  in
+  let method_with_id (id: ins_meth_id): ins_meth_rec option = InstanceMethodsById.find_opt id methods.method_by_id in
   (* The declaration of an instance defines every method of its typeclass (#91). *)
   registered place (fun () -> "method `" ^ (ident_string name) ^ "` of the instance with ID `" ^ (show_instance_id instance_id) ^ "`")
-    (List.find_opt pred methods)
+    (Option.bind
+       (InstanceMethodIdsByInstanceIdAndName.find_opt (instance_id, name) methods.method_id_by_instance_id_and_name)
+       method_with_id)
 
 let add_record_monomorph (env: env) (type_id: record_id) (tyargs: mono_type_bindings): (env * record_mono_id) =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in

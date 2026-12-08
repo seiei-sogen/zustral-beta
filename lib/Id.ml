@@ -41,7 +41,7 @@ type type_decl_id =
   | UnionTypeId of union_id
 
 type ins_meth_id = InsMethId of int
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type mono_id = MonoId of int
 [@@deriving show]
