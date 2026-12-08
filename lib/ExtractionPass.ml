@@ -571,8 +571,8 @@ and reserve_definition (env: env) (mod_id: mod_id) (mn: module_name) (def: combi
          (* Local uniqueness: does this instance collide with other instances in this module? *)
          let _ =
            let other_instances: instance_decl list =
-             List.filter (fun (instance: instance_decl) -> equal_typeclass_id typeclass_id instance.typeclass_id)
-               (module_instances env mod_id)
+             List.filter (fun (instance: instance_decl) -> equal_mod_id mod_id instance.mod_id)
+               (instances_of_typeclass env typeclass_id)
            in
            check_instance_locally_unique place other_instances argument
          in

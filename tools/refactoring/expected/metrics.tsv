@@ -31,7 +31,7 @@ lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
 lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
 lib/EntrypointErrors.ml	64	0	0	0	0	0	0	0	0	0	0
-lib/Env.ml	651	9	0	0	0	0	1	4	0	0	0
+lib/Env.ml	667	9	0	0	0	0	1	4	0	0	0
 lib/EnvExtras.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/EnvTypes.ml	354	0	0	0	0	0	1	0	0	0	0
 lib/EnvUtils.ml	53	0	0	0	0	0	0	0	0	0	0
@@ -94,7 +94,7 @@ lib/TypeBindings.ml	182	3	0	0	0	0	0	1	0	0	0
 lib/TypeCheckExpr.ml	1058	44	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	240	13	0	0	0	0	0	0	0	0	0
 lib/TypeErrors.ml	611	0	0	0	0	0	0	0	0	0	0
-lib/TypeMatch.ml	391	5	0	0	0	0	0	1	0	0	0
+lib/TypeMatch.ml	390	5	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0
 lib/TypeParameters.ml	61	2	0	0	0	0	0	0	0	0	0
 lib/TypeParser.ml	329	10	0	0	0	2	0	0	0	0	0

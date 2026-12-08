@@ -12,7 +12,6 @@ open MonoTypeBindings
 open Stages.Tast
 open Stages.Mtast
 open Id
-open InstanceIdSet
 open LexEnv
 open EnvTypes
 open EnvUtils
@@ -59,9 +58,29 @@ let add_declaration (decl: decl) (decls: decl_env): decl_env =
   | TypeClass typeclass -> { decls with typeclasses = typeclass :: decls.typeclasses }
   | TypeClassMethod meth -> { decls with typeclass_methods = meth :: decls.typeclass_methods }
 
+module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = Stdlib.compare end)
+module InstancesByTypeclassId = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
+
 (** The instance environment contains typeclass instances, which have no name
-    and so are not declarations. *)
-type instance_env = instance_decl list
+    and so are not declarations. Each instance is in two tables, so that
+    neither lookup looks at every instance (#228): under its ID, and in the
+    list of the instances of its typeclass, the newest first. *)
+type instance_env = {
+    by_id: instance_decl InstancesById.t;
+    by_typeclass_id: instance_decl list InstancesByTypeclassId.t;
+  }
+
+let instances_of_typeclass_in (instances: instance_env) (typeclass_id: typeclass_id): instance_decl list =
+  Option.value (InstancesByTypeclassId.find_opt typeclass_id instances.by_typeclass_id) ~default:[]
+
+let add_instance (instance: instance_decl) (instances: instance_env): instance_env =
+  {
+    by_id = InstancesById.add instance.id instance instances.by_id;
+    by_typeclass_id =
+      InstancesByTypeclassId.add instance.typeclass_id
+        (instance :: instances_of_typeclass_in instances instance.typeclass_id)
+        instances.by_typeclass_id;
+  }
 
 (** What a monomorph is a monomorph of. With the type arguments, it is the
     monomorph's key. *)
@@ -132,7 +151,8 @@ let empty_env: env =
       typeclass_methods = [];
     }
   in
-  Env { mods = []; methods = []; decls; instances = []; monos; exports = []; supply = Supply.initial; }
+  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id = InstancesByTypeclassId.empty } in
+  Env { mods = []; methods = []; decls; instances; monos; exports = []; supply = Supply.initial; }
 
 (* The lookups by an ID return what they find, not an option. This is the one
    place that reports a miss.
@@ -273,7 +293,7 @@ let register (type id) (place: place) (env: env) (registration: id registration)
         keeps instances of two modules from overlapping. *)
      let (id, supply) = fresh_instance_id supply in
      let instance: instance_decl = { id; mod_id; vis; typeclass_id; docstring; typarams; argument } in
-     (Env { mods; methods; decls; instances = instance :: instances; monos; exports; supply }, id)
+     (Env { mods; methods; decls; instances = add_instance instance instances; monos; exports; supply }, id)
   | NewInstanceMethod { instance_id; method_id; docstring; name; typarams; value_params; rt; body } ->
      (* Not checked here. The caller checks the methods of the instance against
         the methods of its typeclass (#91). *)
@@ -319,9 +339,8 @@ let get_union (place: place) (env: env) (id: union_id): union_decl =
 
 let get_instance_decl (place: place) (env: env) (id: instance_id): instance_decl =
   let (Env { instances; _ }) = env in
-  let has_id (instance: instance_decl): bool = equal_instance_id instance.id id in
   registered place (fun () -> "instance with ID `" ^ (show_instance_id id) ^ "`")
-    (List.find_opt has_id instances)
+    (InstancesById.find_opt id instances.by_id)
 
 let get_instance_method (env: env) (ins_meth_id: ins_meth_id): ins_meth_rec =
   let (Env { methods; _ }) = env in
@@ -334,17 +353,25 @@ let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_met
   (* The newest declaration is first. *)
   List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
 
-let module_instances (env: env) (id: mod_id): instance_decl list =
+let instances_of_typeclass (env: env) (typeclass_id: typeclass_id): instance_decl list =
   let (Env { instances; _ }) = env in
-  List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances
+  instances_of_typeclass_in instances typeclass_id
 
+(* Looks at every instance. There is no table by module: this runs once for
+   each import list, not once for each method call. *)
 let module_public_instances (env: env) (id: mod_id): instance_decl list =
-  let is_public (instance: instance_decl): bool =
-    match instance.vis with
-    | VisPublic -> true
-    | VisPrivate -> false
+  let (Env { instances; _ }) = env in
+  let is_public_instance_of_the_module (instance: instance_decl): bool =
+    equal_mod_id instance.mod_id id
+    && (match instance.vis with
+        | VisPublic -> true
+        | VisPrivate -> false)
   in
-  List.filter is_public (module_instances env id)
+  InstancesById.fold
+    (fun (_: instance_id) (instance: instance_decl) (public_instances: instance_decl list) ->
+      if is_public_instance_of_the_module instance then instance :: public_instances else public_instances)
+    instances.by_id
+    []
 
 let get_union_cases (env: env) (id: union_id): union_case_decl list =
   let (Env { decls; _ }) = env in
@@ -401,17 +428,6 @@ let get_variable (place: place) (env: env) (lexenv: lexenv) (name: qident): (ty 
              None)
       | None ->
          None)
-
-let visible_instances (place: place) (env: env) (id: mod_id): instance_decl list =
-  let instances_imported_by_module: instance_decl list =
-    let (ModRec { imported_instances; _ }) = get_module_by_id place env id in
-    List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instances))
-  in
-  (module_instances env id) @ instances_imported_by_module
-
-let all_instances (env: env): instance_decl list =
-  let (Env { instances; _ }) = env in
-  instances
 
 let store_function_body (env: env) (fn_id: function_id) (body: tstmt): env =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
