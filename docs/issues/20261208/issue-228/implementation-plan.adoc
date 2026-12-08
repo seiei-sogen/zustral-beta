@@ -543,7 +543,7 @@ typeclass-per-type-in-interface	1600: 3,608,265,427	3200: 12,564,109,757	比 3.4
 * `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 11 足す。
 * `docs/issues/20261208/issue-228/`: この計画、事前調査、測るスクリプト、記録、計測値の合計。
 
-PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。実装の途中で、master に #227（`1504c2cc`）が入ったので、マージした（「実行の記録」）。
+PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。2026-12-08 に中断したので、いまの PR には付けていない（「実行の記録」の「中断」）。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。実装の途中で、master に #227（`1504c2cc`）が入ったので、マージした（「実行の記録」）。
 
 == テストの方針
 
@@ -694,7 +694,7 @@ programs 3154, differing 0
 
 == 単位 6: C の行を、後ろから積む（C）
 
-* [ ] `lib/CRenderer.ml` の `render_stmt` に、引数を1つ足す。その文の後に続く行のリストである。どの腕も、自分の行を、そのリストの前に積む。リストをつなぐ所が、なくなる。
+* [x] `lib/CRenderer.ml` の `render_stmt` に、引数を1つ足す。その文の後に続く行のリストである。どの腕も、自分の行を、そのリストの前に積む。リストをつなぐ所が、なくなる。
 +
 [source,ocaml]
 ----
@@ -707,14 +707,14 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
   | CBlock ss ->
      List.fold_right (render_stmt i) ss lines_after_the_statement
 ----
-* [ ] `render_switch_case` も、同じ形にする。
-* [ ] `render_decl` の関数の定義の腕（`CFunctionDefinition`）は、閉じ括弧の行を、後に続く行として、`render_stmt` に渡す。
-* [ ] `lib/ConcatWithoutCopyingTheLastList.ml`、`.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml` を消す。`test/dune` から、名前を消す。使う所が、なくなる。
-* [ ] 計測値を記録し直す。
-* [ ] 検査。スイートの全件が `PASS` である。
-* [ ] 検査。入れ子の5つの形で、`Stdlib.@` が、命令数の記録の上位にない。
-* [ ] 検査。`observe-many-statements-in-one-function.sh` の 2 で、スタックが溢れる N が、直す前より小さくない。
-* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+* [x] `render_switch_case` も、同じ形にする。
+* [x] `render_decl` の関数の定義の腕（`CFunctionDefinition`）は、閉じ括弧の行を、後に続く行として、`render_stmt` に渡す。
+* [x] `lib/ConcatWithoutCopyingTheLastList.ml`、`.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml` を消す。`test/dune` から、名前を消す。使う所が、なくなる。
+* [x] 計測値を記録し直す。
+* [x] 検査。スイートの全件が `PASS` である。
+* [x] 検査。入れ子の5つの形で、`Stdlib.@` が、命令数の記録の上位にない。
+* [x] 検査。`observe-many-statements-in-one-function.sh` の 2 で、スタックが溢れる N が、直す前より小さくない。
+* [x] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
 
 == 単位 7: 記録、README、検査
 
@@ -992,9 +992,91 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 ** 型クラスのメソッドの表は、同じ名前が2つあれば、後の宣言が残る。直す前は、先の宣言を返した。型クラスに同じ名前のメソッドが2つある宣言は、`Env.register` が先に断るので、この違いは現れない。実装役が、実行で確かめた。
 * 足したテスト。インスタンスが、型クラスで先に宣言されたメソッドを定義せず、後のメソッドを2回定義するとき、エラーは、先に宣言されたメソッドについて出る。固定するテストが、なかった。実装役が見つけた。表にまとめる途中で、2つ目の定義を見つけてエラーにする変異は、スイートの全件を通った。`test-programs/suites/031-declaration-errors/094-instance-missing-a-method-and-defining-a-later-one-twice-names-the-one-declared-first` を足した。直す前のコンパイラと、単位 5 のコンパイラで `PASS` で、その変異で `FAIL` である。変異は、作業用の木に入れた。
 
+=== 単位 6（`5ad5f5a8`）
+
+* 検査。14 個の検査は、実装役が、コミットの直前の木で実行して、`ok` だった。`check.sh` は、3172 個のプログラムで、差が 0 だった。これは、自分でも、コミットした木で実行した。
+* 入れ子の5つの形の命令数の記録に、`Stdlib.@` は、ない（下の「中断」の記録）。
+* スタックが溢れる N は、小さくならなかった。`variables-in-main` は、大きくなった。`CBlock` の腕が、文のリストを、`List.map` で写さなくなったからと見ている。確かめていない。
++
+.`measurements/after-the-fix/observations-of-many-statements-in-one-function.txt` から
+----
+== 2. スタックの溢れ（スタックの上限は 8192 KB）
+variables-in-main: 16300 個は通る。16400 個は、Internal compiler error: Stack overflow で止まる。
+function-per-type: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+== 2. スタックの上限を 65536 KB にする
+variables-in-main: 25600 個が通る。
+----
+* 計画と違う所は、ない。`render_program` の `@` と、`render_decl` の列挙の腕の `List.concat` は、残した。入れ子にならないので、2乗にならない。
+* 書き出す C の字下げを、バイト単位で固定するテストは、ない。スイートは、書き出した C をコンパイルして実行した結果を見るので、字下げが変わっても落ちない。バイト単位の違いを見るのは、`check.sh` だけである。CI は、PR のときに実行し、違いがあっても、警告にとどめる。
+
 === 単位 2 から 4 の後始末
 
 `lib/Id.ml` と `lib/Id.mli` の `union_id`、`typeclass_id`、`instance_id` から、`eq` の導出を外した。計画は、`ins_meth_id` の導出だけを挙げていた（単位 3）。単位 2 から 4 で、リストをたどって ID を比べる所がなくなり、この3つの等値の関数も、呼ぶ所がなくなった。3つは `decl_id` の別名なので、導出を残しても、検査は落ちない。使わない関数なので、消した。ビルド、単体テスト、`check.sh`（3170 個のプログラムで、差が 0）、使われない公開の検査、実行されない行の検査を通した。
+
+=== 中断（2026-12-08）
+
+所有者は、2026-12-08 に、次のことを頼んだ。作業がトークンを多く使うので、続きは翌週にする。PR を1回更新して、マージしても issue が閉じない形にする。`README.md` にも書く。調べた結果を issue に足して、翌週の判断の材料にする。
+
+そのため、ここで止めた。PR は、`Closes #228` を付けずに立てた。マージしても、#228 は開いたままである。
+
+終わったこと。単位 1 から 6 を実装した。単位ごとに、`check.sh` で、リポジトリのすべてのプログラムの結果が master と同じことを確かめた。直した後のコンパイラ（`5ad5f5a8` の木でビルドしたもの）で、命令数を数えた。
+
+.`measurements/after-the-fix/instruction-counts-of-each-shape.txt` から
+----
+methods-in-one-instance	1600: 604,360,482	3200: 1,091,099,027	比 1.81
+union-per-type	1600: 1,943,324,448	3200: 3,884,608,628	比 2.00
+typeclass-per-type	400: 311,163,884	800: 519,147,577	比 1.67
+instance-per-type	400: 540,049,058	800: 1,174,801,214	比 2.18
+nested-if	800: 323,400,902	1600: 722,202,244	比 2.23
+nested-while	800: 392,319,409	1600: 947,376,101	比 2.41
+nested-for	400: 296,192,205	800: 659,552,894	比 2.23
+nested-case	400: 269,653,888	800: 598,076,529	比 2.22
+nested-borrow	800: 240,119,804	1600: 419,784,215	比 1.75
+variables-in-main	1600: 4,681,894,549	3200: 9,743,351,531	比 2.08
+function-per-type	1600: 4,814,517,920	3200: 9,996,265,344	比 2.08
+----
+
+.`measurements/after-the-fix/instruction-counts-at-larger-sizes.txt` から
+----
+methods-in-one-instance	3200: 1,090,968,970	6400: 2,066,790,350	比 1.89
+union-per-type	3200: 3,884,608,991	6400: 7,862,106,751	比 2.02
+typeclass-per-type	1600: 934,715,178	3200: 1,728,615,988	比 1.85
+instance-per-type	1600: 3,139,901,316	3200: 10,282,475,377	比 3.27
+nested-if	1600: 722,378,973	3200: 2,194,306,091	比 3.04
+nested-case	800: 598,268,516	1600: 1,756,910,559	比 2.94
+----
+
+「終わりの条件」のうち、記録で確かめられたのは、次のとおりである。
+
+* 1 の命令数。`methods-in-one-instance`、`union-per-type`、`typeclass-per-type` は、どちらの N の組でも、比が 2.1 以下である。時間は、まだ測っていない。
+* 2。入れ子の5つの形の記録に、`Stdlib.@` は、ない。
+* 3。`instance-per-type` の命令数は、直す前（「現状」の記録）の 10 分の 1 以下である。
+* 4。スタックが溢れる N は、小さくなっていない（単位 6）。
+* 6。`check.sh` は、3172 個のプログラムで、差が 0 である。
+
+残っていることは、次のとおりである。
+
+* 単位 7 の残り。時間（`times`、`standard-library`、`times-at-larger-sizes`）を、`1504c2cc` の木でビルドした直す前のコンパイラと、交互に測る。機械に、ほかの重い処理がないときに測る。「終わりの条件」の 5（11 の形のどの N でも、書き出す C が同じ）は、この測定の `same` の列で見る。命令数の残りの記録（`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface`、`instructions-of-many-statements`）も、まだ置いていない。
+* レビュー。単位 4 と 5 の振る舞いのレビュアーは、使えるモデルの上限で止まった（脱落）。別のモデルでやり直す途中で、中断した。単位 6 は、2つのレビュアーとも、終わる前に中断した。
+* 単位 7 の `README.md` の「終わったこと」、`totals.txt`、最後の 14 個の検査。
+* 別の issue を3件立てる（「別の issue にするもの」）。下書きの中身は、#228 のコメントに書いた。
+* セルフレビュー、実装の敵対的な検証、所有者の判断（D を直さずに閉じてよいか、字下げをどうするか）。
+
+字下げの判断の材料として、深い入れ子の C を、C コンパイラに通した。`observe-which-c-compilers-accept-the-c-of-deeply-nested-statements.sh` の出力である。
+
+.`measurements/after-the-fix/which-c-compilers-accept-the-c-of-deeply-nested-statements.txt` から
+----
+# gcc (GCC) 12.2.0
+# Ubuntu clang version 18.1.3 (1ubuntu1)
+nested-if	100	187976 バイト	gcc: 通る	clang: 通る
+nested-if	200	435176 バイト	gcc: 通る	clang: 通る
+nested-if	400	1409576 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
+nested-if	800	5278376 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
+nested-case	100	839860 バイト	gcc: 通る	clang: 通る
+nested-case	200	3019160 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
+nested-case	400	11697760 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
+nested-case	800	46334960 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
+----
 
 == セルフレビュー
 
