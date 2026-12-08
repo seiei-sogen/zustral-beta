@@ -36,7 +36,7 @@ issue は、直し方を2つ並べて、所有者の判断を求めた。
 === 原因
 
 . 端は、ソースのファイルを、バイトのまま読む（`cli/Os.ml` の `read_file_to_string`）。文字コードは、どこも確かめない。
-. 字句解析（`lib/Lexer.mll`）は、注釈と文字列リテラルの中では、どのバイトも受け入れる。外では、どの規則にも合わないバイトを、1バイトだけ引用して断る（最後の枝の `_`）。
+. 字句解析（`lib/Lexer.mll`）は、注釈と文字列リテラルの中では、どのバイトも受け入れる。外では、どの規則にも合わないバイトを、1バイトだけ引用して断る（最後の枝の `+_+`）。
 . 核が位置の付いたエラーを返すと、端は、位置の周りの行を、読んだバイトのまま、引用に付ける（`cli/CliEngine.ml` の `try_adding_source_ctx`）。位置の前後 2 行までである。
 . 引数は、バイトのまま、エラーの文面と、位置のファイル名に入る。ファイル名、`--output`、`--entrypoint`、`--target-type`、`--error-format` の値、知らないコマンドの名前が、そうである。
 . エラーを書き出す所は、文字列をバイトのまま書く。JSON は Yojson 2.1.0 が作る。Yojson は、0x80 以上のバイトを、確かめずに、そのまま書く（観察 1 の「直す前」の列）。
@@ -58,7 +58,7 @@ issue は、直し方を2つ並べて、所有者の判断を求めた。
 試作は2つ作った。差分は、`observations/variants-tried-before-the-plan/` に、パッチで置いてある。どちらも、`4c72bb00` の木に当たる。テストは入れていない。試作は捨てる。単位 1 から 4 で、テストの後に書き直す。
 
 試作 1（`the-checks-as-first-tried-with-the-byte-in-the-wording-and-the-list-of-arguments-checked-before-it-is-parsed.patch`）::
-ソースを断る文面に、バイトの値を 16 進で書いた。引数は、`main'` の頭で、列にまとめて確かめた。字句解析は、最後の枝を `_ utf8_continuation_byte*` にした。
+ソースを断る文面に、バイトの値を 16 進で書いた。引数は、`main'` の頭で、列にまとめて確かめた。字句解析は、最後の枝を `+_ utf8_continuation_byte*+` にした。
 
 試作 2（`the-checks-as-planned-with-the-source-checked-where-it-is-read-and-each-argument-where-it-is-parsed.patch`）::
 この計画の形である。試作 1 が CI の検査で落ちた所を直した（観察 4）。
@@ -287,7 +287,7 @@ issue の現象は、再現した。ソースの行（`S02` から `S05`）で�
 * issue の題は、ファイル名も挙げている。ソースを断っても、ファイル名のバイトは、位置のファイル名と文面に入る（`A01`、`A02`）。
 * 所有者は、置き換える案ではなく、断る案を選んだ。引数にも、同じ方針を当てた。
 * ファイル名だけでなく、どの引数も確かめる。エラーが引用する引数は、ほかにもある（`A04`、`A06` から `A11`）。引数ごとに、引用されるかどうかを追うと、漏れる。入口で全部を確かめれば、漏れない。
-* 文面は、引数を引用する。UTF-8 でないバイトは、`\x` と 16 進の2桁に書き換える。たとえば、``The argument `T\xFF\xFE.zum` is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as `\x` and two hexadecimal digits.`` である。
+* 文面は、引数を引用する。UTF-8 でないバイトは、`\x` と 16 進の2桁に書き換える。たとえば、`+The argument `T\xFF\xFE.zum` is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as `\x` and two hexadecimal digits.+` である。
 * 実行ファイルの名前（引数の列の最初の要素）は、確かめない。どこにも出力しないからである。
 
 この判断は、通っていた使い方を断る。UTF-8 でない名前のファイルと、UTF-8 でない名前の出力先は、直す前は、エラーがなければ通っていた（`A03`、`A05`）。Linux のファイル名は、バイトの列である。Shift_JIS や EUC-JP の名前のファイルは、名前を変えないと、コンパイルできなくなる。
@@ -405,7 +405,7 @@ let utf8_continuation_byte = ['\x80'-'\xBF']
 * [ ] `tools/refactoring/measure.sh --record` で、記録し直す。
 * [ ] 検査。040 が `PASS` になる。018 を含めて、スイートの全件が `PASS` である。
 
-ASCII の字句は、変わらない。`_` だけの枝は、ASCII の文字を受ける。核を直接呼ぶ側が UTF-8 でない文字列を渡したときの、0x80 以上のバイトも、この枝が1バイトずつ受ける。試作 1 の `_ utf8_continuation_byte*` は、採らない。ASCII の文字の次に継続バイトがあると、いちばん長く合う枝として、演算子の規則より先に選ばれる。UTF-8 でない文字列でしか起きないが、ASCII の字句の読み方を変えない形の方が、狭い。
+ASCII の字句は、変わらない。`+_+` だけの枝は、ASCII の文字を受ける。核を直接呼ぶ側が UTF-8 でない文字列を渡したときの、0x80 以上のバイトも、この枝が1バイトずつ受ける。試作 1 の `+_ utf8_continuation_byte*+` は、採らない。ASCII の文字の次に継続バイトがあると、いちばん長く合う枝として、演算子の規則より先に選ばれる。UTF-8 でない文字列でしか起きないが、ASCII の字句の読み方を変えない形の方が、狭い。
 
 `L02` と `L03` の形は、テストにしない。040 と同じ枝を通る。
 
@@ -424,7 +424,7 @@ val argument_that_must_be_utf8 : string -> string
 ----
 +
 UTF-8 なら、引数をそのまま返す。そうでなければ、UTF-8 の文字が始まらないバイトを、1つずつ `\x` と 16 進の2桁に書き換えて、`cli_error NoSpan (ArgumentIsNotUtf8 …)` を上げる。
-* [ ] `cli/CliUtil.ml` の `parse_args` を、`List.map (fun argument -> parse_arg (argument_that_must_be_utf8 argument)) rest` にする。
+* [ ] `cli/CliUtil.ml` の `parse_args` を、`+List.map (fun argument -> parse_arg (argument_that_must_be_utf8 argument)) rest+` にする。
 * [ ] `README.md` の「使い方」に、引数も UTF-8 でなければならない、と足す。
 * [ ] `tools/refactoring/measure.sh --record` で、記録し直す。`lib/CliErrors.ml` の `strings` の列が、1 増える。
 * [ ] 検査。062 が `PASS` になる。コマンドラインのテストの全件が `PASS` である。
