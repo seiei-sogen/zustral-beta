@@ -6,7 +6,6 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 open Common
-open ConcatWithoutCopyingTheLastList
 open Escape
 open CRepr
 
@@ -85,53 +84,47 @@ and render_decl i d =
              ^ (comma_sep (List.map render_param params))
              ^ ") {"
      in
-     List.concat [
-         [Line (i, desc_text desc)];
-         [Line (i, s)];
-         render_stmt (indent i) body;
-         [Line (i, "}")];
-       ]
+     Line (i, desc_text desc)
+     :: Line (i, s)
+     :: render_stmt (indent i) body [Line (i, "}")]
 
 and render_linkage = function
   | LinkageInternal -> ""
   | LinkageExternal -> "extern "
 
-and render_stmt (i: indentation) (stmt: c_stmt): line list =
+(* The lines of the statement, then `lines_after_the_statement`. Every arm
+   conses its own lines onto the lines that follow it, so no line is copied.
+   Joining the lines of a nested statement with `List.concat` copied the inner
+   lines once for each level of nesting (#228). *)
+and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line list): line list =
   match stmt with
   | CLet (name, ty, value) -> begin
       match value with
       | (Some value) ->
          let s = (render_type ty) ^ " " ^ (CIdent.render name) ^ " = " ^ (e value) ^ ";" in
-         [Line (i, s)]
+         Line (i, s) :: lines_after_the_statement
       | None ->
          let s = (render_type ty) ^ " " ^ (CIdent.render name) ^ ";" in
-         [Line (i, s)]
+         Line (i, s) :: lines_after_the_statement
      end
   | CAssign (lvalue, value) ->
      let s = (e lvalue) ^ " = " ^ (e value) ^ ";" in
-     [Line (i, s)]
+     Line (i, s) :: lines_after_the_statement
   | CDiscarding value ->
-     [Line (i, (e value) ^ ";")]
+     Line (i, (e value) ^ ";") :: lines_after_the_statement
   | CIf (c, t, f) ->
-     List.concat [
-         [Line (i, "if (" ^ (e c) ^ ") {")];
-         render_stmt (indent i) t;
-         [Line (i, "} else {")];
-         render_stmt (indent i) f;
-         [Line (i, "}")]
-       ]
+     Line (i, "if (" ^ (e c) ^ ") {")
+     :: render_stmt (indent i) t
+          (Line (i, "} else {")
+           :: render_stmt (indent i) f
+                (Line (i, "}") :: lines_after_the_statement))
   | CSwitch (value, cases) ->
-     List.concat [
-         [Line (i, "switch (" ^ (e value) ^ ") {")];
-         List.concat (List.map (render_switch_case (indent i)) cases);
-         [Line (i, "}")]
-       ]
+     Line (i, "switch (" ^ (e value) ^ ") {")
+     :: List.fold_right (render_switch_case (indent i)) cases
+          (Line (i, "}") :: lines_after_the_statement)
   | CWhile (c, b) ->
-     List.concat [
-         [Line (i, "while (" ^ (e c) ^ ") {")];
-         render_stmt (indent i) b;
-         [Line (i, "}")]
-       ]
+     Line (i, "while (" ^ (e c) ^ ") {")
+     :: render_stmt (indent i) b (Line (i, "}") :: lines_after_the_statement)
   | CFor (v, final, b) ->
      let s = "; "
              ^ (CIdent.render v)
@@ -141,15 +134,12 @@ and render_stmt (i: indentation) (stmt: c_stmt): line list =
              ^ (CIdent.render v)
              ^ "++"
      in
-     List.concat [
-         [Line (i, "for (" ^ s ^ ") {")];
-         render_stmt (indent i) b;
-         [Line (i, "}")]
-       ]
+     Line (i, "for (" ^ s ^ ") {")
+     :: render_stmt (indent i) b (Line (i, "}") :: lines_after_the_statement)
   | CReturn v ->
-     [Line (i, "return " ^ (e v) ^ ";")]
+     Line (i, "return " ^ (e v) ^ ";") :: lines_after_the_statement
   | CBlock ss ->
-     concat_without_copying_the_last_list (List.map (render_stmt i) ss)
+     List.fold_right (render_stmt i) ss lines_after_the_statement
   | CLocalFunctionDeclaration (name, params, rt, linkage) ->
      let s = (render_linkage linkage)
              ^ (render_type rt)
@@ -159,23 +149,15 @@ and render_stmt (i: indentation) (stmt: c_stmt): line list =
              ^ (comma_sep (List.map render_param params))
              ^ ");"
      in
-     [
-       Line (i, s)
-     ]
+     Line (i, s) :: lines_after_the_statement
   | CExplicitBlock ss ->
-     let i' = indent i in
-     List.concat [
-         [Line (i, "{")];
-         (List.concat (List.map (render_stmt i') ss));
-         [Line (i, "}")];
-       ]
+     Line (i, "{")
+     :: List.fold_right (render_stmt (indent i)) ss
+          (Line (i, "}") :: lines_after_the_statement)
 
-and render_switch_case i (CSwitchCase (value, b)) =
-  List.concat [
-      [Line (i, "case " ^ (e value) ^ ":")];
-      render_stmt (indent i) b;
-      [Line (indent i, "break;")]
-    ]
+and render_switch_case i (CSwitchCase (value, b)) (lines_after_the_case: line list): line list =
+  Line (i, "case " ^ (e value) ^ ":")
+  :: render_stmt (indent i) b (Line (indent i, "break;") :: lines_after_the_case)
 
 and render_type = function
   | CBuiltinType b ->
