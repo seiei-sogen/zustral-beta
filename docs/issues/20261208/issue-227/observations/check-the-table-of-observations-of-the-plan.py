@@ -63,6 +63,9 @@ JAPANESE = "売上 ✓ 🍣".encode()
 NAMED_NOT_UTF8 = b"T" + NOT_UTF8 + b".zum"
 BUILD = [b"compile", b"T.zum", b"--entrypoint=T:main"]
 EMBED = b'let x: Int32 := @embed(Int32, "undeclared_%s");'
+# ASCII only. The C compiler writes the message of the attribute with the escapes of C read: the bytes 0xFF and 0xFE.
+EMBED_OF_C_ESCAPES_THAT_THE_C_COMPILER_WRITES_AS_BYTES = (
+    rb'let x: Int32 := @embed(Int32, "({ extern int f(void) __attribute__((error(\"\xff\xfe\"))); f(); })");')
 
 OBSERVATIONS: dict[str, Observation] = {
     "S01": Observation({b"T.zum": program(b"skip; -- " + NOT_UTF8)}, [b"compile", b"T.zum", TYPE_CHECK_ONLY]),
@@ -90,9 +93,11 @@ OBSERVATIONS: dict[str, Observation] = {
     "A10": Observation({}, [b"compile", b"a" + NOT_UTF8 + b",b,c", TYPE_CHECK_ONLY]),
     "A11": Observation({b"T.zum": WITHOUT_ERROR}, [b"compile", b"T.zum", TYPE_CHECK_ONLY, b"--error-format=x" + NOT_UTF8], also_as_json=False),
     "A12": Observation({b"T.zum": WITHOUT_ERROR}, [b"compile", b"T.zum", TYPE_CHECK_ONLY, b"--opt" + NOT_UTF8 + b"=1"]),
+    "A13": Observation({}, [b"compile", b"--a=b=c", NAMED_NOT_UTF8, TYPE_CHECK_ONLY]),
     "E01": Observation({b"T.zum": WITHOUT_ERROR}, BUILD + [b"--output=t"], environment={b"TMPDIR": b"/nonexistent" + NOT_UTF8}),
     "E02": Observation({b"T.zum": program(EMBED % NOT_UTF8, pragma=b"pragma Unsafe_Module;\n")}, BUILD + [b"--output=t"]),
     "E03": Observation({b"T.zum": program(EMBED % JAPANESE, pragma=b"pragma Unsafe_Module;\n")}, BUILD + [b"--output=t"]),
+    "E04": Observation({b"T.zum": program(EMBED_OF_C_ESCAPES_THAT_THE_C_COMPILER_WRITES_AS_BYTES, pragma=b"pragma Unsafe_Module;\n")}, BUILD + [b"--output=t"]),
 }
 
 
