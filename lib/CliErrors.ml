@@ -140,10 +140,10 @@ let render (error: t): err_text =
        Break;
        Text reason
      ]
-  | ArgumentIsNotUtf8 argument_with_those_bytes_in_hexadecimal ->
+  | ArgumentIsNotUtf8 argument_with_each_byte_that_is_not_utf8_in_hexadecimal ->
      [
        Text "The argument ";
-       Code argument_with_those_bytes_in_hexadecimal;
+       Code argument_with_each_byte_that_is_not_utf8_in_hexadecimal;
        Text " is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as ";
        Code "\\x";
        Text " and two hexadecimal digits."
