@@ -1,0 +1,1505 @@
+{
+ "meta": {
+  "schema_version": 2,
+  "subject": "issue #228: コンパイルの時間が、インスタンスのメソッド、union、型クラスの数と、ブロックの入れ子の深さに対して、線形より速く伸びる（#200 の残り）",
+  "generated_at": "2026-12-08T07:30:00Z",
+  "repo_root": "/home/user/zustral-beta",
+  "git_ref": "claude/happy-feynman-jy74x8 4c72bb003d52e04fa3ca412fb09861b8950f6d50。origin/master と同じコミットである。",
+  "investigations": [
+   {
+    "skill": "pstack:how",
+    "question": "issue の4項目のそれぞれは、どのコードで、誰が呼び、リストの順に頼る読み手はあるか。どのテストが固定しているか。CI のどの検査を通す必要があるか。4つの形のプログラムは、どう書くか。直す場所と、測るプログラムを決めるために選んだ。読み取り専用のサブエージェント1つに渡した。"
+   },
+   {
+    "skill": "pstack:why",
+    "question": "リストをたどる作りは、誰がいつ選んだか。#200 は、なぜ4項目を範囲外にしたか。終わりの条件と、速さのテストを置かない決まりは、どこに書いてあるか。`let` の入れ子を直すかどうかの判断に関わるので選んだ。記録は自分で読んだ。"
+   }
+  ],
+  "omitted": "how の報告は、そのまま載せた。issue の4項目の外で見つかった、線形を超える所（インスタンスの探索、インスタンスの宣言、メソッドの突き合わせ、モジュールのリストの連結）は、how.gotchas にある。"
+ },
+ "problem": {
+  "summary": "#200 が範囲外にした4つの処理（`Env.store_method_body`、union と型クラスを引く5つの関数、`CRenderer.render_stmt` の `CBlock` 以外の腕、`let` の入れ子の深い再帰）が、それぞれの形のプログラムで、N の2乗になる。issue は、どの形でも、N を2倍にすると時間がほぼ2倍になることを求めている。",
+  "scope": "含めた範囲: `lib/Env.ml` のインスタンスのメソッド、union、型クラスの置き方と引き方、`lib/CRenderer.ml` の `render_stmt`、`let` を入れ子にする段と、その本体に再帰する段、テストと CI の検査、4つの形の書き方。外した範囲: 時間の実測（次の段で行う）、Decimal、標準ライブラリ。"
+ },
+ "related_files": [
+  {
+   "path": "lib/Env.ml",
+   "relevance": "high",
+   "role": "環境の本体。宣言の表とリスト、register、get_*、store_*、モノモーフの表がある。A と B の対象はすべてここにある。",
+   "key_symbols": [
+    {
+     "name": "decl_env",
+     "kind": "type",
+     "location": "lib/Env.ml:39-47",
+     "note": "宣言の環境。by_name、records、functions は Map。unions、union_cases、typeclasses、typeclass_methods は新しい順のリスト。"
+    },
+    {
+     "name": "add_declaration",
+     "kind": "function",
+     "location": "lib/Env.ml:51-60",
+     "note": "宣言を by_name と種類ごとの表かリストに足す。関数は置き直し、union などは cons。"
+    },
+    {
+     "name": "ins_meth_env",
+     "kind": "type",
+     "location": "lib/Env.ml:25",
+     "note": "インスタンスのメソッドの環境。ins_meth_rec list で、表はない。"
+    },
+    {
+     "name": "env",
+     "kind": "type",
+     "location": "lib/Env.ml:103-114",
+     "note": "Env { mods; methods; decls; instances; monos; exports; supply }。mods、methods、instances はリスト。"
+    },
+    {
+     "name": "register",
+     "kind": "function",
+     "location": "lib/Env.ml:226-282",
+     "note": "宣言とインスタンスのメソッドが環境に入る唯一の道。NewUnion の腕の予約 ID の確認が List.exists (257行目)。"
+    },
+    {
+     "name": "get_typeclass",
+     "kind": "function",
+     "location": "lib/Env.ml:303-307",
+     "note": "typeclasses を List.find_opt でたどる。"
+    },
+    {
+     "name": "get_union",
+     "kind": "function",
+     "location": "lib/Env.ml:314-318",
+     "note": "unions を List.find_opt でたどる。"
+    },
+    {
+     "name": "get_union_cases",
+     "kind": "function",
+     "location": "lib/Env.ml:349-354",
+     "note": "union_cases 全体を List.filter して List.rev する。宣言順で返す。"
+    },
+    {
+     "name": "get_typeclass_methods",
+     "kind": "function",
+     "location": "lib/Env.ml:331-335",
+     "note": "typeclass_methods 全体を List.filter して List.rev する。宣言順で返す。"
+    },
+    {
+     "name": "get_instance_method",
+     "kind": "function",
+     "location": "lib/Env.ml:326-329",
+     "note": "methods を ins_meth_id で List.find_opt する。"
+    },
+    {
+     "name": "get_instance_method_from_instance_id_and_method_name",
+     "kind": "function",
+     "location": "lib/Env.ml:453-461",
+     "note": "methods を (instance_id, name) で List.find_opt する。"
+    },
+    {
+     "name": "store_method_body",
+     "kind": "function",
+     "location": "lib/Env.ml:436-442",
+     "note": "get_instance_method で1回、List.filter でもう1回、methods 全体をたどり、置き直したメソッドを先頭に cons する。"
+    },
+    {
+     "name": "replace_method_body",
+     "kind": "function",
+     "location": "lib/Env.ml:444-451",
+     "note": "すでに本体があれば internal_err。なければ body に Some を入れる。"
+    },
+    {
+     "name": "store_function_body",
+     "kind": "function",
+     "location": "lib/Env.ml:416-434",
+     "note": "#200 で直した形。get_function (Map) と add_declaration で FunctionsById に置き直すだけ。"
+    },
+    {
+     "name": "FunctionsById / RecordsById / DeclarationsByName",
+     "kind": "type",
+     "location": "lib/Env.ml:28-30",
+     "note": "Map.Make で、比較は Stdlib.compare。コメントは「ID は plain data」。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Env.mli",
+   "relevance": "high",
+   "role": "環境の公開面。env は抽象型で、単体テストは Env の内部の表に触れられない。",
+   "key_symbols": [
+    {
+     "name": "get_typeclass_methods",
+     "kind": "function",
+     "location": "lib/Env.mli:134-135",
+     "note": "宣言順で返すと約束している。"
+    },
+    {
+     "name": "get_union_cases",
+     "kind": "function",
+     "location": "lib/Env.mli:143-144",
+     "note": "宣言順で返すと約束している。"
+    },
+    {
+     "name": "store_method_body",
+     "kind": "function",
+     "location": "lib/Env.mli:164",
+     "note": "本体を置いた環境を返す。"
+    }
+   ]
+  },
+  {
+   "path": "lib/EnvTypes.ml",
+   "relevance": "high",
+   "role": "環境が持つ宣言の型。union_decl、union_case_decl、typeclass_decl、instance_decl、typeclass_method_decl、ins_meth_rec、registration。",
+   "key_symbols": [
+    {
+     "name": "ins_meth_rec",
+     "kind": "type",
+     "location": "lib/EnvTypes.ml:188-198",
+     "note": "InsMethRec { id; instance_id; method_id; ...; body: tstmt option }。"
+    },
+    {
+     "name": "decl",
+     "kind": "type",
+     "location": "lib/EnvTypes.ml:168-185",
+     "note": "Constant | Record | Union | UnionCase | Function | TypeClass | TypeClassMethod。"
+    },
+    {
+     "name": "registration",
+     "kind": "type",
+     "location": "lib/EnvTypes.ml:345-354",
+     "note": "GADT。NewConstant から NewInstanceMethod まで9つ。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Id.ml",
+   "relevance": "high",
+   "role": "ID の型。decl_id は DeclId of int で、constant、union_case、typeclass_method、function、typeclass、record、union、instance の ID はすべてそれの別名。ins_meth_id は InsMethId of int。",
+   "key_symbols": [
+    {
+     "name": "decl_id",
+     "kind": "type",
+     "location": "lib/Id.ml:12-13",
+     "note": "DeclId of int。"
+    },
+    {
+     "name": "ins_meth_id",
+     "kind": "type",
+     "location": "lib/Id.ml:43-44",
+     "note": "InsMethId of int。"
+    },
+    {
+     "name": "compare_instance_id",
+     "kind": "function",
+     "location": "lib/Id.ml:129-130",
+     "note": "Id が出す順序の関数はこれだけ。ほかの ID は、Env.ml が Stdlib.compare で比べる。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Id.mli",
+   "relevance": "medium",
+   "role": "ID の型は抽象で、順序は instance_id にしか出ていない。Map のキーにするには Stdlib.compare を使うか、compare を足す。",
+   "key_symbols": [
+    {
+     "name": "compare_instance_id",
+     "kind": "function",
+     "location": "lib/Id.mli:114",
+     "note": "唯一の比較の関数。"
+    },
+    {
+     "name": "ins_meth_id_number",
+     "kind": "function",
+     "location": "lib/Id.mli:120",
+     "note": "C の名前に使う番号。"
+    }
+   ]
+  },
+  {
+   "path": "lib/CRenderer.ml",
+   "relevance": "high",
+   "role": "C の木を行のリストに書き出す。C の項目の対象。",
+   "key_symbols": [
+    {
+     "name": "render_stmt",
+     "kind": "function",
+     "location": "lib/CRenderer.ml:99-171",
+     "note": "(i: indentation) (stmt: c_stmt): line list。非公開で、render_program からだけ呼ばれる。"
+    },
+    {
+     "name": "render_switch_case",
+     "kind": "function",
+     "location": "lib/CRenderer.ml:173-178",
+     "note": "List.concat で、ブロックの行は真ん中。"
+    },
+    {
+     "name": "render_decl",
+     "kind": "function",
+     "location": "lib/CRenderer.ml:42-93",
+     "note": "CFunctionDefinition の腕 (88-93) で render_stmt を呼ぶ。"
+    }
+   ]
+  },
+  {
+   "path": "lib/ConcatWithoutCopyingTheLastList.ml",
+   "relevance": "high",
+   "role": "#200 で足した関数。最後のリストを写さない。",
+   "key_symbols": [
+    {
+     "name": "concat_without_copying_the_last_list",
+     "kind": "function",
+     "location": "lib/ConcatWithoutCopyingTheLastList.ml:9-13",
+     "note": "'a list list -> 'a list。first @ (再帰) で、最後だけそのまま。自身は非末尾再帰だが、深さはリストの個数。"
+    }
+   ]
+  },
+  {
+   "path": "lib/CRepr.ml",
+   "relevance": "high",
+   "role": "C の構文木 c_stmt の定義。",
+   "key_symbols": [
+    {
+     "name": "c_stmt",
+     "kind": "type",
+     "location": "lib/CRepr.ml:75-86",
+     "note": "CLet | CAssign | CDiscarding | CIf | CSwitch | CWhile | CFor | CReturn | CBlock of c_stmt list | CExplicitBlock of c_stmt list | CLocalFunctionDeclaration。"
+    }
+   ]
+  },
+  {
+   "path": "lib/CodeGen.ml",
+   "relevance": "high",
+   "role": "単相化した木 (Mtast) から C の木を作る。let を CBlock [宣言; 残り] にする所。",
+   "key_symbols": [
+    {
+     "name": "gen_stmt",
+     "kind": "function",
+     "location": "lib/CodeGen.ml:332-422",
+     "note": "MLet (339-342) は CBlock [l; b]、MBlock (419-422) は CBlock [a; b]、MDestructure (343-349) は CBlock (宣言 :: 束縛 @ [b'])。非末尾再帰。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Stages.ml",
+   "relevance": "high",
+   "role": "各段の構文木の型の定義。",
+   "key_symbols": [
+    {
+     "name": "Ast.astmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:33-61",
+     "note": "ALet of span * mutability * identifier * qtypespec * qident * aexpr * astmt (35行目)。ABlock は61行目。"
+    },
+    {
+     "name": "AstLC.astmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:161-187",
+     "note": "ALet は値を持たず astmt だけ (163行目)。ABlock は187行目。"
+    },
+    {
+     "name": "AstDP.astmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:247-274",
+     "note": "ALet は249行目。"
+    },
+    {
+     "name": "AstDB.astmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:328-357",
+     "note": "ALet は330行目。"
+    },
+    {
+     "name": "Tast.tstmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:(522, 544)",
+     "note": "TLet は522行目、TBlock は544行目。"
+    },
+    {
+     "name": "Mtast.mstmt",
+     "kind": "type",
+     "location": "lib/Stages.ml:(677, 697)",
+     "note": "MLet は677行目、MBlock は697行目。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Cst.ml",
+   "relevance": "medium",
+   "role": "解析した木。ブロックは平らな要素のリスト。let は文ではなく concrete_block_elem。",
+   "key_symbols": [
+    {
+     "name": "cstmt の CBlock",
+     "kind": "type",
+     "location": "lib/Cst.ml:124",
+     "note": "CBlock of span * concrete_block_elem list。"
+    },
+    {
+     "name": "concrete_block_elem",
+     "kind": "type",
+     "location": "lib/Cst.ml:129-132",
+     "note": "CLet | CDestructure | CStatement。"
+    }
+   ]
+  },
+  {
+   "path": "lib/AbstractionPass.ml",
+   "relevance": "high",
+   "role": "平らなブロックを、let の入れ子に直す。N 個の文が N 段の入れ子になる最初の場所。",
+   "key_symbols": [
+    {
+     "name": "let_reshape",
+     "kind": "function",
+     "location": "lib/AbstractionPass.ml:133-151",
+     "note": "先頭が CLet なら ALet に残りを入れ、CStatement なら ABlock (s, 残り) にする。残りへの再帰は構築の引数で、末尾再帰でない。"
+    }
+   ]
+  },
+  {
+   "path": "lib/LiftControlPass.ml",
+   "relevance": "medium",
+   "role": "各 let を ALet (ABlock (AInitialAssign, 残り)) にする。let 1個で2段の入れ子。",
+   "key_symbols": [
+    {
+     "name": "lift",
+     "kind": "function",
+     "location": "lib/LiftControlPass.ml:19-25",
+     "note": "Ast.ALet の腕で残りに再帰してから構築する。"
+    }
+   ]
+  },
+  {
+   "path": "lib/TypingPass.ml",
+   "relevance": "high",
+   "role": "型を付ける。ALet から TLet、ABlock から TBlock。union の case の取得もここ。",
+   "key_symbols": [
+    {
+     "name": "augment_stmt",
+     "kind": "function",
+     "location": "lib/TypingPass.ml:148-185",
+     "note": "文の振り分け。"
+    },
+    {
+     "name": "augment_let",
+     "kind": "function",
+     "location": "lib/TypingPass.ml:187-197",
+     "note": "本体に再帰した後で TLet を作り remove_var する。非末尾。"
+    },
+    {
+     "name": "augment_block",
+     "kind": "function",
+     "location": "lib/TypingPass.ml:527-542",
+     "note": "二つの文に再帰した後で TBlock を作る。"
+    },
+    {
+     "name": "get_union_type_definition",
+     "kind": "function",
+     "location": "lib/TypingPass.ml:620-645",
+     "note": "get_union_cases を呼ぶ。case 文ごとに1回。"
+    },
+    {
+     "name": "group_cases_whens",
+     "kind": "function",
+     "location": "lib/TypingPass.ml:649-651",
+     "note": "when を、union の宣言順の case に並べ直す。"
+    }
+   ]
+  },
+  {
+   "path": "lib/Monomorphize.ml",
+   "relevance": "high",
+   "role": "TLet から MLet へ。union の case と型引数。モノモーフの登録順が C の名前の ID になる。",
+   "key_symbols": [
+    {
+     "name": "monomorphize_stmt",
+     "kind": "function",
+     "location": "lib/Monomorphize.ml:347-399",
+     "note": "TLet (351-354)、TBlock (396-399)。非末尾。"
+    },
+    {
+     "name": "monomorphize_named_type",
+     "kind": "function",
+     "location": "lib/Monomorphize.ml:98-110",
+     "note": "型の出現ごとに get_union / get_record。"
+    },
+    {
+     "name": "get_method_definition",
+     "kind": "function",
+     "location": "lib/Monomorphize.ml:716-725",
+     "note": "get_instance_method を呼ぶ。メソッドのモノモーフごと。"
+    }
+   ]
+  },
+  {
+   "path": "lib/ExtractionPass.ml",
+   "relevance": "high",
+   "role": "宣言を環境に足す順を決める。union、型クラス、インスタンスの足し方。",
+   "key_symbols": [
+    {
+     "name": "CUnion の腕",
+     "kind": "function",
+     "location": "lib/ExtractionPass.ml:391-413",
+     "note": "register NewUnion の後に add_union_cases。"
+    },
+    {
+     "name": "CTypeclass の腕",
+     "kind": "function",
+     "location": "lib/ExtractionPass.ml:517-540",
+     "note": "register NewTypeClass の後に add_type_class_methods。"
+    },
+    {
+     "name": "CInstance の腕",
+     "kind": "function",
+     "location": "lib/ExtractionPass.ml:583-619",
+     "note": "register NewInstance、get_typeclass_methods (585行目)、check_instance_methods_match_typeclass (614行目)、add_instance_methods。"
+    },
+    {
+     "name": "add_union_cases / add_type_class_methods / add_instance_methods",
+     "kind": "function",
+     "location": "lib/ExtractionPass.ml:620-650",
+     "note": "register を1つずつ呼ぶ。足す順は、書いた順。"
+    }
+   ]
+  },
+  {
+   "path": "lib/InstanceMethodsMatchTypeclass.ml",
+   "relevance": "medium",
+   "role": "インスタンスのメソッドを、型クラスのメソッドの順に検査する。",
+   "key_symbols": [
+    {
+     "name": "check_instance_methods_match_typeclass",
+     "kind": "function",
+     "location": "lib/InstanceMethodsMatchTypeclass.ml:17-66",
+     "note": "typeclass_methods を List.iter で宣言順にたどり、最初に違ったものでエラー。型クラスのメソッド M 個に対し、各メソッドがインスタンスのメソッド全体を List.filter する (M×M)。"
+    }
+   ]
+  },
+  {
+   "path": "lib/TypeMatch.ml",
+   "relevance": "medium",
+   "role": "インスタンスの探索。呼び出し1回ごとに、見えるインスタンス全部をたどる。",
+   "key_symbols": [
+    {
+     "name": "try_get_instance_among",
+     "kind": "function",
+     "location": "lib/TypeMatch.ml:285-315",
+     "note": "instances を List.filter_map で全部たどる。"
+    },
+    {
+     "name": "get_method_of_instance",
+     "kind": "function",
+     "location": "lib/TypeMatch.ml:350-352",
+     "note": "get_instance_method_from_instance_id_and_method_name を呼ぶ。"
+    }
+   ]
+  },
+  {
+   "path": "test/UnexecutedDeclarationsTest.ml",
+   "relevance": "high",
+   "role": "Env の miss のエラー文と、予約 ID の二重登録、本体の二重保存を固定する単体テスト。",
+   "key_symbols": [
+    {
+     "name": "test_lookups_by_an_id_from_a_later_environment",
+     "kind": "function",
+     "location": "test/UnexecutedDeclarationsTest.ml:164-212",
+     "note": "get_typeclass、get_union、get_instance_method などの miss のエラー文。"
+    },
+    {
+     "name": "test_a_reserved_id_registered_twice",
+     "kind": "function",
+     "location": "test/UnexecutedDeclarationsTest.ml:269-287",
+     "note": "register の予約 ID の確認 (lib/Env.ml:253, 257) を固定する。"
+    },
+    {
+     "name": "test_a_method_body_stored_twice",
+     "kind": "function",
+     "location": "test/UnexecutedDeclarationsTest.ml:304-311",
+     "note": "store_method_body の2回目が internal_err。"
+    }
+   ]
+  },
+  {
+   "path": "test/EnvTest.ml",
+   "relevance": "medium",
+   "role": "ID が別の環境の系譜から来たときの Env の振る舞い。",
+   "key_symbols": [
+    {
+     "name": "suite",
+     "kind": "const",
+     "location": "test/EnvTest.ml:125-132",
+     "note": "3つのテスト。内部の表には触れない。"
+    }
+   ]
+  },
+  {
+   "path": "test/ConcatWithoutCopyingTheLastListTest.ml",
+   "relevance": "medium",
+   "role": "最後のリストが == で同じであることを固定する。単体テストの足し方の見本。",
+   "key_symbols": [
+    {
+     "name": "suite",
+     "kind": "const",
+     "location": "test/ConcatWithoutCopyingTheLastListTest.ml:22-26",
+     "note": "OUnit2。末尾に let _ = run_test_tt_main suite。"
+    }
+   ]
+  },
+  {
+   "path": "test/dune",
+   "relevance": "medium",
+   "role": "単体テストの登録場所。(tests (names ...)) に名前を足す。",
+   "key_symbols": [
+    {
+     "name": "tests",
+     "kind": "config",
+     "location": "test/dune:1-19",
+     "note": "names の一覧に ConcatWithoutCopyingTheLastListTest がある。新しいテストは、ここに名前を足し、test/ に同名の .ml を置く。"
+    }
+   ]
+  },
+  {
+   "path": "tools/refactoring/check.sh",
+   "relevance": "medium",
+   "role": "base との等価性とほかの検査をまとめて走らせる。",
+   "key_symbols": [
+    {
+     "name": "check.sh BASE_REF [--normalize-ids] [--quick]",
+     "kind": "config",
+     "location": "tools/refactoring/check.sh:2-3",
+     "note": "--quick は単体テスト、e2e、cli テストを飛ばす。"
+    }
+   ]
+  }
+ ],
+ "responsibilities": [
+  {
+   "component": "Env",
+   "path": "lib/Env.ml",
+   "responsibility": "宣言、インスタンス、インスタンスのメソッド、モノモーフ、輸出関数、ID の供給を、1つの不変な値として持つ。ID を作るのはここだけ。",
+   "collaborators": [
+    "EnvTypes",
+    "Id",
+    "Supply",
+    "ExtractionPass",
+    "BodyExtractionPass",
+    "TypingPass",
+    "Monomorphize"
+   ]
+  },
+  {
+   "component": "ExtractionPass",
+   "path": "lib/ExtractionPass.ml",
+   "responsibility": "連結した宣言を register で環境に入れる。足す順は、union、その case、型クラス、そのメソッド、インスタンス、そのメソッド。",
+   "collaborators": [
+    "Env",
+    "TypeClasses",
+    "InstanceMethodsMatchTypeclass"
+   ]
+  },
+  {
+   "component": "BodyExtractionPass",
+   "path": "lib/BodyExtractionPass.ml",
+   "responsibility": "型検査した関数とメソッドの本体を、環境に置き直す。",
+   "collaborators": [
+    "Env.store_function_body",
+    "Env.store_method_body"
+   ]
+  },
+  {
+   "component": "CRenderer",
+   "path": "lib/CRenderer.ml",
+   "responsibility": "c_stmt を行 (Line) のリストにし、文字列にする。",
+   "collaborators": [
+    "CRepr",
+    "ConcatWithoutCopyingTheLastList",
+    "CodeGen"
+   ]
+  },
+  {
+   "component": "CodeGen",
+   "path": "lib/CodeGen.ml",
+   "responsibility": "Mtast を c_stmt にする。MLet と MBlock が CBlock の入れ子を作る。",
+   "collaborators": [
+    "Env",
+    "CRepr"
+   ]
+  },
+  {
+   "component": "AbstractionPass",
+   "path": "lib/AbstractionPass.ml",
+   "responsibility": "解析した木 (Cst) を Ast に直し、ブロックの平らな要素を let の入れ子にする。",
+   "collaborators": [
+    "Cst",
+    "Stages.Ast"
+   ]
+  }
+ ],
+ "how": {
+  "overview": "issue #228 は、#200 が範囲外にした4項目である。環境 (lib/Env.ml) は、モジュール、インスタンス、インスタンスのメソッドをリストで持ち、union、union の case、型クラス、型クラスのメソッドは種類ごとのリストで持つ。関数、レコード、名前は Map で持つ (#143、#200)。リストを引く関数は、宣言の数に比例して全体をたどる。union や型クラスの検索は、使う場所ごとに呼ばれる。C の書き出し (lib/CRenderer.ml) は、CBlock だけ最後のリストを写さず、CIf、CWhile、CFor、CSwitch、CExplicitBlock は List.concat で入れ子の行を毎回写す。let も、let 以外の文も、N 個並ぶと、Cst 以降のすべての木で N 段の入れ子になる。再帰する段のほとんどは末尾再帰でない。リポジトリに、スタックや GC の設定、深い入れ子のテスト、時間のテストはない。OCaml は、nixpkgs 23.05 の ocamlPackages なので 4.14 系である。",
+  "key_concepts": [
+   {
+    "name": "宣言のリスト (新しい順)",
+    "meaning": "unions、union_cases、typeclasses、typeclass_methods は cons で足す。読む側は、先頭が新しいことを前提に List.rev で宣言順に戻す。",
+    "evidence": "lib/Env.ml:57-60, lib/Env.ml:334-335, lib/Env.ml:352-354"
+   },
+   {
+    "name": "ID の表 (#143、#200)",
+    "meaning": "RecordsById と FunctionsById は、キーが ID の Map。比較は Stdlib.compare。関数とレコードはリストに入らない。",
+    "evidence": "lib/Env.ml:29-30, lib/Env.ml:55-56"
+   },
+   {
+    "name": "ID は plain data",
+    "meaning": "ID の型は抽象だが、実体は DeclId of int か InsMethId of int。Stdlib.compare で順序が付く。Id.mli が出す比較の関数は compare_instance_id だけ。",
+    "evidence": "lib/Id.ml:12, lib/Id.ml:43, lib/Env.ml:28-30, lib/Id.mli:114"
+   },
+   {
+    "name": "予約した ID",
+    "meaning": "レコードと union の ID は、登録より前に reserve_*_id で作る。register はその ID が使われていないかを確かめる。レコードは Map、union は List.exists。",
+    "evidence": "lib/Env.ml:239-246, lib/Env.ml:253, lib/Env.ml:256-257, lib/Env.ml:284-292"
+   },
+   {
+    "name": "ID の番号と C の名前",
+    "meaning": "関数の ID の番号は C の名前に出る。register は、レコードや union でも番号を1つ使う (add_reserved)。表の形を変えても、番号の振り方は変えてはいけない。",
+    "evidence": "lib/Env.ml:235-246, lib/Id.mli:116-119"
+   },
+   {
+    "name": "CBlock は括弧を出さない",
+    "meaning": "render_stmt の CBlock の腕は行を足さず、子の行をつなぐだけ。let の入れ子は、C の出力の入れ子ではなく、木の入れ子である。",
+    "evidence": "lib/CRenderer.ml:151-152"
+   },
+   {
+    "name": "1つの let が2段の入れ子",
+    "meaning": "AbstractionPass が ALet (残り) を作り、LiftControlPass が ALet (ABlock (AInitialAssign, 残り)) にする。Tast は TLet (TBlock (TInitialAssign, 残り))、C は CBlock [宣言; CBlock [代入; 残り]] になる。let 以外の文も ABlock (s, 残り) で右に入れ子になる。",
+    "evidence": "lib/AbstractionPass.ml:136-149, lib/LiftControlPass.ml:23-25, lib/CodeGen.ml:339-342, lib/CodeGen.ml:419-422"
+   }
+  ],
+  "flows": [
+   {
+    "trigger": "インスタンスのメソッドの本体が置かれるまで",
+    "steps": [
+     {
+      "location": "lib/ExtractionPass.ml:583",
+      "symbol": "register NewInstance",
+      "action": "インスタンスを instances に cons する。"
+     },
+     {
+      "location": "lib/ExtractionPass.ml:647",
+      "symbol": "add_instance_methods (register NewInstanceMethod)",
+      "action": "メソッドごとに fresh_ins_meth_id で ID を作り、body=None の InsMethRec を methods に cons する (lib/Env.ml:277-282)。書いた順に足す。"
+     },
+     {
+      "location": "lib/TypingPass.ml:806",
+      "symbol": "augment_method_def",
+      "action": "get_instance_method でメソッドの typarams を引く (methods を List.find_opt)。型を付けた本体は TypedMethodDef に入る。"
+     },
+     {
+      "location": "lib/BodyExtractionPass.ml:24-27",
+      "symbol": "extract_method",
+      "action": "TInstance の各メソッドについて store_method_body を呼ぶ (iter_with_context)。"
+     },
+     {
+      "location": "lib/Env.ml:436-442",
+      "symbol": "store_method_body",
+      "action": "get_instance_method (methods を1回たどる)。List.filter で古い1つを外す (もう1回たどる)。新しいメソッドを先頭に cons する。"
+     },
+     {
+      "location": "lib/Env.ml:444-451",
+      "symbol": "replace_method_body",
+      "action": "body が Some なら internal_err、None なら Some にする。"
+     }
+    ],
+    "result": "メソッド1つの本体を置くたびに methods 全体を2回たどるので、メソッドが M 個で M の2乗。置いた後のメソッドは先頭に移るので、methods の順は変わるが、順を読む処理はない。"
+   },
+   {
+    "trigger": "union の case が引かれるまで",
+    "steps": [
+     {
+      "location": "lib/ExtractionPass.ml:391",
+      "symbol": "register NewUnion",
+      "action": "予約済みの ID を List.exists で確かめ (lib/Env.ml:257)、unions に cons する。"
+     },
+     {
+      "location": "lib/ExtractionPass.ml:624",
+      "symbol": "add_union_cases (register NewUnionCase)",
+      "action": "case を書いた順に union_cases に cons する。"
+     },
+     {
+      "location": "lib/TypingPass.ml:641",
+      "symbol": "get_union_type_definition",
+      "action": "case 文のたびに get_union_cases env id を呼ぶ。"
+     },
+     {
+      "location": "lib/Env.ml:349-354",
+      "symbol": "get_union_cases",
+      "action": "union_cases 全体を List.filter して、List.rev で宣言順にする。"
+     },
+     {
+      "location": "lib/TypingPass.ml:649-651",
+      "symbol": "group_cases_whens",
+      "action": "when を、宣言順の case の順に並べ直す。"
+     },
+     {
+      "location": "lib/Monomorphize.ml:613-617",
+      "symbol": "monomorphize_decl の MonoUnionDefinition の腕",
+      "action": "get_union と get_union_cases を、union のモノモーフ1つずつについて呼ぶ。"
+     },
+     {
+      "location": "lib/CodeGen.ml:533-536",
+      "symbol": "CEnumDefinition",
+      "action": "case の順が、C の enum のタグの番号になる。"
+     }
+    ],
+    "result": "case の順は、宣言順で、C のタグの番号と switch の腕の順に出る。test-programs/suites/004-union/006-tags-follow-the-declaration-order が固定する。union の case を引く1回ごとに、全 union の全 case をたどる。"
+   },
+   {
+    "trigger": "let の並びが C の入れ子のブロックになって、行のリストに書き出されるまで",
+    "steps": [
+     {
+      "location": "lib/Parser.mly:374-380",
+      "symbol": "block / blocklist",
+      "action": "文の平らなリストを CBlock (span, elems) にする。let は CLet の要素 (lib/Parser.mly:323-329)。"
+     },
+     {
+      "location": "lib/AbstractionPass.ml:133-151",
+      "symbol": "let_reshape",
+      "action": "先頭が CLet なら ALet (残りを再帰して入れる)。CStatement なら ABlock (s, 残り)。"
+     },
+     {
+      "location": "lib/LiftControlPass.ml:23-25",
+      "symbol": "lift",
+      "action": "ALet を AstLC.ALet (ABlock (AInitialAssign, 残り)) にする。"
+     },
+     {
+      "location": "lib/DesugarPaths.ml:101-102",
+      "symbol": "transform_stmt",
+      "action": "ALet の本体に再帰する。"
+     },
+     {
+      "location": "lib/DesugarBorrows.ml:168-171",
+      "symbol": "transform_stmt",
+      "action": "ALet の本体に再帰する。"
+     },
+     {
+      "location": "lib/TypingPass.ml:187-197",
+      "symbol": "augment_let",
+      "action": "本体に型を付けてから TLet を作る。"
+     },
+     {
+      "location": "lib/EvaluationOrderOfStatement.ml:44-46",
+      "symbol": "fix_evaluation_order_of_nested_statement",
+      "action": "TLet の本体に再帰する。"
+     },
+     {
+      "location": "lib/Monomorphize.ml:351-354",
+      "symbol": "monomorphize_stmt",
+      "action": "TLet を MLet にする。"
+     },
+     {
+      "location": "lib/CodeGen.ml:339-342",
+      "symbol": "gen_stmt",
+      "action": "MLet (n, t, b) を CBlock [CLet (n, t, None); gen_stmt b] にする。MBlock (a, b) は CBlock [a; b] (419-422)。b を先に生成する。"
+     },
+     {
+      "location": "lib/CRenderer.ml:151-152",
+      "symbol": "render_stmt (CBlock)",
+      "action": "子を render_stmt し、concat_without_copying_the_last_list でつなぐ。最後のリスト (残り) は写さない。"
+     },
+     {
+      "location": "lib/CRenderer.ml:88-93",
+      "symbol": "render_decl (CFunctionDefinition)",
+      "action": "List.concat で、関数の頭、本体の行、閉じ括弧をつなぐ。"
+     }
+    ],
+    "result": "let が N 個なら、CBlock は 2N 段に入れ子になる。CBlock の腕は、最後の子の行を写さないので、行の写しは N に比例する。ただし、各段の再帰はスタックを使う。CIf、CWhile、CFor、CSwitch、CExplicitBlock の腕は、中の行を写す。"
+   }
+  ],
+  "gotchas": [
+   {
+    "description": "store_method_body は、置いたメソッドを methods の先頭に移す。methods の順は、登録順ではなくなる。読む側はすべて find_opt で、順に頼らないから問題ないが、Map にするときに、この順を保つ必要はない。",
+    "evidence": [
+     "lib/Env.ml:440-441",
+     "lib/Env.ml:326-329",
+     "lib/Env.ml:453-461"
+    ]
+   },
+   {
+    "description": "get_union_cases と get_typeclass_methods は、宣言順を約束する (Env.mli に明記)。リストを Map や別の構造にするときは、宣言順を保つ入れ物 (例: union ごとの case のリストを、登録時に union_id から引く Map に持つ) が要る。順は、C のタグの番号、when の並び、型クラスのメソッドの検査の順に出る。",
+    "evidence": [
+     "lib/Env.mli:134",
+     "lib/Env.mli:143",
+     "lib/Env.ml:352-354",
+     "lib/CodeGen.ml:533-536",
+     "lib/TypingPass.ml:649-651",
+     "lib/InstanceMethodsMatchTypeclass.ml:66"
+    ]
+   },
+   {
+    "description": "register の NewUnion の確認は、union の予約 ID を List.exists で調べる。レコードは Map (RecordsById.mem)。union の表を足すと、ここと get_union が同じ表を使える。ただし、union_id の番号は type_id の供給から来て、decl の供給と別。型 union_id と typeclass_id は別の型だが、実体は同じ DeclId なので、1つの Map に混ぜない。",
+    "evidence": [
+     "lib/Env.ml:253",
+     "lib/Env.ml:256-257",
+     "lib/Id.ml:84-92",
+     "lib/Id.ml:27-37"
+    ]
+   },
+   {
+    "description": "add_declaration は、Union、UnionCase、TypeClass、TypeClassMethod を、同じ名前の新しい宣言が来ても、古いものを消さずに cons する。関数は Map の置き直しで、古いものが消える。union などは置き直さないので、表にするとき、同じ ID を2回足すと上書きになる。register は ID を新しく作るので、重ならない。",
+    "evidence": [
+     "lib/Env.ml:49-60"
+    ]
+   },
+   {
+    "description": "CRenderer の List.concat は、最後のリストも写す (標準ライブラリの実装は l @ flatten r で、最後は c @ [] になる)。そのため、CIf と CWhile と CFor の中の行は、[閉じ括弧] の前にあるので、concat_without_copying_the_last_list に替えても写しは消えない。閉じ括弧の行を最後に置かず、中の行を最後に置く並びにはできない。行を逆順に集めるか、差分リストにするかの設計が要る。",
+    "evidence": [
+     "lib/CRenderer.ml:116-122",
+     "lib/CRenderer.ml:130-134",
+     "lib/CRenderer.ml:144-148",
+     "lib/CRenderer.ml:167-171",
+     "lib/CRenderer.ml:173-178"
+    ]
+   },
+   {
+    "description": "OCaml 4.14 の @ と List.concat と List.map は、末尾再帰でない。CIf の枝や switch の腕に長い行の列があると、@ の深さは行の数になる。stack の上限 (ulimit -s) の影響は、リポジトリのどこにも書かれていない。",
+    "evidence": [
+     "shell.nix:4",
+     "shell.nix:32",
+     "lib/CRenderer.ml:152"
+    ]
+   },
+   {
+    "description": "let だけでなく、普通の文も N 個並ぶと N 段の入れ子になる (ABlock (s, 残り))。#200 の「let が N 個」の形は、その一例にすぎない。生成器の if-after-each-variable も、if を挟むだけで、入れ子の深さは変わらない。",
+    "evidence": [
+     "lib/AbstractionPass.ml:145-149",
+     "lib/CodeGen.ml:419-422",
+     "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py:24-41"
+    ]
+   },
+   {
+    "description": "インスタンスの探索 (try_get_instance_among) は、見えるインスタンス全部を List.filter_map でたどる。呼び出し1回ごとに、インスタンスの数 I に比例する。ExtractionPass は、インスタンスを宣言するたびに module_instances (全 instances を filter) を呼ぶ。I 個で I の2乗。issue の4項目には入っていないが、「インスタンスの数に対して」速く伸びる原因になりうる。",
+    "evidence": [
+     "lib/TypeMatch.ml:285-304",
+     "lib/Env.ml:337-339",
+     "lib/ExtractionPass.ml:571-577",
+     "lib/Env.ml:405-410"
+    ]
+   },
+   {
+    "description": "check_instance_methods_match_typeclass は、型クラスのメソッドごとに、インスタンスのメソッド全体を List.filter する。メソッドが M 個で M の2乗。インスタンスの宣言ごとなので、メソッドを多く持つ型クラスのインスタンスが多いと、積になる。",
+    "evidence": [
+     "lib/InstanceMethodsMatchTypeclass.ml:49-66",
+     "lib/ExtractionPass.ml:614"
+    ]
+   },
+   {
+    "description": "get_typeclass は、型クラスのメソッド呼び出しごと (lib/TypeCheckExpr.ml:293) と get_decl_sident_or_die (lib/EnvExtras.ml:15) で呼ばれる。get_union は、union のコンストラクタ呼び出しごとと、union の型の出現ごと (monomorphize_named_type)、get_type_monomorph で呼ばれる。使用の数に、union の数が掛かる。",
+    "evidence": [
+     "lib/TypeCheckExpr.ml:287",
+     "lib/TypeCheckExpr.ml:293",
+     "lib/Env.ml:364",
+     "lib/Env.ml:508",
+     "lib/Monomorphize.ml:108",
+     "lib/Monomorphize.ml:140",
+     "lib/EnvExtras.ml:15"
+    ]
+   },
+   {
+    "description": "compile_mod は units @ [unit] でモジュールごとにリストを写す。モジュールが U 個で U の2乗。issue の対象ではないが、同じ種類の線形を超える所である。",
+    "evidence": [
+     "lib/Compiler.ml:102"
+    ]
+   },
+   {
+    "description": "CExplicitBlock の腕は、List.concat (List.map ...) を作ってから、もう一度 List.concat で包むので、中の行を2回写す。MFor と、書いた borrow (WrittenBorrow)、case の各腕 (when_to_case) が CExplicitBlock を作る。",
+    "evidence": [
+     "lib/CRenderer.ml:165-171",
+     "lib/CodeGen.ml:372-376",
+     "lib/CodeGen.ml:414-416",
+     "lib/CodeGen.ml:472"
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "item": "A",
+    "symbol": "Env.store_method_body (と methods: ins_meth_rec list)",
+    "implementation": "lib/Env.ml:436-442",
+    "callers": [
+     "lib/BodyExtractionPass.ml:27 extract_method が TInstance の各メソッドで呼ぶ(唯一の呼び出し元)",
+     "test/UnexecutedDeclarationsTest.ml:309 本体の二重保存のテスト"
+    ],
+    "order_dependence": "methods を読む関数は3つ。get_instance_method (lib/Env.ml:326-329)、get_instance_method_from_instance_id_and_method_name (lib/Env.ml:453-461)、store_method_body (register は cons するだけ)。どれも List.find_opt か cons で、最初に見つかったものを返すが、ID と (instance_id, name) の組は1つにしか一致しないので、順には頼らない。C の出力の順は、モノモーフの ID の順 (MonomorphsById) で、methods の順ではない。インスタンスのメソッドの読み手: get_instance_method は lib/TypingPass.ml:806、lib/Monomorphize.ml:717、lib/NameOfGenericDeclaration.ml:26。get_instance_method_from_... は lib/TypeMatch.ml:351 (get_method_of_instance 経由で lib/TypeCheckExpr.ml:444 と lib/Monomorphize.ml:240)。#200 は store_function_body を、FunctionsById (Map、キーは function_id) に置き直す形にした (lib/Env.ml:416-434)。メソッドは、ins_meth_id (InsMethId of int) をキーにした Map にできる。(instance_id, name) で引く側には、別の索引が要る。",
+    "pinning_tests": [
+     "test/UnexecutedDeclarationsTest.ml:304-311 test_a_method_body_stored_twice (二重保存のエラー文)",
+     "test/UnexecutedDeclarationsTest.ml:164-212 get_instance_method と from_instance_id_and_method_name の miss のエラー文",
+     "test-programs/suites/008-typeclasses (29件) と 037-typeclass-and-environment-paths (60件) と 040-region-as-value-type の、インスタンスのメソッドを呼ぶプログラムの出力"
+    ]
+   },
+   {
+    "item": "B",
+    "symbol": "Env.register (NewUnion の予約 ID の確認)、get_union、get_typeclass、get_union_cases、get_typeclass_methods",
+    "implementation": "lib/Env.ml:256-257, 314-318, 303-307, 349-354, 331-335",
+    "callers": [
+     "get_union: lib/Env.ml:364, lib/Env.ml:508, lib/ExtractionPass.ml:147, lib/Monomorphize.ml:108, 140, 615, lib/CodeGen.ml:498, lib/NameOfGenericDeclaration.ml:20, lib/TypeCheckExpr.ml:287",
+     "get_typeclass: lib/TypeCheckExpr.ml:293, lib/EnvExtras.ml:15 (get_decl_sident_or_die を通って lib/TypeCheckExpr.ml:411, 438)",
+     "get_union_cases: lib/ExtractionPass.ml:148, lib/Monomorphize.ml:617, lib/TypingPass.ml:641",
+     "get_typeclass_methods: lib/ExtractionPass.ml:585 (インスタンス1つにつき1回)",
+     "register: lib/ExtractionPass.ml:306, 346, 391, 492, 517, 583, 624, 633, 647"
+    ],
+    "order_dependence": "get_union_cases の順は、(1) lib/Monomorphize.ml:617 が C の enum と構造体の case の順を決め、タグの番号になる (lib/CodeGen.ml:533-536)、(2) lib/TypingPass.ml:649-651 が when の並びを決める、(3) lib/ExtractionPass.ml:148 の region_held_by_value が List.find_map で最初に見つかった領域を返す (エラーに出る名前が case の順に頼る)。網羅性の検査 (lib/TypingPass.ml:612) は ident_set_eq で、順に頼らない。get_typeclass_methods の順は、lib/InstanceMethodsMatchTypeclass.ml:66 の List.iter で、複数のメソッドが欠けているとき、どのメソッドのエラーが先に出るかを決める。lib/ExtractionPass.ml:592 の find_opt は名前で引くので、順に頼らない。get_typeclass と get_union は、ID が1つにしか一致しないので、順に頼らない。足す順: union は register NewUnion、次に case を書いた順 (lib/ExtractionPass.ml:391-413)。型クラスは register NewTypeClass、次にメソッドを書いた順 (517-540)。インスタンスは register NewInstance、その後でメソッド (583-619)。",
+    "pinning_tests": [
+     "test-programs/suites/004-union/006-tags-follow-the-declaration-order (タグの番号が宣言順)",
+     "test-programs/suites/004-union (7件)",
+     "test-programs/suites/030-type-errors/005-case-non-exhaustive (網羅性)",
+     "test/UnexecutedDeclarationsTest.ml:164-212 get_typeclass と get_union の miss のエラー文",
+     "test/UnexecutedDeclarationsTest.ml:269-287 予約 ID の二重登録 (union は List.exists の腕を通る)",
+     "test/EnvTest.ml:75-125 NewUnion を register するテスト",
+     "複数の欠けたメソッドのどれが先に出るかを固定するテストは見つからなかった (031-declaration-errors/056 と 036-type-checker-paths/015 は、欠けているのが1つ)"
+    ]
+   },
+   {
+    "item": "C",
+    "symbol": "CRenderer.render_stmt",
+    "implementation": "lib/CRenderer.ml:99-171",
+    "callers": [
+     "lib/CRenderer.ml:91 render_decl (CFunctionDefinition)",
+     "lib/CRenderer.ml:118, 120 CIf",
+     "lib/CRenderer.ml:132 CWhile",
+     "lib/CRenderer.ml:146 CFor",
+     "lib/CRenderer.ml:152 CBlock",
+     "lib/CRenderer.ml:169 CExplicitBlock",
+     "lib/CRenderer.ml:176 render_switch_case",
+     "外部からは render_program (lib/CRenderer.mli) だけが呼ばれる。render_stmt は公開されていない。"
+    ],
+    "order_dependence": "腕ごとの様子。CLet、CAssign、CDiscarding、CReturn、CLocalFunctionDeclaration は1行で、入れ子なし。CIf (115-122): List.concat [頭; then の行; else の行; 閉じ]。入れ子の行は真ん中で、毎回写る。CSwitch (123-128): List.concat [頭; List.concat (map render_switch_case); 閉じ]。腕ごとに render_switch_case (173-178) が List.concat [case 行; 本体の行; break]。写る。CWhile (129-134) と CFor (135-148): List.concat [頭; 本体; 閉じ]。写る。CBlock (151-152): concat_without_copying_the_last_list。CodeGen は [宣言; 残り] の形で作るので、残りが最後で、写らない。CExplicitBlock (165-171): List.concat [開; List.concat (map render_stmt 子); 閉じ] で、二重に写る。同じファイルのほかの List.concat と @ は、37行目 (@、units の数)、61行目 (enum)、88行目 (関数の定義) で、本体の行を持つのは88行目だけ。行の順は、C のテキストの順そのもので、順に頼る読み手は render_line と String.concat だけ。",
+    "pinning_tests": [
+     "test/ConcatWithoutCopyingTheLastListTest.ml:11-20 (== で最後のリストを確かめる。2つ)",
+     "test/CRendererTest.ml:13-41 (render_expr だけ。render_stmt は直接テストされない)",
+     "test-programs/suites の全体: 生成した C の出力が実行結果に出る。tools/refactoring/equivalence.py が、リポジトリの全プログラムの生成した C を、base とバイト単位で比べる"
+    ]
+   },
+   {
+    "item": "D",
+    "symbol": "let の入れ子 (ALet、TLet、MLet、CBlock)",
+    "implementation": "lib/AbstractionPass.ml:133-151 (入れ子を作る), lib/CodeGen.ml:339-342 (C の木にする)",
+    "callers": [
+     "Cst.CBlock (lib/Cst.ml:124) → Ast.ALet/ABlock (lib/Stages.ml:35, 61) → AstLC (163, 187) → AstDP (249, 274) → AstDB (330, 357) → Tast.TLet/TBlock (522, 544) → Mtast.MLet/MBlock (677, 697) → CRepr.CBlock (lib/CRepr.ml:84)",
+     "let の「残り」を体として抱えるのは、Cst 以外のすべて (Cst は平らなリスト)。"
+    ],
+    "order_dependence": "本体に再帰する段。末尾再帰: lib/ReturnCheck.ml:44 (ends_in_return、ALet と ABlock の本体は末尾呼び出し)、lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml:17 と 27-28 (末尾)。末尾再帰でない: lib/AbstractionPass.ml:138 let_reshape、lib/LiftControlPass.ml:23-25 lift、lib/DesugarPaths.ml:101-102 transform_stmt、lib/DesugarBorrows.ml:168-171 transform_stmt、lib/TypingPass.ml:187-197 augment_let と 527-542 augment_block、lib/EvaluationOrderOfStatement.ml:44-50、lib/LinearityCheck.ml:454-461 (TLet の後で remove_entry) と 600-603 (TBlock。tbl を束縛して返す形で、末尾呼び出しになるかは確かめていない)、lib/TypeReplace.ml:137-140 と 190-193、lib/Monomorphize.ml:351-354 と 396-399、lib/CodeGen.ml:339-342 と 419-422、lib/CRenderer.ml:152。入れ子の深さは、let の数の2倍 (TLet と TBlock)。let を「宣言、初期化、残りの文のブロック」にする所は lib/CodeGen.ml:339-342 の MLet の腕 (CBlock [CLet; 残り])。初期化は、lib/LiftControlPass.ml:25 が、本体の先頭の AInitialAssign にする。",
+    "pinning_tests": [
+     "深い入れ子のプログラムのテストは、見つからなかった。test-programs/suites/039-numbering-order/001-names-in-nested-statements は、浅い入れ子の名前の番号を固定する。",
+     "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py が、variables-in-main の形で let を N 個書く(測定用で、CI にはない)",
+     "スタックと GC の設定は、リポジトリのどこにもない (OCAMLRUNPARAM、Gc.set、ulimit、ocamlopt_flags、link_flags を grep して、見つからなかった)。lib/dune の flags は -w だけ。"
+    ]
+   }
+  ],
+  "ci_gates": [
+   {
+    "name": "make",
+    "command": "nix-shell --command 'make'",
+    "checks": "コンパイラのビルド。警告4は lib/dune でエラー。"
+   },
+   {
+    "name": "make test",
+    "command": "nix-shell --command 'make test'",
+    "checks": "test/ の OUnit2 の単体テスト (dune runtest)。"
+   },
+   {
+    "name": "end-to-end tests",
+    "command": "nix-shell --command 'python test-programs/runner.py'",
+    "checks": "test-programs/suites の全プログラム (1539件) の、コンパイルの出力と実行の出力。"
+   },
+   {
+    "name": "command-line tests",
+    "command": "nix-shell --command 'python test-programs/cli-runner.py'",
+    "checks": "test-programs/cli の61件。timeout=600 だけが時間に関わる。"
+   },
+   {
+    "name": "metrics equal the record",
+    "command": "nix-shell --command 'tools/refactoring/measure.sh'",
+    "checks": "ファイルごとの行数などが tools/refactoring/expected/metrics.tsv と等しい。行数が変わる変更は measure.sh --record で記録し直す。"
+   },
+   {
+    "name": "no unused exports",
+    "command": "nix-shell --command 'tools/refactoring/unused-exports.sh'",
+    "checks": ".mli が出すものを、ほかのファイルが使う。expected/unused-exports.txt は空。"
+   },
+   {
+    "name": "every error message has a test",
+    "command": "nix-shell --command 'python tools/refactoring/unpinned-messages.py'",
+    "checks": "エラー文の各部分が、どこかのテストの期待出力にある。"
+   },
+   {
+    "name": "no error escapes a stage",
+    "command": "nix-shell --command 'python tools/refactoring/escape-check.py'",
+    "checks": "ドライバーが呼ぶ関数が、エラーを値で返す。"
+   },
+   {
+    "name": "only the environment makes IDs",
+    "command": "nix-shell --command 'python tools/refactoring/id-makers.py'",
+    "checks": "lib/Env.ml のほかに、Supply.initial と fresh_*_id を使うファイルがない。ID 用の Map を足す変更に関わる。"
+   },
+   {
+    "name": "every wording of an error message is shown by a program, or is on the record",
+    "command": "nix-shell --command 'tools/refactoring/coverage.sh --messages'",
+    "checks": "lib/*Errors.ml の各行を、プログラムが実行するか、記録に載っている。"
+   },
+   {
+    "name": "every line is executed by a test",
+    "command": "nix-shell --command 'tools/refactoring/coverage.sh --unexecuted --check'",
+    "checks": "コンパイラのどの行も、いずれかのテストで全部実行される。記録 expected/unexecuted-lines.tsv は空 (コメントの3行だけ)。"
+   },
+   {
+    "name": "equivalence with the base branch",
+    "command": "git fetch --depth=1 origin <base>; nix-shell --command 'tools/refactoring/check.sh FETCH_HEAD --quick'",
+    "checks": "PR のときだけ。リポジトリの全プログラムを、base のコンパイラと今のコンパイラでコンパイルし、生成した C、標準出力、標準エラー、終了コードを比べる。出力が違えば終了コード1で、警告になる。"
+   },
+   {
+    "name": "examples",
+    "command": "nix-shell --command 'bash run-examples.sh'",
+    "checks": "examples/ をビルドして実行する。"
+   },
+   {
+    "name": "build the stdlib",
+    "command": "nix-shell --command 'make -C standard clean && make -C standard'",
+    "checks": "standard/ をビルドする。"
+   },
+   {
+    "name": "test the stdlib",
+    "command": "nix-shell --command './standard/test_bin'",
+    "checks": "標準ライブラリのテスト。"
+   },
+   {
+    "name": "tools/refactoring/check.sh",
+    "command": "tools/refactoring/check.sh BASE_REF [--normalize-ids] [--quick]",
+    "checks": "base を cache (~/.cache/zustral-compilers) にビルドし、(--quick でなければ) 単体テスト、e2e、cli、そして等価性、metrics、unused exports、error messages、escape、id-makers の順に走らせる。ok か FAIL を1行ずつ出す。1 は失敗、2 はビルドや実行ができなかった。ZUSTRAL_NIX_FLAGS、ZUSTRAL_COMPILER_CACHE が環境変数。"
+   },
+   {
+    "name": "tools/refactoring/measure.sh",
+    "command": "measure.sh [--record | --self-test | --tree DIR]",
+    "checks": "列は file lines raise catch state io wildcard strings internal adhoc names planstate (expected/metrics.tsv、111行)。lib/Env.ml は651行、lib/CRenderer.ml は296行、lib/ConcatWithoutCopyingTheLastList.ml は13行と記録されている。"
+   },
+   {
+    "name": "tools/refactoring/coverage.sh",
+    "command": "coverage.sh [--record | --lines F | --errors [--only DIR] | --messages [--record] | --unexecuted [--check] [--only DIR|unit] | --kinds [--files]]",
+    "checks": "_build_coverage に bisect_ppx の版をビルドして測る。expected/coverage.txt には lib/Env.ml 99.73% (364/365)、lib/CRenderer.ml 100% (229/229) とある。"
+   },
+   {
+    "name": "tools/refactoring/run-every-ci-check-locally.sh",
+    "command": "nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'",
+    "checks": "CI の検査 (等価性を除く) を順に走らせ、1行ずつ ok か FAIL と時間を出す。ログは ZUSTRAL_CI_CHECK_LOG_DIR。"
+   }
+  ],
+  "program_shapes": [
+   {
+    "shape": "型クラスの宣言 (メソッドを複数持つ)",
+    "syntax_examples": [
+     "test-programs/suites/031-declaration-errors/056-instance-missing-a-method-that-is-never-called/Test.zum:2-5 (typeclass Two(T: Free) is、method one(x: T): Int64; method two(x: T): Int64; end;)",
+     "test-programs/suites/008-typeclasses/001-trivial-typeclass/Test.zum:8-10 (メソッド1つ)",
+     "test-programs/suites/008-typeclasses/017-method-typarams/Test.zum:6-9 (generic [R: Region] method ...)",
+     "lib/Parser.mly:230-241 (文法)"
+    ],
+    "limits": "メソッドの数の上限は、見つからなかった。メソッド名は、モジュールの中で、ほかの宣言、union の case、ほかの型クラスのメソッドと重ならない (name_must_be_free、lib/Env.ml:207-221)。型クラスのメソッドは、型クラスの型引数を引数か戻り値に含む (lib/TypeclassMethodMentionsTypeclassParameter.ml:20、呼び出し lib/ExtractionPass.ml:525)。メソッドの typarams は Region だけ (lib/TypeClasses.ml:232-239)。"
+   },
+   {
+    "shape": "インスタンスの宣言 (メソッドを複数持つ)",
+    "syntax_examples": [
+     "test-programs/suites/008-typeclasses/001-trivial-typeclass/Test.zum:12-31 (型ごとに instance を並べる)",
+     "test-programs/suites/031-declaration-errors/056-instance-missing-a-method-that-is-never-called/Test.zum:7-11",
+     "test-programs/suites/039-numbering-order/001-names-in-nested-statements/Test.zum:46-47",
+     "lib/Parser.mly:281-296 (文法。method_def は IS body=block END SEMI)"
+    ],
+    "limits": "インスタンスは、型クラスのメソッドを全部、ちょうど1回ずつ定義する (lib/InstanceMethodsMatchTypeclass.ml:49-66)。型クラスに無いメソッドは TypeclassNoMethod (lib/ExtractionPass.ml:592-600)。同じモジュールの同じ型クラスで、重なる型へのインスタンスは OverlappingInstances (lib/TypeClasses.ml:186-193、呼び出し lib/ExtractionPass.ml:571-577)。型は、モジュールか型クラスのどちらかが自分のもの (orphan rule、lib/TypeClasses.ml:195-222)。型引数は、名前の付いた型なら、互いに違う型変数 (lib/TypeClasses.ml:32-60)。N 個のインスタンスには、N 個の違う型 (レコード) が要る。"
+   },
+   {
+    "shape": "union の宣言と case 文",
+    "syntax_examples": [
+     "test-programs/suites/004-union/001-simple-union/Test.zum:2-13 (union の宣言。case Red; と case Integer is value: Int32;)",
+     "test-programs/suites/004-union/001-simple-union/Test.zum:17-24, 26-31 (case C of when Red do ... end case;)",
+     "test-programs/suites/004-union/006-tags-follow-the-declaration-order/Test.zum:16-32 (3つの union、1つは generic)",
+     "examples/generic-union/GenericUnion.zum:2-4",
+     "lib/Parser.mly:201-212 (文法), lib/Parser.mly:353-357 (when)"
+    ],
+    "limits": "union は case を1つ以上持つ (UnionWithoutCases、lib/ExtractionPass.ml:383-388)。case の名前は、モジュールの中で一意で、ほかの宣言と重ならない。case 文は、全部の case を1回ずつ書く (CaseNonExhaustive、lib/TypingPass.ml:618)。case 文の対象は、union の型で、公開されているか、同じモジュール (lib/TypingPass.ml:620-645)。"
+   },
+   {
+    "shape": "入れ子の if / while / for / borrow / case",
+    "syntax_examples": [
+     "test-programs/suites/039-numbering-order/001-names-in-nested-statements/Test.zum:101-140 (control: if の中の if と while、for の中の if、borrow の入れ子)",
+     "test-programs/suites/039-numbering-order/001-names-in-nested-statements/Test.zum:71-98 (case の中の if と case、for)",
+     "test-programs/suites/006-linearity/017-cant-consume-in-while/Test.zum:11-13 (while ... do ... end while;)",
+     "test-programs/suites/006-linearity/042-assign-in-for-loop-after-consume/Test.zum:16 (for i from 0 to 2 do ... end for;)",
+     "lib/Parser.mly:299-331 (文法。else if は ELSE_IF という1つの字句で、lib/Lexer.mll:108)"
+    ],
+    "limits": "if は if ... then ... else ... end if; または if ... then ... end if;。ブロックは文の列で、空にはできない (blocklist は statement を1つ以上)。let は文ではなく、残りのブロックを区切る (lib/Cst.ml:128)。ブロックを表す独立の構文は無い (lib/Parser.mly:374-380)。関数の本体が空のときだけ、CBlock [] になる (lib/Parser.mly:267-272)。入れ子の深さの上限は、コンパイラのどこにも見つからなかった。"
+   }
+  ]
+ },
+ "why": {
+  "findings": [
+   {
+    "id": "why-1",
+    "decision": "インスタンスのメソッド、union、型クラスをリストで持ち、`List.filter` や `List.find_opt` でたどる作りと、`CRenderer` の `List.concat`。",
+    "rationale": "フォーク元の Austral から来たコードで、Zustral で選んだ形ではない。",
+    "confidence": "inferred",
+    "evidence": [
+     {
+      "source": "d9f51a7a lib/Env.ml, lib/CRenderer.ml",
+      "supports": "`git log -S` で、`store_method_body`、`get_union_cases`、`CRenderer.ml` の `List.concat` が最初に現れるコミットが、2022-04-25 の Austral のコミット（More reporting）である。"
+     }
+    ],
+    "reasoning": "最初のコミットが Zustral のフォークより前なので、Zustral の設計の判断ではないと読んだ。Austral がなぜその形にしたかは、記録にない。",
+    "alternatives": []
+   },
+   {
+    "id": "why-2",
+    "decision": "#200 は、4項目を直さずに、範囲外にした。",
+    "rationale": "A、B、C は、#200 の2つの形（`variables-in-main`、`function-per-type`）に現れず、測っていなかったから。D（`let` の入れ子）は、文の表し方を変えることになるから。",
+    "confidence": "direct",
+    "evidence": [
+     {
+      "source": "docs/issues/20261201/issue-200/fix-plan.adoc:69-74",
+      "supports": "「範囲外」の節が、4項目と、それぞれを直さない理由を書いている。D は「文の表し方を変えることになるので、ここでは直さない」。"
+     },
+     {
+      "source": "https://github.com/seiei-sogen/zustral-beta/pull/229",
+      "supports": "PR #229 の本文の「コードレビュー」が、「前からある同じ形の処理（`store_method_body`、union と型クラスの探索、`CRenderer` のほかの腕）は、#228 にした」と書いている。"
+     }
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-3",
+    "decision": "終わりの条件は、「それぞれの形のプログラムで、N を 2 倍にすると、コンパイルの時間がほぼ 2 倍になる」である。",
+    "rationale": "issue #228 の「期待する動き」が、そう書いている。issue は、4項目のどれも「時間は測っていない」と書いている。",
+    "confidence": "direct",
+    "evidence": [
+     {
+      "source": "https://github.com/seiei-sogen/zustral-beta/issues/228",
+      "supports": "「期待する動き」と「起きること」の節。issue にコメントはない（2026-12-08 に確かめた）。"
+     }
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-4",
+    "decision": "速さを固定するテストは、置かない。",
+    "rationale": "リポジトリに、時間の上限を持つテストの置き場がないから。代わりに、測るプログラムの生成器を計画の隣に置き、前と後の時間を計画に書く。#143、#177、#200 が、同じにしている。",
+    "confidence": "direct",
+    "evidence": [
+     {
+      "source": "docs/issues/20261124/issue-177/fix-plan.adoc:73",
+      "supports": "「速さを固定するテストは置かない。リポジトリに、時間の上限を持つテストの置き場がない。#143 の修正（Z16）も置いていない」。"
+     },
+     {
+      "source": "docs/issues/20261201/issue-200/fix-plan.adoc:60",
+      "supports": "#200 も、同じ理由で置いていない。"
+     }
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-5",
+    "decision": "D（`let` の入れ子）で、2倍を超えて伸びると分かっているのは、小さい GC がスタックの全体を見る分（`caml_oldify_local_roots`）である。",
+    "rationale": "#200 を直した後の `function-per-type` を callgrind で数えた結果である。1600 個から 3200 個で、命令数の全体は 2.12 倍、`caml_oldify_local_roots` は 4.0 倍で、全体の 2.5% だった。時間の倍が命令数の倍より大きい分は、測っていない。",
+    "confidence": "direct",
+    "evidence": [
+     {
+      "source": "docs/issues/20261201/issue-200/fix-plan.adoc:129",
+      "supports": "「残った分」の節。「推測: ヒープが大きくなることによる、キャッシュの外れ」とも書いている。"
+     }
+    ],
+    "reasoning": null,
+    "alternatives": [
+     {
+      "explanation": "`function-per-type` には、`main` の中に `use{i}();` の文が N 個並ぶ。how.gotchas のとおり、`let` でない文も N 個並ぶと N 段の入れ子になる。4.0 倍は、`let` ではなく、文の並びの入れ子から来ている。",
+      "evidence_for": [
+       "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py:35-41 が、`function-per-type` の `main` に `use{i}();` を N 個書く。",
+       "lib/AbstractionPass.ml:145-149 が、文の並びを入れ子の ABlock にする。"
+      ],
+      "evidence_against_or_missing": [
+       "issue の文面は「`let` が N 個並ぶと」である。`let` の並びと文の並びのどちらが深いかは、測っていない。次の段で、スタックの深さと小さい GC の回数を測る。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "why-6",
+    "decision": "#228 は、README の「次にやること」の 1 に並んでいる。所有者の判断が要る、とは書かれていない。",
+    "rationale": "README は、判断が要る issue（#227、#241、#244、#248）に、そう書いている。#228 には書いていない。",
+    "confidence": "direct",
+    "evidence": [
+     {
+      "source": "README.md:117",
+      "supports": "「コンパイル時間: #228（…）」の行。"
+     }
+    ],
+    "reasoning": null,
+    "alternatives": []
+   }
+  ],
+  "sources_consulted": [
+   {
+    "category": "source_control",
+    "source": "git log -S（履歴を 1782 コミットまで深くした）",
+    "status": "searched",
+    "scope": "`store_method_body`、`get_union_cases`、`get_typeclass_methods`、`RecordsById`、`concat_without_copying_the_last_list`、`lib/CRenderer.ml` の `List.concat`。`git log --grep='#200'` と `--grep='#228'`。",
+    "result_or_reason": "リストをたどる作りは Austral の d9f51a7a から。表（`RecordsById`）と `concat_without_copying_the_last_list` は 6bac6fb7（#200、PR #229）。#228 に触れるコミットは、README と作業記録だけで、コードはない。"
+   },
+   {
+    "category": "issue_tracker",
+    "source": "gh api（issue #228、#200、#177、#143、PR #229）",
+    "status": "searched",
+    "scope": "issue の本文、コメント、状態。PR #229 の本文、レビュー、レビューコメント。",
+    "result_or_reason": "#228 は開いていて、コメントはない。#200、#177、#143 は閉じている。PR #229 に、レビューとレビューコメントはない。"
+   },
+   {
+    "category": "documents",
+    "source": "リポジトリの文書",
+    "status": "searched",
+    "scope": "docs/issues/20261201/issue-200/、docs/issues/20261124/issue-177/、README.md、AGENTS.md。",
+    "result_or_reason": "#200 の計画の「範囲外」と「残った分」、#177 の計画の「テスト」、README の「次にやること」。"
+   },
+   {
+    "category": "team_chat",
+    "source": null,
+    "status": "unavailable",
+    "scope": null,
+    "result_or_reason": "このセッションに、チャットのコネクタはない。設計の経緯は GitHub Issues に残す決まりである（AGENTS.md）。"
+   },
+   {
+    "category": "observability",
+    "source": null,
+    "status": "unavailable",
+    "scope": null,
+    "result_or_reason": "コンパイラは手元で動くコマンドで、計測を集める仕組みはない。時間は、次の段で自分で測る。"
+   },
+   {
+    "category": "error_tracking",
+    "source": null,
+    "status": "unavailable",
+    "scope": null,
+    "result_or_reason": "エラーを集める仕組みはない。"
+   },
+   {
+    "category": "analytics",
+    "source": null,
+    "status": "unavailable",
+    "scope": null,
+    "result_or_reason": "利用の統計を集める仕組みはない。"
+   }
+  ],
+  "confidence_summary": "終わりの条件、#200 が範囲外にした理由、速さのテストを置かない決まりは、記録に明記されている。リストの作りが Austral 由来であることは、履歴からの解釈である。4つの形が実際にどれだけ伸びるかは、どの記録にもない。issue も測っていない。D の原因が `let` の並びか文の並びかは、次の段で測るまで決まらない。"
+ },
+ "constraints": [
+  {
+   "type": "convention",
+   "description": "1ファイルに1関数、1ファイル200行以内 (コメントなどを除く)。新しい関数は新しいファイルに置く。",
+   "evidence": "AGENTS.md:61-62"
+  },
+  {
+   "type": "convention",
+   "description": "エラーメッセージにはテストがあること。コンパイラのどの行もテストで実行されること。",
+   "evidence": "AGENTS.md:24-25"
+  },
+  {
+   "type": "technical",
+   "description": "警告4 (catch-all の腕) はエラー。新しいコンストラクタは、型を見るすべての match を止める。",
+   "evidence": "lib/dune:14-18"
+  },
+  {
+   "type": "technical",
+   "description": "ID は plain data で、Id.mli が出す比較は compare_instance_id だけ。Map のキーには、Env.ml のように Stdlib.compare を使うか、Id に compare を足す (Id を触るなら id-makers.py の検査に注意)。",
+   "evidence": "lib/Env.ml:28-30, lib/Id.mli:114, tools/refactoring/id-makers.py"
+  },
+  {
+   "type": "technical",
+   "description": "関数の ID の番号は C の名前に出る。register の番号の振り方 (add_reserved が番号を1つ使う) を変えてはいけない。",
+   "evidence": "lib/Env.ml:235-246"
+  },
+  {
+   "type": "technical",
+   "description": "モノモーフの登録順は、後のモノモーフの ID になり、C の名前に出る。",
+   "evidence": "lib/Env.ml:573-581"
+  },
+  {
+   "type": "technical",
+   "description": "CodeGen は、文を生成する順 (supply の使い方) が、C の変数の名前になる。MBlock は b を先に生成する。入れ子の作り方を変えるときは、この順を保つ。",
+   "evidence": "lib/CodeGen.ml:325-331, lib/CodeGen.ml:419-422"
+  },
+  {
+   "type": "technical",
+   "description": "Env.ml の公開面は Env.mli で、env は抽象。単体テストは Env の内部の表を見ない。内部の表を変えても、Env.mli を変えなければ、既存の単体テストは直さずに済む。",
+   "evidence": "lib/Env.mli:21, test/EnvTest.ml, test/UnexecutedDeclarationsTest.ml"
+  },
+  {
+   "type": "technical",
+   "description": "OCaml は 4.14 系 (nixpkgs 23.05 の ocamlPackages = ocamlPackages_4_14)。dune-project は lang dune 2.7。zustral.opam に ocaml の版の指定はない。",
+   "evidence": "shell.nix:4, shell.nix:32-33, dune-project:1, zustral.opam:11-19"
+  },
+  {
+   "type": "convention",
+   "description": "README.md の「次にやること」は調整役が書く。作業役は触らない。",
+   "evidence": "docs/issues/20261201/issue-200/fix-plan.adoc (セルフレビュー2回目)"
+  },
+  {
+   "type": "convention",
+   "description": "速さを固定するテストは置かない。リポジトリに、時間の上限を持つテストの置き場がない。代わりに、前と後の時間を、#177 の生成器で測って、修正計画に書く。",
+   "evidence": "docs/issues/20261201/issue-200/fix-plan.adoc (テストの節)"
+  }
+ ],
+ "existing_patterns": [
+  {
+   "name": "ID の Map (FunctionsById、RecordsById)",
+   "description": "module X = Map.Make (struct type t = ...id let compare: t -> t -> int = Stdlib.compare end)。decl_env に1つのフィールドを足し、add_declaration の腕で足す。get_* は find_opt を registered に通す。",
+   "examples": [
+    "lib/Env.ml:29-30",
+    "lib/Env.ml:55-56",
+    "lib/Env.ml:298-301",
+    "lib/Env.ml:309-312"
+   ],
+   "applies_to": "A と B。ins_meth_id をキーにしたメソッドの Map、union_id をキーにした union の Map、typeclass_id をキーにした Map。"
+  },
+  {
+   "name": "レコードの予約 ID の確認は表の mem",
+   "description": "RecordsById.mem id decls.records を add_reserved に渡す。union も同じ形にできる。",
+   "examples": [
+    "lib/Env.ml:253",
+    "lib/Env.ml:256-257"
+   ],
+   "applies_to": "B の register。"
+  },
+  {
+   "name": "最後のリストを写さずにつなぐ",
+   "description": "concat_without_copying_the_last_list。CBlock の腕だけが使う。",
+   "examples": [
+    "lib/ConcatWithoutCopyingTheLastList.ml:9-13",
+    "lib/CRenderer.ml:152"
+   ],
+   "applies_to": "C。CIf などは、最後が閉じ括弧の行なので、同じ関数では解けない。"
+  },
+  {
+   "name": "単体テストの足し方",
+   "description": "test/XTest.ml を OUnit2 で書き、末尾に let _ = run_test_tt_main suite。test/dune の (tests (names ...)) に名前を足す。",
+   "examples": [
+    "test/ConcatWithoutCopyingTheLastListTest.ml:8-28",
+    "test/dune:1-19"
+   ],
+   "applies_to": "C のテスト。"
+  },
+  {
+   "name": "測定用のプログラムの生成器",
+   "description": "python3 generate-program-with-many-variables-in-one-function.py SHAPE N > p.zum。SHAPES の中から形を選ぶ。HEADER とレコードの宣言を lines に足し、main の本体に文を足す。",
+   "examples": [
+    "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py:14-45"
+   ],
+   "applies_to": "F。インスタンスのメソッド、union、型クラス、入れ子のブロックの形を足す。測定の手順は fix-plan.adoc (docs/issues/20261201/issue-200/fix-plan.adoc) にある: ./zustral compile p.zum --entrypoint=Test:main --target-type=c --output=p.c と、5回の中央値の利用者 CPU 時間。"
+  },
+  {
+   "name": "種類ごとのリスト (#200 の範囲外にした形)",
+   "description": "ID の表のない種類は、新しい順のリストで持ち、読む側が List.rev で宣言順にする。",
+   "examples": [
+    "lib/Env.ml:57-60",
+    "lib/Env.ml:334-335",
+    "lib/Env.ml:352-354"
+   ],
+   "applies_to": "B。表にするなら、宣言順を持つ別の入れ物が要る。"
+  }
+ ],
+ "change_guidance": [
+  {
+   "action": "preserve",
+   "description": "生成する C を、バイト単位で変えない。受けるプログラムと断るプログラム、エラーの文面も変えない。",
+   "basis": [
+    "why-3",
+    "docs/issues/20261201/issue-200/fix-plan.adoc:8"
+   ],
+   "confidence": "direct"
+  },
+  {
+   "action": "preserve",
+   "description": "`get_union_cases` と `get_typeclass_methods` が返す順（宣言の順）。C のタグの番号、`when` の並び、欠けたメソッドのエラーの順に出る。",
+   "basis": [
+    "lib/Env.mli:134",
+    "lib/Env.mli:143",
+    "lib/CodeGen.ml:533-536"
+   ],
+   "confidence": "direct"
+  },
+  {
+   "action": "preserve",
+   "description": "ID の番号の振り方と、単相化の登録の順。C の名前に出る。",
+   "basis": [
+    "lib/Env.ml:235-246",
+    "lib/Env.ml:573-581"
+   ],
+   "confidence": "direct"
+  },
+  {
+   "action": "change",
+   "description": "A と B は、#200 と同じ形（ID の表）にできる。`Env.mli` を変えなければ、単体テストは直さずに済む。",
+   "basis": [
+    "why-2",
+    "lib/Env.ml:29-30",
+    "lib/Env.ml:55-56"
+   ],
+   "confidence": "supported"
+  },
+  {
+   "action": "change",
+   "description": "C は、`concat_without_copying_the_last_list` に替えるだけでは直らない。入れ子の行の後に、閉じ括弧の行があるからである。行の集め方を変える。",
+   "basis": [
+    "lib/CRenderer.ml:116-122",
+    "lib/CRenderer.ml:165-171"
+   ],
+   "confidence": "supported"
+  },
+  {
+   "action": "risk",
+   "description": "D を直すには、文の表し方か、各段の再帰の形か、GC の設定のどれかを変える。どれが効くかは、測るまで分からない。",
+   "basis": [
+    "why-5"
+   ],
+   "confidence": "inferred"
+  },
+  {
+   "action": "avoid",
+   "description": "速さを固定するテストを足さない。",
+   "basis": [
+    "why-4"
+   ],
+   "confidence": "direct"
+  }
+ ],
+ "open_questions": [
+  "実際にスタックが溢れる N と、OCaml 4.14 の @ と List.map が溢れる行数は測っていない (ビルドと実行は禁止された)。次の確認先: 深い入れ子のプログラムを生成器で作り、ulimit -s を変えて実行する。",
+  "LinearityCheck.check_stmt の TBlock の腕 (let tbl = ... in tbl) が末尾呼び出しになるかは、確かめていない。次の確認先: ocamlfind ocamlopt -dcmm か、深いプログラムでの実行。",
+  "複数の型クラスのメソッドが欠けたときに、どれが先に報告されるかを固定するテストがないことは、grep で確かめたが、全 zustral-stderr.txt を読んだわけではない。次の確認先: test-programs/suites/*/*/zustral-stderr.txt の InstanceMissingMethod の文面 (lib/DeclarationErrors.ml:342-350) の grep。",
+  "Parser.mly の blocklist は右再帰の文法で、menhir が作る LR のスタックが、文の数に対して OCaml のスタックを使うかは確かめていない。次の確認先: menhir の生成コードの設定 (--table か既定のコード生成)。",
+  "union や型クラスを多く持つプログラムでの、実際の時間の伸びは測っていない。生成器に形を足して、#200 と同じ手順で測る。",
+  "4つの形は、実際に、N を2倍にすると何倍になるか。issue も #200 も測っていない。直す所を決める前提である。次の確認先: 生成器に形を足して、基準のコンパイラ（4c72bb0）で、時間と callgrind の命令数を測る。",
+  "D の 4.0 倍は、`let` の並びから来るか、文の並びから来るか。直し方（文の表し方、再帰の形、GC の設定）を左右する。次の確認先: `variables-in-main` と `function-per-type` で、`caml_oldify_local_roots` の命令数と、小さい GC の回数を比べる。`OCAMLRUNPARAM=s=...` で小さいヒープを変えて、伸び方が変わるかを見る。"
+ ],
+ "suggested_entry_points": [
+  {
+   "path": "lib/Env.ml:436-442",
+   "reason": "A。`store_method_body` の `List.filter`。"
+  },
+  {
+   "path": "lib/Env.ml:256-257",
+   "reason": "B。`register` が union の予約した ID をリストで確かめる所。`get_union`（314-318）、`get_typeclass`（303-307）、`get_union_cases`（349-354）、`get_typeclass_methods`（331-335）も同じファイルにある。"
+  },
+  {
+   "path": "lib/CRenderer.ml:99-171",
+   "reason": "C。`render_stmt` の全部の腕。"
+  },
+  {
+   "path": "lib/AbstractionPass.ml:133-151",
+   "reason": "D。文の並びを入れ子にする所。"
+  },
+  {
+   "path": "docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py:14-45",
+   "reason": "測るプログラムの生成器。形を足す。"
+  }
+ ]
+}

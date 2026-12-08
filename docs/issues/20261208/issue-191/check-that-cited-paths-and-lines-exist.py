@@ -40,7 +40,8 @@ def main() -> int:
                    if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], capture_output=True).returncode == 0), None)
     if commit is None:
         sys.exit(f"meta.git_ref のコミットが、このクローンにない: {report['meta']['git_ref']}")
-    citations = sorted({match.groups() for text in every_string_of(report) for match in CITATION.finditer(text)})
+    citations = sorted({match.groups() for text in every_string_of(report) for match in CITATION.finditer(text)},
+                       key=lambda citation: (citation[0], int(citation[1]), int(citation[2] or 0)))
     line_counts = {}
     missing = []
     for path, first, last in citations:
