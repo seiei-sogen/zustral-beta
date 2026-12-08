@@ -19,7 +19,7 @@ type compile = module_source list -> entrypoint option -> c_program Outcome.t
 type check = module_source list -> unit Outcome.t
 ```
 
-- `module_source` は、1つのモジュールのソースである。インターフェースと本体の2つか、本体だけである。それぞれ、ソースの文字列とファイル名を持つ。ファイルを読むのは、呼ぶ側（`cli/CliEngine.ml`）である。
+- `module_source` は、1つのモジュールのソースである。インターフェースと本体の2つか、本体だけである。それぞれ、ソースの文字列とファイル名を持つ。ファイルを読むのは、呼ぶ側（`cli/CliEngine.ml`）である。呼ぶ側は、UTF-8 でないファイルを、Parse Error で断る（#227）。
 - `entrypoint` は、モジュールの名前と、その中の関数の名前の組である。
 - `Outcome.t` は、`('a, Outcome.errors) result` である。失敗は値で返る。`Outcome.errors` は、1 個以上のエラーの並び（`zustral_error * zustral_error list`）である。失敗したのにエラーがない、という値は作れない。
 - `compile` は、組み込みモジュール（`Zustral.Pervasive`、`Zustral.Memory` の順）をコンパイルし、渡されたモジュールを順にコンパイルし、最後に1回だけ仕上げ（`finish`）を行う。

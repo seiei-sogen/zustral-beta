@@ -390,12 +390,12 @@ OCaml 4.14 の `String.is_valid_utf_8` と `String.get_utf_8_uchar` は、使わ
 
 == 単位 2: UTF-8 でないソースを断る
 
-* [ ] `test-programs/suites/032-other-errors/038-source-file-that-is-not-utf-8`。`S07` の形である。文字列リテラルに、Shift_JIS の「売上」を置く。期待するのは、3 行 17 桁から 18 桁の Parse Error で、引用は付かない。
-* [ ] `test-programs/suites/032-other-errors/039-interface-file-that-is-not-utf-8`。`S06` の形である。インターフェースの注釈に `\xFF\xFE` を置く。本体は、エラーのないプログラムにする。期待するのは、インターフェースの 2 行 7 桁の Parse Error である。
-* [ ] 検査。直す前のコンパイラで、2件とも `FAIL` になる。コンパイルが通るからである。
-* [ ] 2件だけをコミットする。
-* [ ] `lib/ParseErrors.ml` に、`SourceFileIsNotUtf8` と、判断 1 の文面を足す。
-* [ ] `cli/ReadSourceFileThatMustBeUtf8.ml` を足す。
+* [x] `test-programs/suites/032-other-errors/038-source-file-that-is-not-utf-8`。`S07` の形である。文字列リテラルに、Shift_JIS の「売上」を置く。期待するのは、3 行 17 桁から 18 桁の Parse Error で、引用は付かない。
+* [x] `test-programs/suites/032-other-errors/039-interface-file-that-is-not-utf-8`。`S06` の形である。インターフェースの注釈に `\xFF\xFE` を置く。本体は、エラーのないプログラムにする。期待するのは、インターフェースの 2 行 7 桁の Parse Error である。
+* [x] 検査。直す前のコンパイラで、2件とも `FAIL` になる。コンパイルが通るからである。
+* [x] 2件だけをコミットする。
+* [x] `lib/ParseErrors.ml` に、`SourceFileIsNotUtf8` と、判断 1 の文面を足す。
+* [x] `cli/ReadSourceFileThatMustBeUtf8.ml` を足す。
 +
 [source,ocaml]
 ----
@@ -414,12 +414,12 @@ let read_source_file_that_must_be_utf8 (path: string): string =
        (AtSpan (Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }))
        ParseErrors.SourceFileIsNotUtf8
 ----
-* [ ] `cli/CliEngine.ml` の `make_module_source` の3か所を、`read_source_file_that_must_be_utf8` にする。`cc` の出力を読む所（`cli/Os.ml`）は、`read_file_to_string` のままにする。
-* [ ] `README.md` の「使い方」に、ソースのファイルは UTF-8 で書く、と足す。
-* [ ] `docs/walkthrough.md` の `module_source` の説明の行の末尾に、呼ぶ側が UTF-8 でないファイルを断る、と足す。行は増やさない。
-* [ ] `tools/refactoring/measure.sh --record` で、記録し直す。
-* [ ] 検査。038 と 039 が `PASS` になる。スイートの全件が `PASS` である。
-* [ ] 検査。観察 2 のスクリプトが、違い 0 件で終わる。
+* [x] `cli/CliEngine.ml` の `make_module_source` の3か所を、`read_source_file_that_must_be_utf8` にする。`cc` の出力を読む所（`cli/Os.ml`）は、`read_file_to_string` のままにする。
+* [x] `README.md` の「使い方」に、ソースのファイルは UTF-8 で書く、と足す。
+* [x] `docs/walkthrough.md` の `module_source` の説明の行の末尾に、呼ぶ側が UTF-8 でないファイルを断る、と足す。行は増やさない。
+* [x] `tools/refactoring/measure.sh --record` で、記録し直す。
+* [x] 検査。038 と 039 が `PASS` になる。スイートの全件が `PASS` である。
+* [x] 検査。観察 2 のスクリプトで、UTF-8 でないファイルの位置が、どれも Python の位置と合う。違いが残るのは、Python が UTF-8 として受け入れるファイルだけである。字句解析が、文字の最初の1バイトだけを引用するので、エラーの出力が UTF-8 でない（原因 2）。単位 3 で直る。
 
 足さないテストもある。2つのファイルからなるモジュールの、本体のファイルが UTF-8 でない場合は、テストにしない。本体だけのモジュール（038）と同じ関数を、同じ形で呼ぶ。インターフェースは、利用者が渡す別の種類のファイルで、直す前の振る舞いも違ったので（`S06`）、テストにする。`S01` から `S05` の形も、テストにしない。どれも、038 と同じ所で、同じ理由で断られる。観察の表とスクリプトが記録する。
 
@@ -443,6 +443,7 @@ let utf8_continuation_byte = ['\x80'-'\xBF']
 ----
 * [ ] `tools/refactoring/measure.sh --record` で、記録し直す。
 * [ ] 検査。040 が `PASS` になる。018 を含めて、スイートの全件が `PASS` である。
+* [ ] 検査。観察 2 のスクリプトが、違い 0 件で終わる。
 
 ASCII の字句は、変わらない。`+_+` だけの枝は、ASCII の文字を受ける。
 

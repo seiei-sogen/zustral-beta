@@ -10,6 +10,7 @@ open CliParser
 open Version
 open CRenderer
 open Os
+open ReadSourceFileThatMustBeUtf8
 open Error
 open SourceContext
 
@@ -33,14 +34,14 @@ let make_module_source (m: mod_source): Pipeline.module_source =
   | ModuleSource { inter_path; body_path; } ->
      Pipeline.TwoFileModuleSource {
          int_filename = inter_path;
-         int_code = read_file_to_string inter_path;
+         int_code = read_source_file_that_must_be_utf8 inter_path;
          body_filename = body_path;
-         body_code = read_file_to_string body_path
+         body_code = read_source_file_that_must_be_utf8 body_path
        }
   | ModuleBodySource { body_path; } ->
      Pipeline.BodyModuleSource {
          body_filename = body_path;
-         body_code = read_file_to_string body_path
+         body_code = read_source_file_that_must_be_utf8 body_path
        }
 
 let parse_source_files (mods: mod_source list): (Pipeline.module_source list * source_map) =
