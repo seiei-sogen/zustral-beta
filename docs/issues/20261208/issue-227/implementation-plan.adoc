@@ -427,10 +427,10 @@ let read_source_file_that_must_be_utf8 (path: string): string =
 
 == 単位 3: 字句解析のエラーが、文字の全体を引用する
 
-* [ ] `test-programs/suites/032-other-errors/040-lexer-invalid-character-of-many-bytes`。`L01` の形である。テスト 018 の `$` を、`é` に替える。期待するのは、`é` を引用する Parse Error で、位置の幅は 2 バイトである。
-* [ ] 検査。直す前のコンパイラでは、このテストは通らない。出力が UTF-8 でないので、`runner.py` が、出力を復号する所で止まる。
-* [ ] 040 だけをコミットする。
-* [ ] `lib/Lexer.mll` の最後の枝を、次の形にする。
+* [x] `test-programs/suites/032-other-errors/040-lexer-invalid-character-of-many-bytes`。`L01` の形である。テスト 018 の `$` を、`é` に替える。期待するのは、`é` を引用する Parse Error で、位置の幅は 2 バイトである。
+* [x] 検査。直す前のコンパイラでは、このテストは通らない。出力が UTF-8 でないので、`runner.py` が、出力を復号する所で止まる。
+* [x] 040 だけをコミットする。
+* [x] `lib/Lexer.mll` の最後の枝を、次の形にする。
 +
 [source,ocaml]
 ----
@@ -441,9 +441,9 @@ let utf8_continuation_byte = ['\x80'-'\xBF']
     parse_error (AtSpan (Span.from_lexbuf lexbuf)) (InvalidCharacter (Lexing.lexeme lexbuf))
   }
 ----
-* [ ] `tools/refactoring/measure.sh --record` で、記録し直す。
-* [ ] 検査。040 が `PASS` になる。018 を含めて、スイートの全件が `PASS` である。
-* [ ] 検査。観察 2 のスクリプトが、違い 0 件で終わる。
+* [x] `tools/refactoring/measure.sh --record` で、記録し直す。
+* [x] 検査。040 が `PASS` になる。018 を含めて、スイートの全件が `PASS` である。
+* [x] 検査。観察 2 のスクリプトが、違い 0 件で終わる。
 
 ASCII の字句は、変わらない。`+_+` だけの枝は、ASCII の文字を受ける。
 
