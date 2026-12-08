@@ -14,7 +14,7 @@
 # times は、利用者 CPU 時間を、コンパイラごとに 5 回、交互に測る。ほかの重い処理を止めてから実行する。
 # instructions は、callgrind で命令数を数える。負荷があっても、数は変わらない。
 # times-at-larger-sizes と instructions-at-larger-sizes は、直した後のコンパイラ（か試作）だけに使う。
-# 直した後は、times の N では時間が短すぎて、伸び方が見えない。直す前のコンパイラでは、1回に何分もかかる N である。
+# 直した後は、times の N では時間が短すぎて、伸び方が見えない。直す前のコンパイラは、N の2乗で遅くなるので、この N では測らない。
 # instructions-at-the-largest-size は、times-at-larger-sizes のいちばん大きい N で、時間が命令数より速く伸びる形を1つ数える。
 # instructions-of-many-statements は、1つの関数に文が並ぶ2つの形を、スタックが溢れる手前の N まで数える。1回に 10 分ほどかかる。
 # instructions-of-declarations-in-an-interface は、union と型クラスを、モジュールのインターフェースで宣言した形を数える。
