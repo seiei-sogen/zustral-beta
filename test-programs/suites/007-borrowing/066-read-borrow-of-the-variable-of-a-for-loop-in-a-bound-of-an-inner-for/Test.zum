@@ -1,0 +1,15 @@
+module body Test is
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        for i from 0 to 2 do
+            for j from peek(&i) to i + 1 do
+                printLn(j);
+            end for;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

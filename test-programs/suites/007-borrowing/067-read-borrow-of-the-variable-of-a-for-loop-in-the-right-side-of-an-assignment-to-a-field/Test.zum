@@ -1,0 +1,19 @@
+module body Test is
+    record Count: Free is
+        n: Index;
+    end;
+
+    generic [R: Region]
+    function peek(n: &[Index, R]): Index is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        var c: Count := Count(n => 0);
+        for i from 0 to 2 do
+            c.n := peek(&i);
+            printLn(c.n);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.
