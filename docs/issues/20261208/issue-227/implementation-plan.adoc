@@ -370,19 +370,19 @@ PR は1つである。ブランチは `claude/festive-sagan-i7bzb2` で、`Close
 
 == 単位 1: UTF-8 の文字が始まらない最初のバイトを見つける
 
-* [ ] `test/IndexOfFirstByteThatIsNotUtf8Test.ml` を足し、`test/dune` に名前を足す。期待する答えは、実装の表とは別の作り方で出す。標準ライブラリの `Buffer.add_utf_8_uchar` で、すべてのスカラ値の符号化を作って、集合にする。バイトの列を頭から、集合にある列で区切っていく。区切れなくなった位置が、期待する答えである。最後まで区切れたら、`None` である。
-* [ ] 試すバイトの列は、表 3-7 の範囲の端と、その隣のバイトを並べた、長さ 1 から 4 のすべてである。
-* [ ] `cli/IndexOfFirstByteThatIsNotUtf8.mli` と、いつも `None` を返す `.ml` を置く。検査。`make test` で、このテストが落ちる。
-* [ ] テストと、いつも `None` を返す実装を、コミットする。落ちるテストが、修正より先に履歴に入る。
-* [ ] 実装する。2つのファイルに分ける。`cli/LengthOfUtf8CharacterThatBeginsAt.ml` は、表 3-7 の9つの行を、バイトの範囲の列として持つ。渡された位置から始まる行を探して、その長さを返す。`cli/IndexOfFirstByteThatIsNotUtf8.ml` は、頭から、その長さずつ進む。
+* [x] `test/IndexOfFirstByteThatIsNotUtf8Test.ml` を足し、`test/dune` に名前を足す。期待する答えは、実装の表とは別の作り方で出す。標準ライブラリの `Buffer.add_utf_8_uchar` で、すべてのスカラ値の符号化を作って、集合にする。バイトの列を頭から、集合にある列で区切っていく。区切れなくなった位置が、期待する答えである。最後まで区切れたら、`None` である。
+* [x] 試すバイトの列は、表 3-7 の範囲の端と、その隣のバイトを並べた、長さ 1 から 4 のすべてである。
+* [x] `cli/IndexOfFirstByteThatIsNotUtf8.mli` と、いつも `None` を返す `.ml` を置く。検査。`make test` で、このテストが落ちる。
+* [x] テストと、いつも `None` を返す実装を、コミットする。落ちるテストが、修正より先に履歴に入る。
+* [x] 実装する。2つのファイルに分ける。`cli/LengthOfUtf8CharacterThatBeginsAt.ml` は、表 3-7 の9つの行を、バイトの範囲の列として持つ。渡された位置から始まる行を探して、その長さを返す。`cli/IndexOfFirstByteThatIsNotUtf8.ml` は、頭から、その長さずつ進む。
 +
 [source,ocaml]
 ----
 val length_of_utf8_character_that_begins_at : string -> int -> int option
 val index_of_first_byte_that_is_not_utf8 : string -> int option
 ----
-* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。
-* [ ] 検査。`make test` が通る。
+* [x] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。
+* [x] 検査。`make test` が通る。
 
 位置ごとに答える関数を分けるのは、単位 4 の、引数の書き換えのためである。書き換えは、UTF-8 でないバイトの次の位置から、区切りを続ける。最初のバイトを探す関数しかないと、残りの文字列を写して、渡し直すことになる。時間が、長さの 2 乗になる（観察 6）。単体テストは、最初のバイトを探す関数を通して、位置ごとの関数を確かめる。
 
