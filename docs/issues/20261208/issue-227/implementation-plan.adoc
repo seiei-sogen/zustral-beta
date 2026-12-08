@@ -298,6 +298,7 @@ issue の現象は、再現した。ソースの行（`S02` から `S05`）で�
 * エラーは、位置の付いた Parse Error にする。位置は、UTF-8 の文字が始まらない最初のバイトである。ファイルを頭から、表 3-7 の正しい形のバイト列に区切っていき、区切れなくなった所である。幅は、1 バイトにする。
 * 文面は、`The source file is not valid UTF-8: no UTF-8 character begins at this position. Save the file in UTF-8.` にする。バイトの値は書かない。位置が、行と桁を言う。
 * 確かめるのは、`read_file_to_string` が返した文字列である。この関数は、ファイルの終わりの空白を落とす。落とすのは、ASCII の空白だけである。UTF-8 かどうかも、最初のバイトの位置も、落とす前と変わらない。
+* 平文の出力は、`Code:` の欄に、`[the source lines are not shown]` と書く。直す前の文面は、引用の行がなければ、いつも `[no span available]` だった。このエラーは、位置を持つが、行を引用しない。位置を出したすぐ下で、位置がないと言うことになる。位置もないエラーの文面と、JSON の出力は、変えない。計画にはなかった。セルフレビューで見つけて、足した（「セルフレビュー」）。
 
 === 判断 2: 字句解析のエラー
 
@@ -357,9 +358,10 @@ issue の現象は、再現した。ソースの行（`S02` から `S05`）で�
 * `cli/CliUtil.ml`: `parse_args` が、どの引数も、読む前に `argument_that_must_be_utf8` に通す。
 * `lib/ParseErrors.ml`: `SourceFileIsNotUtf8` と、その文面。
 * `lib/CliErrors.ml`: `ArgumentIsNotUtf8` と、その文面。
+* `lib/Error.ml`: 平文の出力の `Code:` の欄。位置があって、引用の行がないときの文面。
 * `lib/Lexer.mll`: 最後の枝。
 * `test/IndexOfFirstByteThatIsNotUtf8Test.ml`、`test/WithEachByteThatIsNotUtf8InHexadecimalTest.ml`、`test/dune`: 単体テスト。
-* `test-programs/suites/032-other-errors/` の 038、039、040 と、`test-programs/cli/` の 062、063: テスト。
+* `test-programs/suites/032-other-errors/` の 038、039、040 と、`test-programs/cli/` の 062、063、064: テスト。
 * `test-programs/cli-runner.py` と `tools/refactoring/equivalence.py`: `args.txt` を、UTF-8 でないバイトも引数に戻せる形で読む。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
 * `README.md`: 「使い方」、「終わったこと」、「次にやること」。
@@ -410,9 +412,10 @@ let read_source_file_that_must_be_utf8 (path: string): string =
      let lines_up_to_the_byte: string list = String.split_on_char '\n' (String.sub text 0 index) in
      let line: int = List.length lines_up_to_the_byte in
      let column: int = String.length (List.nth lines_up_to_the_byte (line - 1)) in
-     parse_error
-       (AtSpan (Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }))
-       ParseErrors.SourceFileIsNotUtf8
+     let span_of_the_byte: Span.span =
+       Span { filename = path; startp = Position { line; column }; endp = Position { line; column = column + 1 } }
+     in
+     parse_error (AtSpan span_of_the_byte) ParseErrors.SourceFileIsNotUtf8
 ----
 * [x] `cli/CliEngine.ml` の `make_module_source` の3か所を、`read_source_file_that_must_be_utf8` にする。`cc` の出力を読む所（`cli/Os.ml`）は、`read_file_to_string` のままにする。
 * [x] `README.md` の「使い方」に、ソースのファイルは UTF-8 で書く、と足す。
@@ -424,6 +427,8 @@ let read_source_file_that_must_be_utf8 (path: string): string =
 足さないテストもある。2つのファイルからなるモジュールの、本体のファイルが UTF-8 でない場合は、テストにしない。本体だけのモジュール（038）と同じ関数を、同じ形で呼ぶ。インターフェースは、利用者が渡す別の種類のファイルで、直す前の振る舞いも違ったので（`S06`）、テストにする。`S01` から `S05` の形も、テストにしない。どれも、038 と同じ所で、同じ理由で断られる。観察の表とスクリプトが記録する。
 
 インターフェースと本体の両方が UTF-8 でないときに、どちらを先に言うかは、決めない。いまの読む順のままにする。
+
+セルフレビューで、平文の出力の `Code:` の欄の直し（`lib/Error.ml`）と、テスト `test-programs/cli/064-source-file-that-is-not-utf-8-in-plain-text-issue-227` を足した。038 の形を、`--error-format=json` を付けずに実行する。経緯は、「セルフレビュー」にある。
 
 == 単位 3: 字句解析のエラーが、文字の全体を引用する
 
@@ -505,7 +510,7 @@ UTF-8 なら、引数をそのまま返す。そうでなければ、書き換�
 言葉と日付を、「判断 3」と `README.md` に写す。マージは、頼まれてから行う。
 
 引数は断らない、と答えたら::
-単位 4 のコミットを取り消す。落ちるテスト、実装、`Buffer` を使わない書き直しの3つである。`README.md` の「使い方」の文は、実装のコミットと一緒に消える。「終わったこと」の表の行は、書き直す。観察の表の `A` の行の「直した後」は、「直す前」と同じになる。引数のバイトが出力に届く現象は、残る。#227 を閉じずに残すか、新しい issue に分けるかを、所有者に聞く。
+単位 4 のコミットを取り消す。落ちるテスト（`1ba021c2`）、実装（`20e8add5`）、`Buffer` を使わない書き直し（`0608aa87`）、エラーが運ぶ値の名前の直し（`9eeaa953`）の4つである。新しい方から順に取り消す。衝突せずに取り消せることは、試した（「セルフレビュー」）。`README.md` の「使い方」の文は、実装のコミットと一緒に消える。「終わったこと」の表の行は、書き直す。観察の表の `A` の行の「直した後」は、「直す前」と同じになる。引数のバイトが出力に届く現象は、残る。#227 を閉じずに残すか、新しい issue に分けるかを、所有者に聞く。
 
 引数のバイトは、出力で書き換える、と答えたら::
 単位 4 を取り消して、計画を書き直す。エラーを書き出す所で、引数から来た文字列を書き換える形になる。
@@ -716,7 +721,7 @@ macOS のビルドは、OCaml 4.13.0 である。上げるのは、この issue 
 
 === 単位 4: UTF-8 でない引数を断る
 
-コミットは、`1ba021c2`（道具の変更と、落ちるテスト）と、`20e8add5`（実装）と、`0608aa87`（`Buffer` を使わない書き直し）である。
+コミットは、`1ba021c2`（道具の変更と、落ちるテスト）と、`20e8add5`（実装）と、`0608aa87`（`Buffer` を使わない書き直し）と、`9eeaa953`（エラーが運ぶ値の名前の直し。セルフレビューで足した）である。
 
 * 直す前のコンパイラでは、062 と 063 が `FAIL` になった。062 は、ファイルを読めないエラーまで進んで、2バイトがそのまま引用された。063 は、形の悪いフラグのエラーが出た。
 * 渡された文字列をそのまま返す実装では、単体テストが、`+T\xFF\xFE.zum+` の所で落ちた。
@@ -743,4 +748,46 @@ C コンパイラの診断の言語が、利用者のロケールに左右され
 
 == セルフレビュー
 
-（後で埋める）
+2026-12-08 に、3回した。見る所を、回ごとに替えた。
+
+=== 1回目: 書いたことが、実物と合っているか
+
+* 計画と `README.md` が等幅で書く語を、スクリプトで拾って、リポジトリと比べた。パス、コミット、関数と構成子の名前である。見つからなかった語は、1つずつ見た。どれも、木にないのが正しい語だった。拡張子、スラッシュコマンド、ブランチの名前、標準ライブラリの名前、`README.md` が消したと書くファイルの名前である。このスクリプトは、1回きりの確認なので、リポジトリには置いていない。
+* 事前調査の JSON の引用を、issue #191 のスクリプトで確かめた。欠けはなかった。
+* 終わりの条件の 1 から 7 を、1つずつ確かめた。8 は、所有者の答えを待っている。
+
+直したのは、1つである。
+
+* `cli/ReadSourceFileThatMustBeUtf8.ml` は、`parse_error` のすぐ後ろで行を折っていた。`tools/refactoring/measure.sh` は、`parse_error` の後ろに空白がある行だけを、エラーを上げる所として数える。そのため、このファイルの `raise` が 0 と記録されていて、合計が 1 少なかった。範囲を先に名前に束ねて、1行で呼ぶ形にした（コミット `6b78ec46`）。単位 2 のコードの例も、その形に直した。
+
+=== 2回目: コード、テスト、スクリプトの作り
+
+base との差分のコードを、頭から読んだ。直したのは、3つである。
+
+* `test/IndexOfFirstByteThatIsNotUtf8Test.ml` は、`assert_equal` を `if` で囲んでいた。失敗の説明の文字列を、合わない列でだけ作るためだった。理由が、読む人に見えない。囲まずに呼ぶ形にした（コミット `6b78ec46`）。テストの実行ファイルを、3回ずつ動かして比べた。中央の回で、伸びたのは 1 秒に満たなかった。
+* `lib/CliErrors.ml` の `ArgumentIsNotUtf8` が受ける値の名前が、どのバイトのことかを言っていなかった。値を作る関数の名前に合わせた（コミット `9eeaa953`）。単位 4 だけの変更なので、ほかの直しと、コミットを分けた。
+* 観察のスクリプトの1つだけ、実行の許可が付いていなかった。ほかに合わせた（コミット `6b78ec46`）。
+
+読んで、直さなかったこともある。
+
+* `parse_args` の2つの `List.map` は、1つにまとめない。まとめると、確かめてすぐ読む形（試作 2）に戻る。
+* 観察 2 のスクリプトが、ファイルの終わりから落とす空白は、`cli/Os.ml` の `without_whitespace_at_the_end` が落とす空白と同じである。読んで比べた。
+* コンパイラが、外からバイトを受け取る所を、`grep` で探し直した。ファイルを開く所、一時ファイルを作る所、環境変数 `PATH` を読む所である。`PATH` の値は、`cc` に渡すだけで、エラーの文面には入れない。この PR が塞ぐ道と、#251 と #252 に分けた道のほかに、新しい道は見つからなかった。
+
+=== 3回目: 読み手として読む
+
+計画、`README.md` の差分、テストの説明と期待する出力を、頭から読んだ。base との差分のファイルの一覧も読んだ。作業の途中のファイル（実行ファイル、`+__pycache__+`）は、入っていない。
+
+見つけたことは、2つある。
+
+1つ目。PR に載せる出力の例を作って、平文の出力を読んだ。UTF-8 でないソースを断るエラーは、位置を出したすぐ下の `Code:` の欄に、`[no span available]` と書いていた。平文の出力は、引用の行がなければ、いつもそう書く（`lib/Error.ml`）。位置があって引用の行がないエラーは、テストの期待の中で、この PR が足した 038 と 039 だけだった。期待が JSON のテストを、スクリプトですべて読んで数えた。平文の出力を固定するテストは、なかった。
+
+* 落ちるテスト `test-programs/cli/064-source-file-that-is-not-utf-8-in-plain-text-issue-227` を足した（コミット `e2c357a0`）。期待する出力は、手で書いた。直す前は、`Code:` の欄の1行だけが違って、`FAIL` になった。
+* 位置があって行がないときは、`[the source lines are not shown]` と書くようにした（コミット `b9101cc6`）。064 が `PASS` になった。位置もないエラーの文面と、JSON の出力は、変えていない。
+* 文面は、エージェントが選んだ。判断 1 に書いた。
+
+2つ目。「所有者の答えが届いたら」は、単位 4 のコミットを取り消す、と書いている。取り消せるかを、試していなかった。
+
+* 作業用の木で、4つのコミット（`9eeaa953`、`0608aa87`、`20e8add5`、`1ba021c2`）を、この順に `git revert` で取り消した。衝突しなかった。`README.md` の「使い方」の引数の文と、この計画の単位 4 のチェックも、一緒に戻った。
+* その木で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。14 個の検査が、どれも `ok` だった。計測値の記録も、取り消した後の木と合った。
+* 検査を実行したのは、コミット `9eeaa953` の上で取り消した木である。@@REVERT-ON-HEAD@@
