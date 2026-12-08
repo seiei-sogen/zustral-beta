@@ -1,0 +1,97 @@
+diff --git a/lib/Env.ml b/lib/Env.ml
+index ce3cb020..04bb5a26 100644
+--- a/lib/Env.ml
++++ b/lib/Env.ml
+@@ -30,7 +30,6 @@ type ins_meth_env = { method_by_id: ins_meth_rec InstanceMethodsById.t; method_i
+ module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -> t -> int = Stdlib.compare end)
+ module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
+ module FunctionsById = Map.Make (struct type t = function_id let compare: t -> t -> int = Stdlib.compare end)
+-module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = Stdlib.compare end)
+ module UnionsById = Map.Make (struct type t = union_id let compare: t -> t -> int = Stdlib.compare end)
+ module TypeclassesById = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
+ 
+@@ -66,7 +65,7 @@ let add_declaration (decl: decl) (decls: decl_env): decl_env =
+ 
+ (** The instance environment contains typeclass instances, which have no name
+     and so are not declarations. *)
+-type instance_env = { newest_first: instance_decl list; by_id: instance_decl InstancesById.t; of_typeclass: instance_decl list TypeclassesById.t }
++type instance_env = instance_decl list
+ 
+ (** What a monomorph is a monomorph of. With the type arguments, it is the
+     monomorph's key. *)
+@@ -137,7 +136,7 @@ let empty_env: env =
+       typeclass_methods = TypeclassesById.empty;
+     }
+   in
+-  Env { mods = []; methods = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_and_name = InstanceMethodIdsByInstanceAndName.empty }; decls; instances = { newest_first = []; by_id = InstancesById.empty; of_typeclass = TypeclassesById.empty }; monos; exports = []; supply = Supply.initial; }
++  Env { mods = []; methods = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_and_name = InstanceMethodIdsByInstanceAndName.empty }; decls; instances = []; monos; exports = []; supply = Supply.initial; }
+ 
+ (* The lookups by an ID return what they find, not an option. This is the one
+    place that reports a miss.
+@@ -277,7 +276,7 @@ let register (type id) (place: place) (env: env) (registration: id registration)
+         keeps instances of two modules from overlapping. *)
+      let (id, supply) = fresh_instance_id supply in
+      let instance: instance_decl = { id; mod_id; vis; typeclass_id; docstring; typarams; argument } in
+-     (Env { mods; methods; decls; instances = { newest_first = instance :: instances.newest_first; by_id = InstancesById.add id instance instances.by_id; of_typeclass = TypeclassesById.update typeclass_id (fun l -> Some (instance :: Option.value l ~default:[])) instances.of_typeclass }; monos; exports; supply }, id)
++     (Env { mods; methods; decls; instances = instance :: instances; monos; exports; supply }, id)
+   | NewInstanceMethod { instance_id; method_id; docstring; name; typarams; value_params; rt; body } ->
+      (* Not checked here. The caller checks the methods of the instance against
+         the methods of its typeclass (#91). *)
+@@ -322,7 +321,7 @@ let get_union (place: place) (env: env) (id: union_id): union_decl =
+ let get_instance_decl (place: place) (env: env) (id: instance_id): instance_decl =
+   let (Env { instances; _ }) = env in
+   registered place (fun () -> "instance with ID `" ^ (show_instance_id id) ^ "`")
+-    (InstancesById.find_opt id instances.by_id)
++    (List.find_opt (fun (instance: instance_decl) -> equal_instance_id instance.id id) instances)
+ 
+ let get_instance_method (env: env) (ins_meth_id: ins_meth_id): ins_meth_rec =
+   let (Env { methods; _ }) = env in
+@@ -335,7 +334,7 @@ let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_met
+ 
+ let module_instances (env: env) (id: mod_id): instance_decl list =
+   let (Env { instances; _ }) = env in
+-  List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances.newest_first
++  List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances
+ 
+ let module_public_instances (env: env) (id: mod_id): instance_decl list =
+   let is_public (instance: instance_decl): bool =
+@@ -407,7 +406,7 @@ let visible_instances (place: place) (env: env) (id: mod_id): instance_decl list
+ 
+ let instances_of_typeclass (env: env) (typeclass_id: typeclass_id): instance_decl list =
+   let (Env { instances; _ }) = env in
+-  Option.value (TypeclassesById.find_opt typeclass_id instances.of_typeclass) ~default:[]
++  List.filter (fun (instance: instance_decl) -> equal_typeclass_id instance.typeclass_id typeclass_id) instances
+ 
+ let instances_of_typeclass_visible_from (place: place) (env: env) (id: mod_id) (typeclass_id: typeclass_id): instance_decl list =
+   let (ModRec { imported_instances; _ }) = get_module_by_id place env id in
+@@ -415,7 +414,7 @@ let instances_of_typeclass_visible_from (place: place) (env: env) (id: mod_id) (
+ 
+ let all_instances (env: env): instance_decl list =
+   let (Env { instances; _ }) = env in
+-  instances.newest_first
++  instances
+ 
+ let store_function_body (env: env) (fn_id: function_id) (body: tstmt): env =
+   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
+diff --git a/lib/TypeMatch.ml b/lib/TypeMatch.ml
+index 07029b42..6a8f8658 100644
+--- a/lib/TypeMatch.ml
++++ b/lib/TypeMatch.ml
+@@ -269,7 +269,7 @@ and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: si
+ and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
+   match scope with
+   | InstancesOfEveryModule ->
+-     try_get_instance_among place env scope (instances_of_typeclass env typeclass) dispatch_ty typeclass
++     try_get_instance_among place env scope (all_instances env) dispatch_ty typeclass
+   | InstancesVisibleFrom source_module_name ->
+      (match get_module_by_name env source_module_name with
+       | None ->
+@@ -277,7 +277,7 @@ and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch
+       (* visible_instances looks the module up again, by this ID. It was found
+          here, so that lookup does not miss. *)
+       | Some (ModRec { id = mod_id; _ }) ->
+-         try_get_instance_among place env scope (instances_of_typeclass_visible_from place env mod_id typeclass) dispatch_ty typeclass)
++         try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty typeclass)
+ 
+ (* The one of these instances, those of the scope, that matches the dispatch
+    type. A constraint of the instance's type parameters is looked up in the

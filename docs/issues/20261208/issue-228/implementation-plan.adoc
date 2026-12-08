@@ -283,8 +283,24 @@ D と同じ仕組みが、宣言の並びにもある。コンパイラの各段
 programs 3154, differing 0
 ----
 
-観察 2。インスタンスを ID の表で引くだけでは、足りない。::
-試作から、型クラスの表を使う所だけを外したコンパイラを作った。インスタンスは ID の表で引くが、見えるインスタンスの一覧は、メソッドの呼び出しのたびに作る。パッチは、`measurements/prototype-tried-before-the-plan/variant-that-still-lists-the-visible-instances-at-each-call.patch` である。試作のパッチの後に当てる。
+観察 2。インスタンスは、ID の表と、型クラスの表の2つで引く必要がある。::
+試作から、インスタンスの表を外したコンパイラを、2つ作った。パッチは、どちらも、試作のパッチの後に当てる。
++
+1つ目は、インスタンスを、リストのままにする。issue の A、B、C の所だけを直したコンパイラである。パッチは、`measurements/prototype-tried-before-the-plan/variant-that-keeps-the-instances-in-a-list.patch` である。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-when-the-instances-are-still-in-a-list.txt` から
+----
+methods-in-one-instance	1600: 2,805,880,953	3200: 5,532,694,790	比 1.97
+	 80.98%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+union-per-type	1600: 4,091,884,890	3200: 8,311,171,485	比 2.03
+	 55.69%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+typeclass-per-type	400: 3,258,411,269	800: 11,217,079,844	比 3.44
+	 94.78%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+----
++
+`methods-in-one-instance` と `union-per-type` は、命令数の比が 2 前後になる。A と B の所を直せば、線形になる。見えるインスタンスの一覧を作る所（`visible_instances` の行）は、この2つの形では、N に比例する。それでも、命令数の約 8 割と、半分あまりを占める。試作は、同じ N で、命令数が約 5 分の 1 と、半分以下である（観察 1）。`typeclass-per-type` は、2乗のままである。
++
+2つ目は、型クラスの表を使う所だけを外す。インスタンスは ID の表で引くが、見えるインスタンスの一覧は、メソッドの呼び出しのたびに作る。パッチは、`measurements/prototype-tried-before-the-plan/variant-that-still-lists-the-visible-instances-at-each-call.patch` である。
 +
 .`measurements/prototype-tried-before-the-plan/instruction-counts-when-the-visible-instances-are-still-listed-at-each-call.txt` から
 ----
@@ -473,6 +489,25 @@ standard-library before 0.084 0.093 0.101 0.107 0.096 316793 same
 standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same
 ----
 
+観察 7。union と型クラスを、モジュールのインターフェースで宣言すると、試作でも2乗である。::
+`union-per-type` の union と、`typeclass-per-type` の型クラスとインスタンスの宣言を、同じモジュールのインターフェース（`.zui`）に置いた形である。取り込みはない。計画の検証で、レビュアーが見つけた（「レビュー」）。試作で数えた。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-when-the-declarations-are-in-an-interface.txt` から
+----
+union-per-type-in-interface	1600: 3,395,900,126	3200: 9,816,620,922	比 2.89
+	 32.14%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 29.95%	CombiningPass.ml: match get_concrete_def cmb name with
+typeclass-per-type-in-interface	1600: 3,608,265,427	3200: 12,564,109,757	比 3.48
+	 27.63%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 25.36%	CombiningPass.ml: match get_concrete_def cmb name with
+	 21.33%	CombiningPass.ml: (match get_instance_def cmb name typarams argument with
+	 12.58%	CombiningPass.ml: if has_instance_decl cmi name typarams argument then
+----
++
+`lib/CombiningPass.ml` は、インターフェースと本体を、1つのモジュールにまとめる。本体の定義の1つ1つについて、インターフェースの宣言のリストを、名前でたどる（`CstUtil.get_concrete_decl`）。インターフェースの宣言の1つ1つについて、本体の定義のリストを、名前でたどる（`CstUtil.get_concrete_def`）。インスタンスも、同じである（`get_instance_def`、`has_instance_decl`）。インターフェースの宣言が N 個あれば、N の2乗になる。関数やレコードの宣言でも、同じ所を通る。
++
+本体だけのモジュールには、インターフェースの宣言がないので、この所は効かない。この計画のほかの形は、どれも本体だけのモジュールなので、現れなかった。この計画では直さず、issue にする。
+
 == 判断
 
 *issue の A、B、C の所と、一覧にない「見えるインスタンスの一覧を作る所」を直す。D は、コードを変えない。*
@@ -530,27 +565,52 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 | 守る約束 | 入れた変異 | 落ちたテスト
 
 | `get_typeclass_methods` は、メソッドを宣言の順で返す。
-| `get_typeclass_methods` の `List.rev` を外す。
-| 既存のテストは、落ちない。下で足すテストだけが落ちる。
+| 新しい順で返す（`List.rev` を外す）。名前の昇順で返す。名前の降順で返す。
+| 3つとも、既存のテストは、落ちない。下で足すテストだけが落ちる。
 
 | `get_union_cases` は、case を宣言の順で返す。
-| `get_union_cases` の `List.rev` を外す。
-| 既存のテストが 8 件。
+| 同じ3つ。
+| 新しい順と、名前の降順は、既存のテストが 8 件。名前の昇順は、既存のテストが 1 件。
 
 | モジュールから見えるインスタンスは、自分のものと、取り込んだものだけである。
 | `visible_instances` が、すべてのインスタンスを返す。
 | 既存のテストが 1 件。
 |===
 
+やり直すには、`measurements/run-the-suite-with-each-mutant-that-breaks-a-promise.sh` を実行する。
+
 .`measurements/before-the-fix/tests-that-fail-when-a-promise-is-broken.txt` から
 ----
 == typeclass-methods-newest-first
 -  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
-+  List.filter is_method_of_the_typeclass decls.typeclass_methods
-031-declaration-errors                         093-instance-missing-two-methods-names-the-one-declared-first  FAIL
++  (List.filter is_method_of_the_typeclass decls.typeclass_methods)
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
+== typeclass-methods-by-name-ascending
+-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
++  List.sort (fun (a: typeclass_method_decl) (b: typeclass_method_decl) -> compare (ident_string a.name) (ident_string b.name)) ((List.filter is_method_of_the_typeclass decls.typeclass_methods))
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
+== typeclass-methods-by-name-descending
+-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
++  List.sort (fun (a: typeclass_method_decl) (b: typeclass_method_decl) -> compare (ident_string b.name) (ident_string a.name)) ((List.filter is_method_of_the_typeclass decls.typeclass_methods))
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
 == union-cases-newest-first
 -  List.rev (List.filter is_case_of_the_union decls.union_cases)
-+  List.filter is_case_of_the_union decls.union_cases
++  (List.filter is_case_of_the_union decls.union_cases)
+004-union                                      006-tags-follow-the-declaration-order          FAIL
+006-linearity                                  020-case-three-branches-first-not-consuming    FAIL
+006-linearity                                  022-case-three-branches-last-not-consuming     FAIL
+006-linearity                                  023-case-four-branches-first-two-not-consuming  FAIL
+006-linearity                                  024-case-four-branches-last-two-not-consuming  FAIL
+032-other-errors                               021-linearity-inconsistent-case-branches       FAIL
+036-type-checker-paths                         054-case-branches-checked-in-declaration-order  FAIL
+040-region-as-value-type                       038-union-slots-of-two-regions-in-instance-method-names-the-region-of-the-first-case  FAIL
+== union-cases-by-name-ascending
+-  List.rev (List.filter is_case_of_the_union decls.union_cases)
++  List.sort (fun (a: union_case_decl) (b: union_case_decl) -> compare (ident_string a.name) (ident_string b.name)) ((List.filter is_case_of_the_union decls.union_cases))
+004-union                                      006-tags-follow-the-declaration-order          FAIL
+== union-cases-by-name-descending
+-  List.rev (List.filter is_case_of_the_union decls.union_cases)
++  List.sort (fun (a: union_case_decl) (b: union_case_decl) -> compare (ident_string b.name) (ident_string a.name)) ((List.filter is_case_of_the_union decls.union_cases))
 004-union                                      006-tags-follow-the-declaration-order          FAIL
 006-linearity                                  020-case-three-branches-first-not-consuming    FAIL
 006-linearity                                  022-case-three-branches-last-not-consuming     FAIL
@@ -565,8 +625,8 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 008-typeclasses                                016-private-instance                           FAIL
 ----
 
-* [x] 型クラスのメソッドの順を固定するテストを足す。`test-programs/suites/031-declaration-errors/093-instance-missing-two-methods-names-the-one-declared-first` である。型クラスは、`area`、`perimeter`、`corners` を、この順で宣言する。インスタンスは、`perimeter` だけを定義する。エラーは、宣言が先の `area` を挙げる。1つ目の変異を入れたコンパイラは、`corners` を挙げる。
-* [x] 検査。足したテストは、直す前のコンパイラで `PASS` で、1つ目の変異で `FAIL` である。
+* [x] 型クラスのメソッドの順を固定するテストを足す。`test-programs/suites/031-declaration-errors/093-instance-missing-three-methods-names-the-one-declared-first` である。型クラスは、`corners`、`area`、`sides`、`perimeter` を、この順で宣言する。インスタンスは、`sides` だけを定義する。エラーは、宣言が先の `corners` を挙げる。新しい順で返すコンパイラは `perimeter` を、名前の昇順は `area` を、名前の降順は `perimeter` を挙げる。
+* [x] 検査。足したテストは、直す前のコンパイラで `PASS` で、型クラスのメソッドの3つの変異のどれでも `FAIL` である。
 * [ ] 検査。スイートの全件が `PASS` である。14 個の検査が `ok` である。
 
 == 単位 2: インスタンスを、ID と、型クラスで引く
@@ -575,7 +635,16 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 * [ ] `get_instance_decl` は、ID の表で引く。
 * [ ] `visible_instances` と `all_instances` を消す。代わりに、`instances_of_typeclass` を置く。すべてのモジュールの、その型クラスのインスタンスを、新しい順で返す。
 * [ ] `lib/TypeMatch.ml` の `try_get_instance` は、`instances_of_typeclass` を使う。モジュールから見えるものを選ぶのは、`try_get_instance` が、すでに引いてあるモジュールの記録（`ModRec` の `imported_instances`）でする。モジュールを ID で引き直す所が、なくなる。
-* [ ] `try_get_instance_among` に渡す順は、新しい順になる。いまの順は、自分のモジュールのインスタンスが新しい順で、その後に、取り込んだインスタンスが ID の小さい順である。順は、結果に現れない。`try_get_instance_among` は、型が合うインスタンスをすべて集める。ちょうど1つなら、それを返す。2つ以上なら、内部エラーにする。なければ、ない、と答える。どれも、順によらない。試作も、新しい順で渡している（観察 1）。
+* [ ] `try_get_instance_among` に渡す順は、新しい順になる。いまの順は、自分のモジュールのインスタンスが新しい順で、その後に、取り込んだインスタンスが ID の小さい順である。順は、結果に現れない。`try_get_instance_among` は、型が合うインスタンスをすべて集める。ちょうど1つなら、それを返す。2つ以上なら、内部エラーにする。なければ、ない、と答える。どれも、順によらない。試作も、新しい順で渡している（観察 1）。直す前のコンパイラで、試す順を逆にしても、リポジトリのすべてのプログラムの結果は、同じだった。やり直すには、`measurements/compare-every-program-when-the-instances-are-tried-in-reverse-order.sh` を実行する。
++
+.`measurements/before-the-fix/comparison-of-every-program-when-the-instances-are-tried-in-reverse-order.txt` から
+----
+-  (module_instances env id) @ instances_imported_by_module
++  List.rev ((module_instances env id) @ instances_imported_by_module)
+-  instances
++  List.rev instances
+programs 3154, differing 0
+----
 * [ ] `try_get_instance_among` から、型クラスを比べる所と、その引数を消す。渡されるインスタンスは、どれも、その型クラスのものである。
 * [ ] `lib/ExtractionPass.ml` の、インスタンスの重なりの検査は、`instances_of_typeclass` のうち、自分のモジュールのものを使う。
 * [ ] `module_instances` を、`Env.mli` から消す。使うのは、`module_public_instances` だけになる。
@@ -712,11 +781,72 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 * メモリの使用量。
 * スタックの上限を上げたときの、12,800 個より多い文の時間。25,600 個が通ることだけを見た。
 * 試作で、単体テスト（`make test`）と、14 個の検査を通すこと。試作で通したのは、`equivalence.py` の比較だけである。試作は捨てる。実行されない行がないこと（`coverage.sh`）は、単位ごとに、書き直したコードで確かめる。
-* インスタンスを試す順が、結果に現れないこと（単位 2）は、コードを読んで判断した。順だけを変えたコンパイラは、作っていない。試作は、新しい順で、リポジトリのすべてのプログラムの結果が同じだった。
+* インスタンスを試す順が、結果に現れないこと（単位 2）は、コードを読んだ判断と、リポジトリのプログラムでの比較である。リポジトリにない形のプログラムは、見ていない。
+* インターフェースで宣言する2つの形（観察 7）は、試作の命令数だけを数えた。直す前のコンパイラの命令数と、時間は、測っていない。
+* 1つの union に case を N 個置く形と、型クラスごとに別のレコードのインスタンスを置く形。計画の検証で、レビュアーが、2乗で伸びる所があると報告した（`TypingPass` が case のリストをたどる所と、`TypeParser` が型の名前を引く所）。自分では測っていない。この計画の記録には、ない。
 
 == レビュー
 
-後で埋める。
+=== 計画の敵対的な検証（2026-12-08）
+
+`/interrogate` の形で、計画のファイル1つを、2人のレビュアーに渡した。プロンプトは同じである。レビュアーは、それぞれ自分の作業用の木で、計画の主張を、ビルドと実行で崩そうとした。指摘は、実行して示せたものだけを受けた。指摘の1つ1つを、別の検証役が、同じコマンドでやり直した。3つ目の席（別の系統のモデル）は、この環境から呼べないので、脱落とした。代わりは立てていない。
+
+指摘は、2人で 8 件だった。検証役は、8 件とも再現した。中身は、4種類である。2人が独立に挙げたものが、3種類ある。直す前に、どれも、自分で実行して確かめた。
+
+[cols="4,2,2,6"]
+|===
+| 指摘 | 挙げた人 | 扱い | したこと
+
+| 単位 1 で足したテストは、型クラスのメソッドを名前の順で返すコンパイラでは落ちない。宣言が先の `area` が、名前の順でも先頭だった。
+| 2人
+| 対応する
+| テストを置き換えた（`093-instance-missing-three-methods-names-the-one-declared-first`）。変異を、名前の昇順と降順を足して、7つにした。変異の表をやり直すスクリプトを置いた（単位 1）。
+
+| 見えるインスタンスの一覧を作る所は、`methods-in-one-instance` と `union-per-type` では、N に比例する。2乗になるのは、インスタンスを N 個宣言する形だけである。issue の A、B、C だけを直しても、この2つの形は線形になる。
+| 2人
+| 対応する
+| 「目的」、「原因」、「判断」の文を直した。インスタンスをリストのままにしたコンパイラを作って、数えた（観察 2）。直すという結論は、`typeclass-per-type` の数で成り立つので、変えていない。
+
+| `union-per-type` の 3200 個では、見えるインスタンスの所より、B の `get_union` の方が大きい。
+| 1人
+| 対応する
+| 「目的」と「原因」の、「いちばん大きい」という文を消した。
+
+| 単位 3 を計画のとおりに書くと、`equal_ins_meth_id` を呼ぶ所がなくなり、検査 `every-line-is-executed` が、`lib/Id.ml` で落ちる。
+| 2人
+| 対応する
+| 単位 3 に、`ins_meth_id` から `eq` の導出を外すことを書いた。変えるファイルに、`lib/Id.ml` と `lib/Id.mli` を足した。
+
+| union や型クラスを、モジュールのインターフェースで宣言すると、単位 2 から 6 を入れた後も、2乗が残る。計画の形は、どれも本体だけのモジュールだった。
+| 1人
+| 対応する
+| 生成器に、形を2つ足して、試作で数えた（観察 7）。この PR では直さない。「目的」、「判断」、「別の issue にするもの」、「採らなかった案」に書いた。
+|===
+
+却下した指摘と、検討するとして残した指摘は、ない。
+
+レビュアーが崩そうとして、崩せなかった主張は、次のとおりである。記録のみとする。レビュアーの実行であり、この計画の記録にはない。
+
+* 計画が記録から引いた行は、記録にそのままある。直す前の命令数は、数え直しても、記録と合う。
+* 試作でも、単位 2 から 6 を計画のとおりに書いたコンパイラでも、受けるか断るか、エラーの文面、書き出す C は変わらない。リポジトリのプログラムのほかに、レビュアーが書いたプログラム（モジュールをまたぐインスタンス、非公開のインスタンス、型パラメータを持つインスタンス、重なるインスタンス、欠けたメソッドと二重のメソッド、case の順、入れ子の文）でも、変わらなかった。
+* インスタンスを試す順を逆にしても、結果は変わらない。2人が、別々に、逆の順のコンパイラを作って確かめた。この計画でも、同じ比較をやり直して、記録にした（単位 2）。
+* 単位 2 から 6 は、計画のとおりに書ける。消す関数を、ほかは使っていない。14 個の検査のうち、落ちたのは、上の `every-line-is-executed` だけだった。
+* 単位 2 だけを入れたコンパイラで、`typeclass-per-type` の命令数の比は、2.1 以下になる。
+* 入れ子の形に残る2乗は、字下げと、線形性の検査だけである。`Stdlib.@` は消える。
+* スタックが溢れる N は、直す前より小さくならない。
+* union の case を名前の順で返す変異は、既存のテストが捕まえる。
+
+レビュアーは、計画の形のほかに、2乗で伸びる形を2つ報告した。1つの union に case を N 個置く形と、型クラスごとに別のレコードのインスタンスを置く形である。issue の4項目の形ではない。自分では測っていないので、「確かめていないこと」に書いた。
+
+=== 1回目のレビュー（2026-12-08）
+
+検証の指摘を、計画に入れた。入れる前に、レビュアーの事実の主張を、実物で確かめた。
+
+* 名前の順で返す変異を、自分で作った。型クラスのメソッドを名前の昇順で返すコンパイラは、置き換える前のテストを含めて、スイートの全件を通った。置き換えたテストは、3つの変異のどれでも落ちる（単位 1 の記録）。
+* インスタンスをリストのままにしたコンパイラを、試作から作って、命令数を数えた。レビュアーの言うとおり、2つの形は比が 2 前後で、`typeclass-per-type` は2乗のままだった（観察 2 の記録）。
+* インターフェースで宣言する形を、生成器に足して、試作で数えた。レビュアーの言うとおり、2乗だった（観察 7 の記録）。
+* `equal_ins_meth_id` を呼ぶ所を、`grep` で数えた。`lib/Env.ml` の2か所だけだった。
+* `lib/CombiningPass.ml` を読んで、名前でたどる所が、同じ名前の定義が2つあるときのエラー（`DeclarationAlreadyExists`）に関わることを確かめた。
 
 == 実行の記録
 

@@ -1,14 +1,20 @@
 # 約束を破る変異を、4c72bb00 の木に1つずつ入れてビルドし、test-programs/runner.py を通した結果。2026-12-08。
-# 変異の名前、変異の行（- が元、+ が変異）、落ちたテストの順に並ぶ。
-
+# 変異の名前、変異の行（- が元、+ が変異）、落ちたテストの順に並ぶ。スイートの木は 7efca2ee。
 == typeclass-methods-newest-first
 -  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
-+  List.filter is_method_of_the_typeclass decls.typeclass_methods
-031-declaration-errors                         093-instance-missing-two-methods-names-the-one-declared-first  FAIL
-
++  (List.filter is_method_of_the_typeclass decls.typeclass_methods)
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
+== typeclass-methods-by-name-ascending
+-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
++  List.sort (fun (a: typeclass_method_decl) (b: typeclass_method_decl) -> compare (ident_string a.name) (ident_string b.name)) ((List.filter is_method_of_the_typeclass decls.typeclass_methods))
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
+== typeclass-methods-by-name-descending
+-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
++  List.sort (fun (a: typeclass_method_decl) (b: typeclass_method_decl) -> compare (ident_string b.name) (ident_string a.name)) ((List.filter is_method_of_the_typeclass decls.typeclass_methods))
+031-declaration-errors                         093-instance-missing-three-methods-names-the-one-declared-first  FAIL
 == union-cases-newest-first
 -  List.rev (List.filter is_case_of_the_union decls.union_cases)
-+  List.filter is_case_of_the_union decls.union_cases
++  (List.filter is_case_of_the_union decls.union_cases)
 004-union                                      006-tags-follow-the-declaration-order          FAIL
 006-linearity                                  020-case-three-branches-first-not-consuming    FAIL
 006-linearity                                  022-case-three-branches-last-not-consuming     FAIL
@@ -17,7 +23,21 @@
 032-other-errors                               021-linearity-inconsistent-case-branches       FAIL
 036-type-checker-paths                         054-case-branches-checked-in-declaration-order  FAIL
 040-region-as-value-type                       038-union-slots-of-two-regions-in-instance-method-names-the-region-of-the-first-case  FAIL
-
+== union-cases-by-name-ascending
+-  List.rev (List.filter is_case_of_the_union decls.union_cases)
++  List.sort (fun (a: union_case_decl) (b: union_case_decl) -> compare (ident_string a.name) (ident_string b.name)) ((List.filter is_case_of_the_union decls.union_cases))
+004-union                                      006-tags-follow-the-declaration-order          FAIL
+== union-cases-by-name-descending
+-  List.rev (List.filter is_case_of_the_union decls.union_cases)
++  List.sort (fun (a: union_case_decl) (b: union_case_decl) -> compare (ident_string b.name) (ident_string a.name)) ((List.filter is_case_of_the_union decls.union_cases))
+004-union                                      006-tags-follow-the-declaration-order          FAIL
+006-linearity                                  020-case-three-branches-first-not-consuming    FAIL
+006-linearity                                  022-case-three-branches-last-not-consuming     FAIL
+006-linearity                                  023-case-four-branches-first-two-not-consuming  FAIL
+006-linearity                                  024-case-four-branches-last-two-not-consuming  FAIL
+032-other-errors                               021-linearity-inconsistent-case-branches       FAIL
+036-type-checker-paths                         054-case-branches-checked-in-declaration-order  FAIL
+040-region-as-value-type                       038-union-slots-of-two-regions-in-instance-method-names-the-region-of-the-first-case  FAIL
 == every-instance-is-visible
 -  (module_instances env id) @ instances_imported_by_module
 +  let _ = instances_imported_by_module in let _ = id in let (Env { instances; _ }) = env in instances
