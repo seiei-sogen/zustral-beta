@@ -1,0 +1,17 @@
+exit: 255
+files: 
+--- stdout
+--- stderr
+Error:
+  Title: Parse Error
+  Module:
+    [unknown]
+  Location:
+    Filename: 'Bad.zum'
+    From: line 3, column 17
+    To: line 3, column 18
+  Description:
+    The source file is not valid UTF-8: no UTF-8 character begins at this position. Save the file in UTF-8.
+  Code:
+    [the source lines are not shown]
+
