@@ -25,16 +25,16 @@ type function_id = decl_id
 [@@deriving (eq, show)]
 
 type typeclass_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type record_id = decl_id
 [@@deriving (eq, show)]
 
 type union_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type instance_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type type_decl_id =
   | RecordTypeId of record_id

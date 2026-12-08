@@ -53,7 +53,7 @@ type function_id
 
 (** The type of typeclass IDs. *)
 type typeclass_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 (** The type of record IDs. *)
 type record_id
@@ -61,11 +61,11 @@ type record_id
 
 (** The type of union IDs. *)
 type union_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 (** The type of instance IDs. *)
 type instance_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 (** The ID of the declaration a named type names: a record or a union. *)
 type type_decl_id =
