@@ -1,0 +1,711 @@
+= issue #228 の計画: 環境の表をキーで引き、C の行を写さずに積んで、コンパイルの時間が宣言の数の2乗で伸びないようにする
+
+== 目的
+
+issue #228 は、#200 が範囲外にした4項目である。どれも、プログラムの大きさに対して、コンパイルの時間が線形より速く伸びる所として挙がっている。
+
+[cols="1,8"]
+|===
+| 項目 | issue が挙げた所
+
+| A
+| `Env.store_method_body` が、インスタンスのメソッドの本体を置くたびに、メソッドのリストの全体を `List.filter` でたどる。
+
+| B
+| `Env.register` が union の予約した ID を確かめる所と、`get_union`、`get_typeclass`、`get_union_cases`、`get_typeclass_methods` が、その種類の宣言のリストをたどる。
+
+| C
+| `CRenderer.render_stmt` の `CExplicitBlock`、`CIf`、`CWhile`、`CFor`、`CSwitch` の腕が、行のリストを `List.concat` でつなぐ。入れ子が深いと、段ごとに、内側の行をすべて写す。
+
+| D
+| `let` が N 個並ぶと、文が N 段の入れ子になり、コンパイラの各段が N 段の深さで再帰する。小さい GC は、そのたびにスタックの全体を見る（`caml_oldify_local_roots`）。
+|===
+
+issue の「期待する動き」は、「上のそれぞれの形のプログラムで、N を 2 倍にすると、コンパイルの時間がほぼ 2 倍になる。」である。issue は、A、B、C の時間を測っていない。D は、#200 を直した後の `function-per-type` の命令数で、`caml_oldify_local_roots` が全体の 2.5% だと書いている。
+
+この計画は、項目ごとにプログラムの形を作って測り、2乗で伸びていた所を直す。測ると、issue の一覧と違うことが3つ分かった。
+
+. いちばん大きい原因は、一覧にない。型検査は、メソッドの呼び出しのたびに、モジュールから見えるインスタンスの一覧を作る（`Env.visible_instances`）。一覧に入れるインスタンスの1つ1つを、インスタンスのリストの全体から探す。算術演算子もメソッドの呼び出しである。A の形でも B の形でも、命令数のうち、この所が占める割合がいちばん大きい。
+. C の形は、行のリストの写しを直しても、線形にならない。書き出す C のバイト数が、入れ子の深さの2乗だからである。字下げが、段ごとに 4 文字ずつ増える。
+. D は、試した N では、時間の伸びの主な原因ではない。先に来る問題は、1つの関数の文が約 15,000 個になると、コンパイラがスタックの溢れで止まることである。
+
+この計画は、1 を A、B と一緒に直す。C は、行のリストの写しを直す。字下げ、D、直した後に残る2乗は、別の issue にする。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+命令数は、callgrind で数える。時間は、直す前と直した後のコンパイラを、交互に 5 回ずつ実行した、利用者 CPU 時間の中央値である。測り方は、「現状」にある。
+
+. `methods-in-one-instance`、`union-per-type`、`typeclass-per-type` の形で、N を2倍にすると、命令数が 2.1 倍以下になる。`measure-every-shape-of-this-plan.sh` の `instructions` と `instructions-at-larger-sizes` の N で見る。時間は、`times-at-larger-sizes` の N で、N を2倍にして、3 倍より小さくなる。直す前の比は、それより小さい N のもので、「現状」の表にある。命令数が線形でも、時間は、2倍より多く伸びる（観察 1）。合否は、命令数で決める。
+. 入れ子の5つの形で、`CRenderer` が行のリストを写す処理（`Stdlib.@`）が、命令数の記録の上位から消える。この5つの形は、線形にはならない。理由は、「現状」の観察 4 にある。
+. `instance-per-type` の形は、命令数が、直す前の 10 分の 1 以下になる。この形も、線形にはならない。理由は、観察 3 にある。
+. D の2つの形（`variables-in-main`、`function-per-type`）は、コードを変えない。スタックが溢れる N は、直す前より小さくならない。
+. 11 の形のどの N でも、直す前と直した後のコンパイラが書く C は、バイト単位で同じである。
+. リポジトリのすべてのプログラムで、受けるか断るか、エラーの文面、書き出す C が変わらない。`tools/refactoring/check.sh FETCH_HEAD --quick` で確かめる。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。
+. 直した後に残るものを issue にして、番号を、この計画と `README.md` に書く。
+. 所有者が、D のコードを変えずに #228 を閉じてよいかを言う。その言葉を、日付と一緒に、この計画に写す。マージは、所有者が頼んだときだけ行う。
+
+== 現状
+
+この節は、直す前の状態を書いている。コンパイラの木は、`4c72bb00` である。`origin/master` と同じである。
+
+=== 測り方
+
+プログラムは、#177 の生成器（`docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`）が書き出す。この計画で、形を 9 つ足した。
+
+[cols="3,5,2"]
+|===
+| 形 | N 個あるもの | 測る項目
+
+| `methods-in-one-instance`
+| 1つの型クラスのメソッドと、1つのインスタンスの中の、その本体
+| A
+
+| `union-per-type`
+| union と、その値を `case` 文に通す関数
+| B
+
+| `typeclass-per-type`
+| 型クラスと、その `Int32` のインスタンスと、メソッドを1回呼ぶ関数
+| B
+
+| `instance-per-type`
+| レコードと、1つの型クラスの、そのレコードのインスタンス
+| 一覧にない
+
+| `nested-if`、`nested-while`、`nested-for`、`nested-case`、`nested-borrow`
+| `main` の中で、その文を入れ子にした段
+| C
+
+| `variables-in-main`（#177 の形）
+| `main` の中の `let`
+| D
+
+| `function-per-type`（#177 の形）
+| 関数と、`main` の中の、その呼び出しの文
+| D
+|===
+
+足した形は、1つの関数の中の文の数を、N と関係なく小さく保つ。関数を N 個使う形は、`main` から順に呼ばず、`use{i}` が `use{i-1}` を呼ぶ鎖にしてある。文が N 個並ぶと、D と混ざるからである。
+
+測るスクリプトは、`measurements/` にある。
+
+* `measure-the-compile-time-of-each-shape-at-each-size.py` は、`zustral compile p.zum --entrypoint=Test:main --target-type=c --output=p.c` の利用者 CPU 時間を測る。コンパイラを2つ渡すと、1回ごとに交互に実行する。2つのコンパイラが書いた C が同じかも書く。
+* `count-the-instructions-of-each-shape-at-two-sizes.py` は、同じコンパイルの命令数を、callgrind で数える。命令数は、機械の負荷で変わらない。関数ごとの数と、`lib/` のソースの行ごとの数を書く。行ごとの数は、その行からの呼び出し先を含む。
+* `measure-every-shape-of-this-plan.sh` は、この計画が測る形と N を、1か所に持つ。`times` と `instructions` は、11 の形を測る。`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size` は、直した後では時間が短すぎる形を、N を大きくして測る。`instructions-of-many-statements` は、D の2つの形を、スタックが溢れる手前の N まで数える。`standard-library` は、標準ライブラリのコンパイルの時間を測る。
+* `observe-many-statements-in-one-function.sh` は、D についての観察（観察 5）をやり直す。
+* `rows-of-the-table-of-compile-times.py` は、時間の記録から、この計画の表の行を書き出す。
+* `check-that-lines-quoted-in-the-plan-are-in-the-records.py` は、この計画が記録から引いた行が、記録にそのままあることを確かめる。この計画の数は、記録から引いた行と表にある。
+
+記録は、`measurements/before-the-fix/`（直す前）、`measurements/prototype-tried-before-the-plan/`（観察 1 の試作）、`measurements/after-the-fix/`（直した後。単位 7 で置く）にある。
+
+機械は 4 コアで、メモリは 15 GB である。スタックの上限は 8 MB である。時間を測る間は、ほかの重い処理を止めた。時間の記録の `#` の行に、測る前と後の負荷（load average）がある。
+
+=== 直す前の時間と、試作の時間
+
+`before` は、`4c72bb00` のコンパイラである。`prototype` は、観察 1 の試作である。倍は、1つ左の N との比である。
+
+.`measurements/prototype-tried-before-the-plan/compile-times-of-each-shape.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | before | 1600、3200、6400 | 0.382 秒 | 0.980 秒（2.57 倍） | 3.640 秒（3.71 倍）
+| `methods-in-one-instance` | prototype | 1600、3200、6400 | 0.059 秒 | 0.125 秒（2.11 倍） | 0.219 秒（1.76 倍）
+| `union-per-type` | before | 1600、3200、6400 | 0.616 秒 | 2.282 秒（3.71 倍） | 11.671 秒（5.11 倍）
+| `union-per-type` | prototype | 1600、3200、6400 | 0.200 秒 | 0.531 秒（2.65 倍） | 1.017 秒（1.92 倍）
+| `typeclass-per-type` | before | 400、800、1600 | 0.294 秒 | 1.001 秒（3.40 倍） | 4.066 秒（4.06 倍）
+| `typeclass-per-type` | prototype | 400、800、1600 | 0.050 秒 | 0.052 秒（1.03 倍） | 0.094 秒（1.82 倍）
+| `instance-per-type` | before | 400、800、1600 | 0.607 秒 | 2.025 秒（3.33 倍） | 7.629 秒（3.77 倍）
+| `instance-per-type` | prototype | 400、800、1600 | 0.058 秒 | 0.126 秒（2.17 倍） | 0.313 秒（2.48 倍）
+| `nested-if` | before | 400、800、1600 | 0.029 秒 | 0.051 秒（1.77 倍） | 0.126 秒（2.46 倍）
+| `nested-if` | prototype | 400、800、1600 | 0.021 秒 | 0.040 秒（1.89 倍） | 0.124 秒（3.08 倍）
+| `nested-while` | before | 400、800、1600 | 0.031 秒 | 0.062 秒（1.99 倍） | 0.163 秒（2.65 倍）
+| `nested-while` | prototype | 400、800、1600 | 0.028 秒 | 0.036 秒（1.31 倍） | 0.123 秒（3.37 倍）
+| `nested-for` | before | 400、800、1600 | 0.040 秒 | 0.151 秒（3.73 倍） | 0.472 秒（3.13 倍）
+| `nested-for` | prototype | 400、800、1600 | 0.037 秒 | 0.088 秒（2.40 倍） | 0.260 秒（2.96 倍）
+| `nested-case` | before | 400、800、1600 | 0.066 秒 | 0.282 秒（4.28 倍） | 1.751 秒（6.21 倍）
+| `nested-case` | prototype | 400、800、1600 | 0.032 秒 | 0.111 秒（3.48 倍） | 0.527 秒（4.74 倍）
+| `nested-borrow` | before | 400、800、1600 | 0.029 秒 | 0.053 秒（1.85 倍） | 0.122 秒（2.28 倍）
+| `nested-borrow` | prototype | 400、800、1600 | 0.025 秒 | 0.030 秒（1.17 倍） | 0.069 秒（2.32 倍）
+| `variables-in-main` | before | 3200、6400、12800 | 1.265 秒 | 2.661 秒（2.10 倍） | 6.146 秒（2.31 倍）
+| `variables-in-main` | prototype | 3200、6400、12800 | 1.181 秒 | 2.657 秒（2.25 倍） | 5.923 秒（2.23 倍）
+| `function-per-type` | before | 3200、6400、12800 | 1.164 秒 | 2.604 秒（2.24 倍） | 6.100 秒（2.34 倍）
+| `function-per-type` | prototype | 3200、6400、12800 | 1.229 秒 | 2.526 秒（2.06 倍） | 6.032 秒（2.39 倍）
+|===
+
+=== 原因
+
+直す前のコンパイラの命令数である。行の割合は、大きい方の N での、全体に対する割合である。
+
+メソッドの呼び出しのたびに、見えるインスタンスの一覧を作る。::
+`Env.visible_instances` は、モジュールが取り込んだインスタンスの ID の1つ1つを、`get_instance_decl` で引く。`get_instance_decl` は、インスタンスのリストの全体を、`List.find_opt` でたどる。利用者が何も取り込まなくても、どのモジュールも、組み込みのモジュール `Pervasive` のインスタンスを 178 個取り込む（`grep -c '^ *instance ' lib/builtin/Pervasive.zui`）。プログラムが宣言するインスタンスは、リストの先頭に積まれるので、組み込みのインスタンスを探すたびに、そのすべてを越える。メソッドの呼び出しが N 回、越えるインスタンスが N 個で、N の2乗になる。型クラスを N 個宣言する形で、命令数のほとんどを占める。
++
+.`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
+----
+typeclass-per-type	400: 3,306,641,989	800: 11,421,588,600	比 3.45
+	 93.17%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+	 92.44%	Env.ml: List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instanc
+	 92.34%	Env.ml: (List.find_opt has_id instances)
+methods-in-one-instance	1600: 3,597,653,560	3200: 9,040,493,324	比 2.51
+	 48.03%	Env.ml: (List.find_opt has_id instances)
+union-per-type	1600: 6,266,835,361	3200: 17,004,204,820	比 2.71
+	 26.10%	Env.ml: (List.find_opt has_id instances)
+instance-per-type	400: 6,455,378,307	800: 22,723,696,875	比 3.52
+	 92.82%	Env.ml: (List.find_opt has_id instances)
+----
++
+この所は、issue の A と B の形でも、いちばん大きい。`methods-in-one-instance` では、メソッドの本体がメソッドを呼ぶ。`union-per-type` では、`total + value` の `+` が、メソッドの呼び出しである。
+
+A。インスタンスのメソッドの本体を置く所と、メソッドを引く所。::
+issue のとおりである。`store_method_body` のほかに、メソッドを ID で引く所（`get_instance_method`）と、インスタンスと名前で引く所（`get_instance_method_from_instance_id_and_method_name`）も、メソッドのリストをたどる。インスタンスの宣言を検査する所にも、2乗が2つある。`InstanceMethodsMatchTypeclass` は、型クラスのメソッドごとに、インスタンスのメソッドの全体を `List.filter` でたどる。`ExtractionPass` の `method_map` は、インスタンスのメソッドごとに、型クラスのメソッドの全体を `List.find_opt` でたどる。
++
+.`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
+----
+methods-in-one-instance	1600: 3,597,653,560	3200: 9,040,493,324	比 2.51
+	 20.82%	BodyExtractionPass.ml: store_method_body env ins_meth_id body
+	 16.02%	Env.ml: let methods_without_existing_one: ins_meth_rec list = List.filter (fun (InsMethRec { id; _
+	  4.79%	Env.ml: let meth: ins_meth_rec = get_instance_method env ins_meth_id in
+	  7.29%	Env.ml: (List.find_opt pred methods)
+	  7.02%	InstanceMethodsMatchTypeclass.ml: List.filter (fun (m: instance_method_input) -> equal_identifier m.name method_name) instan
+----
+
+B。union と、型クラスを引く所。::
+issue のとおりである。`get_union` と `get_union_cases` が大きい。
++
+.`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
+----
+union-per-type	1600: 6,266,835,361	3200: 17,004,204,820	比 2.71
+	 29.35%	Env.ml: (List.find_opt has_id decls.unions)
+	 20.84%	Env.ml: List.rev (List.filter is_case_of_the_union decls.union_cases)
+----
+
+C。入れ子の文の、行のリストの写し。::
+`List.concat` は、`@` でリストをつなぐ。`@` は、左のリストを写す。入れ子の段ごとに、内側の行のすべてを写す。命令数の記録では、`Stdlib.@` に現れる。入れ子の形には、ほかにも、2乗で伸びる関数がある。`Stdlib.Map__filter` は、線形性の検査の `trim_free` である（観察 4）。
++
+.`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
+----
+nested-if	800: 396,131,223	1600: 1,036,662,478	比 2.62
+	 8.94%	比 3.96	Stdlib.@
+	13.75%	比 3.98	Stdlib.Map__filter
+nested-while	800: 514,525,330	1600: 1,557,210,365	比 3.03
+	11.87%	比 3.98	Stdlib.@
+	12.20%	比 3.99	Stdlib.Map__filter
+nested-for	400: 392,526,819	800: 1,030,134,460	比 2.62
+	11.79%	比 3.97	Stdlib.@
+	11.52%	比 3.99	Stdlib.Map__filter
+nested-case	400: 534,783,268	800: 2,100,438,294	比 3.93
+	16.49%	比 3.99	Stdlib.@
+nested-borrow	800: 335,888,377	1600: 808,287,178	比 2.41
+	17.17%	比 3.98	Stdlib.@
+----
+
+D。`let` の並びと、文の並び。::
+観察 5 に書く。
+
+=== 経緯
+
+* リストをたどる作りと、`CRenderer` の `List.concat` は、フォーク元の Austral から来た。Zustral で選んだ形ではない。`git log -S` で、最初に現れるコミットは、2022-04-25 の Austral のコミット `d9f51a7a` である。
+* #200（PR #229）は、関数とレコードを ID の表（`FunctionsById`、`RecordsById`）にして、`CBlock` の腕の写しを直した。この4項目は、#200 の2つの形に現れず、測っていなかったので、範囲外にした。D は、「文の表し方を変えることになる」として、範囲外にした（`docs/issues/20261201/issue-200/fix-plan.adoc` の「範囲外」）。
+* 速さを固定するテストは、#143、#177、#200 のどれも置いていない。リポジトリに、時間の上限を持つテストの置き場がないからである。代わりに、測るプログラムの生成器を計画の隣に置き、前と後の時間を計画に書いている。
+* `README.md` は、#228 を「次にやること」の 1 に並べている。所有者の判断が要る、とは書いていない。issue にコメントはない（2026-12-08 に確かめた）。
+
+=== 計画を書く前に試した観察
+
+2026-12-08 に試した。直す前のコンパイラは、`4c72bb00` の木でビルドしたものである。
+
+観察 1。試作で、A と B の形は線形になる。書き出す C は変わらない。::
+試作は、`4c72bb00` の木に、`measurements/prototype-tried-before-the-plan/every-table-of-the-environment-is-looked-up-by-key-and-the-renderer-conses-lines.patch` を当てたものである。下の「単位 2」から「単位 6」の変更を、荒く入れてある。試作は捨てる。単位ごとに、書き直す。
++
+時間は、上の表の `prototype` の行である。11 の形のどの N でも、試作が書いた C は、直す前のコンパイラが書いた C と、バイト単位で同じだった（記録の最後の列の `same`）。命令数は、次のとおりである。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-of-each-shape.txt` から
+----
+methods-in-one-instance	1600: 584,324,376	3200: 1,050,368,308	比 1.80
+union-per-type	1600: 1,864,684,003	3200: 3,691,665,314	比 1.98
+typeclass-per-type	400: 310,716,932	800: 499,482,383	比 1.61
+instance-per-type	400: 543,255,390	800: 1,220,377,216	比 2.25
+nested-if	800: 318,732,206	1600: 719,521,945	比 2.26
+nested-while	800: 389,309,109	1600: 938,860,917	比 2.41
+nested-for	400: 299,643,960	800: 659,874,615	比 2.20
+nested-case	400: 269,374,235	800: 594,915,276	比 2.21
+nested-borrow	800: 234,386,630	1600: 400,131,712	比 1.71
+variables-in-main	1600: 4,754,556,906	3200: 9,716,178,000	比 2.04
+function-per-type	1600: 4,785,292,623	3200: 9,950,406,270	比 2.08
+----
++
+試作は速いので、上の N では、時間が短すぎて、伸び方が見えない。A と B の形を、N を大きくして測った。直す前のコンパイラでは、1回に何分もかかる N である。試作だけを測った。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-at-larger-sizes.txt` から
+----
+methods-in-one-instance	3200: 1,050,368,308	6400: 1,989,091,794	比 1.89
+union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
+typeclass-per-type	1600: 872,300,969	3200: 1,637,386,416	比 1.88
+----
++
+.`measurements/prototype-tried-before-the-plan/compile-times-at-larger-sizes.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | prototype | 6400、12800、25600 | 0.191 秒 | 0.437 秒（2.29 倍） | 0.964 秒（2.21 倍）
+| `union-per-type` | prototype | 6400、12800、25600 | 0.912 秒 | 2.071 秒（2.27 倍） | 4.568 秒（2.21 倍）
+| `typeclass-per-type` | prototype | 6400、12800、25600 | 0.377 秒 | 0.818 秒（2.17 倍） | 2.165 秒（2.65 倍）
+|===
++
+命令数は、N を2倍にして、ほぼ2倍である。時間は、2倍より多く伸びる。いちばん大きい N の `typeclass-per-type` では、命令数も、2倍を少し超える。伸びているのは、`caml_oldify_local_roots` である。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-at-the-largest-size.txt` から
+----
+typeclass-per-type	12800: 6,927,943,669	25600: 14,774,295,623	比 2.13
+	 8.17%	比 4.01	caml_oldify_local_roots
+----
++
+D と同じ仕組みが、宣言の並びにもある。コンパイラの各段は、宣言のリストを、末尾呼び出しでない再帰でたどる（`Outcome.traverse_with_context`、`Util.map_with_context`、`Supply.map`）。k 個目の宣言は、k 段のスタックの上で処理される。小さい GC は、そのたびにスタックの全体を見る。この計画では直さない。D と一緒に、issue にする。
++
+時間が、命令数より速く伸びる理由は、確かめていない。
++
+リポジトリのすべてのプログラムでも、試作の結果は、直す前と同じだった。`tools/refactoring/equivalence.py` で、2つのコンパイラの終了コード、書き出す C、標準出力、標準エラー出力を比べた。
++
+.`measurements/prototype-tried-before-the-plan/comparison-of-every-program-of-the-repository.txt` から
+----
+programs 3154, differing 0
+----
+
+観察 2。インスタンスを ID の表で引くだけでは、足りない。::
+試作から、型クラスの表を使う所だけを外したコンパイラを作った。インスタンスは ID の表で引くが、見えるインスタンスの一覧は、メソッドの呼び出しのたびに作る。パッチは、`measurements/prototype-tried-before-the-plan/variant-that-still-lists-the-visible-instances-at-each-call.patch` である。試作のパッチの後に当てる。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-when-the-visible-instances-are-still-listed-at-each-call.txt` から
+----
+typeclass-per-type	1600: 2,008,340,910	3200: 5,485,721,001	比 2.73
+	 48.75%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+	 20.90%	Env.ml: List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instanc
+	 19.11%	Env.ml: (module_instances env id) @ instances_imported_by_module
+	 22.05%	TypeMatch.ml: (List.filter_map pred instances)
+	 15.74%	TypeMatch.ml: if equal_typeclass_id typeclass_id typeclass then
+----
++
+試作は、同じ N で、命令数の比が 2 より小さい（観察 1）。このコンパイラは、命令数の約半分を、一覧を作って、たどる所で使う。`module_instances` は、すべてのインスタンスから、自分のモジュールのものを選ぶ。`try_get_instance_among` は、一覧のインスタンスの1つ1つについて、型クラスが同じかを見る。プログラムが宣言したインスタンスが N 個あれば、メソッドの呼び出しのたびに、N 個を見る。取り込んだ 178 個を ID の表で引く所は、2乗ではないが、メソッドの呼び出しのたびに 178 回引く。型クラスごとの表から引けば、その型クラスのインスタンスだけを見る。
+
+観察 3。1つの型クラスにインスタンスが N 個ある形は、試作でも2乗である。::
+`instance-per-type` は、試作で、命令数が直す前の 10 分の 1 より少なくなる。上が直す前、下が試作である。
++
+.`measurements/before-the-fix/instruction-counts-of-each-shape.txt` から
+----
+instance-per-type	400: 6,455,378,307	800: 22,723,696,875	比 3.52
+----
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-of-each-shape.txt` から
+----
+instance-per-type	400: 543,255,390	800: 1,220,377,216	比 2.25
+----
++
+伸び方は、2乗のままである。N を大きくすると、見える。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-at-larger-sizes.txt` から
+----
+instance-per-type	1600: 3,329,169,389	3200: 11,076,428,899	比 3.33
+	 4.36%	比 3.98	TypeMatch__try_match_type
+	 3.81%	比 3.98	TypeMatch__pred
+	 31.66%	TypeMatch.ml: (List.filter_map pred instances)
+	 23.16%	TypeParser.ml: List.find_opt (fun (TypeSignature (n, _, _, _)) -> n = (local_name name)) sigs
+	  4.48%	TypeClasses.ml: if List.exists pred instances then
+----
++
+.`measurements/prototype-tried-before-the-plan/compile-times-at-larger-sizes.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `instance-per-type` | prototype | 3200、6400、12800 | 1.651 秒 | 9.580 秒（5.80 倍） | 52.910 秒（5.52 倍）
+|===
++
+残る2乗は、3つある。
+
+* インスタンスの解決（`try_get_instance_among`）は、型クラスのインスタンスの1つ1つに、型の照合（`try_match_type`）を試す。
+* インスタンスの宣言の検査（`check_instance_locally_unique`）は、同じモジュールの、同じ型クラスのインスタンスの1つ1つと、重なりを比べる。
+* 型の名前を引く所（`TypeParser.get_type_signature`）は、モジュールの型の一覧（`sigs`）を、`List.find_opt` でたどる。宣言の中に型の名前が出るたびに、たどる。
+
+1つ目と2つ目を直すには、インスタンスを、型の先頭の名前でも引けるようにすることになる。型パラメータを持つインスタンスの扱いを、決める必要がある。3つ目は、issue の4項目にも、A、B の形にも現れない。どれも、この計画では直さず、issue にする。
+
+観察 4。入れ子の形は、書き出す C のバイト数が、深さの2乗である。::
+`CRenderer` は、入れ子の段ごとに、字下げを 4 文字増やす。深さ N の入れ子は、行ごとに最大 4N 文字の空白を持つ。C のバイト数は、時間の記録の 8 列目にある。
++
+.`measurements/prototype-tried-before-the-plan/compile-times-of-each-shape.tsv` から
+----
+nested-if	400	before	0.029	0.020	0.034		1409576	same
+nested-if	800	before	0.051	0.035	0.056	1.77	5278376	same
+nested-if	1600	before	0.126	0.112	0.141	2.46	20697434	same
+nested-case	400	before	0.066	0.060	0.077		11697760	same
+nested-case	800	before	0.282	0.243	0.385	4.28	46334960	same
+nested-case	1600	before	1.751	1.708	2.028	6.21	184732020	same
+----
++
+行のリストの写しを直した試作でも、入れ子の形は、線形にならない。残るのは、字下げの空白を作って書き出す所と、線形性の検査の `trim_free` である。`trim_free` は、`if` と `case` の枝の後と、ループの本体の後で、状態の表の全体を `Map.filter` でたどる。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-at-larger-sizes.txt` から
+----
+nested-if	1600: 719,521,945	3200: 2,175,935,207	比 3.02
+	26.16%	比 3.99	Stdlib.Map__filter
+	10.77%	比 5.89	__memcpy_avx_unaligned_erms
+	 49.50%	LinearityCheck.ml: { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe ro
+	  6.85%	CRenderer.ml: (String.make i ' ') ^ s
+nested-case	800: 594,915,276	1600: 1,760,479,841	比 2.96
+	33.84%	比 5.57	__memcpy_avx_unaligned_erms
+	11.34%	比 4.11	__memset_avx2_unaligned_erms
+	 16.12%	CRenderer.ml: (String.make i ' ') ^ s
+----
++
+字下げを変えると、書き出す C が変わる。`trim_free` は、#177 が直した線形性の検査の残りである。どちらも、この計画では直さず、issue にする。
+
+観察 5。D は、試した N では、時間の伸びの主な原因ではない。::
+`variables-in-main` と `function-per-type` は、どちらも、`main` の中に文が N 個並ぶ。`let` でない文も、N 個並ぶと、N 段の入れ子になる（`lib/AbstractionPass.ml` が、文の並びを入れ子のブロックにする）。
++
+命令数は、N を2倍にして、2倍より少し多い。`caml_oldify_local_roots` は、4 倍に伸びる。全体に占める割合は、スタックが溢れる手前の 12,800 個で、1 割に届かない。
++
+.`measurements/before-the-fix/instruction-counts-of-many-statements-in-one-function.txt` から
+----
+variables-in-main	6400: 20,688,427,640	12800: 44,791,671,595	比 2.17
+	 8.37%	比 4.03	caml_oldify_local_roots
+function-per-type	6400: 21,136,250,702	12800: 45,735,250,992	比 2.16
+	 8.76%	比 4.02	caml_oldify_local_roots
+----
++
+小さい GC の回数を減らすと、`caml_oldify_local_roots` は、命令数の記録の上位から消える。小さいヒープを 32 倍にして（`OCAMLRUNPARAM=s=8M`）、数えた。
++
+.`measurements/before-the-fix/observations-of-many-statements-in-one-function.txt` から
+----
+== 1. 小さいヒープは 8M ワード（OCAMLRUNPARAM=s=8M）。既定は 256k ワード
+variables-in-main	6400: 18,666,458,678	12800: 39,214,314,455	比 2.10
+function-per-type	6400: 19,143,539,088	12800: 40,005,000,024	比 2.09
+----
++
+時間は、命令数のとおりには減らない。小さいヒープを 4 倍（`s=1M`）と 32 倍（`s=8M`）にして、既定の大きさと交互に、5 回ずつ測った。4 倍では、どの N でも、既定より速い。32 倍では、速くならない。N を2倍にしたときの比は、どの大きさでも、はっきりとは小さくならない。最後の3行は、小さいプログラムの例の、標準ライブラリのコンパイルである。観察 6 の `before` と同じコンパイラだが、測るたびに、これだけぶれる。
++
+.`measurements/before-the-fix/observations-of-many-statements-in-one-function.txt` から
+----
+== 4. 小さいヒープを大きくしたときの時間（既定は 256k ワード）
+# load average before: 0.46、コア 4、5 回
+variables-in-main	3200	default	1.179	1.018	1.335		6730870	same
+variables-in-main	3200	minor-heap-1M	0.990	0.960	1.106		6730870	same
+variables-in-main	3200	minor-heap-8M	1.127	1.060	1.378		6730870	same
+variables-in-main	6400	default	2.606	2.430	2.788	2.21	13527670	same
+variables-in-main	6400	minor-heap-1M	2.563	2.381	2.860	2.59	13527670	same
+variables-in-main	6400	minor-heap-8M	2.670	2.489	2.835	2.37	13527670	same
+variables-in-main	12800	default	6.385	6.062	6.569	2.45	27142515	same
+variables-in-main	12800	minor-heap-1M	5.668	5.419	6.294	2.21	27142515	same
+variables-in-main	12800	minor-heap-8M	6.188	5.564	6.677	2.32	27142515	same
+function-per-type	3200	default	1.201	1.068	1.423		7158705	same
+function-per-type	3200	minor-heap-1M	1.049	1.000	1.140		7158705	same
+function-per-type	3200	minor-heap-8M	1.297	1.199	1.443		7158705	same
+function-per-type	6400	default	2.775	2.584	3.151	2.31	14390372	same
+function-per-type	6400	minor-heap-1M	2.527	2.469	2.836	2.41	14390372	same
+function-per-type	6400	minor-heap-8M	2.723	2.488	2.981	2.10	14390372	same
+function-per-type	12800	default	5.956	5.440	6.250	2.15	28879950	same
+function-per-type	12800	minor-heap-1M	5.087	4.796	5.329	2.01	28879950	same
+function-per-type	12800	minor-heap-8M	5.864	5.555	6.734	2.15	28879950	same
+# load average after: 1.00
+standard-library default 0.208 0.133 0.107 0.153 0.147 316793 same
+standard-library minor-heap-1M 0.100 0.102 0.114 0.136 0.143 316793 same
+standard-library minor-heap-8M 0.270 0.187 0.141 0.192 0.160 316793 same
+----
++
+コンパイラが、起動するときに、小さいヒープを大きくする、という直し方がある。伸び方は変えずに、定数を小さくする。どのコンパイルにも効く設定なので、この計画では変えない。issue に書く。
++
+キャッシュの外れも、ほぼ2倍である（cachegrind）。
++
+.`measurements/before-the-fix/observations-of-many-statements-in-one-function.txt` から
+----
+== 3. cachegrind（variables-in-main）
+N = 3200
+I refs:        9,743,011,043
+D refs:        3,662,705,658  (2,323,833,543 rd   + 1,338,872,115 wr)
+D1  misses:       71,236,731  (   42,417,017 rd   +    28,819,714 wr)
+LL misses:         1,845,056  (       25,554 rd   +     1,819,502 wr)
+N = 6400
+I refs:        20,690,572,354
+D refs:         7,697,200,636  (4,937,278,822 rd   + 2,759,921,814 wr)
+D1  misses:       155,459,509  (   97,176,511 rd   +    58,282,998 wr)
+LL misses:          3,739,523  (       27,609 rd   +     3,711,914 wr)
+----
++
+文を増やすと、コンパイラは、スタックの溢れで止まる。止まる N を、100 の刻みで探した。スタックの上限を 64 MB に上げると、25,600 個が通る。
++
+.`measurements/before-the-fix/observations-of-many-statements-in-one-function.txt` から
+----
+== 2. スタックの溢れ（スタックの上限は 8192 KB）
+variables-in-main: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+function-per-type: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+== 2. スタックの上限を 65536 KB にする
+variables-in-main: 25600 個が通る。
+----
++
+試作では、`variables-in-main` の止まる N が、少し大きくなる。`function-per-type` は、変わらない。
++
+.`measurements/prototype-tried-before-the-plan/observations-of-many-statements-in-one-function.txt` から
+----
+== 2. スタックの溢れ（スタックの上限は 8192 KB）
+variables-in-main: 16300 個は通る。16400 個は、Internal compiler error: Stack overflow で止まる。
+function-per-type: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+== 2. スタックの上限を 65536 KB にする
+variables-in-main: 25600 個が通る。
+----
++
+D を直すには、文の表し方を変えるか、どの段の再帰も、深さがスタックを使わない形に書き直すことになる。コンパイラのほぼすべての段に手が入る。この計画では直さない。時間の伸びではなく、スタックの溢れを不具合として、issue にする。
+
+観察 6。標準ライブラリのコンパイルも、試作で速くなる。::
+生成したプログラムではなく、標準ライブラリとそのテスト（`standard/Makefile` の 21 モジュール）を、C にするまでの時間である。5 回ずつ、交互に測った。
++
+.`measurements/prototype-tried-before-the-plan/compile-times-of-the-standard-library.txt` から
+----
+standard-library before 0.084 0.093 0.101 0.107 0.096 316793 same
+standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same
+----
+
+== 判断
+
+*issue の A、B、C の所と、一覧にない「見えるインスタンスの一覧を作る所」を直す。D は、コードを変えない。*
+
+* 見えるインスタンスの一覧を作る所を直さないと、A と B の形は、線形にならない。A と B の所だけを直しても、いちばん大きい2乗が残る（「原因」）。直し方は、A、B と同じで、`Env` のリストを、キーで引く表にすることである。
+* インスタンスは、ID の表と、型クラスの表の2つで引く。ID の表だけでは足りない（観察 2）。
+* C は、行のリストの写しだけを直す。字下げは変えない。書き出す C をバイト単位で変えないことは、#200 と同じ条件で、リポジトリのすべてのプログラムで確かめられる。字下げをどうするかは、書き出す C の形の選択なので、所有者が決める。
+* D は、試した N では、命令数がほぼ線形で、小さい GC がスタックを見る分は、全体の 1 割に届かない（観察 5）。その先では、コンパイラがスタックの溢れで止まる。直す対象は、時間ではなく、スタックの溢れである。直す量は、この PR のほかの変更の全部より大きい。
+* `instance-per-type` と、入れ子の形に残る2乗は、issue の4項目にない。直し方に、決めることがある（観察 3、観察 4）。
+* 速さを固定するテストは、置かない。#143、#177、#200 と同じである（「経緯」）。代わりに、測るスクリプトと記録を、計画の隣に置く。
+
+誰が決めたか。エージェントが選んだ。所有者は、まだ何も言っていない。issue の「期待する動き」は、4つの形のどれも線形になることである。この計画は、C と D で、issue の期待に届かない。所有者の判断を受けるのは、次の2つである。
+
+. D のコードを変えず、C の字下げも変えないまま、この PR で #228 を閉じてよいか。閉じない、と答えたら、`Closes #228` を外し、#228 を開いたままにして、残りを #228 で続ける。
+. 字下げをどうするか。issue を立てて、そこで決めてもらう。
+
+== 変わること、PR、依存
+
+利用者に見える変化は、コンパイルの時間だけである。受けるプログラム、断るプログラム、エラーの文面、書き出す C は、変わらない。
+
+変えるファイルは、次のとおりである。
+
+* `lib/Env.ml`、`lib/Env.mli`: インスタンス、インスタンスのメソッド、union、union の case、型クラス、型クラスのメソッドの置き方と引き方。
+* `lib/TypeMatch.ml`、`lib/ExtractionPass.ml`: インスタンスの一覧を使う所。
+* `lib/InstanceMethodsMatchTypeclass.ml`、`lib/ExtractionPass.ml`: メソッドを名前で引く所。
+* `lib/CRenderer.ml`: `render_stmt` と `render_switch_case`。
+* `lib/ConcatWithoutCopyingTheLastList.ml`、`lib/ConcatWithoutCopyingTheLastList.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml`: 消す。`test/dune` から、名前を消す。
+* `test-programs/suites/`: 順を固定するテスト（単位 1）。
+* `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
+* `README.md`: 「終わったこと」と「次にやること」。
+* `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 9 つ足す。
+* `docs/issues/20261208/issue-228/`: この計画、事前調査、測るスクリプト、記録、計測値の合計。
+
+PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。
+
+== テストの方針
+
+この変更は、振る舞いを変えない。`superpowers:test-driven-development` の「先に、落ちるテスト」は、次の形で行う。
+
+* 既存のテストが、守るべき約束を固定しているかを、先に確かめる。約束を破る変異をコンパイラに入れて、テストが落ちることを見る。変異は、作業用の木に入れる。このブランチの木は、変えない。
+* 落ちるテストがない約束には、テストを足す。足したテストは、変異で落ちることを見てから、コミットする。
+* 既存のテストと重なるテストは、足さない。わざとした変更でしか落ちないテストも、足さない。
+* 消す関数（`concat_without_copying_the_last_list`）のテストは、関数と一緒に消す。
+
+== 単位 1: 順の約束を、テストが固定していることを確かめる
+
+`Env.mli` は、2つの順を約束している。`get_typeclass_methods` は、メソッドを宣言の順で返す。`get_union_cases` は、case を宣言の順で返す。表にするときに、この順を壊しやすい。
+
+約束を破る変異を、`4c72bb00` の作業用の木に1つずつ入れてビルドし、このブランチのスイートを通した。2026-12-08 に試した。
+
+[cols="4,4,3"]
+|===
+| 守る約束 | 入れた変異 | 落ちたテスト
+
+| `get_typeclass_methods` は、メソッドを宣言の順で返す。
+| `get_typeclass_methods` の `List.rev` を外す。
+| 既存のテストは、落ちない。下で足すテストだけが落ちる。
+
+| `get_union_cases` は、case を宣言の順で返す。
+| `get_union_cases` の `List.rev` を外す。
+| 既存のテストが 8 件。
+
+| モジュールから見えるインスタンスは、自分のものと、取り込んだものだけである。
+| `visible_instances` が、すべてのインスタンスを返す。
+| 既存のテストが 1 件。
+|===
+
+.`measurements/before-the-fix/tests-that-fail-when-a-promise-is-broken.txt` から
+----
+== typeclass-methods-newest-first
+-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
++  List.filter is_method_of_the_typeclass decls.typeclass_methods
+031-declaration-errors                         093-instance-missing-two-methods-names-the-one-declared-first  FAIL
+== union-cases-newest-first
+-  List.rev (List.filter is_case_of_the_union decls.union_cases)
++  List.filter is_case_of_the_union decls.union_cases
+004-union                                      006-tags-follow-the-declaration-order          FAIL
+006-linearity                                  020-case-three-branches-first-not-consuming    FAIL
+006-linearity                                  022-case-three-branches-last-not-consuming     FAIL
+006-linearity                                  023-case-four-branches-first-two-not-consuming  FAIL
+006-linearity                                  024-case-four-branches-last-two-not-consuming  FAIL
+032-other-errors                               021-linearity-inconsistent-case-branches       FAIL
+036-type-checker-paths                         054-case-branches-checked-in-declaration-order  FAIL
+040-region-as-value-type                       038-union-slots-of-two-regions-in-instance-method-names-the-region-of-the-first-case  FAIL
+== every-instance-is-visible
+-  (module_instances env id) @ instances_imported_by_module
++  let _ = instances_imported_by_module in let _ = id in let (Env { instances; _ }) = env in instances
+008-typeclasses                                016-private-instance                           FAIL
+----
+
+* [x] 型クラスのメソッドの順を固定するテストを足す。`test-programs/suites/031-declaration-errors/093-instance-missing-two-methods-names-the-one-declared-first` である。型クラスは、`area`、`perimeter`、`corners` を、この順で宣言する。インスタンスは、`perimeter` だけを定義する。エラーは、宣言が先の `area` を挙げる。1つ目の変異を入れたコンパイラは、`corners` を挙げる。
+* [x] 検査。足したテストは、直す前のコンパイラで `PASS` で、1つ目の変異で `FAIL` である。
+* [ ] 検査。スイートの全件が `PASS` である。14 個の検査が `ok` である。
+
+== 単位 2: インスタンスを、ID と、型クラスで引く
+
+* [ ] `lib/Env.ml` の `instance_env` を、リストから、2つの表にする。ID からインスタンスを引く表と、型クラスの ID から、その型クラスのインスタンスを引く表である。型クラスの表の値は、新しい順のリストである。インスタンスの並びだけのリストは、持たない。
+* [ ] `get_instance_decl` は、ID の表で引く。
+* [ ] `visible_instances` と `all_instances` を消す。代わりに、`instances_of_typeclass` を置く。すべてのモジュールの、その型クラスのインスタンスを、新しい順で返す。
+* [ ] `lib/TypeMatch.ml` の `try_get_instance` は、`instances_of_typeclass` を使う。モジュールから見えるものを選ぶのは、`try_get_instance` が、すでに引いてあるモジュールの記録（`ModRec` の `imported_instances`）でする。モジュールを ID で引き直す所が、なくなる。
+* [ ] `try_get_instance_among` に渡す順は、新しい順になる。いまの順は、自分のモジュールのインスタンスが新しい順で、その後に、取り込んだインスタンスが ID の小さい順である。順は、結果に現れない。`try_get_instance_among` は、型が合うインスタンスをすべて集める。ちょうど1つなら、それを返す。2つ以上なら、内部エラーにする。なければ、ない、と答える。どれも、順によらない。試作も、新しい順で渡している（観察 1）。
+* [ ] `try_get_instance_among` から、型クラスを比べる所と、その引数を消す。渡されるインスタンスは、どれも、その型クラスのものである。
+* [ ] `lib/ExtractionPass.ml` の、インスタンスの重なりの検査は、`instances_of_typeclass` のうち、自分のモジュールのものを使う。
+* [ ] `module_instances` を、`Env.mli` から消す。使うのは、`module_public_instances` だけになる。
+* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。
+* [ ] 検査。スイートの全件が `PASS` である。
+* [ ] 検査。`typeclass-per-type` の 400 個と 800 個で、命令数の比が 2.1 以下である。
+* [ ] 検査。14 個の検査が `ok` である。`tools/refactoring/check.sh FETCH_HEAD --quick` で、差が 0 である。
+
+== 単位 3: インスタンスのメソッドを、ID と、「インスタンスと名前」で引く（A）
+
+* [ ] `lib/Env.ml` の `ins_meth_env` を、リストから、2つの表にする。メソッドの ID からメソッドを引く表と、インスタンスの ID と名前の組から、メソッドの ID を引く表である。
+* [ ] `get_instance_method` と `store_method_body` は、ID の表を使う。`store_method_body` は、本体の付いたメソッドを、表に置き直すだけにする。
+* [ ] `get_instance_method_from_instance_id_and_method_name` は、組の表で ID を引いてから、ID の表で引く。
+* [ ] 計測値を記録し直す。
+* [ ] 検査。スイートの全件が `PASS` である。
+* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+
+== 単位 4: union、union の case、型クラス、型クラスのメソッドを、ID で引く（B）
+
+* [ ] `lib/Env.ml` の `decl_env` の4つのリストを、表にする。union と型クラスは、ID から宣言を引く。union の case は、union の ID から、その union の case のリストを引く。型クラスのメソッドは、型クラスの ID から、その型クラスのメソッドのリストを引く。リストは、新しい順である。
+* [ ] `get_union_cases` と `get_typeclass_methods` は、引いたリストを `List.rev` して、宣言の順で返す。
+* [ ] `register` は、union の予約した ID を、union の表の `mem` で確かめる。レコードと同じ形である。
+* [ ] 計測値を記録し直す。
+* [ ] 検査。スイートの全件が `PASS` である。単位 1 のテストも `PASS` である。
+* [ ] 検査。`union-per-type` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
+* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+
+== 単位 5: インスタンスの宣言の検査で、メソッドを名前の表で引く（A）
+
+* [ ] `lib/InstanceMethodsMatchTypeclass.ml` は、インスタンスのメソッドを、名前から引く表（`IdentifierMap`）に、先に1回まとめる。型クラスのメソッドごとに、その表を引く。
+* [ ] `lib/ExtractionPass.ml` の `method_map` は、型クラスのメソッドを、名前から引く表に、先に1回まとめる。
+* [ ] 計測値を記録し直す。
+* [ ] 検査。スイートの全件が `PASS` である。
+* [ ] 検査。`methods-in-one-instance` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
+* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+
+== 単位 6: C の行を、後ろから積む（C）
+
+* [ ] `lib/CRenderer.ml` の `render_stmt` に、引数を1つ足す。その文の後に続く行のリストである。どの腕も、自分の行を、そのリストの前に積む。リストをつなぐ所が、なくなる。
++
+[source,ocaml]
+----
+and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line list): line list =
+  match stmt with
+  …
+  | CWhile (c, b) ->
+     Line (i, "while (" ^ (e c) ^ ") {")
+     :: render_stmt (indent i) b (Line (i, "}") :: lines_after_the_statement)
+  | CBlock ss ->
+     List.fold_right (render_stmt i) ss lines_after_the_statement
+----
+* [ ] `render_switch_case` も、同じ形にする。
+* [ ] `lib/ConcatWithoutCopyingTheLastList.ml`、`.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml` を消す。`test/dune` から、名前を消す。使う所が、なくなる。
+* [ ] 計測値を記録し直す。
+* [ ] 検査。スイートの全件が `PASS` である。
+* [ ] 検査。入れ子の5つの形で、`Stdlib.@` が、命令数の記録の上位にない。
+* [ ] 検査。`observe-many-statements-in-one-function.sh` の 2 で、スタックが溢れる N が、直す前より小さくない。
+* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+
+== 単位 7: 記録、README、検査
+
+* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`4c72bb00` の木でビルドした直す前のコンパイラと、交互に測る。記録を、`measurements/after-the-fix/` に置く。
+* [ ] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
+* [ ] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
+* [ ] 「終わりの条件」の 1 から 5 を、記録で確かめる。
+* [ ] `README.md`。「次にやること」から #228 の行を消す。「終わったこと」に、#228 を足す。立てた issue を足す。
+* [ ] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
+* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+
+== 別の issue にするもの
+
+実装の後で立てて、番号を書く。3件である。
+
+* スタックの溢れ。1つの関数に、文が約 15,000 個あると、コンパイラが `Internal compiler error: Stack overflow` で止まる（観察 5）。不具合である。同じ深い再帰が、小さい GC がスタックを見る量を、文の数の2乗と、宣言の数の2乗にする（観察 5、観察 1）。直し方が同じなので、同じ issue に書く。
+* コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
+** インスタンスの解決と、インスタンスの重なりの検査は、1つの型クラスのインスタンスの数の2乗で遅くなる（観察 3）。
+** 型の名前を引く所は、モジュールの型の数の2乗で遅くなる（観察 3）。
+** 線形性の検査の `trim_free` は、分岐とループのたびに、状態の表の全体をたどる。入れ子の形で、2乗になる（観察 4）。
+** C の名前を書き出す所（`CIdent`）は、名前ごとに、C の予約語のリストを `List.mem` でたどる。2乗ではないが、割合が大きい（「範囲外」）。
+** コンパイラの小さいヒープの大きさ。4 倍にすると、文の多い2つの形で速くなった（観察 5）。既定を変えるかは、ほかのプログラムでも測ってから決める。
+* 書き出す C の字下げは、入れ子の深さの2乗のバイト数になる（観察 4）。字下げをやめるか、上限を置くか、いまのままにするかは、所有者が決める。判断を求める issue である。
+
+== 採らなかった案
+
+インスタンスを、ID の表だけで引く。::
+見えるインスタンスの一覧を、メソッドの呼び出しのたびに作ることが残る。2乗のままである（観察 2）。
+
+表を、書き換えられる表（`Hashtbl`）にする。::
+`env` は、書き換えない値として、段から段へ渡されている。宣言を登録すると、新しい `env` ができ、古い `env` は変わらない。単体テスト（`test/UnexecutedDeclarationsTest.ml` の `test_lookups_by_an_id_from_a_later_environment`）は、古い `env` が、後から登録した宣言を持たないことを確かめている。書き換えられる表にすると、古い `env` からも、後の宣言が見える。#200 と同じ `Map` にする。
+
+`render_stmt` が、行のリストの代わりに、`Buffer` に書く。::
+`render_decl`、`render_unit`、`render_line` も変えることになる。行のリストを後ろから積む形は、`render_stmt` と `render_switch_case` の中で済む。
+
+`concat_without_copying_the_last_list` を、ほかの腕にも使う。::
+`CIf` などの腕は、入れ子の行の後に、閉じ括弧の行がある。最後のリストを写さないだけでは、入れ子の行を写すことが残る。
+
+D を、この PR で直す。::
+「判断」の理由のとおりである。スタックの上限を上げる回避（大きいスタックのスレッドで動かす、`ulimit -s` を変えて起動し直す）は、原因を直さない。
+
+`instance-per-type` と `trim_free` を、この PR で直す。::
+issue の4項目にない。直し方に、決めることがある。それぞれ issue にする。
+
+速さを固定するテストを置く。::
+「経緯」のとおりである。時間の上限を持つテストは、機械の負荷で落ちる。
+
+== 範囲外
+
+* `lib/Env.ml` を分けるリファクタリング。`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。前からである。この変更は、行数を増やさない。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
+* C の予約語のリスト。`CIdent` は、名前を書き出すたびに、予約語のリストを `List.mem` でたどる。リストの長さは決まっているので、2乗ではない。試作の `union-per-type` の 6400 個では、この行が、命令数の 2 割を占める。issue にする。
++
+.`measurements/prototype-tried-before-the-plan/instruction-counts-at-larger-sizes.txt` から
+----
+union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
+	 21.97%	CIdent.ml: List.mem name c_reserved_words
+----
+* モジュールのリスト（`mod_env`）。`get_module_by_id` と `get_module_by_name` は、モジュールのリストをたどる。モジュールを多く持つプログラムは、測っていない。
+* `module_public_instances`。取り込みのたびに、すべてのインスタンスを見る。取り込みの数とインスタンスの数の積である。測っていない。
+* 上流の Austral への報告。
+
+== 確かめていないこと
+
+* 時間は、1台の機械（4 コア、メモリ 15 GB）だけで測った。
+* 時間が、命令数より速く伸びる理由。A と B の形は、試作で、命令数がほぼ2倍なのに、時間は2倍より多く伸びる（観察 1 の表）。ヒープが大きくなって、メモリを読む時間が伸びる、と推測している。確かめていない。
+* 直す前のコンパイラの、`times-at-larger-sizes` の N での時間。1回に何分もかかるので、測っていない。
+* モジュールを多く持つプログラムと、取り込みの多いプログラム（「範囲外」）。
+* 型パラメータを持つインスタンスが多い形。
+* 入れ子が 3200 段より深い形。書き出す C が、深さの2乗で大きくなる（観察 4）。
+* 生成したプログラムが書き出す C を、C コンパイラに通すこと。直す前と同じバイト列であることだけを見た。
+* メモリの使用量。
+* スタックの上限を上げたときの、12,800 個より多い文の時間。25,600 個が通ることだけを見た。
+* 試作で、単体テスト（`make test`）と、14 個の検査を通すこと。試作で通したのは、`equivalence.py` の比較だけである。試作は捨てる。実行されない行がないこと（`coverage.sh`）は、単位ごとに、書き直したコードで確かめる。
+* インスタンスを試す順が、結果に現れないこと（単位 2）は、コードを読んで判断した。順だけを変えたコンパイラは、作っていない。試作は、新しい順で、リポジトリのすべてのプログラムの結果が同じだった。
+
+== レビュー
+
+後で埋める。
+
+== 実行の記録
+
+後で埋める。
+
+== セルフレビュー
+
+後で埋める。

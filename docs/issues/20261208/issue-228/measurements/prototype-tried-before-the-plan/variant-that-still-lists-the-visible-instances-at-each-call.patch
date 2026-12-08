@@ -1,0 +1,11 @@
+--- a/lib/TypeMatch.ml
++++ b/lib/TypeMatch.ml
+@@ -277,7 +277,7 @@
+       (* visible_instances looks the module up again, by this ID. It was found
+          here, so that lookup does not miss. *)
+       | Some (ModRec { id = mod_id; _ }) ->
+-         try_get_instance_among place env scope (instances_of_typeclass_visible_from place env mod_id typeclass) dispatch_ty typeclass)
++         try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty typeclass)
+ 
+ (* The one of these instances, those of the scope, that matches the dispatch
+    type. A constraint of the instance's type parameters is looked up in the

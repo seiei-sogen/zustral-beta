@@ -1,0 +1,2 @@
+standard-library before 0.084 0.093 0.101 0.107 0.096 316793 same
+standard-library prototype 0.054 0.051 0.067 0.068 0.064 316793 same

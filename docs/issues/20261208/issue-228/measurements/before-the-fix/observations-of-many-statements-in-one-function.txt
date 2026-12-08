@@ -1,0 +1,69 @@
+== 1. 小さいヒープは 8M ワード（OCAMLRUNPARAM=s=8M）。既定は 256k ワード
+variables-in-main	6400: 18,666,458,678	12800: 39,214,314,455	比 2.10
+	17.56%	比 2.10	do_compare_val
+	11.04%	比 2.14	caml_page_table_lookup
+	 9.44%	比 2.24	do_some_marking
+	 5.95%	比 2.08	caml_compare
+	 3.01%	比 2.18	Stdlib.Map__find_opt
+	 2.90%	比 2.13	caml_oldify_one
+	 2.48%	比 2.26	sweep_slice
+	 2.21%	比 1.99	caml_alloc_string
+	 2.05%	比 2.12	__memcmp_avx2_movbe
+	 2.01%	比 2.06	caml_c_call
+	 2.00%	比 2.00	caml_modify
+	 1.88%	比 2.18	caml_oldify_mopup
+
+function-per-type	6400: 19,143,539,088	12800: 40,005,000,024	比 2.09
+	18.12%	比 2.10	do_compare_val
+	11.04%	比 2.09	caml_page_table_lookup
+	 8.93%	比 2.04	do_some_marking
+	 6.09%	比 2.09	caml_compare
+	 3.03%	比 2.18	Stdlib.Map__find_opt
+	 2.67%	比 2.11	caml_oldify_one
+	 2.29%	比 2.62	sweep_slice
+	 2.22%	比 1.99	caml_alloc_string
+	 2.05%	比 2.06	caml_c_call
+	 1.99%	比 2.01	caml_modify
+	 1.91%	比 2.12	__memcmp_avx2_movbe
+	 1.90%	比 2.13	caml_apply2
+
+== 2. スタックの溢れ（スタックの上限は 8192 KB）
+variables-in-main: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+function-per-type: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+== 2. スタックの上限を 65536 KB にする
+variables-in-main: 25600 個が通る。
+== 3. cachegrind（variables-in-main）
+N = 3200
+I refs:        9,743,011,043
+D refs:        3,662,705,658  (2,323,833,543 rd   + 1,338,872,115 wr)
+D1  misses:       71,236,731  (   42,417,017 rd   +    28,819,714 wr)
+LL misses:         1,845,056  (       25,554 rd   +     1,819,502 wr)
+N = 6400
+I refs:        20,690,572,354
+D refs:         7,697,200,636  (4,937,278,822 rd   + 2,759,921,814 wr)
+D1  misses:       155,459,509  (   97,176,511 rd   +    58,282,998 wr)
+LL misses:          3,739,523  (       27,609 rd   +     3,711,914 wr)
+== 4. 小さいヒープを大きくしたときの時間（既定は 256k ワード）
+# load average before: 0.46、コア 4、5 回
+variables-in-main	3200	default	1.179	1.018	1.335		6730870	same
+variables-in-main	3200	minor-heap-1M	0.990	0.960	1.106		6730870	same
+variables-in-main	3200	minor-heap-8M	1.127	1.060	1.378		6730870	same
+variables-in-main	6400	default	2.606	2.430	2.788	2.21	13527670	same
+variables-in-main	6400	minor-heap-1M	2.563	2.381	2.860	2.59	13527670	same
+variables-in-main	6400	minor-heap-8M	2.670	2.489	2.835	2.37	13527670	same
+variables-in-main	12800	default	6.385	6.062	6.569	2.45	27142515	same
+variables-in-main	12800	minor-heap-1M	5.668	5.419	6.294	2.21	27142515	same
+variables-in-main	12800	minor-heap-8M	6.188	5.564	6.677	2.32	27142515	same
+function-per-type	3200	default	1.201	1.068	1.423		7158705	same
+function-per-type	3200	minor-heap-1M	1.049	1.000	1.140		7158705	same
+function-per-type	3200	minor-heap-8M	1.297	1.199	1.443		7158705	same
+function-per-type	6400	default	2.775	2.584	3.151	2.31	14390372	same
+function-per-type	6400	minor-heap-1M	2.527	2.469	2.836	2.41	14390372	same
+function-per-type	6400	minor-heap-8M	2.723	2.488	2.981	2.10	14390372	same
+function-per-type	12800	default	5.956	5.440	6.250	2.15	28879950	same
+function-per-type	12800	minor-heap-1M	5.087	4.796	5.329	2.01	28879950	same
+function-per-type	12800	minor-heap-8M	5.864	5.555	6.734	2.15	28879950	same
+# load average after: 1.00
+standard-library default 0.208 0.133 0.107 0.153 0.147 316793 same
+standard-library minor-heap-1M 0.100 0.102 0.114 0.136 0.143 316793 same
+standard-library minor-heap-8M 0.270 0.187 0.141 0.192 0.160 316793 same

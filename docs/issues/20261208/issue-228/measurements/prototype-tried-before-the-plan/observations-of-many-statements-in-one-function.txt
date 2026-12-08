@@ -1,0 +1,5 @@
+== 2. スタックの溢れ（スタックの上限は 8192 KB）
+variables-in-main: 16300 個は通る。16400 個は、Internal compiler error: Stack overflow で止まる。
+function-per-type: 14500 個は通る。14600 個は、Internal compiler error: Stack overflow で止まる。
+== 2. スタックの上限を 65536 KB にする
+variables-in-main: 25600 個が通る。
