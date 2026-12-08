@@ -8,6 +8,7 @@
 
 open Zustral_core
 open Error
+open ArgumentThatMustBeUtf8
 
 type arg =
   | BoolFlag of string
@@ -44,7 +45,10 @@ let parse_args (args: string list): arglist =
      without it, and then it has no arguments. *)
   match args with
   | [] -> ArgList []
-  | _ :: rest -> ArgList (List.map parse_arg rest)
+  | _ :: rest ->
+     (* Every argument is checked before any is parsed: an argument that is
+        not UTF-8 is the error, whatever stands before it (issue #227). *)
+     ArgList (List.map parse_arg (List.map argument_that_must_be_utf8 rest))
 
 let arglist_size (ArgList l): int =
   List.length l

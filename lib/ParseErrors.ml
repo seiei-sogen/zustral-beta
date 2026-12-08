@@ -15,6 +15,7 @@ type t =
   | StringInvalidCharacter of string
   | StringEof
   | TripleStringEof
+  | SourceFileIsNotUtf8
 
 let render (error: t): err_text =
   match error with
@@ -43,4 +44,8 @@ let render (error: t): err_text =
   | TripleStringEof ->
      [
        Text "End of file in triple string literal."
+     ]
+  | SourceFileIsNotUtf8 ->
+     [
+       Text "The source file is not valid UTF-8: no UTF-8 character begins at this position. Save the file in UTF-8."
      ]

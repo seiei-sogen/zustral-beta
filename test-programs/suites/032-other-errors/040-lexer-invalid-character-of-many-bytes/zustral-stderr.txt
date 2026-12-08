@@ -1,0 +1,20 @@
+{
+  "module": null,
+  "kind": "Parse Error",
+  "text": [
+    { "type": "text", "content": "Character not allowed in source text: " },
+    { "type": "code", "content": "é" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/032-other-errors/040-lexer-invalid-character-of-many-bytes/Test.zum",
+    "startp": { "line": 3, "column": 26 },
+    "end": { "line": 3, "column": 28 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Int32 := 1 é 2;" ],
+    [ 4, "        return ExitSuccess();" ],
+    [ 5, "    end;" ]
+  ]
+}

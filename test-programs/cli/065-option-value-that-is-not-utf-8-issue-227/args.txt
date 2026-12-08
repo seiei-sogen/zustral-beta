@@ -1,0 +1,1 @@
+compile Test.zum --entrypoint=Test:main --target-type=c --output=noÿþ/o.c --error-format=json

@@ -1,0 +1,144 @@
+#### 2026-12-08、コミット 28f3bb20、Linux x86_64
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py --compiler /tmp/claude-0/s/799388589251/scratchpad/issue-227/zustral-built-at-4c72bb00 --column before-the-fix
+ok    S01  終了 0
+ok    S02  UTF-8 でない
+ok    S03  UTF-8 でない
+ok    S04  UTF-8 でない
+ok    S05  UTF-8 でない
+ok    S06  Type Error（T.zum の 3 行 8 桁）: Cannot cast to Int32 from Bool
+ok    S07  終了 0
+ok    S08  終了 0
+ok    S09  UTF-8 でない
+ok    S10  Parse Error（T.zum の 4 行 8 桁）: Character not allowed in source text: $
+ok    L01  UTF-8 でない
+ok    L02  UTF-8 でない
+ok    L03  UTF-8 でない
+ok    A01  UTF-8 でない
+ok    A02  UTF-8 でない
+ok    A03  終了 0
+ok    A04  UTF-8 でない
+ok    A05  終了 0
+ok    A06  UTF-8 でない
+ok    A07  UTF-8 でない
+ok    A08  UTF-8 でない
+ok    A09  UTF-8 でない
+ok    A10  UTF-8 でない
+ok    A11  UTF-8 でない
+ok    A12  Generic Error（位置なし）: There are leftover arguments.
+ok    A13  Command Line Arguments Error（位置なし）: Invalid flag argument --a=b=c
+ok    E01  UTF-8 でない
+ok    E02  UTF-8 でない
+ok    E03  C Compiler Error（位置なし）: Failed to run C compiler.
+ok    E04  UTF-8 でない
+30 件のうち、一致 30 件、不一致 0 件（列: 直す前、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    S01  Parse Error（T.zum の 3 行 17 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S02  Parse Error（T.zum の 3 行 33 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S03  Parse Error（T.zum の 3 行 11 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S04  Parse Error（T.zum の 3 行 8 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S05  Parse Error（T.zum の 3 行 19 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S06  Parse Error（T.zui の 2 行 7 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S07  Parse Error（T.zum の 3 行 17 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S08  終了 0
+ok    S09  Parse Error（T.zum の 4 行 8 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S10  Parse Error（T.zum の 4 行 8 桁）: Character not allowed in source text: $
+ok    L01  Parse Error（T.zum の 3 行 8 桁）: Character not allowed in source text: é
+ok    L02  Parse Error（T.zum の 1 行 0 桁）: Character not allowed in source text: <U+FEFF>
+ok    L03  Parse Error（T.zum の 3 行 8 桁）: Character not allowed in source text: 🍣
+ok    A01  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A02  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A03  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A04  Command Line Arguments Error（位置なし）: The argument --output=no\xFF\xFE/o.c is not valid UTF-8.
+ok    A05  Command Line Arguments Error（位置なし）: The argument --output=t\xFF\xFE is not valid UTF-8.
+ok    A06  Command Line Arguments Error（位置なし）: The argument cmd\xFF\xFE is not valid UTF-8.
+ok    A07  Command Line Arguments Error（位置なし）: The argument --entrypoint=M\xFF\xFE:main is not valid UTF-8.
+ok    A08  Command Line Arguments Error（位置なし）: The argument --entrypoint=T:f\xFF\xFE is not valid UTF-8.
+ok    A09  Command Line Arguments Error（位置なし）: The argument --target-type=x\xFF\xFE is not valid UTF-8.
+ok    A10  Command Line Arguments Error（位置なし）: The argument a\xFF\xFE,b,c is not valid UTF-8.
+ok    A11  Command Line Arguments Error（位置なし）: The argument --error-format=x\xFF\xFE is not valid UTF-8.
+ok    A12  Command Line Arguments Error（位置なし）: The argument --opt\xFF\xFE=1 is not valid UTF-8.
+ok    A13  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    E01  UTF-8 でない
+ok    E02  Parse Error（T.zum の 4 行 50 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    E03  C Compiler Error（位置なし）: Failed to run C compiler.
+ok    E04  UTF-8 でない
+30 件のうち、一致 30 件、不一致 0 件（列: 直した後、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の外: python3 docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    S01  Parse Error（T.zum の 3 行 17 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S02  Parse Error（T.zum の 3 行 33 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S03  Parse Error（T.zum の 3 行 11 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S04  Parse Error（T.zum の 3 行 8 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S05  Parse Error（T.zum の 3 行 19 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S06  Parse Error（T.zui の 2 行 7 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S07  Parse Error（T.zum の 3 行 17 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S08  終了 0
+ok    S09  Parse Error（T.zum の 4 行 8 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    S10  Parse Error（T.zum の 4 行 8 桁）: Character not allowed in source text: $
+ok    L01  Parse Error（T.zum の 3 行 8 桁）: Character not allowed in source text: é
+ok    L02  Parse Error（T.zum の 1 行 0 桁）: Character not allowed in source text: <U+FEFF>
+ok    L03  Parse Error（T.zum の 3 行 8 桁）: Character not allowed in source text: 🍣
+ok    A01  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A02  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A03  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    A04  Command Line Arguments Error（位置なし）: The argument --output=no\xFF\xFE/o.c is not valid UTF-8.
+ok    A05  Command Line Arguments Error（位置なし）: The argument --output=t\xFF\xFE is not valid UTF-8.
+ok    A06  Command Line Arguments Error（位置なし）: The argument cmd\xFF\xFE is not valid UTF-8.
+ok    A07  Command Line Arguments Error（位置なし）: The argument --entrypoint=M\xFF\xFE:main is not valid UTF-8.
+ok    A08  Command Line Arguments Error（位置なし）: The argument --entrypoint=T:f\xFF\xFE is not valid UTF-8.
+ok    A09  Command Line Arguments Error（位置なし）: The argument --target-type=x\xFF\xFE is not valid UTF-8.
+ok    A10  Command Line Arguments Error（位置なし）: The argument a\xFF\xFE,b,c is not valid UTF-8.
+ok    A11  Command Line Arguments Error（位置なし）: The argument --error-format=x\xFF\xFE is not valid UTF-8.
+ok    A12  Command Line Arguments Error（位置なし）: The argument --opt\xFF\xFE=1 is not valid UTF-8.
+ok    A13  Command Line Arguments Error（位置なし）: The argument T\xFF\xFE.zum is not valid UTF-8.
+ok    E01  UTF-8 でない
+ok    E02  Parse Error（T.zum の 4 行 50 桁）: The source file is not valid UTF-8: no UTF-8 character begins at this position.
+ok    E03  C Compiler Error（位置なし）: Failed to run C compiler.
+ok    E04  UTF-8 でない
+30 件のうち、一致 30 件、不一致 0 件（列: 直した後、cc: cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0）
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-227/observations/compare-the-position-of-the-first-byte-that-is-not-utf-8-with-python.py ./zustral
+6000 件（うち UTF-8 でないもの 5926 件）、違い 0 件
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-227/observations/time-the-check-of-utf-8-on-large-source-files.py /tmp/claude-0/s/799388589251/scratchpad/issue-227/zustral-built-at-4c72bb00 ./zustral
+各 7 回、交互に実行。単位はミリ秒。負荷: 2.8、コア: 4
+ 1 MB ASCII
+    直す前  経過 中央     35（34 から 36）  CPU 中央     35（34 から 35）
+    直した後  経過 中央     50（36 から 54）  CPU 中央     49（36 から 54）
+    中央値の差  経過 15  CPU 15
+ 1 MB 日本語
+    直す前  経過 中央     35（31 から 36）  CPU 中央     34（26 から 36）
+    直した後  経過 中央     52（45 から 53）  CPU 中央     51（40 から 53）
+    中央値の差  経過 16  CPU 17
+ 8 MB ASCII
+    直す前  経過 中央    105（85 から 111）  CPU 中央    105（84 から 110）
+    直した後  経過 中央    229（193 から 264）  CPU 中央    228（192 から 263）
+    中央値の差  経過 124  CPU 124
+ 8 MB 日本語
+    直す前  経過 中央     97（81 から 122）  CPU 中央     94（81 から 116）
+    直した後  経過 中央    190（169 から 243）  CPU 中央    182（168 から 242）
+    中央値の差  経過 93  CPU 89
+32 MB ASCII
+    直す前  経過 中央    294（281 から 404）  CPU 中央    281（276 から 400）
+    直した後  経過 中央    734（686 から 872）  CPU 中央    713（685 から 843）
+    中央値の差  経過 440  CPU 431
+32 MB 日本語
+    直す前  経過 中央    307（287 から 351）  CPU 中央    305（284 から 350）
+    直した後  経過 中央    701（618 から 768）  CPU 中央    678（617 から 766）
+    中央値の差  経過 395  CPU 373
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-227/observations/time-the-check-of-a-long-argument-that-is-not-utf-8.py ./zustral
+各 5 回。単位はミリ秒。負荷: 2.3、コア: 4
+  16000 バイト  いちばん速い回        8  いちばん遅い回       12
+  32000 バイト  いちばん速い回       14  いちばん遅い回       19
+  64000 バイト  いちばん速い回       23  いちばん遅い回       34
+ 128000 バイト  いちばん速い回       46  いちばん遅い回       75
+#### 終了コード 0
+

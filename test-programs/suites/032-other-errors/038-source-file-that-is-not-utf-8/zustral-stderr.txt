@@ -1,0 +1,16 @@
+{
+  "module": null,
+  "kind": "Parse Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The source file is not valid UTF-8: no UTF-8 character begins at this position. Save the file in UTF-8."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/032-other-errors/038-source-file-that-is-not-utf-8/Test.zum",
+    "startp": { "line": 3, "column": 17 },
+    "end": { "line": 3, "column": 18 }
+  },
+  "context": null
+}

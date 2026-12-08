@@ -1,0 +1,20 @@
+exit: 255
+files: 
+--- stdout
+--- stderr
+{
+  "module": null,
+  "kind": "Command Line Arguments Error",
+  "text": [
+    { "type": "text", "content": "The argument " },
+    { "type": "code", "content": "T\\xFF\\xFE.zum" },
+    {
+      "type": "text",
+      "content": " is not valid UTF-8. Each byte at which no UTF-8 character begins is shown as "
+    },
+    { "type": "code", "content": "\\x" },
+    { "type": "text", "content": " and two hexadecimal digits." }
+  ],
+  "span": null,
+  "context": null
+}

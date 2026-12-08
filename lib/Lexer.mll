@@ -38,6 +38,13 @@ let period = '.'
    comment that ends the file has no newline to count (issue #199). *)
 let comment = "--" [^ '\r' '\n']*
 
+(* A character of more than one byte in UTF-8 begins with a byte from C2 to
+   F4 and goes on with bytes from 80 to BF. The command line refuses a source
+   file that is not UTF-8 before the lexer reads it (issue #227), so in its
+   text these two sets take such a character whole, and no more than it. *)
+let first_byte_of_utf8_character_of_many_bytes = ['\xC2'-'\xF4']
+let utf8_continuation_byte = ['\x80'-'\xBF']
+
 (* Token regexes *)
 
 let identifier = (alpha) ('_'|alphanum)*
@@ -160,7 +167,9 @@ rule token = parse
   | whitespace { token lexbuf }
   | newline { new_line lexbuf; token lexbuf }
   | eof { EOF }
-  | _ {
+  (* The error quotes a character of more than one byte whole. Quoted by its
+     first byte alone, the error would not be UTF-8 (issue #227). *)
+  | first_byte_of_utf8_character_of_many_bytes utf8_continuation_byte* | _ {
     parse_error (AtSpan (Span.from_lexbuf lexbuf)) (InvalidCharacter (Lexing.lexeme lexbuf))
   }
 

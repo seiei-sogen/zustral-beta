@@ -1,0 +1,1484 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #227: UTF-8 でないバイトがファイル名やソースにあると、`--error-format=json` の出力が UTF-8 として読めなくなる",
+    "generated_at": "2026-12-08T07:11:56Z",
+    "repo_root": "/home/user/zustral-beta",
+    "git_ref": "claude/festive-sagan-i7bzb2 4c72bb003d52e04fa3ca412fb09861b8950f6d50。origin/master の先頭と同じ木である。この後のコミット c4504344 は、空の保存先を足しただけである。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "ファイル名とソースのバイトは、どこで入り、どの道を通って、エラーの出力と生成した C に届くか。字句解析は、0x80 以上のバイトをどこで受けるか。どのテストが、いまの振る舞いを固定しているか。新しいエラーを足すと、どのファイルと CI の検査に触れるか。検査を置く場所を決めるために選んだ。読み取り専用のサブエージェント1つに渡した。報告は英語のまま、スクリプトで保存した。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "JSON の出力が UTF-8 でなくなることを、これまで誰がどう扱ってきたか。置き換える案と断る案のどちらにするかは、誰がいつ決めたか。ファイルを読む所と、ソースの文字列を受け取る所は、なぜ分かれているか。直し方が利用者に見える振る舞いの選択を含むので選んだ。記録は自分で読んだ。"
+      }
+    ],
+    "omitted": "related_files は、how の報告の 25 件である。判断に要るので、目安の 20 件を超えて残した。how の報告の `channels_from_bytes_to_output`、`non_ascii_sources`、`open_questions` は、`how` の下に置いた。ひな形にないキーだからである。"
+  },
+  "problem": {
+    "summary": "ファイル名やソースに UTF-8 でないバイトがあると、エラーの出力がそのバイトをそのまま写すので、`--error-format=json` の出力が UTF-8 として読めなくなる。所有者は、UTF-8 でないソースをエラーとして断ると決めた（2026-12-08）。",
+    "scope": "含めた範囲は、ソースのファイルを読む所からエラーを書き出す所まで、ファイル名とほかの引数が出力に届く道、字句解析が 0x80 以上のバイトを受ける所、関係するテストと CI の検査、経緯の記録である。外した範囲は、生成したプログラムが実行時に出力するバイト、標準ライブラリの文字列の関数、消してある HTML の出力（#33）である。"
+  },
+  "related_files": [
+    {
+      "path": "cli/Os.ml",
+      "relevance": "high",
+      "role": "The only code that reads files from disk into strings: source files and the temp file that holds the stderr of cc.",
+      "key_symbols": [
+        {
+          "name": "read_file_to_string",
+          "kind": "function",
+          "location": "cli/Os.ml:49",
+          "note": "string -> string. First function that returns the whole contents of one source file, minus trailing whitespace. On Sys_error it raises CliErrors.ReadError with the path."
+        },
+        {
+          "name": "read_stream_to_string",
+          "kind": "function",
+          "location": "cli/Os.ml:25",
+          "note": "Reads an in_channel in 64 KiB chunks into a Buffer. Raw bytes, no decoding. Also reads the stdout of cc."
+        },
+        {
+          "name": "without_whitespace_at_the_end",
+          "kind": "function",
+          "location": "cli/Os.ml:42",
+          "note": "Trims trailing ASCII whitespace only (issue #172)."
+        },
+        {
+          "name": "run_command",
+          "kind": "function",
+          "location": "cli/Os.ml:77",
+          "note": "Runs cc. It reads the command's stderr back through read_file_to_string at cli/Os.ml:101, so a UTF-8 check inside read_file_to_string would also apply to the stderr of cc."
+        },
+        {
+          "name": "compile_c_code",
+          "kind": "function",
+          "location": "cli/Os.ml:104",
+          "note": "Builds the cc command from the temp .c path and the --output path (Filename.quote), and raises CCompilerFailed with the command, stdout and stderr copied as they are."
+        }
+      ]
+    },
+    {
+      "path": "cli/CliEngine.ml",
+      "relevance": "high",
+      "role": "Driver: turns module arguments into module_source records, builds the source map that error reports use, runs the compiler, and adds source context to the error.",
+      "key_symbols": [
+        {
+          "name": "make_module_source",
+          "kind": "function",
+          "location": "cli/CliEngine.ml:31",
+          "note": "mod_source -> Pipeline.module_source. Calls read_file_to_string per path (lines 36, 38, 43). The closest place for a per-file UTF-8 check on the CLI side."
+        },
+        {
+          "name": "parse_source_files",
+          "kind": "function",
+          "location": "cli/CliEngine.ml:46",
+          "note": "Reads all files, then builds source_map (filename -> contents) from the user files plus BuiltInModuleSources (line 62)."
+        },
+        {
+          "name": "exec_compile",
+          "kind": "function",
+          "location": "cli/CliEngine.ml:126",
+          "note": "Calls parse_source_files at line 128, outside Outcome.catch: a read error goes straight to Cli.main as an exception without source context."
+        },
+        {
+          "name": "try_adding_source_ctx",
+          "kind": "function",
+          "location": "cli/CliEngine.ml:139",
+          "note": "Looks up the span's filename in source_map and attaches SourceContext lines (line 143). Any error with a span inside an invalid file would echo that file's raw lines."
+        },
+        {
+          "name": "exec_target",
+          "kind": "function",
+          "location": "cli/CliEngine.ml:154",
+          "note": "Calls Compiler.check or compile, then writes the C to --output or to a temp file and runs cc."
+        }
+      ]
+    },
+    {
+      "path": "lib/Lexer.mll",
+      "relevance": "high",
+      "role": "ocamllex lexer. Byte based. Decides which bytes >= 0x80 are accepted.",
+      "key_symbols": [
+        {
+          "name": "identifier",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:43",
+          "note": "ASCII letters, digits and '_' only. Identifiers and module names can never hold bytes >= 0x80."
+        },
+        {
+          "name": "comment",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:39",
+          "note": "\"--\" then any byte except CR/LF. Accepts every byte >= 0x80. The text is dropped at lib/Lexer.mll:57."
+        },
+        {
+          "name": "token catch-all",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:163",
+          "note": "Any other byte, including each byte >= 0x80 outside strings and comments, raises ParseErrors.InvalidCharacter with Lexing.lexeme, which is ONE byte (line 164)."
+        },
+        {
+          "name": "read_string",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:173",
+          "note": "String literal. [^ '\"'] at line 178 accepts any byte, >= 0x80 included. So the _ arm at line 180 (StringInvalidCharacter) is unreachable."
+        },
+        {
+          "name": "read_triple_string",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:182",
+          "note": "Triple string (docstrings and multi-line literals). _ at line 188 accepts every byte."
+        },
+        {
+          "name": "character constant",
+          "kind": "rule",
+          "location": "lib/Lexer.mll:151",
+          "note": "Only ascii_char (line 29) between quotes. 'é' is not a char constant; the quote byte becomes InvalidCharacter."
+        }
+      ]
+    },
+    {
+      "path": "lib/Error.ml",
+      "relevance": "high",
+      "role": "Error categories, raising helpers, and both renderers (plain text and Yojson tree).",
+      "key_symbols": [
+        {
+          "name": "error",
+          "kind": "type",
+          "location": "lib/Error.ml:15",
+          "note": "Parse | Cli | Type | Linearity | Declaration | Entrypoint | Generic | CCompiler | Internal. A new error goes into an existing category's module, not here."
+        },
+        {
+          "name": "raise_error",
+          "kind": "function",
+          "location": "lib/Error.ml:87",
+          "note": "Raises Zustral_error. Category helpers parse_error (line 90) and cli_error (line 92) take a place (AtSpan or NoSpan)."
+        },
+        {
+          "name": "render_error_to_plain",
+          "kind": "function",
+          "location": "lib/Error.ml:167",
+          "note": "String concatenation. The file name goes in as is (line 183); source context via source_ctx_to_plain_text (line 193). No escaping."
+        },
+        {
+          "name": "render_error_to_json",
+          "kind": "function",
+          "location": "lib/Error.ml:229",
+          "note": "Builds `Assoc with module, kind, text (line 252), span (span_json, filename at line 217) and context (source_ctx_json, raw line at line 225). OCaml strings are bytes. No validation."
+        },
+        {
+          "name": "error_of_exception",
+          "kind": "function",
+          "location": "lib/Error.ml:108",
+          "note": "Any other exception becomes Internal (Printexc.to_string)."
+        }
+      ]
+    },
+    {
+      "path": "cli/RenderExceptionInFormatOfArguments.ml",
+      "relevance": "high",
+      "role": "Picks plain or JSON and produces the final string.",
+      "key_symbols": [
+        {
+          "name": "render_exception_in_format_of_arguments",
+          "kind": "function",
+          "location": "cli/RenderExceptionInFormatOfArguments.ml:12",
+          "note": "string list -> exn -> string. JSON branch: Yojson.Basic.pretty_to_string at line 18; the bytes of Yojson's output reach stderr unchanged."
+        }
+      ]
+    },
+    {
+      "path": "cli/Cli.ml",
+      "relevance": "high",
+      "role": "Entry point. Catches every exception and writes the rendered error to stderr.",
+      "key_symbols": [
+        {
+          "name": "main",
+          "kind": "function",
+          "location": "cli/Cli.ml:13",
+          "note": "prerr_string at line 20, then exit -1 (status 255). Nothing is printed on stdout for errors."
+        }
+      ]
+    },
+    {
+      "path": "lib/SourceContext.ml",
+      "relevance": "high",
+      "role": "Cuts the lines around a span out of a file's contents for error reports.",
+      "key_symbols": [
+        {
+          "name": "get_source_ctx",
+          "kind": "function",
+          "location": "lib/SourceContext.ml:16",
+          "note": "string -> span -> source_ctx. Splits on '\\n' (line 19) and keeps raw line bytes."
+        },
+        {
+          "name": "source_ctx_to_plain_text",
+          "kind": "function",
+          "location": "lib/SourceContext.ml:40",
+          "note": "'N | line', raw bytes (line 50)."
+        }
+      ]
+    },
+    {
+      "path": "lib/ParserInterface.ml",
+      "relevance": "high",
+      "role": "Gives the source string to the lexer and parser. The lib-side choke point for user files, built-in modules and unit tests.",
+      "key_symbols": [
+        {
+          "name": "parse'",
+          "kind": "function",
+          "location": "lib/ParserInterface.ml:13",
+          "note": "Lexing.from_string code (line 14), Lexing.set_filename (line 15). The file name enters spans here."
+        },
+        {
+          "name": "parse_module_int",
+          "kind": "function",
+          "location": "lib/ParserInterface.ml:21",
+          "note": "Wraps parse' in Outcome.catch (line 22), as escape-check.py requires."
+        },
+        {
+          "name": "parse_module_body",
+          "kind": "function",
+          "location": "lib/ParserInterface.ml:24",
+          "note": "Same for bodies."
+        }
+      ]
+    },
+    {
+      "path": "lib/CliErrors.ml",
+      "relevance": "high",
+      "role": "Command-line and file I/O errors and their wording. The closest precedent for an error about an input file.",
+      "key_symbols": [
+        {
+          "name": "t",
+          "kind": "type",
+          "location": "lib/CliErrors.ml:11",
+          "note": "Includes ReadError { path; reason } (line 27) and WriteError (line 26)."
+        },
+        {
+          "name": "render",
+          "kind": "function",
+          "location": "lib/CliErrors.ml:29",
+          "note": "ReadError arm at line 134 quotes the path as Code (line 137)."
+        }
+      ]
+    },
+    {
+      "path": "lib/ParseErrors.ml",
+      "relevance": "high",
+      "role": "Lexer and parser errors. The precedent for an error raised while reading source text.",
+      "key_symbols": [
+        {
+          "name": "t",
+          "kind": "type",
+          "location": "lib/ParseErrors.ml:11",
+          "note": "InvalidCharacter of string (line 14), StringInvalidCharacter of string (line 15)."
+        },
+        {
+          "name": "render",
+          "kind": "function",
+          "location": "lib/ParseErrors.ml:19",
+          "note": "InvalidCharacter quotes the lexeme as Code (line 29)."
+        }
+      ]
+    },
+    {
+      "path": "lib/ErrorText.ml",
+      "relevance": "high",
+      "role": "Message pieces (Text, Code, Type, Break) and their plain/JSON forms.",
+      "key_symbols": [
+        {
+          "name": "error_text_to_plain",
+          "kind": "function",
+          "location": "lib/ErrorText.ml:18",
+          "note": "Code c becomes `c`. No escaping."
+        },
+        {
+          "name": "error_text_to_json",
+          "kind": "function",
+          "location": "lib/ErrorText.ml:32",
+          "note": "Text and Code go into `String (lines 38, 40). No escaping."
+        }
+      ]
+    },
+    {
+      "path": "lib/Escape.ml",
+      "relevance": "medium",
+      "role": "Turns the raw string literal into the escaped_string value, and back into C escapes.",
+      "key_symbols": [
+        {
+          "name": "escape_string",
+          "kind": "function",
+          "location": "lib/Escape.ml:13",
+          "note": "Handles \\n \\r \\t \\' \\\" \\\\ and whitespace escapes; bytes >= 0x80 pass through (line 30's head::rest arm)."
+        },
+        {
+          "name": "first_utf8_character_of_bytes",
+          "kind": "function",
+          "location": "lib/Escape.ml:35",
+          "note": "After a bad backslash, takes the first byte plus following 10xxxxxx bytes so the error quotes a whole UTF-8 character (issue #171 follow-up). This is the only UTF-8 awareness in the compiler."
+        },
+        {
+          "name": "unescape_char",
+          "kind": "function",
+          "location": "lib/Escape.ml:61",
+          "note": "For C output. Bytes >= 0x80 are emitted as is (line 68), not as octal escapes."
+        }
+      ]
+    },
+    {
+      "path": "lib/Span.ml",
+      "relevance": "medium",
+      "role": "Source positions. The file name is stored in every span.",
+      "key_symbols": [
+        {
+          "name": "from_lexbuf",
+          "kind": "function",
+          "location": "lib/Span.ml:22",
+          "note": "filename = pos_fname (line 26); column = pos_cnum - pos_bol (line 29), so columns count BYTES, not characters."
+        }
+      ]
+    },
+    {
+      "path": "cli/CliParser.ml",
+      "relevance": "medium",
+      "role": "Parses argv into a command. Every file name comes from here.",
+      "key_symbols": [
+        {
+          "name": "parse_mod_source",
+          "kind": "function",
+          "location": "cli/CliParser.ml:41",
+          "note": "Splits 'a.zui,b.zum' on ','. Bad shape: InvalidModuleSource quotes the argument (line 49)."
+        },
+        {
+          "name": "parse_executable_target",
+          "kind": "function",
+          "location": "cli/CliParser.ml:59",
+          "note": "--output becomes bin_path (line 65)."
+        },
+        {
+          "name": "parse_c_target",
+          "kind": "function",
+          "location": "cli/CliParser.ml:82",
+          "note": "--output becomes output_path (lines 88, 94)."
+        },
+        {
+          "name": "parse_entrypoint",
+          "kind": "function",
+          "location": "cli/CliParser.ml:51",
+          "note": "--entrypoint Module:name; no character check. The module name later reaches UnknownModule (lib/Entrypoint.ml:40)."
+        }
+      ]
+    },
+    {
+      "path": "cli/CliUtil.ml",
+      "relevance": "medium",
+      "role": "Splits argv into flags and positional arguments.",
+      "key_symbols": [
+        {
+          "name": "parse_arg",
+          "kind": "function",
+          "location": "cli/CliUtil.ml:26",
+          "note": "UnknownFlagType quotes the whole argument (line 37)."
+        },
+        {
+          "name": "pop_flag",
+          "kind": "function",
+          "location": "cli/CliUtil.ml:75",
+          "note": "DuplicateFlags quotes the flag name (line 87)."
+        }
+      ]
+    },
+    {
+      "path": "lib/BuiltInModuleSources.ml",
+      "relevance": "medium",
+      "role": "The built-in modules as in-memory sources. They skip Os.read_file_to_string.",
+      "key_symbols": [
+        {
+          "name": "built_in_module_sources",
+          "kind": "const",
+          "location": "lib/BuiltInModuleSources.ml:11",
+          "note": "Fixed file names such as lib/builtin/Pervasive.zui (line 13), contents from generated BuiltInModules."
+        }
+      ]
+    },
+    {
+      "path": "concat_builtins.py",
+      "relevance": "medium",
+      "role": "Build step that embeds lib/builtin/*.zui/.zum and prelude.c into lib/BuiltInModules.ml as OCaml quoted strings.",
+      "key_symbols": [
+        {
+          "name": "read_file_to_string",
+          "kind": "function",
+          "location": "concat_builtins.py:11",
+          "note": "Python text mode with the locale encoding (line 12), so a non-UTF-8 builtin would probably fail the build under a UTF-8 locale (inferred)."
+        }
+      ]
+    },
+    {
+      "path": "lib/CCompilerErrors.ml",
+      "relevance": "medium",
+      "role": "cc failures. Copies the command, stdout and stderr of cc into the message.",
+      "key_symbols": [
+        {
+          "name": "render",
+          "kind": "function",
+          "location": "lib/CCompilerErrors.ml:16",
+          "note": "Command as Code (line 23), stderr as Text (line 32), copied byte for byte."
+        }
+      ]
+    },
+    {
+      "path": "lib/CRenderer.ml",
+      "relevance": "medium",
+      "role": "Renders C. String literals and @embed text reach the generated C here.",
+      "key_symbols": [
+        {
+          "name": "render_expr",
+          "kind": "function",
+          "location": "lib/CRenderer.ml:224",
+          "note": "CString at line 228 goes through unescape_string. CEmbed at line 261 inserts the @embed text raw (line 271)."
+        }
+      ]
+    },
+    {
+      "path": "lib/Compiler.ml",
+      "relevance": "medium",
+      "role": "Compiles the built-in modules, then the user modules, in order.",
+      "key_symbols": [
+        {
+          "name": "parse_and_combine",
+          "kind": "function",
+          "location": "lib/Compiler.ml:59",
+          "note": "Calls parse_module_int/body with (code, filename) (lines 62, 65, 71)."
+        },
+        {
+          "name": "empty_compiler",
+          "kind": "function",
+          "location": "lib/Compiler.ml:134",
+          "note": "Built-ins go through the same parse_and_combine, so a check in lib/ParserInterface.ml would also run on them."
+        },
+        {
+          "name": "finish",
+          "kind": "function",
+          "location": "lib/Compiler.ml:112",
+          "note": "in_module mn (line 124) puts the --entrypoint module name into the error's 'module' field."
+        }
+      ]
+    },
+    {
+      "path": "cli/ErrorReportingModeOfArguments.ml",
+      "relevance": "low",
+      "role": "Chooses the error format from raw argv.",
+      "key_symbols": [
+        {
+          "name": "error_reporting_mode_of_arguments",
+          "kind": "function",
+          "location": "cli/ErrorReportingModeOfArguments.ml:13",
+          "note": "JSON only if an argument is exactly '--error-format=json' (line 19)."
+        }
+      ]
+    },
+    {
+      "path": "test-programs/runner.py",
+      "relevance": "medium",
+      "role": "End-to-end suite runner. Compares the compiler's stderr with zustral-stderr.txt.",
+      "key_symbols": [
+        {
+          "name": "_test_cmd",
+          "kind": "function",
+          "location": "test-programs/runner.py:392",
+          "note": "Default command compiles Test.zum with --error-format=json (line 411) unless cli.txt overrides it."
+        },
+        {
+          "name": "_run_failure_test",
+          "kind": "function",
+          "location": "test-programs/runner.py:543",
+          "note": "Decodes stderr strictly as UTF-8 (line 574) and compares after trim_lines."
+        }
+      ]
+    },
+    {
+      "path": "test-programs/cli-runner.py",
+      "relevance": "medium",
+      "role": "Command-line test runner.",
+      "key_symbols": [
+        {
+          "name": "run",
+          "kind": "function",
+          "location": "test-programs/cli-runner.py:57",
+          "note": "Decodes output with errors='replace' (lines 69, 70), so bytes that are not UTF-8 become U+FFFD in expected.txt."
+        },
+        {
+          "name": "arguments",
+          "kind": "function",
+          "location": "test-programs/cli-runner.py:39",
+          "note": "args.txt read_text().split(): no spaces, and a file name that is not UTF-8 cannot be written there."
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/unpinned-messages.py",
+      "relevance": "medium",
+      "role": "CI check: every message piece of lib/*Errors.ml appears in some expected output.",
+      "key_symbols": [
+        {
+          "name": "pieces",
+          "kind": "function",
+          "location": "tools/refactoring/unpinned-messages.py:102",
+          "note": "Every string literal of length >= 4 (line 98) in render arms of lib/*Errors.ml."
+        },
+        {
+          "name": "expected_texts",
+          "kind": "function",
+          "location": "tools/refactoring/unpinned-messages.py:43",
+          "note": "Reads all zustral-stderr.txt and cli expected.txt files strictly as text (line 46)."
+        }
+      ]
+    },
+    {
+      "path": "lib/ExternalNameCheck.ml",
+      "relevance": "low",
+      "role": "Checks the External_Name string of foreign pragmas.",
+      "key_symbols": [
+        {
+          "name": "external_name_must_be_a_c_identifier",
+          "kind": "function",
+          "location": "lib/ExternalNameCheck.ml:10",
+          "note": "A name that is not a C identifier (string literal bytes, >= 0x80 included) is quoted in ExternalNameIsNotACIdentifier (line 13)."
+        }
+      ]
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "File reading",
+      "path": "cli/Os.ml",
+      "responsibility": "All disk input. Returns raw bytes and does no decoding.",
+      "collaborators": [
+        "cli/CliEngine.ml",
+        "lib/CliErrors.ml"
+      ]
+    },
+    {
+      "component": "Driver",
+      "path": "cli/CliEngine.ml",
+      "responsibility": "Reads the module files, keeps the filename->contents source map, runs the compiler and attaches source context to the first error.",
+      "collaborators": [
+        "cli/Os.ml",
+        "lib/Compiler.ml",
+        "lib/SourceContext.ml",
+        "lib/BuiltInModuleSources.ml"
+      ]
+    },
+    {
+      "component": "Lexing/parsing",
+      "path": "lib/ParserInterface.ml",
+      "responsibility": "String-to-CST. The file name enters the lexbuf and then every span.",
+      "collaborators": [
+        "lib/Lexer.mll",
+        "lib/Parser.mly",
+        "lib/Span.ml",
+        "lib/Outcome.ml"
+      ]
+    },
+    {
+      "component": "Error model",
+      "path": "lib/Error.ml",
+      "responsibility": "Categories, places, raising helpers, plain and JSON rendering.",
+      "collaborators": [
+        "lib/ErrorText.ml",
+        "lib/*Errors.ml",
+        "lib/SourceContext.ml"
+      ]
+    },
+    {
+      "component": "Output",
+      "path": "cli/Cli.ml",
+      "responsibility": "Catches everything and writes one rendered error to stderr.",
+      "collaborators": [
+        "cli/RenderExceptionInFormatOfArguments.ml",
+        "cli/ErrorReportingModeOfArguments.ml"
+      ]
+    },
+    {
+      "component": "C emission",
+      "path": "lib/CRenderer.ml",
+      "responsibility": "String literal and @embed bytes become C source text.",
+      "collaborators": [
+        "lib/Escape.ml",
+        "lib/CodeGen.ml",
+        "cli/Os.ml"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "Bytes are never decoded anywhere. A source file is read raw by cli/Os.ml read_file_to_string, called from cli/CliEngine.ml make_module_source. The same string goes to two places: (a) the parser, through lib/Compiler.ml and lib/ParserInterface.ml, where the ocamllex lexer works byte by byte, and (b) the source map in CliEngine, which later cuts raw lines into SourceContext for error reports. File names are argv strings. They go into the module_source records, into Lexing.set_filename and so into every span, into CliErrors (ReadError/WriteError) and into the cc command line. Every error ends up in Cli.main. It is rendered by Error.render_error_to_plain (string concatenation) or by Error.render_error_to_json plus Yojson.Basic.pretty_to_string, and written with prerr_string. No layer escapes or validates bytes >= 0x80. Yojson 2.1.0 is not on disk to confirm its escaping, but the existing tests show that valid UTF-8 non-ASCII bytes come out unchanged.",
+    "key_concepts": [
+      {
+        "name": "module_source",
+        "meaning": "(filename, code) pairs for interface and body. Produced by the CLI from disk, or from generated strings for built-ins.",
+        "evidence": "cli/CliEngine.ml:31"
+      },
+      {
+        "name": "source_map",
+        "meaning": "filename -> full contents of the user files plus the built-ins. Used only to show the lines around an error.",
+        "evidence": "cli/CliEngine.ml:46"
+      },
+      {
+        "name": "place / span",
+        "meaning": "AtSpan span or NoSpan. A span holds filename and byte-based line/column.",
+        "evidence": "lib/Span.ml:22"
+      },
+      {
+        "name": "err_text",
+        "meaning": "A message is a list of Text/Code/Type/Break pieces. Both renderers copy their strings verbatim.",
+        "evidence": "lib/ErrorText.ml:18"
+      },
+      {
+        "name": "Outcome",
+        "meaning": "Stages return errors as values. Outcome.catch turns the exception Zustral_error into Error. CLI-side errors are plain exceptions.",
+        "evidence": "lib/ParserInterface.ml:22"
+      },
+      {
+        "name": "error_reporting_mode",
+        "meaning": "Plain unless an argv entry is exactly --error-format=json. Decided from raw argv, so CLI errors use it too.",
+        "evidence": "cli/ErrorReportingModeOfArguments.ml:19"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "zustral compile A.zui,A.zum ...",
+        "steps": [
+          {
+            "location": "cli/CliParser.ml:41",
+            "symbol": "parse_mod_source",
+            "action": "Splits the argument into path strings. No check of the bytes."
+          },
+          {
+            "location": "cli/CliEngine.ml:128",
+            "symbol": "exec_compile",
+            "action": "Calls parse_source_files before any Outcome.catch."
+          },
+          {
+            "location": "cli/CliEngine.ml:31",
+            "symbol": "make_module_source",
+            "action": "Reads each path into a module_source."
+          },
+          {
+            "location": "cli/Os.ml:49",
+            "symbol": "read_file_to_string",
+            "action": "open_in, read_stream_to_string, without_whitespace_at_the_end. On failure raises ReadError with the path."
+          },
+          {
+            "location": "cli/CliEngine.ml:62",
+            "symbol": "parse_source_files",
+            "action": "Adds user and built-in contents to the source map."
+          },
+          {
+            "location": "lib/Compiler.ml:59",
+            "symbol": "parse_and_combine",
+            "action": "Passes (code, filename) to the parser, built-ins first (lib/Compiler.ml:134)."
+          },
+          {
+            "location": "lib/ParserInterface.ml:14",
+            "symbol": "parse'",
+            "action": "Lexing.from_string; set_filename puts the path into every position."
+          },
+          {
+            "location": "lib/Lexer.mll:163",
+            "symbol": "token",
+            "action": "A byte that matches no rule raises InvalidCharacter with that single byte."
+          }
+        ],
+        "result": "A CST whose spans carry the file name. String literals and docstrings carry any bytes as is."
+      },
+      {
+        "trigger": "An error raised inside a stage",
+        "steps": [
+          {
+            "location": "lib/Error.ml:87",
+            "symbol": "raise_error",
+            "action": "Raises Zustral_error with a place."
+          },
+          {
+            "location": "lib/ParserInterface.ml:22",
+            "symbol": "parse_module_int",
+            "action": "Outcome.catch turns it into a value; Compiler adds the module name."
+          },
+          {
+            "location": "cli/CliEngine.ml:139",
+            "symbol": "try_adding_source_ctx",
+            "action": "If the span's filename is in the source map, attaches the raw lines (lib/SourceContext.ml:16)."
+          },
+          {
+            "location": "cli/CliEngine.ml:137",
+            "symbol": "exec_compile",
+            "action": "Raises the error again as an exception."
+          },
+          {
+            "location": "cli/Cli.ml:20",
+            "symbol": "main",
+            "action": "prerr_string of the rendered text."
+          },
+          {
+            "location": "cli/RenderExceptionInFormatOfArguments.ml:18",
+            "symbol": "render_exception_in_format_of_arguments",
+            "action": "JSON: render_error_to_json then Yojson.Basic.pretty_to_string. Plain: render_error_to_plain (cli/RenderExceptionInFormatOfArguments.ml:16)."
+          }
+        ],
+        "result": "Bytes of file names, source lines and quoted lexemes reach stderr as they are."
+      },
+      {
+        "trigger": "A file cannot be read, or --output cannot be written",
+        "steps": [
+          {
+            "location": "cli/Os.ml:54",
+            "symbol": "read_file_to_string",
+            "action": "cli_error NoSpan (ReadError {path; reason})."
+          },
+          {
+            "location": "cli/Cli.ml:20",
+            "symbol": "main",
+            "action": "Rendered without span and without context. The path is quoted as Code (lib/CliErrors.ml:137)."
+          }
+        ],
+        "result": "Precedent for a CLI-side input-file error. It has no span and no source context."
+      },
+      {
+        "trigger": "A string literal in a program compiled to C",
+        "steps": [
+          {
+            "location": "lib/Lexer.mll:178",
+            "symbol": "read_string",
+            "action": "Keeps every byte except '\"'."
+          },
+          {
+            "location": "lib/Parser.mly:427",
+            "symbol": "string_constant",
+            "action": "CStringConstant (span, raw)."
+          },
+          {
+            "location": "lib/AbstractionPass.ml:66",
+            "symbol": "escape_string",
+            "action": "Resolves escape sequences. An unknown escape quotes a whole UTF-8 character (lib/Escape.ml:35)."
+          },
+          {
+            "location": "lib/CodeGen.ml:231",
+            "symbol": "MStringConstant",
+            "action": "au_make_span_from_string(CString s, byte length)."
+          },
+          {
+            "location": "lib/CRenderer.ml:228",
+            "symbol": "render_expr",
+            "action": "\"...\" with C escapes for control characters. Bytes >= 0x80 are copied (lib/Escape.ml:68)."
+          },
+          {
+            "location": "cli/CliEngine.ml:172",
+            "symbol": "exec_target",
+            "action": "write_string_to_file to --output, or to a temp .c file that is passed to cc (cli/CliEngine.ml:168)."
+          }
+        ],
+        "result": "Non-ASCII bytes of literals end up in the generated C and in the binary. Docstrings are parsed but not emitted to C (inferred: CodeGen has no reference to Docstring)."
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "read_file_to_string also reads the temp file with the stderr of cc. A UTF-8 check inside it would also fire on cc's stderr and would call it a source error. Put the check at the source-file call sites (make_module_source) or in lib, not in the shared reader.",
+        "evidence": [
+          "cli/Os.ml:101",
+          "cli/CliEngine.ml:36"
+        ]
+      },
+      {
+        "description": "Built-in modules never pass through Os. They are embedded by concat_builtins.py and reach the parser through BuiltInModuleSources. A CLI-side check does not cover them; a check in ParserInterface does. Unit tests also call ParserInterface with filename \"\".",
+        "evidence": [
+          "lib/BuiltInModuleSources.ml:11",
+          "lib/Compiler.ml:134",
+          "concat_builtins.py:12"
+        ]
+      },
+      {
+        "description": "Even a VALID UTF-8 file produces output that is not UTF-8 today. A non-ASCII character outside a string or comment hits the lexer catch-all, which quotes ONE byte (for example the lead byte 0xC3 of 'é', or 0xEF of a UTF-8 BOM). Rejecting files that are not valid UTF-8 does not close this channel. No test pins it.",
+        "evidence": [
+          "lib/Lexer.mll:163",
+          "lib/Lexer.mll:164",
+          "lib/ParseErrors.ml:29"
+        ]
+      },
+      {
+        "description": "The source context echoes raw lines. If the new error carries an AtSpan into the invalid file and goes through the Outcome path, try_adding_source_ctx attaches that file's raw lines, so the error itself would print the bad bytes. CLI-raised errors (like ReadError) skip this because parse_source_files runs outside the match.",
+        "evidence": [
+          "cli/CliEngine.ml:143",
+          "cli/CliEngine.ml:128"
+        ]
+      },
+      {
+        "description": "The source map holds whole files. Any other error in another region of the invalid file (if the check came after parsing) would still show its lines. The check must come before any parse.",
+        "evidence": [
+          "cli/CliEngine.ml:55"
+        ]
+      },
+      {
+        "description": "StringInvalidCharacter is unreachable: [^ '\"'] already accepts every byte. Only its wording is tested, and it is on the unpinned and unexecuted records.",
+        "evidence": [
+          "lib/Lexer.mll:178",
+          "lib/Lexer.mll:180",
+          "test/UnexecutedWordingTest.ml:41"
+        ]
+      },
+      {
+        "description": "Columns are byte offsets. 'é' counts as 2, and test 045 pins column 23 for that reason. A plan must not 'fix' columns as a side effect.",
+        "evidence": [
+          "lib/Span.ml:29",
+          "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:5"
+        ]
+      },
+      {
+        "description": "File names are never validated. A name with 0xFF breaks JSON through ReadError, span.filename and the cc command, independently of the contents. The stated policy covers source text only.",
+        "evidence": [
+          "lib/CliErrors.ml:137",
+          "lib/Error.ml:217",
+          "cli/Os.ml:106"
+        ]
+      },
+      {
+        "description": "The test runners cannot express invalid bytes easily. runner.py decodes stderr strictly; an exception there makes run_test return None and the whole run dies on an assert. cli-runner.py replaces bad bytes with U+FFFD and reads args.txt as text split on whitespace, so a non-UTF-8 file NAME cannot be passed through args.txt (equivalence.py reads it the same way). A Test.zum with invalid CONTENT is fine: runners read only the control files as text.",
+        "evidence": [
+          "test-programs/runner.py:574",
+          "test-programs/runner.py:376",
+          "test-programs/runner.py:760",
+          "test-programs/cli-runner.py:69",
+          "test-programs/cli-runner.py:40",
+          "tools/refactoring/equivalence.py:126"
+        ]
+      },
+      {
+        "description": "cc's stdout/stderr are copied verbatim into CCompilerFailed and could carry bytes that are not UTF-8 (string literals echoed by cc, paths). cli-runner scrubs cc stderr to $CC_STDERR, so this is untestable there.",
+        "evidence": [
+          "lib/CCompilerErrors.ml:32",
+          "test-programs/cli-runner.py:54"
+        ]
+      },
+      {
+        "description": "read_file_to_string trims trailing whitespace first. Whitespace is ASCII, so validating before or after gives the same verdict (inferred).",
+        "evidence": [
+          "cli/Os.ml:42"
+        ]
+      }
+    ],
+    "channels_from_bytes_to_output": [
+      {
+        "id": "C1",
+        "origin": "file name",
+        "enters_at": "cli/CliParser.ml:41",
+        "rendered_by": "lib/CliErrors.ml:137",
+        "escaping": "none in code; JSON string via Yojson (escaping of >=0x80 unverified, inferred none)",
+        "pinned_by_test": "test-programs/cli/054-missing-source-file-with-error-format-json-issue-174/expected.txt:9",
+        "note": "ReadError 'Failed to read file `path`'. Pinned for ASCII names only (also plain: test-programs/cli/024-missing-source-file-issue-85/expected.txt:12)."
+      },
+      {
+        "id": "C2",
+        "origin": "file name",
+        "enters_at": "lib/ParserInterface.ml:15",
+        "rendered_by": "lib/Error.ml:217",
+        "escaping": "none",
+        "pinned_by_test": "test-programs/cli/047-html-characters-in-file-name/expected.txt:15",
+        "note": "span.filename in JSON. Plain form at lib/Error.ml:183, pinned by test-programs/cli/023-type-error-plain-issue-33/expected.txt:10. ASCII only."
+      },
+      {
+        "id": "C3",
+        "origin": "file name",
+        "enters_at": "cli/CliParser.ml:65",
+        "rendered_by": "lib/CliErrors.ml:129",
+        "escaping": "none",
+        "pinned_by_test": "test-programs/cli/025-unwritable-output-issue-85/expected.txt:12",
+        "note": "--output path in WriteError (C target). Also the temp dir name, from TMPDIR, at cli/Os.ml:72, pinned by unit test test/OsTest.ml:83."
+      },
+      {
+        "id": "C4",
+        "origin": "file name",
+        "enters_at": "cli/Os.ml:106",
+        "rendered_by": "lib/CCompilerErrors.ml:23",
+        "escaping": "Filename.quote for the shell only",
+        "pinned_by_test": "test-programs/cli/031-c-compiler-failure/expected.txt:14",
+        "note": "The cc command with the temp .c path and --output, in CCompilerFailed."
+      },
+      {
+        "id": "C5",
+        "origin": "file name",
+        "enters_at": "cli/Os.ml:101",
+        "rendered_by": "lib/CCompilerErrors.ml:32",
+        "escaping": "none",
+        "pinned_by_test": null,
+        "note": "cc stdout/stderr text (it can echo paths and C string literals). Scrubbed by cli-runner (test-programs/cli-runner.py:54)."
+      },
+      {
+        "id": "C6",
+        "origin": "file name",
+        "enters_at": "cli/CliParser.ml:51",
+        "rendered_by": "lib/Error.ml:235",
+        "escaping": "none",
+        "pinned_by_test": "test-programs/suites/032-other-errors/035-entrypoint-module-does-not-exist/zustral-stderr.txt:6",
+        "note": "Not a file name but an argv value: the --entrypoint module name goes into UnknownModule (lib/Entrypoint.ml:40) and into the JSON 'module' field via in_module (lib/Compiler.ml:124). Other argv echoes: UnknownCommand (cli/CliParser.ml:164), InvalidModuleSource (cli/CliParser.ml:49), UnknownFlagType (cli/CliUtil.ml:37), pinned by test-programs/cli/004-unknown-command-issue-32/expected.txt:12. ASCII only."
+      },
+      {
+        "id": "S1",
+        "origin": "source text",
+        "enters_at": "cli/CliEngine.ml:55",
+        "rendered_by": "lib/Error.ml:225",
+        "escaping": "none (plain: lib/SourceContext.ml:50)",
+        "pinned_by_test": "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:34",
+        "note": "Source context lines, comments and docstrings included. Pinned for valid UTF-8 non-ASCII: 'é' comes out raw in JSON. This is the main path by which \\xff\\xfe would reach JSON, and it is not reproduced."
+      },
+      {
+        "id": "S2",
+        "origin": "source text",
+        "enters_at": "lib/Lexer.mll:164",
+        "rendered_by": "lib/ParseErrors.ml:29",
+        "escaping": "none",
+        "pinned_by_test": "test-programs/suites/032-other-errors/018-lexer-invalid-character/zustral-stderr.txt:6",
+        "note": "InvalidCharacter quotes one byte. Pinned only for '$'. For bytes >= 0x80 it emits a lone byte: output not UTF-8 even from valid UTF-8 input. Not pinned."
+      },
+      {
+        "id": "S3",
+        "origin": "source text",
+        "enters_at": "lib/Escape.ml:29",
+        "rendered_by": "lib/GenericErrors.ml:137",
+        "escaping": "takes a whole UTF-8 sequence (lib/Escape.ml:35); no validation",
+        "pinned_by_test": "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:5",
+        "note": "Unknown escape quotes the backslash and the following character. With \\xff after the backslash it quotes the lone byte (inferred from code)."
+      },
+      {
+        "id": "S4",
+        "origin": "source text",
+        "enters_at": "lib/Lexer.mll:178",
+        "rendered_by": "lib/CRenderer.ml:228",
+        "escaping": "C escapes for \\n \\r \\t ' \" \\ only; bytes >= 0x80 raw (lib/Escape.ml:68)",
+        "pinned_by_test": "test/CRendererTest.ml:19",
+        "note": "String literal to generated C. The test pins only ASCII. standard/test/Unit.zum:25 compiles '✓', but its output is not compared (inferred)."
+      },
+      {
+        "id": "S5",
+        "origin": "source text",
+        "enters_at": "lib/Parser.mly:461",
+        "rendered_by": "lib/CRenderer.ml:271",
+        "escaping": "none (raw C text)",
+        "pinned_by_test": "test-programs/cli/037-embed-argument-template-to-c-issue-130/args.txt:1",
+        "note": "@embed string inserted raw into C, so it can reach cc stderr (C5). ASCII only."
+      },
+      {
+        "id": "S6",
+        "origin": "source text",
+        "enters_at": "lib/ExternalNameCheck.ml:13",
+        "rendered_by": "lib/DeclarationErrors.ml:245",
+        "escaping": "none",
+        "pinned_by_test": "test-programs/suites/031-declaration-errors/063-foreign-import-external-name-is-not-a-c-identifier/zustral-stderr.txt:6",
+        "note": "External_Name string literal quoted when it is not a C identifier. ASCII only."
+      },
+      {
+        "id": "S7",
+        "origin": "source text",
+        "enters_at": "lib/Error.ml:111",
+        "rendered_by": "lib/ErrorText.ml:38",
+        "escaping": "none",
+        "pinned_by_test": "test/UnexecutedWordingTest.ml:95",
+        "note": "Internal errors (Printexc text) and any Text piece: the unit test pins that quote, backslash, 0xC3 0xA9 and control characters go through JSON and parse back unchanged. Valid UTF-8 only."
+      },
+      {
+        "id": "S8",
+        "origin": "source text",
+        "enters_at": "lib/Lexer.mll:156",
+        "rendered_by": "lib/ErrorText.ml:40",
+        "escaping": "n/a",
+        "pinned_by_test": null,
+        "note": "Identifiers, module names and types quoted in messages. They are ASCII by construction (lib/Lexer.mll:43), so they cannot carry bytes >= 0x80."
+      }
+    ],
+    "non_ascii_sources": {
+      "files_with_bytes_over_0x7f": 2,
+      "files_not_valid_utf8": [],
+      "command": "git ls-files -z | python3 -c 'import sys; ns=[n for n in sys.stdin.buffer.read().split(b\"\\0\") if n.endswith((b\".zui\",b\".zum\",b\".aui\",b\".aum\")) and n.startswith((b\"standard/\",b\"lib/builtin/\",b\"examples/\",b\"test-programs/\",b\"docs/\"))]; ...' (1869 files scanned. The two with bytes >= 0x80 are standard/test/Unit.zum ('✓' in string literals, lines 25/36/46) and test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/Test.zum ('é'). Both are valid UTF-8. Across all tracked files only docs/pipeline.png is not UTF-8. No tracked file NAME has bytes >= 0x80.)"
+    },
+    "open_questions_from_reading_the_code": [
+      "The issue is unreproduced. Build, then run: mkdir -p /tmp/r227 && printf 'module body T is\\n    function main(): ExitCode is\\n        let x: Int32 := true; -- \\xff\\xfe\\n        return ExitSuccess();\\n    end;\\nend module body.\\n' > /tmp/r227/T.zum && ./zustral compile /tmp/r227/T.zum --target-type=tc --error-format=json 2>&1 >/dev/null | python3 -c 'import sys; sys.stdin.buffer.read().decode(\"utf-8\")'. A UnicodeDecodeError confirms channel S1. Repeat with cp /tmp/r227/T.zum $'/tmp/r227/\\xff.zum' to confirm channel C2.",
+      "Does Yojson 2.1.0 escape or validate bytes >= 0x80? Its source is not on disk. Read write.ml from: nix-shell --command 'nix-build \"<nixpkgs>\" -A ocamlPackages.yojson.src' (or after a build: ocamlfind query yojson). The tests only show that valid UTF-8 passes unchanged (test/UnexecutedWordingTest.ml:95).",
+      "Do file names fall under the policy? 'A source file that is not valid UTF-8 is rejected' covers contents. A name with 0xFF still breaks JSON through C1, C2, C3 and C4, and the rejection message would itself quote that name. The owner must decide: reject names too, or escape/replace only in the renderer.",
+      "Is the lexer's one-byte InvalidCharacter (valid UTF-8 like 'é' or a BOM outside strings) in scope? Rejecting files that are not UTF-8 does not fix it. Reproduce with: printf 'module body T is\\n  \\xc3\\xa9\\nend module body.\\n' > /tmp/r227/E.zum && ./zustral compile /tmp/r227/E.zum --target-type=tc --error-format=json.",
+      "Where should the check sit? On the CLI side (CliEngine.make_module_source, a new CliErrors constructor, NoSpan, no context; does not cover built-ins) or in lib (ParserInterface.parse', a ParseErrors constructor with a span at the first bad byte; covers built-ins and unit tests, but try_adding_source_ctx would echo the bad line unless the span is kept out of the source map or the context is dropped). Plan decision.",
+      "Should the rejection message quote the bad bytes? Quoting them reintroduces the bug. Quoting a byte offset, line/column or hex (for example 0xFF) keeps the output UTF-8.",
+      "Is cc stdout/stderr (C5) in scope? It can carry bytes that are not UTF-8 when string literals hold such bytes, and once the new check exists only valid UTF-8 literals remain (inferred).",
+      "Coverage of the new lines: after adding tests run tools/refactoring/coverage.sh --unexecuted --only cli, or --only <suite dir>, then coverage.sh --unexecuted --check and coverage.sh --messages, python tools/refactoring/unpinned-messages.py, tools/refactoring/measure.sh (then --record). Not run here (no builds allowed)."
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "エラーの JSON は、Yojson の値を作って `pretty_to_string` で文字列にする。文字コードの検査や置き換えは、入れていない。",
+        "rationale": "記録は、理由を書いていない。上流の4つのコミットは題だけで、本文がない。文字コードのことは、どのコミットも PR も触れていない。考えずに済ませた、と読むのが自然である。",
+        "confidence": "inferred",
+        "evidence": [
+          {
+            "source": "6275fcbc lib/ErrorText.ml、76633526 lib/Error.ml、4744f45b、9c097c48（上流、2023-05-09、Fernando Borretti）",
+            "supports": "`render error text to json`、`render error to json`、`Print JSON errors depending on error mode`、`Add an --error-format flag` の4つで、JSON の出力が入った。どれも本文がない。"
+          },
+          {
+            "source": "14453ce4 cli/RenderExceptionInFormatOfArguments.ml（PR #208）",
+            "supports": "#174 で、JSON にする所を `cli/RenderExceptionInFormatOfArguments.ml` に移した。Yojson の使い方は変えていない。"
+          }
+        ],
+        "reasoning": "題だけのコミットと、文字コードに触れない PR の本文からの推測である。作者の意図を書いた資料はない。",
+        "alternatives": [
+          {
+            "explanation": "バイトをそのまま写すのは、意図した設計である。",
+            "evidence_for": [],
+            "evidence_against_or_missing": [
+              "そう書いた資料がない。PR #196 と PR #208 は、UTF-8 でない出力を不具合として扱っている（why-2、why-3）。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "PR #208（#174）は、UTF-8 でないバイトで JSON の出力が UTF-8 でなくなることを見つけたが、直さずに範囲外にした。",
+        "rationale": "前からある問題で、#174 が頼んだこと（どのエラーも JSON で出す）とは別だからである。計画が、別の issue にすると書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261124/issue-174/fix-plan.adoc:73",
+            "supports": "「ファイル名やソースの行に UTF-8 でないバイトがあると、そのバイトがそのまま出る。型のエラーでも、前から同じである。別の issue にする。」"
+          },
+          {
+            "source": "docs/issues/20261124/issue-174/fix-plan.adoc:98",
+            "supports": "ファイル名とソースの行に `\\xff\\xfe` を入れて、出力が厳密な UTF-8 として読めないことを、作業役が実行して見た。この1回が、issue #227 の元の観察である。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/208",
+            "supports": "本文の「範囲外」に、同じことが書いてある。レビューのコメントはない。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "`--error-format=json` の出力が UTF-8 でなくなることは、このリポジトリでは不具合として直してきた。",
+        "rationale": "PR #196（#171）は、コードレビューで、エラーの文面に 2 バイト以上の文字の最初の 1 バイトだけが入る場合を見つけ、文字の全体を入れるように直して、テストを足した。直した理由として、JSON の出力が UTF-8 でなくなることを挙げている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261124/issue-171/fix-plan.adoc:61",
+            "supports": "「直す前は、最初の 1 バイトだけが入り、`--error-format=json` の出力が UTF-8 でなくなった。テストは `034/045-unknown-escape-before-a-non-ascii-character`。」"
+          },
+          {
+            "source": "19f4baa9 lib/Escape.ml（PR #196）",
+            "supports": "`first_utf8_character_of_bytes` を足した。最初のバイトと、続く UTF-8 の継続バイトを、1文字として取り出す。ソースが UTF-8 であることを前提にしている。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/196",
+            "supports": "本文の「コードレビューで足したこと」に、同じことが書いてある。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "issue #207 の3つ目（UTF-8 でないバイト）は、PR #231 では直さず、issue #227 に分けた。",
+        "rationale": "置き換えるか断るかで、利用者に見える振る舞いが変わる。所有者の判断が要るので、The Genshi Software Factory の調整役が、#207 の範囲外にした。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/207",
+            "supports": "本文の「もう1つ（再現していない）」が、置き換えるか断るかの判断が要ると書いている。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/227",
+            "supports": "本文が、2つの案を並べ、所有者の判断が要ると書いている。コメントはない。"
+          },
+          {
+            "source": "docs/issues/20261201/issue-207/fix-plan.adoc:59",
+            "supports": "「置き換えるか、断るかの、所有者の判断が要る。調整役が範囲外にした。issue #227 に分けた。」"
+          },
+          {
+            "source": "README.md:116",
+            "supports": "「次にやること」の1に、#227 が、所有者の判断が要る項目として並んでいる。「再現はしていない」とも書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-5",
+        "decision": "所有者は、2026-12-08 に、「UTF-8 でないソースを、エラーとして断る」と決めた。",
+        "rationale": "所有者が、この作業を頼むときに、issue の2つの案から選んで書いた。理由は書いていない。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/227",
+            "supports": "所有者の指示は、この作業のセッションでの発言である（2026-12-08）。言葉は「方針は、UTF-8 でないソースを、エラーとして断る。で。」である。issue には、まだ書かれていない。計画と README に、日付と一緒に写す。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": [
+          {
+            "explanation": "UTF-8 でないバイトを、出力で U+FFFD に置き換える（issue の1つ目の案）。",
+            "evidence_for": [],
+            "evidence_against_or_missing": [
+              "所有者が選ばなかった。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-6",
+        "decision": "ファイルを読むのは端（`cli/`）で、核（`lib/`）はソースの文字列を受け取る。",
+        "rationale": "コンパイラの作り直し（`docs/refactoring-plan.md`）で、入出力を端に寄せた。核は、ファイルも画面もプロセスも触らない。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "CONTEXT.md:61",
+            "supports": "核の定義。「ソースの文字列から、C のプログラムかエラーの列を作る。」"
+          },
+          {
+            "source": "CONTEXT.md:65",
+            "supports": "端の定義。「コマンドラインの引数を読み、ファイルを読み書きし、`cc` を呼び、終了コードを決める。」"
+          },
+          {
+            "source": "docs/walkthrough.md:22",
+            "supports": "「ファイルを読むのは、呼ぶ側（`cli/CliEngine.ml`）である。」"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log、git show（`git fetch --unshallow origin master` で全履歴を取ってから）",
+        "status": "searched",
+        "scope": "`-S'render_error_to_json'`、`-S'error-format'`、`-S'read_file_to_string'`、`-S'Yojson'`、`-i -S'utf'`（`lib`、`cli`、`bin`、`test`）。`lib/Escape.ml` の履歴。",
+        "result_or_reason": "JSON の出力は、上流の 2023-05-09 の4つのコミットで入った。`read_file_to_string` は、上流の 2021-07-05 からある。`utf` を含む行を足したのは、PR #196 の `first_utf8_character_of_bytes` だけである。ほかの2つは、HTML の `<meta charset='utf-8'>` を消したコミットである。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "issue #227、#207、#174 の本文とコメント。PR #208、#196、#231 の本文、レビューのコメント、会話のコメント。開いている PR の一覧。",
+        "result_or_reason": "3つの issue に、コメントはない。3つの PR に、UTF-8 やバイトに触れるコメントはない。開いている PR は #182 と #165 で、どちらもこの作業と重ならない。このブランチの PR は、まだない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、CONTEXT.md、docs/walkthrough.md、docs/decimal.md、docs/plan.md、docs/issues/20261124/（issue-171、issue-174）、docs/issues/20261201/（issue-207、issue-assignment-to-workers.json）、docs/issues/20261202/ の確認表。検索語は `UTF`、`utf`、`xff`、`encod`、`unicode`、`ascii`、`文字コード`、`エンコード`。",
+        "result_or_reason": "経緯の記録（why-2 から why-4）が見つかった。ソースの文字コードを決めた文書は、ない。`docs/decimal.md` の ASCII は、Decimal を文字列にする関数の話で、ソースの話ではない。言語仕様の文書は、このリポジトリにない。"
+      },
+      {
+        "category": "documents",
+        "source": "Google Drive、Gmail",
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "AGENTS.md:68 が、設計上の決定の経緯は GitHub Issues に残すと決めている。リポジトリの外の文書は探していない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人の開発で、チャットはない。過去の Claude Code のセッションの記録は、このコンテナにない。計画と PR の本文に写された分だけを読んだ。"
+      },
+      {
+        "category": "observability",
+        "source": "GitHub Actions の check-runs",
+        "status": "searched",
+        "scope": "origin/master の先頭 4c72bb00 の check-runs。",
+        "result_or_reason": "`build` と `build-and-test-linux` が、どちらも success である。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "Zustral は手元で実行するコンパイラで、稼働中のサービスがない。エラーを集める仕組みは、リポジトリにない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の記録を集める仕組みは、リポジトリにない。UTF-8 でないソースを書く利用者がいるかどうかを示す資料は、ない。"
+      }
+    ],
+    "confidence_summary": "経緯（誰が見つけ、誰が範囲外にし、誰が決めたか）は、計画、PR、issue の記録にあり、確かである。JSON の出力が文字コードを見ない理由は、記録がなく、推測である。所有者の判断は「ソースを断る」までで、ファイル名やほかの引数に UTF-8 でないバイトがある場合の扱いは、決まっていない。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "One function per file, 200 lines per file (comments excluded).",
+      "evidence": "AGENTS.md:61"
+    },
+    {
+      "type": "convention",
+      "description": "Descriptive names in subject-verb-object or verb-object form.",
+      "evidence": "AGENTS.md:48"
+    },
+    {
+      "type": "convention",
+      "description": "Docs, commits and PR text in Japanese.",
+      "evidence": "AGENTS.md:67"
+    },
+    {
+      "type": "convention",
+      "description": "lib/BuiltInModules.ml is generated; never edit it by hand.",
+      "evidence": "AGENTS.md:29"
+    },
+    {
+      "type": "technical",
+      "description": "Warning 4 is an error: a catch-all arm over a variant fails the build, so a new constructor must be handled in every match on its type.",
+      "evidence": "lib/dune:18"
+    },
+    {
+      "type": "technical",
+      "description": "Every line of lib and cli must be executed by a test (bisect_ppx); the record of exceptions is empty.",
+      "evidence": ".github/workflows/build-and-test.yml:77"
+    },
+    {
+      "type": "technical",
+      "description": "Every message line of lib/*Errors.ml must be executed by a PROGRAM (suite, cli test, stdlib or example), unless it is on expected/unexecuted-message-lines.txt.",
+      "evidence": ".github/workflows/build-and-test.yml:71"
+    },
+    {
+      "type": "technical",
+      "description": "Every message literal of length >= 4 must appear in some zustral-stderr.txt or cli expected.txt.",
+      "evidence": ".github/workflows/build-and-test.yml:56"
+    },
+    {
+      "type": "technical",
+      "description": "Per-file metrics (lines, raise, catch, io, strings, ...) must equal tools/refactoring/expected/metrics.tsv. Re-record with measure.sh --record. Example rows: cli/Os.ml at metrics.tsv line 7, lib/CliErrors.ml at line 20.",
+      "evidence": "tools/refactoring/measure.sh:155"
+    },
+    {
+      "type": "technical",
+      "description": "Functions the driver calls must not let Zustral_error escape: a raise in lib stage code must sit under Outcome.catch.",
+      "evidence": "lib/ParserInterface.ml:22"
+    },
+    {
+      "type": "dependency",
+      "description": "Yojson pinned to 2.1.0. Its source is not on disk: only .drv files in /nix/store.",
+      "evidence": "dune-project:19"
+    },
+    {
+      "type": "business",
+      "description": "README lists #227 as an owner decision: replace with U+FFFD, or reject sources that are not UTF-8. Not reproduced.",
+      "evidence": "README.md:116"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "Error category module",
+      "description": "type t plus render : t -> err_text, no .mli. Raised through the category helper in Error.ml (cli_error, parse_error).",
+      "examples": [
+        "lib/CliErrors.ml:11",
+        "lib/CliErrors.ml:29",
+        "lib/ParseErrors.ml:11",
+        "lib/Error.ml:92"
+      ],
+      "applies_to": "Adding the new 'not UTF-8' error constructor."
+    },
+    {
+      "name": "CLI input-file error",
+      "description": "Os catches the failure and raises cli_error NoSpan (ReadError {path; reason}). Pinned by a cli test in both formats.",
+      "examples": [
+        "cli/Os.ml:54",
+        "test-programs/cli/024-missing-source-file-issue-85/expected.txt:12",
+        "test-programs/cli/054-missing-source-file-with-error-format-json-issue-174/expected.txt:9"
+      ],
+      "applies_to": "A check in CliEngine.make_module_source that names the path."
+    },
+    {
+      "name": "Lexer error with span",
+      "description": "parse_error (AtSpan (Span.from_lexbuf lexbuf)) (InvalidCharacter lexeme). Pinned by a suite dir with Test.zum, README.md and zustral-stderr.txt.",
+      "examples": [
+        "lib/Lexer.mll:164",
+        "test-programs/suites/032-other-errors/018-lexer-invalid-character/zustral-stderr.txt:6"
+      ],
+      "applies_to": "A check in lib that points at the first bad byte."
+    },
+    {
+      "name": "UTF-8 aware byte slicing",
+      "description": "Takes a lead byte plus continuation bytes so a message quotes a whole character. Commit 19f4baa9 (#171, PR #196) is the full precedent of a new error: it touched README.md, docs/issues/.../fix-plan.adoc, lib/Escape.ml, lib/GenericErrors.ml, suite dirs (README.md, Test.zum, zustral-stderr.txt) and tools/refactoring/expected/metrics.tsv.",
+      "examples": [
+        "lib/Escape.ml:35",
+        "lib/GenericErrors.ml:137"
+      ],
+      "applies_to": "Any fix of the one-byte InvalidCharacter lexeme."
+    },
+    {
+      "name": "Small one-function module with .mli and test",
+      "description": "A file named after its single function, with a .mli doc comment and a dedicated or shared test.",
+      "examples": [
+        "lib/ConcatWithoutCopyingTheLastList.ml:9",
+        "lib/ConcatWithoutCopyingTheLastList.mli:14",
+        "test/ConcatWithoutCopyingTheLastListTest.ml:12",
+        "cli/ProcessStatus.ml:12",
+        "cli/ProcessStatus.mli:12",
+        "test/OsTest.ml:43",
+        "cli/ErrorReportingModeOfArguments.ml:13",
+        "cli/ErrorReportingModeOfArguments.mli:21",
+        "test/UnexecutedWordingTest.ml:81"
+      ],
+      "applies_to": "A new validator such as a hypothetical source_text_must_be_valid_utf8 (name is a suggestion). A new test module must also be listed in test/dune."
+    },
+    {
+      "name": "Wording-only unit tests for unreachable messages",
+      "description": "Messages that no program can reach are pinned in UnexecutedWordingTest and listed in the expected/ records.",
+      "examples": [
+        "test/UnexecutedWordingTest.ml:41",
+        "tools/refactoring/expected/unpinned-messages.txt:8"
+      ],
+      "applies_to": "Only if the new error cannot be triggered by a program (it can: a Test.zum with bad bytes)."
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "preserve",
+      "description": "正しい UTF-8 の、ASCII でない文字は、コメントと文字列リテラルで、これまでどおり通す。いまの木では、`standard/test/Unit.zum` の `✓` と、テスト 045 の `é` がそうである。",
+      "basis": [
+        "standard/test/Unit.zum:25",
+        "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:34",
+        "why-3"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "エラーの位置の桁は、バイトで数える。テスト 045 が、`é` を 2 と数えた桁（23）を固定している。この作業で、桁の数え方を変えない。",
+      "basis": [
+        "lib/Span.ml:29",
+        "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:5"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "UTF-8 でないソースを断る検査を、構文解析の前に足す。置く場所の候補は2つある。端の `make_module_source`（ファイルを読んだ直後）と、核の `parse'`（字句解析の直前。組み込みモジュールと単体テストも通る）である。どちらにするかは、計画で決める。",
+      "basis": [
+        "why-5",
+        "why-6",
+        "cli/CliEngine.ml:31",
+        "lib/ParserInterface.ml:13"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "avoid",
+      "description": "検査を `read_file_to_string` の中に入れない。同じ関数が、`cc` の stderr を入れた一時ファイルも読む。そこに入れると、`cc` の出力を、ソースのエラーとして断ることになる。",
+      "basis": [
+        "cli/Os.ml:49",
+        "cli/Os.ml:101"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "avoid",
+      "description": "断るエラーに、そのファイルの中を指す位置を付けて、いまの道にそのまま流さない。`try_adding_source_ctx` が、位置の周りの行を、バイトのまま引用に付ける。断るエラーの出力が、UTF-8 でなくなる。文面にも、不正なバイトをそのまま入れない。",
+      "basis": [
+        "cli/CliEngine.ml:139",
+        "cli/CliEngine.ml:143",
+        "lib/SourceContext.ml:16"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "正しい UTF-8 のソースでも、出力が UTF-8 でなくなる道が、別にある。字句解析の最後の枝は、どの規則にも合わないバイトを、1 バイトだけ引用する。文字列とコメントの外に `é` や BOM があると、文字の最初のバイトだけが出る。ソースを断るだけでは、この道は塞がらない。読んだだけで、実行していない。",
+      "basis": [
+        "lib/Lexer.mll:163",
+        "lib/Lexer.mll:164",
+        "lib/ParseErrors.ml:29"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "ファイル名と、エラーが引用するほかの引数（`--output`、`--entrypoint`、知らないコマンドの名前など）は、検査されずに出力に届く。所有者の方針の言葉は「ソース」で、ここには届いていない。issue の題は、ファイル名も挙げている。",
+      "basis": [
+        "lib/CliErrors.ml:137",
+        "lib/Error.ml:217",
+        "cli/CliParser.ml:164",
+        "why-5"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "テストの道具は、UTF-8 でないバイトを扱いにくい。`runner.py` は、stderr を厳密に復号し、失敗すると全体が assert で止まる。`cli-runner.py` は、不正なバイトを U+FFFD に置き換えてから比べるので、出力が UTF-8 かどうかを見分けない。`args.txt` は文字として読むので、UTF-8 でないファイル名を渡せない。中身が UTF-8 でない `Test.zum` を置くことは、できる。",
+      "basis": [
+        "test-programs/runner.py:574",
+        "test-programs/runner.py:760",
+        "test-programs/cli-runner.py:69",
+        "test-programs/cli-runner.py:40",
+        "tools/refactoring/equivalence.py:126"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "`cc` の stdout と stderr は、そのままエラーの文面に入る。`cc` が UTF-8 でないバイトを書けば、出力に届く。ソースを断った後は、文字列リテラルと `@embed` から来るバイトは UTF-8 だけになるが、パスから来るバイトは残る。",
+      "basis": [
+        "lib/CCompilerErrors.ml:32",
+        "cli/Os.ml:101"
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "issue の現象は、まだ誰も、記録に残る形で再現していない。影響: 再現しなければ、直す所が違うことになる。調べた範囲: #174 の作業役が1回見た、という記録だけがある（why-2）。次の確認先: 工程 2 でコンパイラをビルドし、`how.open_questions_from_reading_the_code` の1つ目のコマンドで、ソースの行の場合とファイル名の場合を実行する。",
+    "Yojson 2.1.0 は、0x80 以上のバイトを、検査もエスケープもせずに書くか。影響: 書くなら、JSON にする所は何も守らず、入口か出口のどちらかで守る必要がある。調べた範囲: Yojson のソースは、このコンテナのディスクにない。テストは、正しい UTF-8 がそのまま出ることだけを示す（test/UnexecutedWordingTest.ml:95）。次の確認先: 工程 2 の再現の出力を、バイトで見る。",
+    "ファイル名と、エラーが引用するほかの引数に UTF-8 でないバイトがある場合を、どう扱うか。影響: 所有者の方針（why-5）は「ソース」までである。ここを塞がないと、issue の題の半分（ファイル名）が残る。断るなら、端の入口で引数を検査することになり、その文面が引数をどう書くかも決める必要がある。調べた範囲: 届く道は `how.channels_from_bytes_to_output` の C1 から C4 と C6 である。次の確認先: 工程 2 で現象を見て、計画の「判断」に案を並べ、エージェントが選んだこととして PR に書き、所有者に確かめる。",
+    "正しい UTF-8 のソースで、字句のエラーが 1 バイトだけを引用する道（lib/Lexer.mll:163）を、この PR で直すか。影響: 直さないと、ソースを断った後も、ソースの中身しだいで出力が UTF-8 でなくなる。調べた範囲: 読んだだけで、実行していない。固定するテストはない。次の確認先: 工程 2 で `é` と BOM を文字列の外に置いて実行する。直し方の前例は、PR #196 の `first_utf8_character_of_bytes`（lib/Escape.ml:35）である。",
+    "検査を、端（cli/CliEngine.ml:31 の `make_module_source`）に置くか、核（lib/ParserInterface.ml:13 の `parse'`）に置くか。影響: 端なら、位置のない CLI のエラーになり、組み込みモジュールと単体テストは通らない。核なら、位置を付けられるが、引用の行が不正なバイトを運ぶ（cli/CliEngine.ml:143）。調べた範囲: why-6 と、how の gotchas。次の確認先: 計画の「判断」で決める。",
+    "断るエラーの文面に、何を書くか。影響: 不正なバイトをそのまま引用すると、断るエラーの出力が UTF-8 でなくなる。調べた範囲: 読めないファイルのエラーの文面（lib/CliErrors.ml:134）と、字句のエラーの文面（lib/ParseErrors.ml:29）。次の確認先: 計画の「判断」で、ファイル名、最初の不正なバイトの行と桁、バイトの値の 16 進の書き方を決める。",
+    "`cc` の出力（`how.channels_from_bytes_to_output` の C5）と、`TMPDIR` から来る一時ディレクトリの名前（C3）は、範囲に入れるか。影響: 入れないなら、「どの入力でも出力が UTF-8」とは言えない。調べた範囲: 読んだだけである。`cli-runner.py` は `cc` の stderr を `$CC_STDERR` に置き換えるので、テストにしにくい。次の確認先: 工程 2 で `TMPDIR` の場合を実行する。範囲外にするなら、issue にする。",
+    "新しい行と文面が、CI の検査を通るか。影響: どの行もテストで実行され、どの文面もプログラムの出力に現れ、計測値が記録と合う必要がある。調べた範囲: 検査の決まりは `constraints` にある。実行はしていない。次の確認先: 実装の単位ごとに、`tools/refactoring/run-every-ci-check-locally.sh` を実行する。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "cli/CliEngine.ml:31",
+      "reason": "make_module_source: where each user source file's full contents first exist outside Os. Natural CLI-side spot for the check."
+    },
+    {
+      "path": "cli/Os.ml:49",
+      "reason": "read_file_to_string: the shared reader. Do not put the check here, because it also reads the stderr of cc (cli/Os.ml:101)."
+    },
+    {
+      "path": "lib/ParserInterface.ml:13",
+      "reason": "parse': the lib-side choke point (user files, built-ins, unit tests) with filename at hand."
+    },
+    {
+      "path": "lib/Lexer.mll:163",
+      "reason": "The catch-all that quotes one byte. The related channel S2."
+    },
+    {
+      "path": "lib/CliErrors.ml:134",
+      "reason": "ReadError arm: wording precedent for an input-file error."
+    },
+    {
+      "path": "lib/Error.ml:229",
+      "reason": "render_error_to_json: the last OCaml code before Yojson. The only place for a renderer-side fallback if the owner wants one."
+    },
+    {
+      "path": "test-programs/cli/054-missing-source-file-with-error-format-json-issue-174/expected.txt:9",
+      "reason": "Template for a cli test of an input-file error in JSON."
+    },
+    {
+      "path": "test-programs/suites/034-early-and-late-stage-errors/045-unknown-escape-before-a-non-ascii-character/zustral-stderr.txt:5",
+      "reason": "Template for a suite test whose Test.zum holds non-ASCII bytes. Default runner command uses --error-format=json."
+    }
+  ]
+}

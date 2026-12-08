@@ -1,0 +1,1 @@
+Shows that an argument that is not UTF-8 is the error also when a malformed flag stands before it (issue #227): every argument is checked before any is parsed, so the error does not depend on where the argument stands. The flag `--a=b=c` is malformed, and the argument after it has the bytes `FF FE`. Keep the bytes of `args.txt` as they are.
