@@ -1,4 +1,4 @@
-#### 2026-12-08、コミット 56c8e5c6、Linux x86_64
+#### 2026-12-08、コミット 7f8aeb1b、Linux x86_64
 
 #### nix-shell の中: nix-shell --command python3 docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py --compiler /tmp/claude-0/s/515781604033/scratchpad/zustral-built-at-e6e79e31 --column before-the-fix
 ok    A01IssueProgram  Internal Error（9 行目）: Internal compiler error: variable i not in state table.
