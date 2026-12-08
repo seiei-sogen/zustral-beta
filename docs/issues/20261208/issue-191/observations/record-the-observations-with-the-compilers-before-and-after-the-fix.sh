@@ -39,7 +39,7 @@ run() { # run <実行する場所の説明> <コマンド...>
   run "nix-shell の中" nix-shell --command "python3 $check --compiler $compiler_before_the_fix --column before-the-fix"
   run "nix-shell の中" nix-shell --command "python3 $check --compiler ./zustral --column after-the-fix"
   run "nix-shell の中" nix-shell --command "python3 $check --compiler ./zustral --column after-the-fix --c-compiler clang"
-  run "nix-shell の外" python3 $check --compiler ./zustral --column after-the-fix
+  run "nix-shell の外" python3 "$check" --compiler ./zustral --column after-the-fix
 } > "$record"
 
 tail -n 3 "$record"
