@@ -1,0 +1,9 @@
+import Printing (Shown);
+
+module Holder is
+    record Held: Free is
+        n: Int32;
+    end;
+
+    instance Shown(Held);
+end module.

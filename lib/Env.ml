@@ -12,7 +12,6 @@ open MonoTypeBindings
 open Stages.Tast
 open Stages.Mtast
 open Id
-open InstanceIdSet
 open LexEnv
 open EnvTypes
 open EnvUtils
@@ -21,47 +20,101 @@ open Error
 (** The module environment contains module metadata. *)
 type mod_env = mod_rec list
 
-(** The instance method environment contains methods of typeclass instances. *)
-type ins_meth_env = ins_meth_rec list
-
 (* IDs and names are plain data. *)
 module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -> t -> int = Stdlib.compare end)
 module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
 module FunctionsById = Map.Make (struct type t = function_id let compare: t -> t -> int = Stdlib.compare end)
+module UnionsById = Map.Make (struct type t = union_id let compare: t -> t -> int = Stdlib.compare end)
+module UnionCasesByUnionId = Map.Make (struct type t = union_id let compare: t -> t -> int = Stdlib.compare end)
+module TypeclassesById = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
+module TypeclassMethodsByTypeclassId = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
 
 (** The declaration environment contains tables of the declarations, so that
-    the lookups the compiler makes most do not look at every declaration
-    (#143): every declaration by its module and name, and a record or a
-    function also by its ID. A union, a union case, a typeclass and a typeclass
-    method are also in the list of the declarations of their kind, the newest
-    first, which the lookups of those kinds walk. A function is in no list, so
-    that storing its body does not look at every declaration (#200). *)
+    no lookup looks at every declaration (#143, #200, #228): every declaration
+    by its module and name, and a record, a function, a union and a typeclass
+    also by its ID. A union case is also in the list of the cases of its union,
+    and a typeclass method in the list of the methods of its typeclass, each
+    list the newest first. *)
 type decl_env = {
     by_name: decl DeclarationsByName.t;
     records: record_decl RecordsById.t;
     functions: function_decl FunctionsById.t;
-    unions: union_decl list;
-    union_cases: union_case_decl list;
-    typeclasses: typeclass_decl list;
-    typeclass_methods: typeclass_method_decl list;
+    unions: union_decl UnionsById.t;
+    union_cases_by_union_id: union_case_decl list UnionCasesByUnionId.t;
+    typeclasses: typeclass_decl TypeclassesById.t;
+    typeclass_methods_by_typeclass_id: typeclass_method_decl list TypeclassMethodsByTypeclassId.t;
   }
 
+let union_cases_of_union_in (decls: decl_env) (union_id: union_id): union_case_decl list =
+  Option.value (UnionCasesByUnionId.find_opt union_id decls.union_cases_by_union_id) ~default:[]
+
+let typeclass_methods_of_typeclass_in (decls: decl_env) (typeclass_id: typeclass_id): typeclass_method_decl list =
+  Option.value (TypeclassMethodsByTypeclassId.find_opt typeclass_id decls.typeclass_methods_by_typeclass_id) ~default:[]
+
 (* A declaration with the module and name, or the ID, of an older one takes its
-   place in the tables. *)
+   place in the tables. A union case or a typeclass method is added once, so
+   its list has it once: only a function is added again, with its body. *)
 let add_declaration (decl: decl) (decls: decl_env): decl_env =
   let decls = { decls with by_name = DeclarationsByName.add (decl_mod_id decl, decl_name decl) decl decls.by_name } in
   match decl with
   | Constant _ -> decls
   | Record record -> { decls with records = RecordsById.add record.id record decls.records }
   | Function fn -> { decls with functions = FunctionsById.add fn.id fn decls.functions }
-  | Union union -> { decls with unions = union :: decls.unions }
-  | UnionCase case -> { decls with union_cases = case :: decls.union_cases }
-  | TypeClass typeclass -> { decls with typeclasses = typeclass :: decls.typeclasses }
-  | TypeClassMethod meth -> { decls with typeclass_methods = meth :: decls.typeclass_methods }
+  | Union union -> { decls with unions = UnionsById.add union.id union decls.unions }
+  | UnionCase case ->
+     let cases_of_the_union: union_case_decl list = case :: union_cases_of_union_in decls case.union_id in
+     { decls with union_cases_by_union_id = UnionCasesByUnionId.add case.union_id cases_of_the_union decls.union_cases_by_union_id }
+  | TypeClass typeclass -> { decls with typeclasses = TypeclassesById.add typeclass.id typeclass decls.typeclasses }
+  | TypeClassMethod meth ->
+     let methods_of_the_typeclass: typeclass_method_decl list = meth :: typeclass_methods_of_typeclass_in decls meth.typeclass_id in
+     { decls with typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.add meth.typeclass_id methods_of_the_typeclass decls.typeclass_methods_by_typeclass_id }
+
+module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = Stdlib.compare end)
+module InstancesByTypeclassId = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
 
 (** The instance environment contains typeclass instances, which have no name
-    and so are not declarations. *)
-type instance_env = instance_decl list
+    and so are not declarations. Each instance is in two tables, so that
+    neither lookup looks at every instance (#228): under its ID, and in the
+    list of the instances of its typeclass, the newest first. *)
+type instance_env = {
+    by_id: instance_decl InstancesById.t;
+    by_typeclass_id: instance_decl list InstancesByTypeclassId.t;
+  }
+
+let instances_of_typeclass_in (instances: instance_env) (typeclass_id: typeclass_id): instance_decl list =
+  Option.value (InstancesByTypeclassId.find_opt typeclass_id instances.by_typeclass_id) ~default:[]
+
+let add_instance (instance: instance_decl) (instances: instance_env): instance_env =
+  {
+    by_id = InstancesById.add instance.id instance instances.by_id;
+    by_typeclass_id =
+      InstancesByTypeclassId.add instance.typeclass_id
+        (instance :: instances_of_typeclass_in instances instance.typeclass_id)
+        instances.by_typeclass_id;
+  }
+
+module InstanceMethodsById = Map.Make (struct type t = ins_meth_id let compare: t -> t -> int = Stdlib.compare end)
+module InstanceMethodIdsByInstanceIdAndName = Map.Make (struct type t = instance_id * identifier let compare: t -> t -> int = Stdlib.compare end)
+
+(** The instance method environment contains the methods of typeclass
+    instances. Each method is in a table under its ID, and its ID is in a table
+    under its instance and name, so that neither lookup, nor storing a body,
+    looks at every method (#228). The second table holds the ID and not the
+    method, so that storing a body replaces the method in one table only. *)
+type ins_meth_env = {
+    method_by_id: ins_meth_rec InstanceMethodsById.t;
+    method_id_by_instance_id_and_name: ins_meth_id InstanceMethodIdsByInstanceIdAndName.t;
+  }
+
+(* An instance has one method of a name: the caller of `register` rejects an
+   instance that defines a method twice (#91). *)
+let add_instance_method (meth: ins_meth_rec) (methods: ins_meth_env): ins_meth_env =
+  let (InsMethRec { id; instance_id; name; _ }) = meth in
+  {
+    method_by_id = InstanceMethodsById.add id meth methods.method_by_id;
+    method_id_by_instance_id_and_name =
+      InstanceMethodIdsByInstanceIdAndName.add (instance_id, name) id methods.method_id_by_instance_id_and_name;
+  }
 
 (** What a monomorph is a monomorph of. With the type arguments, it is the
     monomorph's key. *)
@@ -126,13 +179,15 @@ let empty_env: env =
       by_name = DeclarationsByName.empty;
       records = RecordsById.empty;
       functions = FunctionsById.empty;
-      unions = [];
-      union_cases = [];
-      typeclasses = [];
-      typeclass_methods = [];
+      unions = UnionsById.empty;
+      union_cases_by_union_id = UnionCasesByUnionId.empty;
+      typeclasses = TypeclassesById.empty;
+      typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.empty;
     }
   in
-  Env { mods = []; methods = []; decls; instances = []; monos; exports = []; supply = Supply.initial; }
+  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id = InstancesByTypeclassId.empty } in
+  let methods: ins_meth_env = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_id_and_name = InstanceMethodIdsByInstanceIdAndName.empty } in
+  Env { mods = []; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
 
 (* The lookups by an ID return what they find, not an option. This is the one
    place that reports a miss.
@@ -253,8 +308,7 @@ let register (type id) (place: place) (env: env) (registration: id registration)
      add_reserved (RecordsById.mem id decls.records) id (fun id -> Record { id; mod_id; span; vis; name; docstring; typarams; universe; slots })
   | NewUnion { id; mod_id; span; vis; name; docstring; typarams; universe } ->
      name_must_be_free mod_id name;
-     let has_id (union: union_decl): bool = equal_union_id union.id id in
-     add_reserved (List.exists has_id decls.unions) id (fun id -> Union { id; mod_id; span; vis; name; docstring; typarams; universe })
+     add_reserved (UnionsById.mem id decls.unions) id (fun id -> Union { id; mod_id; span; vis; name; docstring; typarams; universe })
   | NewUnionCase { mod_id; union_definition_span; vis; union_id; name; docstring; slots } ->
      name_must_be_free mod_id name;
      add_decl fresh_union_case_id (fun id -> UnionCase { id; vis; mod_id; union_definition_span; union_id; name; docstring; slots })
@@ -273,13 +327,13 @@ let register (type id) (place: place) (env: env) (registration: id registration)
         keeps instances of two modules from overlapping. *)
      let (id, supply) = fresh_instance_id supply in
      let instance: instance_decl = { id; mod_id; vis; typeclass_id; docstring; typarams; argument } in
-     (Env { mods; methods; decls; instances = instance :: instances; monos; exports; supply }, id)
+     (Env { mods; methods; decls; instances = add_instance instance instances; monos; exports; supply }, id)
   | NewInstanceMethod { instance_id; method_id; docstring; name; typarams; value_params; rt; body } ->
      (* Not checked here. The caller checks the methods of the instance against
         the methods of its typeclass (#91). *)
      let (id, supply) = fresh_ins_meth_id supply in
      let meth = InsMethRec { id; instance_id; method_id; docstring; name; typarams; value_params; rt; body } in
-     (Env { mods; methods = meth :: methods; decls; instances; monos; exports; supply }, id)
+     (Env { mods; methods = add_instance_method meth methods; decls; instances; monos; exports; supply }, id)
 
 let reserve_record_id (env: env): (env * record_id) =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
@@ -302,9 +356,8 @@ let get_function (env: env) (id: function_id): function_decl =
 
 let get_typeclass (place: place) (env: env) (id: typeclass_id): typeclass_decl =
   let (Env { decls; _ }) = env in
-  let has_id (typeclass: typeclass_decl): bool = equal_typeclass_id typeclass.id id in
   registered place (fun () -> "typeclass with ID `" ^ (show_typeclass_id id) ^ "`")
-    (List.find_opt has_id decls.typeclasses)
+    (TypeclassesById.find_opt id decls.typeclasses)
 
 let get_record (env: env) (id: record_id): record_decl =
   let (Env { decls; _ }) = env in
@@ -313,45 +366,49 @@ let get_record (env: env) (id: record_id): record_decl =
 
 let get_union (place: place) (env: env) (id: union_id): union_decl =
   let (Env { decls; _ }) = env in
-  let has_id (union: union_decl): bool = equal_union_id union.id id in
   registered place (fun () -> "union with ID `" ^ (show_union_id id) ^ "`")
-    (List.find_opt has_id decls.unions)
+    (UnionsById.find_opt id decls.unions)
 
 let get_instance_decl (place: place) (env: env) (id: instance_id): instance_decl =
   let (Env { instances; _ }) = env in
-  let has_id (instance: instance_decl): bool = equal_instance_id instance.id id in
   registered place (fun () -> "instance with ID `" ^ (show_instance_id id) ^ "`")
-    (List.find_opt has_id instances)
+    (InstancesById.find_opt id instances.by_id)
 
 let get_instance_method (env: env) (ins_meth_id: ins_meth_id): ins_meth_rec =
   let (Env { methods; _ }) = env in
   registered NoSpan (fun () -> "instance method with ID `" ^ (show_ins_meth_id ins_meth_id) ^ "`")
-    (List.find_opt (fun (InsMethRec { id; _ }) -> equal_ins_meth_id id ins_meth_id) methods)
+    (InstanceMethodsById.find_opt ins_meth_id methods.method_by_id)
 
 let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_method_decl list =
   let (Env { decls; _ }) = env in
-  let is_method_of_the_typeclass (meth: typeclass_method_decl): bool = equal_typeclass_id meth.typeclass_id typeclass_id in
   (* The newest declaration is first. *)
-  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
+  List.rev (typeclass_methods_of_typeclass_in decls typeclass_id)
 
-let module_instances (env: env) (id: mod_id): instance_decl list =
+let instances_of_typeclass (env: env) (typeclass_id: typeclass_id): instance_decl list =
   let (Env { instances; _ }) = env in
-  List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances
+  instances_of_typeclass_in instances typeclass_id
 
+(* Looks at every instance. There is no table by module: this runs once for
+   each import list, not once for each method call. *)
 let module_public_instances (env: env) (id: mod_id): instance_decl list =
-  let is_public (instance: instance_decl): bool =
-    match instance.vis with
-    | VisPublic -> true
-    | VisPrivate -> false
+  let (Env { instances; _ }) = env in
+  let is_public_instance_of_the_module (instance: instance_decl): bool =
+    equal_mod_id instance.mod_id id
+    && (match instance.vis with
+        | VisPublic -> true
+        | VisPrivate -> false)
   in
-  List.filter is_public (module_instances env id)
+  InstancesById.fold
+    (fun (_: instance_id) (instance: instance_decl) (public_instances: instance_decl list) ->
+      if is_public_instance_of_the_module instance then instance :: public_instances else public_instances)
+    instances.by_id
+    []
 
 let get_union_cases (env: env) (id: union_id): union_case_decl list =
   let (Env { decls; _ }) = env in
-  let is_case_of_the_union (case: union_case_decl): bool = equal_union_id case.union_id id in
   (* The newest declaration is first. The cases are returned in the order they
      are declared in, which is the order of the tags of the C (#39). *)
-  List.rev (List.filter is_case_of_the_union decls.union_cases)
+  List.rev (union_cases_of_union_in decls id)
 
 let get_callable (place: place) (env: env) (importing_module_name: module_name) (name: sident): callable option =
   let _ = importing_module_name in
@@ -402,17 +459,6 @@ let get_variable (place: place) (env: env) (lexenv: lexenv) (name: qident): (ty 
       | None ->
          None)
 
-let visible_instances (place: place) (env: env) (id: mod_id): instance_decl list =
-  let instances_imported_by_module: instance_decl list =
-    let (ModRec { imported_instances; _ }) = get_module_by_id place env id in
-    List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instances))
-  in
-  (module_instances env id) @ instances_imported_by_module
-
-let all_instances (env: env): instance_decl list =
-  let (Env { instances; _ }) = env in
-  instances
-
 let store_function_body (env: env) (fn_id: function_id) (body: tstmt): env =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
   let fn: function_decl = get_function env fn_id in
@@ -437,8 +483,9 @@ let rec store_method_body (env: env) (ins_meth_id: ins_meth_id) (body: tstmt): e
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in
   let meth: ins_meth_rec = get_instance_method env ins_meth_id in
   let new_method: ins_meth_rec = replace_method_body meth body in
-  let methods_without_existing_one: ins_meth_rec list = List.filter (fun (InsMethRec { id; _ }) -> not (equal_ins_meth_id id ins_meth_id)) methods in
-  let env = Env { mods; methods = new_method :: methods_without_existing_one; decls; instances; monos; exports; supply } in
+  (* The method with the body takes the place of the one without. *)
+  let methods = { methods with method_by_id = InstanceMethodsById.add ins_meth_id new_method methods.method_by_id } in
+  let env = Env { mods; methods; decls; instances; monos; exports; supply } in
   env
 
 and replace_method_body (meth: ins_meth_rec) (new_body: tstmt): ins_meth_rec =
@@ -452,13 +499,12 @@ and replace_method_body (meth: ins_meth_rec) (new_body: tstmt): ins_meth_rec =
 
 let get_instance_method_from_instance_id_and_method_name (place: place) (env: env) (instance_id: instance_id) (name: identifier): ins_meth_rec =
   let (Env { methods; _ }) = env in
-  let pred (InsMethRec { instance_id=target_instance_id; name=target_name; _ }): bool =
-    (equal_instance_id instance_id target_instance_id)
-    && (equal_identifier name target_name)
-  in
+  let method_with_id (id: ins_meth_id): ins_meth_rec option = InstanceMethodsById.find_opt id methods.method_by_id in
   (* The declaration of an instance defines every method of its typeclass (#91). *)
   registered place (fun () -> "method `" ^ (ident_string name) ^ "` of the instance with ID `" ^ (show_instance_id instance_id) ^ "`")
-    (List.find_opt pred methods)
+    (Option.bind
+       (InstanceMethodIdsByInstanceIdAndName.find_opt (instance_id, name) methods.method_id_by_instance_id_and_name)
+       method_with_id)
 
 let add_record_monomorph (env: env) (type_id: record_id) (tyargs: mono_type_bindings): (env * record_mono_id) =
   let (Env { mods; methods; decls; instances; monos; exports; supply }) = env in

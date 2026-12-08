@@ -1,0 +1,289 @@
+methods-in-one-instance	3200: 1,090,968,970	6400: 2,066,790,350	比 1.89
+	11.40%	比 1.92	do_compare_val
+	10.80%	比 1.68	do_some_marking
+	 8.26%	比 1.82	caml_page_table_lookup
+	 4.74%	比 1.97	caml_oldify_one
+	 3.81%	比 1.92	caml_compare
+	 3.67%	比 1.85	sweep_slice
+	 34.06%	ExtractionPass.ml: let* (env, mod_id) =
+	 34.06%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	 33.84%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	 33.84%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	 33.84%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	 24.96%	Util.ml: let (ctx'', rest') = map_with_context f ctx' rest in
+	 16.22%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 15.41%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	 15.19%	Supply.ml: let (rest, supply) = map f supply rest in
+	 14.53%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	 14.10%	Env.ml: (stage supply)
+	 14.10%	TypingPass.ml: (Outcome.traverse_with_context
+	 14.10%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 14.01%	TypingPass.ml: let (methods, supply) = Supply.map (augment_method_def module_name env rm place typarams) 
+	 12.62%	ExtractionPass.ml: let (env, linked_methods) = add_type_class_methods place env methods in
+	 12.62%	ExtractionPass.ml: map_with_context f env cases
+	 11.90%	CIdent.ml: List.mem name c_reserved_words
+	 11.49%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	 11.29%	TypingPass.ml: TypeCheckExpr.check ctx expr expected
+	 11.22%	TypingPass.ml: augment_return ctx lexenv supply span e
+	 11.21%	TypeCheckExpr.ml: let value: texpr = infer_with_expected ctx expr expected in
+	 10.88%	ExtractionPass.ml: let (env, decl_id) = register place env (NewTypeClassMethod input) in
+	 10.84%	TypeCheckExpr.ml: augment_call ctx name arglist (expected_type ctx expected)
+	 10.79%	TypeCheckExpr.ml: augment_call_of_declaration ctx name args from_context
+	 10.30%	ExtractionPass.ml: let (env, linked_methods) = add_instance_methods place env methods in
+	  9.81%	ExtractionPass.ml: let (env, decl_id) = register place env (NewInstanceMethod input) in
+	  9.78%	ParserInterface.ml: f Lexer.token lexbuf
+	  9.76%	ParserInterface.ml: Outcome.catch (fun () -> parse' Parser.module_body s filename)
+	  9.23%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	  9.15%	TypeBindings.ml: compare (typaram_as_string a) (typaram_as_string b)
+	  8.95%	Env.ml: (Env { mods; methods = add_instance_method meth methods; decls; instances; monos; exports;
+	  8.58%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+	  7.56%	CRenderer.ml: (render_type t) ^ " " ^ (CIdent.render n)
+	  6.86%	TypeBindings.ml: BindingsMap.find_opt tp m
+	  6.56%	Env.ml: (Env { mods; methods; decls = add_declaration (make id) decls; instances; monos; exports; 
+	  6.48%	CodeGen.ml: Outcome.catch (fun () ->
+	  6.35%	Lexer.ml: __ocaml_lex_token_rec lexbuf 0
+	  6.13%	Env.ml: module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -
+	  6.10%	ExtractionPass.ml: let _ = check_instance_methods_match_typeclass place typeclass_name typeclass_param argume
+	  5.72%	TypeBindings.ml: and uni: string = show_universe (typaram_universe tp)
+	  5.70%	Env.ml: let decls = { decls with by_name = DeclarationsByName.add (decl_mod_id decl, decl_name dec
+	  5.32%	CombiningPass.ml: (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn cmi cmb im def)) defs)
+	  5.04%	CombiningPass.ml: let* imports = Outcome.catch (fun () -> resolve mn kind env body_imports) in
+	  5.04%	CombiningPass.ml: let* decls = parse_defs mn cmi body imports defs in
+	  5.02%	CRenderer.ml: :: render_stmt (indent i) body [Line (i, "}")]
+	  5.01%	Env.ml: DeclarationsByName.find_opt (target_mod_id, sident_name name) decls.by_name
+	  4.90%	InstanceMethodsMatchTypeclass.ml: List.iter check_method typeclass_methods
+	  4.79%	Lexer.ml: match Lexing.engine __ocaml_lex_tables __ocaml_lex_state lexbuf with
+	  4.79%	CRenderer.ml: and e expr = render_expr expr
+	  4.76%	Env.ml: method_by_id = InstanceMethodsById.add id meth methods.method_by_id;
+	  4.17%	Env.ml: InstanceMethodIdsByInstanceIdAndName.add (instance_id, name) id methods.method_id_by_insta
+	  4.17%	CRenderer.ml: Line (i, "return " ^ (e v) ^ ";") :: lines_after_the_statement
+	  4.03%	CRenderer.ml: ^ (comma_sep (List.map render_param params))
+union-per-type	3200: 3,884,608,991	6400: 7,862,106,751	比 2.02
+	14.99%	比 2.03	do_compare_val
+	10.47%	比 2.01	do_some_marking
+	 9.47%	比 2.02	caml_page_table_lookup
+	 5.31%	比 2.02	caml_compare
+	 3.51%	比 2.00	sweep_slice
+	 3.46%	比 2.01	__memcmp_avx2_movbe
+	 29.15%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 25.89%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	 24.39%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	 21.12%	CIdent.ml: List.mem name c_reserved_words
+	 20.08%	CRenderer.ml: :: render_stmt (indent i) body [Line (i, "}")]
+	 20.00%	CRenderer.ml: List.fold_right (render_stmt i) ss lines_after_the_statement
+	 14.75%	CodeGen.ml: Outcome.catch (fun () ->
+	 14.75%	Env.ml: (stage supply)
+	 14.18%	CRenderer.ml: and e expr = render_expr expr
+	 12.78%	ExtractionPass.ml: let* (env, mod_id) =
+	 12.50%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	 12.49%	TypingPass.ml: (Outcome.traverse_with_context
+	 12.24%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 11.99%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	 11.99%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	 11.94%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	 11.89%	TypingPass.ml: augment_let ctx lexenv supply span mut name ty body
+	 11.88%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	 11.24%	TypingPass.ml: let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
+	 10.53%	TypingPass.ml: let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
+	 10.52%	Supply.ml: let (rest, supply) = map f supply rest in
+	 10.06%	CodeGen.ml: and (decls, supply) = Supply.map (gen_decl env name) supply decls in
+	  8.82%	CRenderer.ml: :: List.fold_right (render_switch_case (indent i)) cases
+	  8.70%	CRenderer.ml: :: render_stmt (indent i) b (Line (indent i, "break;") :: lines_after_the_case)
+	  8.68%	CRenderer.ml: :: List.fold_right (render_stmt (indent i)) ss
+	  7.50%	ParserInterface.ml: f Lexer.token lexbuf
+	  7.49%	ParserInterface.ml: Outcome.catch (fun () -> parse' Parser.module_body s filename)
+	  6.91%	CRenderer.ml: | (CVar s) -> (CIdent.render s)
+	  6.81%	CodeGen.ml: let (body, supply) = gen_stmt mn supply body in
+	  6.80%	TypeCheckExpr.ml: let expr' = infer_with_expected ctx expr target_type in
+	  6.79%	TypingPass.ml: augment_case ctx lexenv supply span expr whens
+	  6.76%	CodeGen.ml: and gs = gen_stmt mn
+	  6.51%	CRenderer.ml: let s = (e lvalue) ^ " = " ^ (e value) ^ ";" in
+	  6.41%	CRenderer.ml: let s = (render_type ty) ^ " " ^ (CIdent.render name) ^ " = " ^ (e value) ^ ";" in
+	  6.24%	Env.ml: DeclarationsByName.find_opt (target_mod_id, sident_name name) decls.by_name
+	  6.18%	Monomorphize.ml: Outcome.traverse_with_context
+	  5.86%	Monomorphize.ml: (fun (e, d) -> Outcome.catch (fun () -> let (d, e) = monomorphize_decl e d in (e, d)))
+	  5.73%	Util.ml: let (ctx'', rest') = map_with_context f ctx' rest in
+	  5.73%	CRenderer.ml: "{ " ^ (comma_sep (List.map (fun (n, v) -> "." ^ (CIdent.render n) ^ " = " ^ (e v)) args))
+	  5.66%	Monomorphize.ml: let (body, env) = monomorphize_stmt env body in
+	  5.61%	TypingPass.ml: let (whens'', lexenv, supply) = augment_whens ctx lexenv supply typebindings whens' mode i
+	  5.52%	TypingPass.ml: let (rest, lexenv, supply) = augment_whens ctx lexenv supply typebindings rest mode in
+	  5.23%	Lexer.ml: __ocaml_lex_token_rec lexbuf 0
+	  5.10%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	  5.07%	TypingPass.ml: augment_let_tmp ctx lexenv supply name value
+	  4.90%	TypingPass.ml: let (a, lexenv, supply) = augment_stmt ctx lexenv supply f in
+	  4.87%	TypingPass.ml: TypeCheckExpr.check_annotated ctx expr annotation
+	  4.86%	Env.ml: (Env { mods; methods; decls = add_declaration (make id) decls; instances; monos; exports; 
+	  4.85%	TypeCheckExpr.ml: augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
+	  4.76%	ExtractionPass.ml: let (env, linked_cases) = add_union_cases place env cases in
+	  4.75%	ExtractionPass.ml: map_with_context f env cases
+	  4.74%	ExtractionPass.ml: let (env, decl_id) = register place env (NewUnionCase input) in
+	  4.61%	TypeCheckExpr.ml: augment_call_of_declaration ctx op_qname args from_context
+	  4.33%	Lexer.ml: match Lexing.engine __ocaml_lex_tables __ocaml_lex_state lexbuf with
+	  4.16%	Env.ml: name_must_be_free place env mod_id name
+	  4.14%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+typeclass-per-type	1600: 934,715,178	3200: 1,728,615,988	比 1.85
+	12.90%	比 1.96	do_compare_val
+	 9.66%	比 1.46	do_some_marking
+	 8.74%	比 1.77	caml_page_table_lookup
+	 3.97%	比 1.95	caml_compare
+	 3.96%	比 1.97	caml_oldify_one
+	 3.37%	比 2.03	sweep_slice
+	 33.44%	ExtractionPass.ml: let* (env, mod_id) =
+	 32.56%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	 31.86%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	 31.86%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	 31.59%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	 12.55%	Env.ml: (stage supply)
+	 12.53%	TypingPass.ml: (Outcome.traverse_with_context
+	 12.46%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 12.01%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 11.99%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	 11.36%	ParserInterface.ml: f Lexer.token lexbuf
+	 11.33%	ParserInterface.ml: Outcome.catch (fun () -> parse' Parser.module_body s filename)
+	 10.81%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	  9.38%	TypingPass.ml: augment_return ctx lexenv supply span e
+	  8.83%	TypeBindings.ml: compare (typaram_as_string a) (typaram_as_string b)
+	  8.82%	Env.ml: DeclarationsByName.find_opt (target_mod_id, sident_name name) decls.by_name
+	  8.18%	TypingPass.ml: TypeCheckExpr.check ctx expr expected
+	  8.11%	Lexer.ml: __ocaml_lex_token_rec lexbuf 0
+	  8.11%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	  8.08%	TypeCheckExpr.ml: let value: texpr = infer_with_expected ctx expr expected in
+	  7.91%	TypeCheckExpr.ml: augment_call_of_declaration ctx name args from_context
+	  7.89%	CIdent.ml: List.mem name c_reserved_words
+	  7.70%	CodeGen.ml: Outcome.catch (fun () ->
+	  7.26%	Env.ml: (Env { mods; methods; decls = add_declaration (make id) decls; instances; monos; exports; 
+	  7.17%	TypeBindings.ml: BindingsMap.find_opt tp m
+	  6.94%	Util.ml: let (ctx', b) = f (ctx, first) in
+	  6.83%	Env.ml: name_must_be_free place env mod_id name
+	  6.76%	Lexer.ml: match Lexing.engine __ocaml_lex_tables __ocaml_lex_state lexbuf with
+	  6.66%	TypeCheckExpr.ml: augment_call ctx name arglist (expected_type ctx expected)
+	  6.37%	TypeBindings.ml: and uni: string = show_universe (typaram_universe tp)
+	  6.28%	CombiningPass.ml: (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn cmi cmb im def)) defs)
+	  6.04%	ExtractionPass.ml: let _ = check_instance_methods_match_typeclass place typeclass_name typeclass_param argume
+	  5.97%	CombiningPass.ml: let* decls = parse_defs mn cmi body imports defs in
+	  5.96%	InstanceMethodsMatchTypeclass.ml: List.iter check_method typeclass_methods
+	  5.88%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	  5.35%	Env.ml: let decls = { decls with by_name = DeclarationsByName.add (decl_mod_id decl, decl_name dec
+	  5.24%	ExtractionPass.ml: let (env, decl_id) = register place env (NewFunction fn_input) in
+	  5.16%	ExtractionPass.ml: let (env, linked_methods) = add_type_class_methods place env methods in
+	  5.16%	ExtractionPass.ml: map_with_context f env cases
+	  5.14%	ExtractionPass.ml: let (env, decl_id) = register place env (NewTypeClassMethod input) in
+	  4.95%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+	  4.85%	Env.ml: (match get_decl_by_name place env (make_sident module_name name) with
+	  4.81%	CRenderer.ml: (render_type t) ^ " " ^ (CIdent.render n)
+	  4.28%	ExtractionPass.ml: let (env, typeclass_id) = register place env (NewTypeClass { mod_id; span; vis; name; docs
+	  4.26%	Supply.ml: let (rest, supply) = map f supply rest in
+	  4.11%	CodeGen.ml: and (decls, supply) = Supply.map (gen_decl env name) supply decls in
+instance-per-type	1600: 3,139,901,316	3200: 10,282,475,377	比 3.27
+	14.69%	比 3.18	do_compare_val
+	 9.53%	比 3.24	caml_page_table_lookup
+	 5.26%	比 3.01	do_some_marking
+	 4.70%	比 3.98	TypeMatch__try_match_type
+	 4.05%	比 3.98	Stdlib.List__find
+	 3.95%	比 3.77	caml_string_equal
+	 42.01%	ExtractionPass.ml: let* (env, mod_id) =
+	 41.77%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	 41.58%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	 41.58%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	 41.52%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	 39.77%	Env.ml: (stage supply)
+	 39.77%	TypingPass.ml: (Outcome.traverse_with_context
+	 39.73%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 38.43%	TypingPass.ml: TypeCheckExpr.check ctx expr expected
+	 38.19%	TypingPass.ml: augment_return ctx lexenv supply span e
+	 38.17%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	 38.14%	TypeCheckExpr.ml: augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
+	 37.56%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	 37.24%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+	 36.61%	TypeCheckExpr.ml: augment_call_of_declaration ctx name args from_context
+	 36.58%	TypeCheckExpr.ml: let value: texpr = infer_before_place_types_literal ctx expr in
+	 36.58%	TypeCheckExpr.ml: infer ctx operand
+	 36.36%	TypeCheckExpr.ml: let lhs' = infer_operand ctx lhs rhs
+	 36.26%	TypeCheckExpr.ml: augment_call ctx name arglist (no_expected_type (ctx_place ctx))
+	 35.55%	TypeCheckExpr.ml: (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typecl
+	 35.55%	TypeMatch.ml: ok_or_raise place (try_get_instance place env (InstancesVisibleFrom source_module_name) di
+	 28.54%	TypeParser.ml: parse_user_defined_type place env sigs name args')))
+	 28.53%	TypeParser.ml: match get_type_signature place env sigs name with
+	 24.94%	TypeParser.ml: List.find_opt (fun (TypeSignature (n, _, _, _)) -> n = (local_name name)) sigs
+	 24.80%	TypeMatch.ml: try_get_instance_among place env scope (List.filter is_visible_from_the_module instances_o
+	 24.79%	TypeMatch.ml: (List.filter_map pred instances)
+	 14.37%	ExtractionPass.ml: let methods: (instance_method_input * astmt) list = List.map method_map methods in
+	 14.32%	ExtractionPass.ml: let value_params = List.map (parse_param place effective_typarams) params
+	 14.31%	ExtractionPass.ml: ValueParameter (n, parse' place empty_region_map typarams ts)
+	 14.30%	ExtractionPass.ml: let argument = parse' place rm typarams argument in
+	 12.73%	TypeMatch.ml: match try_match_type (env, scope, place) (signature_type_at_use decl.argument) dispatch_ty
+	  5.76%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	  5.23%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	  4.88%	TypeMatch.ml: if equal_qident n n' then
+	  4.84%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	  4.83%	ExtractionPass.ml: check_instance_locally_unique place other_instances argument
+	  4.83%	TypeClasses.ml: if List.exists pred instances then
+nested-if	1600: 722,378,973	3200: 2,194,306,091	比 3.04
+	25.94%	比 3.99	Stdlib.Map__filter
+	10.68%	比 5.89	__memcpy_avx_unaligned_erms
+	 9.86%	比 3.97	LinearityCheck__fun
+	 7.44%	比 2.92	do_some_marking
+	 5.93%	比 3.76	caml_apply2
+	 4.21%	比 3.99	Stdlib.Map__concat
+	9958.10%	CRenderer.ml: :: render_stmt (indent i) t
+	5597.80%	TypingPass.ml: augment_if_without_else ctx lexenv supply span c t
+	3554.60%	EvaluationOrderOfStatement.ml: let (if_true, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary if
+	754.50%	LiftControlPass.ml: let (s, supply) = lift supply s in
+	502.40%	Monomorphize.ml: let (t, env) = monomorphize_stmt env t in
+	318.90%	DesugarBorrows.ml: let (body, supply) = transform_stmt supply body in
+	296.20%	AbstractionPass.ml: and t = abs_stmt place im t
+	 54.16%	LinearityCheck.ml: (Outcome.traverse (fun decl -> Outcome.catch (fun () -> check_decl_linearity decl)) decls)
+	 54.15%	LinearityCheck.ml: let _ = check_stmt NoSpan tbl body in
+	 54.08%	LinearityCheck.ml: let tbl: state_tbl = check_stmt place tbl body in
+	 54.06%	LinearityCheck.ml: (linearity_check params b)
+	 49.09%	LinearityCheck.ml: { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe ro
+	 41.31%	DesugarPaths.ml: AstDP.AWhen (span, transform_expr e, transform_stmt s)
+	 32.72%	LinearityCheck.ml: let a: state_tbl = trim_free a
+	 27.88%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 25.23%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	 16.38%	LinearityCheck.ml: and b: state_tbl = trim_free b in
+	 13.96%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	  7.93%	CRenderer.ml: :: render_stmt (indent i) body [Line (i, "}")]
+	  7.66%	CRenderer.ml: List.fold_right (render_stmt i) ss lines_after_the_statement
+	  6.61%	CIdent.ml: List.mem name c_reserved_words
+	  6.51%	CRenderer.ml: (String.make i ' ') ^ s
+	  5.39%	CRenderer.ml: and e expr = render_expr expr
+nested-case	800: 598,268,516	1600: 1,756,910,559	比 2.94
+	33.90%	比 5.57	__memcpy_avx_unaligned_erms
+	11.36%	比 4.11	__memset_avx2_unaligned_erms
+	11.30%	比 2.43	do_some_marking
+	 5.42%	比 3.98	Stdlib.Map__filter
+	 4.00%	比 1.98	caml_page_table_lookup
+	 3.56%	比 2.34	sweep_slice
+	13246.30%	LinearityCheck.ml: let tbls: state_tbl list = check_whens place tbl whens in
+	3720.20%	CRenderer.ml: :: List.fold_right (render_switch_case (indent i)) cases
+	3162.10%	TypingPass.ml: augment_case ctx lexenv supply span expr whens
+	1173.60%	Monomorphize.ml: let (whens, env) = monomorphize_whens env whens in
+	1136.00%	EvaluationOrderOfStatement.ml: Util.map_with_context
+	1113.50%	CodeGen.ml: gen_case mn supply e id whens case_ref
+	807.70%	DesugarBorrows.ml: let (whens, supply) = transform_whens supply whens in
+	209.90%	LiftControlPass.ml: let (awl, supply) = Supply.map transform_abstract_when supply awl in
+	203.10%	AbstractionPass.ml: ACase (span, abs_expr place im e, List.map (abs_when place im) cases)
+	 58.85%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 52.10%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	 34.52%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	 18.50%	CRenderer.ml: (String.make i ' ') ^ s
+	 17.70%	DesugarPaths.ml: AstDP.ACase (span, transform_expr e, List.map transform_abstract_when awl)
+	 13.17%	LinearityCheck.ml: let _ = check_stmt NoSpan tbl body in
+	 13.17%	LinearityCheck.ml: (Outcome.traverse (fun decl -> Outcome.catch (fun () -> check_decl_linearity decl)) decls)
+	 13.08%	LinearityCheck.ml: let tbl: state_tbl = check_stmt place tbl body in
+	 13.06%	LinearityCheck.ml: (linearity_check params b)
+	 13.05%	LinearityCheck.ml: List.map (check_when place tbl) whens
+	 11.02%	LinearityCheck.ml: List.iter (tables_are_consistent place CaseBranching first) rest
+	 11.02%	LinearityCheck.ml: let _ = case_branch_tables_are_consistent place tbls in
+	 10.99%	LinearityCheck.ml: { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe ro
+	  5.99%	CRenderer.ml: :: render_stmt (indent i) body [Line (i, "}")]
+	  5.65%	CRenderer.ml: List.fold_right (render_stmt i) ss lines_after_the_statement
+	  5.51%	LinearityCheck.ml: and b: state_tbl = trim_free b in
+	  5.49%	LinearityCheck.ml: let a: state_tbl = trim_free a
+	  4.90%	CIdent.ml: List.mem name c_reserved_words
+	  4.49%	CRenderer.ml: :: List.fold_right (render_stmt (indent i)) ss
+	  4.48%	CRenderer.ml: :: render_stmt (indent i) b (Line (indent i, "break;") :: lines_after_the_case)
+	  4.36%	TypingPass.ml: (Outcome.traverse_with_context
+	  4.36%	Env.ml: (stage supply)
+	  4.35%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 

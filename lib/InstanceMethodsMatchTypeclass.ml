@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 open Identifier
+open IdentifierMap
 open Type
 open TypeBindings
 open TypeParameter
@@ -46,10 +47,22 @@ let check_instance_methods_match_typeclass
       else
         None
   in
+  (* Every definition stays under its name, so a method that the instance
+     defines twice is found twice. *)
+  let instance_methods_by_name: instance_method_input list IdentifierMap.t =
+    List.fold_left
+      (fun (by_name: instance_method_input list IdentifierMap.t) (ins_method: instance_method_input) ->
+        IdentifierMap.update
+          ins_method.name
+          (fun (definitions: instance_method_input list option) -> Some (ins_method :: Option.value definitions ~default:[]))
+          by_name)
+      IdentifierMap.empty
+      instance_methods
+  in
   let check_method (tc_method: typeclass_method_decl): unit =
     let method_name: identifier = tc_method.name in
     let definitions: instance_method_input list =
-      List.filter (fun (m: instance_method_input) -> equal_identifier m.name method_name) instance_methods
+      Option.value (IdentifierMap.find_opt method_name instance_methods_by_name) ~default:[]
     in
     match definitions with
     | [] ->

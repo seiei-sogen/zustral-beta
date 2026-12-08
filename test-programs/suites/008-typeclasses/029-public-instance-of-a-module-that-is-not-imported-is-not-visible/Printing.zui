@@ -1,0 +1,5 @@
+module Printing is
+    typeclass Shown(T: Free) is
+        method shown(value: T): Int32;
+    end;
+end module.

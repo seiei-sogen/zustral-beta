@@ -9,6 +9,7 @@
 open Id
 open Identifier
 open IdentifierSet
+open InstanceIdSet
 open Type
 open TypeBindings
 open TypeParameter
@@ -267,37 +268,35 @@ and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: si
       Error (Type (UnsatisfiedConstraint { tyvar = tv; ty; typeclass = typeclass_name })))
 
 and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
+  let instances_of_the_typeclass: instance_decl list = instances_of_typeclass env typeclass in
   match scope with
   | InstancesOfEveryModule ->
-     try_get_instance_among place env scope (all_instances env) dispatch_ty typeclass
+     try_get_instance_among place env scope instances_of_the_typeclass dispatch_ty
   | InstancesVisibleFrom source_module_name ->
      (match get_module_by_name env source_module_name with
       | None ->
          Error (Declaration (DeclarationErrors.UnknownModule source_module_name))
-      (* visible_instances looks the module up again, by this ID. It was found
-         here, so that lookup does not miss. *)
-      | Some (ModRec { id = mod_id; _ }) ->
-         try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty typeclass)
+      | Some (ModRec { id = mod_id; imported_instances; _ }) ->
+         let is_visible_from_the_module (instance: instance_decl): bool =
+           equal_mod_id instance.mod_id mod_id || InstanceIdSet.mem instance.id imported_instances
+         in
+         try_get_instance_among place env scope (List.filter is_visible_from_the_module instances_of_the_typeclass) dispatch_ty)
 
-(* The one of these instances, those of the scope, that matches the dispatch
-   type. A constraint of the instance's type parameters is looked up in the
-   same scope. *)
-and try_get_instance_among (place: place) (env: env) (scope: instance_scope) (instances: instance_decl list) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
+(* The one of these instances that matches the dispatch type. They are the
+   instances of one typeclass that the scope has, in any order: the result
+   does not depend on the order. A constraint of the instance's type
+   parameters is looked up in the same scope. *)
+and try_get_instance_among (place: place) (env: env) (scope: instance_scope) (instances: instance_decl list) (dispatch_ty: ty): ((instance_decl * type_bindings) option, error) result =
   let pred (decl: instance_decl): (instance_decl * type_bindings) option =
-    match decl with
-    | { typeclass_id; argument; _ } ->
-       if equal_typeclass_id typeclass_id typeclass then
-         (match try_match_type (env, scope, place) (signature_type_at_use argument) dispatch_ty with
-          | Ok bindings ->
-             Some (decl, bindings)
-          | Error _ ->
-             (* Does not match, just skip to the next instance. Every failure
-                skips it, also a type error from checking a constraint of the
-                instance's type parameters: a constraint that names no
-                typeclass. *)
-             None)
-       else
-         None
+    match try_match_type (env, scope, place) (signature_type_at_use decl.argument) dispatch_ty with
+    | Ok bindings ->
+       Some (decl, bindings)
+    | Error _ ->
+       (* Does not match, just skip to the next instance. Every failure
+          skips it, also a type error from checking a constraint of the
+          instance's type parameters: a constraint that names no
+          typeclass. *)
+       None
   in
   let filtered: (instance_decl * type_bindings) list =
     (List.filter_map pred instances)

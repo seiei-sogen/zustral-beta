@@ -1,0 +1,16 @@
+# load average before: 1.24、コア 4、5 回
+methods-in-one-instance	6400	prototype	0.191	0.173	0.251		1070800	same
+methods-in-one-instance	12800	prototype	0.437	0.376	0.546	2.29	2052831	same
+methods-in-one-instance	25600	prototype	0.964	0.948	1.007	2.21	4036831	same
+union-per-type	6400	prototype	0.912	0.906	0.943		7077270	same
+union-per-type	12800	prototype	2.071	1.809	2.392	2.27	14200697	same
+union-per-type	25600	prototype	4.568	4.333	5.073	2.21	28685552	same
+typeclass-per-type	6400	prototype	0.377	0.330	0.439		1934671	same
+typeclass-per-type	12800	prototype	0.818	0.799	0.866	2.17	3780696	same
+typeclass-per-type	25600	prototype	2.165	2.083	2.301	2.65	7500751	same
+# load average after: 1.07
+# load average before: 1.07、コア 4、5 回
+instance-per-type	3200	prototype	1.651	1.511	1.803		2149828	same
+instance-per-type	6400	prototype	9.580	8.739	10.512	5.80	4236231	same
+instance-per-type	12800	prototype	52.910	48.715	55.944	5.52	8438391	same
+# load average after: 1.01

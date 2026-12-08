@@ -25,23 +25,23 @@ type function_id = decl_id
 [@@deriving (eq, show)]
 
 type typeclass_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type record_id = decl_id
 [@@deriving (eq, show)]
 
 type union_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type instance_id = decl_id
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type type_decl_id =
   | RecordTypeId of record_id
   | UnionTypeId of union_id
 
 type ins_meth_id = InsMethId of int
-[@@deriving (eq, show)]
+[@@deriving show]
 
 type mono_id = MonoId of int
 [@@deriving show]

@@ -1,0 +1,74 @@
+# load average before: 1.01、コア 4、5 回
+methods-in-one-instance	1600	before	0.382	0.326	0.447		341200	same
+methods-in-one-instance	1600	prototype	0.059	0.051	0.079		341200	same
+methods-in-one-instance	3200	before	0.980	0.826	1.165	2.57	584400	same
+methods-in-one-instance	3200	prototype	0.125	0.108	0.164	2.11	584400	same
+methods-in-one-instance	6400	before	3.640	3.105	4.457	3.71	1070800	same
+methods-in-one-instance	6400	prototype	0.219	0.212	0.278	1.76	1070800	same
+union-per-type	1600	before	0.616	0.590	0.642		1810611	same
+union-per-type	1600	prototype	0.200	0.186	0.241		1810611	same
+union-per-type	3200	before	2.282	2.091	2.506	3.71	3567066	same
+union-per-type	3200	prototype	0.531	0.419	0.585	2.65	3567066	same
+union-per-type	6400	before	11.671	10.880	12.466	5.11	7077270	same
+union-per-type	6400	prototype	1.017	0.891	1.123	1.92	7077270	same
+# load average after: 1.00
+# load average before: 1.00、コア 4、5 回
+typeclass-per-type	400	before	0.294	0.281	0.395		212443	same
+typeclass-per-type	400	prototype	0.050	0.033	0.054		212443	same
+typeclass-per-type	800	before	1.001	0.944	1.551	3.40	325068	same
+typeclass-per-type	800	prototype	0.052	0.042	0.057	1.03	325068	same
+typeclass-per-type	1600	before	4.066	3.857	4.449	4.06	552268	same
+typeclass-per-type	1600	prototype	0.094	0.066	0.116	1.82	552268	same
+instance-per-type	400	before	0.607	0.548	0.661		350268	same
+instance-per-type	400	prototype	0.058	0.049	0.077		350268	same
+instance-per-type	800	before	2.025	1.876	2.120	3.33	602093	same
+instance-per-type	800	prototype	0.126	0.106	0.186	2.17	602093	same
+instance-per-type	1600	before	7.629	7.499	8.408	3.77	1116228	same
+instance-per-type	1600	prototype	0.313	0.281	0.365	2.48	1116228	same
+# load average after: 1.00
+# load average before: 1.00、コア 4、5 回
+nested-if	400	before	0.029	0.020	0.034		1409576	same
+nested-if	400	prototype	0.021	0.016	0.024		1409576	same
+nested-if	800	before	0.051	0.035	0.056	1.77	5278376	same
+nested-if	800	prototype	0.040	0.030	0.046	1.89	5278376	same
+nested-if	1600	before	0.126	0.112	0.141	2.46	20697434	same
+nested-if	1600	prototype	0.124	0.109	0.132	3.08	20697434	same
+nested-while	400	before	0.031	0.025	0.035		1417576	same
+nested-while	400	prototype	0.028	0.021	0.037		1417576	same
+nested-while	800	before	0.062	0.057	0.074	1.99	5294376	same
+nested-while	800	prototype	0.036	0.034	0.046	1.31	5294376	same
+nested-while	1600	before	0.163	0.158	0.176	2.65	20730162	same
+nested-while	1600	prototype	0.123	0.114	0.139	3.37	20730162	same
+nested-for	400	before	0.040	0.039	0.043		4632846	same
+nested-for	400	prototype	0.037	0.033	0.048		4632846	same
+nested-for	800	before	0.151	0.123	0.161	3.73	18126704	same
+nested-for	800	prototype	0.088	0.080	0.113	2.40	18126704	same
+nested-for	1600	before	0.472	0.386	0.522	3.13	71996504	same
+nested-for	1600	prototype	0.260	0.228	0.279	2.96	71996504	same
+nested-case	400	before	0.066	0.060	0.077		11697760	same
+nested-case	400	prototype	0.032	0.031	0.036		11697760	same
+nested-case	800	before	0.282	0.243	0.385	4.28	46334960	same
+nested-case	800	prototype	0.111	0.072	0.154	3.48	46334960	same
+nested-case	1600	before	1.751	1.708	2.028	6.21	184732020	same
+nested-case	1600	prototype	0.527	0.506	0.661	4.74	184732020	same
+nested-borrow	400	before	0.029	0.016	0.035		1079866	same
+nested-borrow	400	prototype	0.025	0.021	0.028		1079866	same
+nested-borrow	800	before	0.053	0.046	0.056	1.85	3979066	same
+nested-borrow	800	prototype	0.030	0.025	0.032	1.17	3979066	same
+nested-borrow	1600	before	0.122	0.096	0.153	2.28	15538066	same
+nested-borrow	1600	prototype	0.069	0.060	0.071	2.32	15538066	same
+# load average after: 1.07
+# load average before: 1.07、コア 4、5 回
+variables-in-main	3200	before	1.265	1.228	1.327		6730870	same
+variables-in-main	3200	prototype	1.181	1.098	1.389		6730870	same
+variables-in-main	6400	before	2.661	2.555	2.796	2.10	13527670	same
+variables-in-main	6400	prototype	2.657	2.428	2.722	2.25	13527670	same
+variables-in-main	12800	before	6.146	5.932	6.330	2.31	27142515	same
+variables-in-main	12800	prototype	5.923	5.881	6.141	2.23	27142515	same
+function-per-type	3200	before	1.164	1.079	1.204		7158705	same
+function-per-type	3200	prototype	1.229	1.055	1.385		7158705	same
+function-per-type	6400	before	2.604	2.492	2.693	2.24	14390372	same
+function-per-type	6400	prototype	2.526	2.470	2.584	2.06	14390372	same
+function-per-type	12800	before	6.100	5.402	6.160	2.34	28879950	same
+function-per-type	12800	prototype	6.032	5.736	6.182	2.39	28879950	same
+# load average after: 1.00

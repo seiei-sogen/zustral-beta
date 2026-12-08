@@ -1,0 +1,1 @@
+./zustral compile --target-type=c $DIR/Printing.zui,$DIR/Printing.zum $DIR/Holder.zui,$DIR/Holder.zum $DIR/Maker.zui,$DIR/Maker.zum $DIR/Test.zum --entrypoint=Test:main --output=$C_PATH --error-format=json

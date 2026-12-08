@@ -1,0 +1,78 @@
+typeclass-per-type	1600: 2,008,340,910	3200: 5,485,721,001	比 2.73
+	11.95%	比 2.12	do_compare_val
+	 7.01%	比 2.26	caml_page_table_lookup
+	 6.67%	比 2.82	do_some_marking
+	 5.73%	比 3.18	caml_apply2
+	 5.24%	比 3.85	Stdlib.List__find
+	 4.93%	比 3.79	caml_curry2
+	 74.87%	Env.ml: (stage supply)
+	 74.86%	TypingPass.ml: (Outcome.traverse_with_context
+	 74.73%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 73.55%	TypingPass.ml: TypeCheckExpr.check ctx expr expected
+	 73.55%	TypingPass.ml: augment_return ctx lexenv supply span e
+	 73.52%	TypeCheckExpr.ml: let value: texpr = infer_with_expected ctx expr expected in
+	 73.36%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	 73.34%	TypeCheckExpr.ml: augment_call_of_declaration ctx name args from_context
+	 72.93%	TypeCheckExpr.ml: augment_call ctx name arglist (expected_type ctx expected)
+	 72.70%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	 72.40%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+	 70.84%	TypeCheckExpr.ml: (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typecl
+	 70.84%	TypeMatch.ml: ok_or_raise place (try_get_instance place env (InstancesVisibleFrom source_module_name) di
+	 48.75%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+	 22.05%	TypeMatch.ml: (List.filter_map pred instances)
+	 20.90%	Env.ml: List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instanc
+	 20.45%	Env.ml: (InstancesById.find_opt id instances.by_id)
+	 19.11%	Env.ml: (module_instances env id) @ instances_imported_by_module
+	 19.10%	Env.ml: List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances.n
+	 16.09%	Env.ml: module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = 
+	 15.74%	TypeMatch.ml: if equal_typeclass_id typeclass_id typeclass then
+	 10.07%	ExtractionPass.ml: let* (env, mod_id) =
+	  9.98%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	  9.71%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	  9.71%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	  9.62%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+instance-per-type	1600: 5,142,223,586	3200: 16,783,574,819	比 3.26
+	14.23%	比 2.74	do_compare_val
+	 8.60%	比 2.95	caml_page_table_lookup
+	 5.50%	比 3.44	do_some_marking
+	 4.64%	比 3.37	caml_apply2
+	 4.25%	比 3.88	Stdlib.List__find
+	 3.80%	比 7.08	caml_oldify_local_roots
+	 63.68%	Env.ml: (stage supply)
+	 63.68%	TypingPass.ml: (Outcome.traverse_with_context
+	 63.61%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	 62.86%	TypingPass.ml: TypeCheckExpr.check ctx expr expected
+	 62.82%	TypeCheckExpr.ml: let value: texpr = infer_with_expected ctx expr expected in
+	 62.69%	TypingPass.ml: augment_return ctx lexenv supply span e
+	 62.69%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	 62.68%	TypeCheckExpr.ml: augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
+	 62.32%	TypeCheckExpr.ml: augment_callable ctx name callable from_context args
+	 62.12%	TypeCheckExpr.ml: augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signatur
+	 61.05%	TypeCheckExpr.ml: (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typecl
+	 61.05%	TypeMatch.ml: ok_or_raise place (try_get_instance place env (InstancesVisibleFrom source_module_name) di
+	 38.44%	TypeCheckExpr.ml: augment_call_of_declaration ctx name args from_context
+	 38.41%	TypeCheckExpr.ml: let value: texpr = infer_before_place_types_literal ctx expr in
+	 38.41%	TypeCheckExpr.ml: infer ctx operand
+	 38.27%	TypeCheckExpr.ml: let lhs' = infer_operand ctx lhs rhs
+	 38.22%	TypeCheckExpr.ml: augment_call ctx name arglist (no_expected_type (ctx_place ctx))
+	 32.93%	TypeMatch.ml: try_get_instance_among place env scope (visible_instances place env mod_id) dispatch_ty ty
+	 28.11%	TypeMatch.ml: (List.filter_map pred instances)
+	 25.77%	ExtractionPass.ml: let* (env, mod_id) =
+	 25.64%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	 25.48%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	 25.48%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	 25.46%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	 24.26%	TypeCheckExpr.ml: augment_call_of_declaration ctx op_qname args from_context
+	 17.49%	TypeParser.ml: parse_user_defined_type place env sigs name args')))
+	 17.49%	TypeParser.ml: match get_type_signature place env sigs name with
+	 17.48%	TypeParser.ml: List.find_opt (fun (TypeSignature (n, _, _, _)) -> n = (local_name name)) sigs
+	 14.03%	Env.ml: List.map (get_instance_decl place env) (List.of_seq (InstanceIdSet.to_seq imported_instanc
+	 13.34%	Env.ml: (InstancesById.find_opt id instances.by_id)
+	 13.01%	Env.ml: List.filter (fun (instance: instance_decl) -> equal_mod_id instance.mod_id id) instances.n
+	 13.01%	Env.ml: (module_instances env id) @ instances_imported_by_module
+	 10.09%	TypeMatch.ml: if equal_typeclass_id typeclass_id typeclass then
+	  8.81%	ExtractionPass.ml: let methods: (instance_method_input * astmt) list = List.map method_map methods in
+	  8.78%	ExtractionPass.ml: ValueParameter (n, parse' place empty_region_map typarams ts)
+	  8.78%	ExtractionPass.ml: let value_params = List.map (parse_param place effective_typarams) params
+	  8.76%	ExtractionPass.ml: let argument = parse' place rm typarams argument in
+	  7.41%	TypeMatch.ml: (match try_match_type (env, scope, place) (signature_type_at_use argument) dispatch_ty wit

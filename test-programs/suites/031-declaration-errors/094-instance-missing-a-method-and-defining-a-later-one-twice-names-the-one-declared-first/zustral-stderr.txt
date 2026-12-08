@@ -1,0 +1,36 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "The instance of the typeclass " },
+    { "type": "code", "content": "Shape" },
+    { "type": "text", "content": " for " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " does not define the method " },
+    { "type": "code", "content": "corners" },
+    {
+      "type": "text",
+      "content": ". An instance must define every method of its typeclass."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/031-declaration-errors/094-instance-missing-a-method-and-defining-a-later-one-twice-names-the-one-declared-first/Test.zum",
+    "startp": { "line": 7, "column": 4 },
+    "end": { "line": 15, "column": 8 }
+  },
+  "context": [
+    [ 5, "    end;" ],
+    [ 6, "" ],
+    [ 7, "    instance Shape(Int32) is" ],
+    [ 8, "        method sides(x: Int32): Int32 is" ],
+    [ 9, "            return x;" ],
+    [ 10, "        end;" ],
+    [ 11, "" ],
+    [ 12, "        method sides(x: Int32): Int32 is" ],
+    [ 13, "            return x;" ],
+    [ 14, "        end;" ],
+    [ 15, "    end;" ],
+    [ 16, "" ],
+    [ 17, "    function main(): ExitCode is" ]
+  ]
+}

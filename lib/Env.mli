@@ -134,8 +134,8 @@ val get_decl_by_name : Error.place -> env -> sident -> decl option
 (** The methods of a typeclass, in the order of their declaration. *)
 val get_typeclass_methods : env -> typeclass_id -> typeclass_method_decl list
 
-(** Return all typeclass instances defined in a module. *)
-val module_instances: env -> mod_id -> instance_decl list
+(** The instances of a typeclass, of every module, the newest first. *)
+val instances_of_typeclass : env -> typeclass_id -> instance_decl list
 
 (** Return the public typeclass instances defined in a module. *)
 val module_public_instances: env -> mod_id -> instance_decl list
@@ -215,11 +215,3 @@ val get_type_monomorph : env -> mono_id -> (mod_id * TypeSignature.type_signatur
 (** Get the type of a variable, trying first the lexenv and then the env for
     constants. *)
 val get_variable : Error.place -> env -> lexenv -> qident -> (ty * variable_source) option
-
-(** Return all typeclass instances visible from a module. These are not only the
-    instances that are defined in the module itself, but the instances imported
-    by the module. *)
-val visible_instances : Error.place -> env -> mod_id -> instance_decl list
-
-(** Return the typeclass instances of every module. *)
-val all_instances : env -> instance_decl list
