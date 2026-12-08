@@ -323,7 +323,7 @@ PR は1つである。ブランチは `claude/jolly-pascal-fwrwd6` で、`Closes
 
 * [x] `observations/check-the-table-of-observations-of-the-plan.py` を、コミットした後の、変更のない木のコンパイラで実行する。「直した後」の列を、nix の gcc、nix の外の gcc、clang で確かめる。「いまのコンパイラ」の列は、`e6e79e31` でビルドしたコンパイラで確かめる。出力を、`observations/recorded-observations.txt` に置く。この4回の実行は、`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` がまとめて行う。
 * [x] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
-* [ ] `README.md`。「次にやること」から #191 の行を消す。「終わったこと」の表に、#191 の行を足す。日付を直す。立てた issue を足す。誰が決めたかは、所有者の言葉に合わせて書く。
+* [x] `README.md`。「次にやること」から #191 の行を消す。「終わったこと」の表に、#191 の行を足す。日付を直す。立てた issue を足す。誰が決めたかは、所有者の言葉に合わせて書く。
 * [x] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
 * [x] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
 * [x] 検査。`tools/refactoring/check.sh FETCH_HEAD --quick`（base との比較）で、差が出るのは、065、066、067 だけである。この比較は、スイート、例、標準ライブラリ、コマンドラインのテストのプログラムを、2つのコンパイラでコンパイルして比べる。CI は、差を警告として出し、失敗にはしない。
@@ -341,12 +341,12 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 
 == 別の issue にするもの
 
-* 式の検査は、表にない名前を、黙って飛ばす。直した後は、飛ばされる名前がない（観察 3）。飛ばす代わりに内部エラーにすれば、束縛を足して表に入れ忘れたとき、その変数の最初の使用で分かる。今回の不具合は、借用したときにしか見えなかった。提案である。
-* `for` の変数と、`case` の束縛は、モジュールの宣言と同じ名前でも、断られない。`let` の変数は、``The variable `helper` collides with the name of a declaration.`` で断られる。`augment_for` と、`case` の束縛を登録する所が、`check_var_doesnt_collide_with_decl` を呼ばないからである。いまのコンパイラで、実行して確かめた。#191 より前からあり、この修正とは関係がない。不具合である。
-* `lib/Stages.ml` の `TCast` のコメントが古い。「`LiftControlPass` が `for` の範囲のまわりに置く `Index`」と書いているが、いまの `LiftControlPass` は、キャストを置かない。文書の不具合である。
-* `tools/refactoring/coverage.sh` を引数なしで実行すると、`e6e79e31` の木でも `MISMATCH coverage.txt` になる。記録（`tools/refactoring/expected/coverage.txt`）は、PR #170 の後、取り直されていない。CI は、この形を実行しない。記録し直して CI で比べるか、記録をやめるかは、判断が要る。提案である。この修正とは関係がないので、この PR では記録し直さない。
+* #247。式の検査は、表にない名前を、黙って飛ばす。直した後は、飛ばされる名前がない（観察 3）。飛ばす代わりに内部エラーにすれば、束縛を足して表に入れ忘れたとき、その変数の最初の使用で分かる。今回の不具合は、借用したときにしか見えなかった。提案である。
+* #245。`for` の変数と、`case` の束縛は、モジュールの宣言と同じ名前でも、断られない。`let` の変数は、``The variable `helper` collides with the name of a declaration.`` で断られる。`augment_for` と、`case` の束縛を登録する所が、`check_var_doesnt_collide_with_decl` を呼ばないからである。いまのコンパイラで、実行して確かめた。#191 より前からあり、この修正とは関係がない。不具合である。
+* #246。`lib/Stages.ml` の `TCast` のコメントが古い。「`LiftControlPass` が `for` の範囲のまわりに置く `Index`」と書いているが、いまの `LiftControlPass` は、キャストを置かない。文書の不具合である。
+* #248。`tools/refactoring/coverage.sh` を引数なしで実行すると、`e6e79e31` の木でも `MISMATCH coverage.txt` になる。記録（`tools/refactoring/expected/coverage.txt`）は、PR #170 の後、取り直されていない。CI は、この形を実行しない。記録し直して CI で比べるか、記録をやめるかは、判断が要る。提案である。この修正とは関係がないので、この PR では記録し直さない。
 
-番号は、立てた後で、ここと `README.md` に書く。
+4件とも、2026-12-08 に立てた。`README.md` の「次にやること」にも、並べてある。
 
 == 採らなかった案
 
@@ -493,6 +493,10 @@ PR は、マージせずに残す。`README.md` は、エージェントが選�
 * `tools/refactoring/run-every-ci-check-locally.sh` の 14 個は、どれも `ok` である。コミット `959ed184` を取り出した、変更のない作業用の木で実行した。その後のコミットが変えたのは、`README.md` と、`docs/issues/20261208/issue-191/` の下だけである。
 * 同じ木で、`tools/refactoring/check.sh FETCH_HEAD --quick` を実行した。base は `e6e79e31` である。差が出たプログラムは、065、066、067 だけである。スイートとしてコンパイルする場合と、型検査だけの場合の、両方で差が出た。直す前は内部エラーで、直した後は通る。スクリプトのほかの段は、どれも `ok` である。
 * `totals.txt` を、`e6e79e31` の木の合計と比べた。違うのは、`lines` だけである。
+
+=== 立てた issue
+
+「別の issue にするもの」の4件を、2026-12-08 に立てた。#245（不具合）、#246（文書の不具合）、#247（提案）、#248（判断を求める提案）である。立てる前に、4件とも、書くことを実物で確かめ直した。プログラムの実行、コード、履歴である。同じ内容の issue は、なかった。
 
 == セルフレビュー
 
