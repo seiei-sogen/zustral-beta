@@ -532,18 +532,18 @@ typeclass-per-type-in-interface	1600: 3,608,265,427	3200: 12,564,109,757	比 3.4
 変えるファイルは、次のとおりである。
 
 * `lib/Env.ml`、`lib/Env.mli`: インスタンス、インスタンスのメソッド、union、union の case、型クラス、型クラスのメソッドの置き方と引き方。
-* `lib/Id.ml`、`lib/Id.mli`: インスタンスのメソッドの ID（`ins_meth_id`）から、使われなくなる等値の関数を消す（単位 3）。
+* `lib/Id.ml`、`lib/Id.mli`: インスタンスのメソッドの ID（`ins_meth_id`）から、使われなくなる等値の関数を消す（単位 3）。union、型クラス、インスタンスの ID からも消す（「実行の記録」の後始末）。
 * `lib/TypeMatch.ml`、`lib/ExtractionPass.ml`: インスタンスの一覧を使う所。
 * `lib/InstanceMethodsMatchTypeclass.ml`、`lib/ExtractionPass.ml`: メソッドを名前で引く所。
 * `lib/CRenderer.ml`: `render_stmt` と `render_switch_case`。それに、`render_stmt` を呼ぶ `render_decl` の、関数の定義の腕。
 * `lib/ConcatWithoutCopyingTheLastList.ml`、`lib/ConcatWithoutCopyingTheLastList.mli`、`test/ConcatWithoutCopyingTheLastListTest.ml`: 消す。`test/dune` から、名前を消す。
-* `test-programs/suites/`: 順を固定するテスト（単位 1）。
+* `test-programs/suites/`: 順を固定するテスト（単位 1）。取り込んでいないモジュールの公開インスタンスが見えないことを固定するテスト（単位 2 のレビューの後）。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
 * `README.md`: 「終わったこと」と「次にやること」。
 * `docs/issues/20261124/issue-177/generate-program-with-many-variables-in-one-function.py`: 形を 11 足す。
 * `docs/issues/20261208/issue-228/`: この計画、事前調査、測るスクリプト、記録、計測値の合計。
 
-PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。
+PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。実装の途中で、master に #227（`1504c2cc`）が入ったので、マージした（「実行の記録」）。
 
 == テストの方針
 
@@ -558,7 +558,7 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 
 `Env.mli` は、この計画が表にする宣言について、2つの順を約束している。`get_typeclass_methods` は、メソッドを宣言の順で返す。`get_union_cases` は、case を宣言の順で返す。表にするときに、この順を壊しやすい。
 
-約束を破る変異を、`4c72bb00` の作業用の木に1つずつ入れてビルドし、このブランチのスイートを通した。2026-12-08 に試した。
+約束を破る変異を、直す前のコンパイラの作業用の木に1つずつ入れてビルドし、このブランチのスイートを通した。2026-12-08 に試した。はじめは、`4c72bb00` の木に、7 つの変異を入れた。master に #227 が入った後で、`1504c2cc` の木に、8 つの変異を入れて、やり直した。変異を入れる `lib/Env.ml` は、2つの木で同じである。前の 7 つの変異で落ちるテストは、やり直しても、同じだった。違いは、下の表の4行目のテストが足されたことだけである。
 
 [cols="4,4,3"]
 |===
@@ -574,7 +574,11 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 
 | モジュールから見えるインスタンスは、自分のものと、取り込んだものだけである。
 | `visible_instances` が、すべてのインスタンスを返す。
-| 既存のテストが 1 件。
+| 既存のテストが 1 件。下の行で足したテストも落ちる。
+
+| 取り込んだモジュールの公開インスタンスだけが、取り込まれる。
+| `module_public_instances` が、すべてのモジュールの公開インスタンスを返す。
+| 既存のテストは、落ちない。単位 2 のレビューの後で足したテストだけが落ちる。
 |===
 
 やり直すには、`measurements/run-the-suite-with-each-mutant-that-breaks-a-promise.sh` を実行する。
@@ -623,19 +627,25 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 -  (module_instances env id) @ instances_imported_by_module
 +  let _ = instances_imported_by_module in let _ = id in let (Env { instances; _ }) = env in instances
 008-typeclasses                                016-private-instance                           FAIL
+008-typeclasses                                029-public-instance-of-a-module-that-is-not-imported-is-not-visible  FAIL
+== public-instances-of-every-module-are-imported
+-  List.filter is_public (module_instances env id)
++  let _ = id in let (Env { instances; _ }) = env in List.filter is_public instances
+008-typeclasses                                029-public-instance-of-a-module-that-is-not-imported-is-not-visible  FAIL
 ----
 
 * [x] 型クラスのメソッドの順を固定するテストを足す。`test-programs/suites/031-declaration-errors/093-instance-missing-three-methods-names-the-one-declared-first` である。型クラスは、`corners`、`area`、`sides`、`perimeter` を、この順で宣言する。インスタンスは、`sides` だけを定義する。エラーは、宣言が先の `corners` を挙げる。新しい順で返すコンパイラは `perimeter` を、名前の昇順は `area` を、名前の降順は `perimeter` を挙げる。
 * [x] 検査。足したテストは、直す前のコンパイラで `PASS` で、型クラスのメソッドの3つの変異のどれでも `FAIL` である。
+* [x] 取り込んでいないモジュールの公開インスタンスが見えないことを固定するテストを足す。単位 2 のレビューが、固定するテストがない、と指摘した。`test-programs/suites/008-typeclasses/029-public-instance-of-a-module-that-is-not-imported-is-not-visible` である。`Holder` が、型 `Held` と、公開インスタンス `Shown(Held)` を持つ。`Test` は、`Holder` を取り込まずに、`Maker` が返す `Held` の値に、`shown` を呼ぶ。エラーは、インスタンスがない、と言う。8 つ目の変異では、このプログラムが通ってしまう。足したテストは、直す前のコンパイラでも、単位 2 の後のコンパイラでも `PASS` である。
 * [x] 検査。スイートの全件が `PASS` である。14 個の検査が `ok` である。
 
 == 単位 2: インスタンスを、ID と、型クラスで引く
 
-* [ ] `lib/Env.ml` の `instance_env` を、リストから、2つの表にする。ID からインスタンスを引く表と、型クラスの ID から、その型クラスのインスタンスを引く表である。型クラスの表の値は、新しい順のリストである。インスタンスの並びだけのリストは、持たない。
-* [ ] `get_instance_decl` は、ID の表で引く。
-* [ ] `visible_instances` と `all_instances` を消す。代わりに、`instances_of_typeclass` を置く。すべてのモジュールの、その型クラスのインスタンスを、新しい順で返す。
-* [ ] `lib/TypeMatch.ml` の `try_get_instance` は、`instances_of_typeclass` を使う。モジュールから見えるものを選ぶのは、`try_get_instance` が、すでに引いてあるモジュールの記録（`ModRec` の `imported_instances`）でする。モジュールを ID で引き直す所が、なくなる。
-* [ ] `try_get_instance_among` に渡す順は、新しい順になる。いまの順は、自分のモジュールのインスタンスが新しい順で、その後に、取り込んだインスタンスが ID の小さい順である。順は、結果に現れない。`try_get_instance_among` は、型が合うインスタンスをすべて集める。ちょうど1つなら、それを返す。2つ以上なら、内部エラーにする。なければ、ない、と答える。どれも、順によらない。試作も、新しい順で渡している（観察 1）。直す前のコンパイラで、試す順を逆にしても、リポジトリのすべてのプログラムの結果は、同じだった。やり直すには、`measurements/compare-every-program-when-the-instances-are-tried-in-reverse-order.sh` を実行する。
+* [x] `lib/Env.ml` の `instance_env` を、リストから、2つの表にする。ID からインスタンスを引く表と、型クラスの ID から、その型クラスのインスタンスを引く表である。型クラスの表の値は、新しい順のリストである。インスタンスの並びだけのリストは、持たない。
+* [x] `get_instance_decl` は、ID の表で引く。
+* [x] `visible_instances` と `all_instances` を消す。代わりに、`instances_of_typeclass` を置く。すべてのモジュールの、その型クラスのインスタンスを、新しい順で返す。
+* [x] `lib/TypeMatch.ml` の `try_get_instance` は、`instances_of_typeclass` を使う。モジュールから見えるものを選ぶのは、`try_get_instance` が、すでに引いてあるモジュールの記録（`ModRec` の `imported_instances`）でする。モジュールを ID で引き直す所が、なくなる。
+* [x] `try_get_instance_among` に渡す順は、新しい順になる。いまの順は、自分のモジュールのインスタンスが新しい順で、その後に、取り込んだインスタンスが ID の小さい順である。順は、結果に現れない。`try_get_instance_among` は、型が合うインスタンスをすべて集める。ちょうど1つなら、それを返す。2つ以上なら、内部エラーにする。なければ、ない、と答える。どれも、順によらない。試作も、新しい順で渡している（観察 1）。直す前のコンパイラで、試す順を逆にしても、リポジトリのすべてのプログラムの結果は、同じだった。やり直すには、`measurements/compare-every-program-when-the-instances-are-tried-in-reverse-order.sh` を実行する。
 +
 .`measurements/before-the-fix/comparison-of-every-program-when-the-instances-are-tried-in-reverse-order.txt` から
 ----
@@ -645,33 +655,33 @@ PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Close
 +  List.rev instances
 programs 3154, differing 0
 ----
-* [ ] `try_get_instance_among` から、型クラスを比べる所と、その引数を消す。渡されるインスタンスは、どれも、その型クラスのものである。
-* [ ] `lib/ExtractionPass.ml` の、インスタンスの重なりの検査は、`instances_of_typeclass` のうち、自分のモジュールのものを使う。
-* [ ] `module_instances` を、`Env.mli` から消す。使うのは、`module_public_instances` だけになる。
-* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。
-* [ ] 検査。スイートの全件が `PASS` である。
-* [ ] 検査。`typeclass-per-type` の 400 個と 800 個で、命令数の比が 2.1 以下である。
-* [ ] 検査。14 個の検査が `ok` である。`tools/refactoring/check.sh FETCH_HEAD --quick` で、差が 0 である。
+* [x] `try_get_instance_among` から、型クラスを比べる所と、その引数を消す。渡されるインスタンスは、どれも、その型クラスのものである。
+* [x] `lib/ExtractionPass.ml` の、インスタンスの重なりの検査は、`instances_of_typeclass` のうち、自分のモジュールのものを使う。
+* [x] `module_instances` を、`Env.mli` から消す。使うのは、`module_public_instances` だけになる。
+* [x] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。
+* [x] 検査。スイートの全件が `PASS` である。
+* [x] 検査。`typeclass-per-type` の 400 個と 800 個で、命令数の比が 2.1 以下である。
+* [x] 検査。14 個の検査が `ok` である。`tools/refactoring/check.sh FETCH_HEAD --quick` で、差が 0 である。
 
 == 単位 3: インスタンスのメソッドを、ID と、「インスタンスと名前」で引く（A）
 
-* [ ] `lib/Env.ml` の `ins_meth_env` を、リストから、2つの表にする。メソッドの ID からメソッドを引く表と、インスタンスの ID と名前の組から、メソッドの ID を引く表である。
-* [ ] `get_instance_method` と `store_method_body` は、ID の表を使う。`store_method_body` は、本体の付いたメソッドを、表に置き直すだけにする。
-* [ ] `get_instance_method_from_instance_id_and_method_name` は、組の表で ID を引いてから、ID の表で引く。
-* [ ] `lib/Id.ml` と `lib/Id.mli` の `ins_meth_id` から、`eq` の導出を外す。`equal_ins_meth_id` を呼ぶのは、`get_instance_method` と `store_method_body` の2か所だけで、どちらも、表を引くようになる。表のキーの比較は、`Stdlib.compare` である。導出を残すと、実行されない行になり、検査 `every-line-is-executed` が落ちる。
-* [ ] 計測値を記録し直す。
-* [ ] 検査。スイートの全件が `PASS` である。
-* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+* [x] `lib/Env.ml` の `ins_meth_env` を、リストから、2つの表にする。メソッドの ID からメソッドを引く表と、インスタンスの ID と名前の組から、メソッドの ID を引く表である。
+* [x] `get_instance_method` と `store_method_body` は、ID の表を使う。`store_method_body` は、本体の付いたメソッドを、表に置き直すだけにする。
+* [x] `get_instance_method_from_instance_id_and_method_name` は、組の表で ID を引いてから、ID の表で引く。
+* [x] `lib/Id.ml` と `lib/Id.mli` の `ins_meth_id` から、`eq` の導出を外す。`equal_ins_meth_id` を呼ぶのは、`get_instance_method` と `store_method_body` の2か所だけで、どちらも、表を引くようになる。表のキーの比較は、`Stdlib.compare` である。導出を残すと、実行されない行になり、検査 `every-line-is-executed` が落ちる。
+* [x] 計測値を記録し直す。
+* [x] 検査。スイートの全件が `PASS` である。
+* [x] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
 
 == 単位 4: union、union の case、型クラス、型クラスのメソッドを、ID で引く（B）
 
-* [ ] `lib/Env.ml` の `decl_env` の4つのリストを、表にする。union と型クラスは、ID から宣言を引く。union の case は、union の ID から、その union の case のリストを引く。型クラスのメソッドは、型クラスの ID から、その型クラスのメソッドのリストを引く。リストは、新しい順である。
-* [ ] `get_union_cases` と `get_typeclass_methods` は、引いたリストを `List.rev` して、宣言の順で返す。
-* [ ] `register` は、union の予約した ID を、union の表の `mem` で確かめる。レコードと同じ形である。
-* [ ] 計測値を記録し直す。
-* [ ] 検査。スイートの全件が `PASS` である。単位 1 のテストも `PASS` である。
-* [ ] 検査。`union-per-type` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
-* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+* [x] `lib/Env.ml` の `decl_env` の4つのリストを、表にする。union と型クラスは、ID から宣言を引く。union の case は、union の ID から、その union の case のリストを引く。型クラスのメソッドは、型クラスの ID から、その型クラスのメソッドのリストを引く。リストは、新しい順である。
+* [x] `get_union_cases` と `get_typeclass_methods` は、引いたリストを `List.rev` して、宣言の順で返す。
+* [x] `register` は、union の予約した ID を、union の表の `mem` で確かめる。レコードと同じ形である。
+* [x] 計測値を記録し直す。
+* [x] 検査。スイートの全件が `PASS` である。単位 1 のテストも `PASS` である。
+* [x] 検査。`union-per-type` の 1600 個と 3200 個で、命令数の比が 2.1 以下である。
+* [x] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
 
 == 単位 5: インスタンスの宣言の検査で、メソッドを名前の表で引く（A）
 
@@ -708,7 +718,7 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
 
 == 単位 7: 記録、README、検査
 
-* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`4c72bb00` の木でビルドした直す前のコンパイラと、交互に測る。記録を、`measurements/after-the-fix/` に置く。
+* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`1504c2cc`（#227 の入った master）の木でビルドした直す前のコンパイラと、交互に測る。差が、この PR の分だけになるようにするためである。記録を、`measurements/after-the-fix/` に置く。
 * [ ] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
 * [ ] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
 * [ ] 「終わりの条件」の 1 から 5 を、記録で確かめる。
@@ -758,7 +768,7 @@ issue の4項目にない。`Env` の表とは別の段にある。同じ名前�
 
 == 範囲外
 
-* `lib/Env.ml` を分けるリファクタリング。`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。前からである。この変更は、行数を増やさない。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
+* `lib/Env.ml` を分けるリファクタリング。`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。前からである。この変更は、表の型と、表に足す関数の分だけ、行数を増やす。計画を書いたときは、増やさないと見ていた。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
 * C の予約語のリスト。`CIdent` は、利用者のプログラムから来た名前を書き出すたびに、予約語のリストを `List.mem` でたどる。コンパイラが作った名前では、たどらない。リストの長さは決まっているので、2乗ではない。試作の `union-per-type` の 6400 個では、この行が、命令数の 2 割を占める。issue にする。
 +
 .`measurements/prototype-tried-before-the-plan/instruction-counts-at-larger-sizes.txt` から
@@ -783,6 +793,9 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 * スタックの上限を上げたときの、12,800 個より多い文の時間。25,600 個が通ることだけを見た。
 * 試作で、単体テスト（`make test`）と、14 個の検査を通すこと。試作で通したのは、`equivalence.py` の比較だけである。試作は捨てる。実行されない行がないこと（`coverage.sh`）は、単位ごとに、書き直したコードで確かめる。
 * インスタンスを試す順が、結果に現れないこと（単位 2）は、コードを読んだ判断と、リポジトリのプログラムでの比較である。リポジトリにない形のプログラムは、見ていない。
+* 型の照合が例外を投げる道。単位 2 の実装で、2つ見つかった（`lib/TypeMatch.ml` の `List.fold_left2` と、`lib/Type.ml` の `List.map2`）。どちらも、同じ宣言の型で、型引数の数が違うときだけである。型の構文解析が数を検査する（`lib/TypeParser.ml` の `check_param_arity_matches`）ので、プログラムからは届かない、と読んだ。届くなら、インスタンスを試す順で、先に出る例外が変わる。実行では、確かめていない。
+* 同じインスタンスに、同じ名前のメソッドを2回登録する形（単位 3）。名前で引くと、直す前は古い方が、直した後は新しい方が返る。`ExtractionPass` が、登録の前に断る（`InstanceMethodDefinedTwice`）ので、コンパイラには、この道がない。`Env.register` を直に2回呼ぶ単体テストは、足していない。
+* 予約した ID に、union を2回登録したときの内部エラー（単位 4）。単体テスト（`test_a_reserved_id_registered_twice`）は、レコードの方だけを試す。前からである。利用者のプログラムからは、届かない。テストは、足していない。
 * インターフェースで宣言する2つの形（観察 7）は、試作の命令数だけを数えた。直す前のコンパイラの命令数と、時間は、測っていない。
 * 1つの union に case を N 個置く形と、型クラスごとに別のレコードのインスタンスを置く形。計画の検証で、レビュアーが、2乗で伸びる所があると報告した（`TypingPass` が case のリストをたどる所と、`TypeParser` が型の名前を引く所）。この2つの形は、自分では測っていない。`TypeParser` の所は、`instance-per-type` の形で数えた所と同じである（観察 3）。`TypingPass` の所は、この計画の記録にない。
 
@@ -935,7 +948,43 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 
 == 実行の記録
 
-後で埋める。
+単位ごとに、コミット、実行した検査、計画と違う所、レビューの指摘を書く。時間と命令数は、単位 7 で、記録から写す。
+
+単位 2 からは、単位ごとに、実装役のエージェント1つに渡した。実装役がコミットした後で、レビュアーのエージェントを2つ立てた。1つは、振る舞いが変わる入力を探す。もう1つは、コードと計画を突き合わせる。レビュアーは、それぞれ別の作業用の木で、コンパイラをビルドして確かめた。指摘は、別の検証役が、やり直した。直す前に、自分でも確かめた。
+
+=== master の取り込み
+
+計画は、`origin/master` の `4c72bb00` の上に書いた。単位 2 の実装の間に、master に #227（PR #254、`1504c2cc`）が入った。単位 3 の後で、ブランチにマージした（`71c93ee9`）。衝突は、なかった。#227 は、`lib/Env.ml` を変えていない。
+
+=== 単位 2（`becf0da6`）
+
+* 検査。14 個の検査が `ok` だった。`check.sh FETCH_HEAD --quick` は、3154 個のプログラムで、差が 0 だった。`typeclass-per-type` の 400 個と 800 個の命令数の比は、2.1 より小さかった。実装役の実行と、自分の実行で、同じだった。
+* 計画と違う所は、3つである。
+** `module_instances` は、`Env.mli` から消すだけでなく、関数ごと消した。呼ぶ所が1つになったので、`module_public_instances` の中に畳んだ。`module_public_instances` は、ID の表の全体をたどる。たどる量は、前と同じである。
+** `open InstanceIdSet` を、`lib/Env.ml` から `lib/TypeMatch.ml` に移した。見えるインスタンスを選ぶ所が、移ったからである。
+** 表に足す関数（`add_instance`）と、型クラスのインスタンスを引く関数（`instances_of_typeclass_in`）を、`lib/Env.ml` の中に置いた。`Env.mli` には、出していない。
+* レビュー。振る舞いのレビュアーは、手で書いたプログラム 26 個と、生成したプログラム 800 個（400 個を2回）で、直す前のコンパイラと比べた。違いは、なかった。指摘は、1件である。取り込んでいないモジュールの公開インスタンスが見えないことを、固定するテストがなかった。直す前からである。テストと変異を足した（単位 1）。コードのレビュアーの指摘は、なかった。
+
+=== 単位 3（`c4c82c06`）
+
+* 検査。14 個の検査が `ok` だった。`check.sh` は、master を取り込んだ木（`71c93ee9`）で、3168 個のプログラムで、差が 0 だった。
+* `methods-in-one-instance` の命令数の比は、この単位の後では、まだ 2.1 を超える。残りは、単位 5 が直す所（`InstanceMethodsMatchTypeclass` と `method_map`）である。
+* 計画と違う所は、2つである。
+** `get_instance_method_from_instance_id_and_method_name` は、組の表で引いた ID を、`get_instance_method` を呼ばずに、ID の表で直に引く。外れたときの報告を、いまの文面の1か所に保つためである。
+** 表に足す関数（`add_instance_method`）を置いた。
+* レビュー。コードのレビュアーの指摘は、1件である。型の名前 `ins_meth_env` が、略した名前のままである。検証役は、直さなくてよい、とした。`ins_meth_rec`、`ins_meth_id` と同じ略し方で、この型だけを変えると、隣と揃わなくなる。自分も、そう判断した。直していない。
+
+=== 単位 4（`f13def2c`）
+
+* 検査。14 個の検査は、実装役が実行して、`ok` だった。`check.sh` は、3170 個のプログラムで、差が 0 だった。`union-per-type` の 1600 個と 3200 個の命令数の比は、2.1 より小さかった。この2つは、自分でも実行した。`get_typeclass_methods` と `get_union_cases` から `List.rev` を外すと、単位 1 の表のテストが落ちることを、実装役が、書き直したコードでも見た。
+* 計画と違う所は、ない。計画が決めていなかった所は、次のとおりである。
+** 表のモジュールは、キーの型が同じでも、持つものごとに分けた（`UnionsById`、`UnionCasesByUnionId`、`TypeclassesById`、`TypeclassMethodsByTypeclassId`）。
+** `decl_env` の欄の名前を、2つ変えた（`union_cases_by_union_id`、`typeclass_methods_by_typeclass_id`）。何で引く表かを、名前で言うためである。
+** リストを引く関数を、2つ置いた（`union_cases_of_union_in`、`typeclass_methods_of_typeclass_in`）。
+
+=== 単位 2 から 4 の後始末
+
+`lib/Id.ml` と `lib/Id.mli` の `union_id`、`typeclass_id`、`instance_id` から、`eq` の導出を外した。計画は、`ins_meth_id` の導出だけを挙げていた（単位 3）。単位 2 から 4 で、リストをたどって ID を比べる所がなくなり、この3つの等値の関数も、呼ぶ所がなくなった。3つは `decl_id` の別名なので、導出を残しても、検査は落ちない。使わない関数なので、消した。ビルド、単体テスト、`check.sh`（3170 個のプログラムで、差が 0）、使われない公開の検査、実行されない行の検査を通した。
 
 == セルフレビュー
 

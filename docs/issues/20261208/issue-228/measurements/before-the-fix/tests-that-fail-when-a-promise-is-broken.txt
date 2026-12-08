@@ -1,5 +1,5 @@
-# 約束を破る変異を、4c72bb00 の木に1つずつ入れてビルドし、test-programs/runner.py を通した結果。2026-12-08。
-# 変異の名前、変異の行（- が元、+ が変異）、落ちたテストの順に並ぶ。スイートの木は 7efca2ee。
+# 約束を破る変異を、1504c2cc の木に1つずつ入れてビルドし、test-programs/runner.py を通した結果。2026-12-08。
+# 変異の名前、変異の行（- が元、+ が変異）、落ちたテストの順に並ぶ。スイートの木は ddbb3352。
 == typeclass-methods-newest-first
 -  List.rev (List.filter is_method_of_the_typeclass decls.typeclass_methods)
 +  (List.filter is_method_of_the_typeclass decls.typeclass_methods)
@@ -42,3 +42,8 @@
 -  (module_instances env id) @ instances_imported_by_module
 +  let _ = instances_imported_by_module in let _ = id in let (Env { instances; _ }) = env in instances
 008-typeclasses                                016-private-instance                           FAIL
+008-typeclasses                                029-public-instance-of-a-module-that-is-not-imported-is-not-visible  FAIL
+== public-instances-of-every-module-are-imported
+-  List.filter is_public (module_instances env id)
++  let _ = id in let (Env { instances; _ }) = env in List.filter is_public instances
+008-typeclasses                                029-public-instance-of-a-module-that-is-not-imported-is-not-visible  FAIL
