@@ -9,7 +9,7 @@
 だから、どれかの長さで、いちばん速い回が LIMIT_IN_SECONDS を超えたら、そこで止めて、終了コード 1 で終わる。
 限界は、起動の時間の揺れより十分に大きく、2 乗の作りの時間より十分に小さい値にしてある。
 
-いちばん長い引数は、Linux が1つの引数に許す長さ（131072 バイト）のすぐ下である。
+いちばん長い引数は、Linux が1つの引数に許す長さ（終端のバイトを含めて 131072 バイト）のすぐ下である。
 
 使い方（リポジトリのルートで）:
     python3 docs/issues/20261208/issue-227/observations/time-the-check-of-a-long-argument-that-is-not-utf-8.py ./zustral
