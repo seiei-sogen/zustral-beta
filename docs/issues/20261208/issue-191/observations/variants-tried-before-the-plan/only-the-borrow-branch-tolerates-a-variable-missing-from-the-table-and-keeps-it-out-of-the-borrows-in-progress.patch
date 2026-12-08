@@ -1,0 +1,35 @@
+diff --git a/lib/LinearityCheck.ml b/lib/LinearityCheck.ml
+index 40c59948..f676e6c4 100644
+--- a/lib/LinearityCheck.ml
++++ b/lib/LinearityCheck.ml
+@@ -569,7 +569,8 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
+      check_loop_body place tbl body
+   | TBorrow { original; mode; body; rename; ref_type; span; _ } ->
+      let place: place = place_inside place span in
+-     let state_before_borrow: var_state = get_state place tbl original in
++     let in_table: bool = Option.is_some (get_entry tbl original) in
++     let state_before_borrow: var_state = if in_table then get_state place tbl original else Unconsumed in
+      let state_during_borrow: var_state =
+        match (mode, state_before_borrow) with
+        | (Read, (Unconsumed | BorrowedRead)) ->
+@@ -579,9 +580,9 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
+        | (Read, (BorrowedWrite | Consumed)) | ((Write | Reborrow), (BorrowedRead | BorrowedWrite | Consumed)) ->
+           linearity_error place (CannotBorrow { mode; name = original; state = reported_state state_before_borrow })
+      in
+-     let tbl: state_tbl = update_tbl place tbl original state_during_borrow in
++     let tbl: state_tbl = if in_table then update_tbl place tbl original state_during_borrow else tbl in
+      let borrows_in_progress_outside: borrow_in_progress list = tbl.borrows_in_progress in
+-     let tbl: state_tbl = { tbl with borrows_in_progress = { borrowed_variable = original; state_during_borrow } :: borrows_in_progress_outside } in
++     let tbl: state_tbl = if in_table then { tbl with borrows_in_progress = { borrowed_variable = original; state_during_borrow } :: borrows_in_progress_outside } else tbl in
+      (* Add the rename. *)
+      let tbl: state_tbl = add_entry place tbl rename ref_type in
+      (* Traverse the body. *)
+@@ -589,7 +590,7 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
+      let tbl: state_tbl = { tbl with borrows_in_progress = borrows_in_progress_outside } in
+      (* The borrow ends. A read borrow that began inside another read borrow
+         leaves the variable borrowed: the outer borrow goes on. *)
+-     let tbl: state_tbl = update_tbl place tbl original state_before_borrow in
++     let tbl: state_tbl = if in_table then update_tbl place tbl original state_before_borrow else tbl in
+      (* Remove the rename from the table. *)
+      let tbl: state_tbl = remove_entry place tbl rename in
+      tbl
