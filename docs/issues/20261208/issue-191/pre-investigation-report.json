@@ -1,1 +1,1523 @@
-{}
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #191: `for` ループの変数を借用すると、線形性の検査が内部エラーで止まる",
+    "generated_at": "2026-12-08T02:27:32Z",
+    "repo_root": "/home/user/zustral-beta",
+    "git_ref": "claude/jolly-pascal-fwrwd6 c2f674d9da4c468c7deffda71da16768c5401e74。コンパイラ、テスト、文書の木は、origin/master の e6e79e31cdaafdab341be4732cbe2ce959ca3b92 と同じである。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "ループの変数は、どの段でどう扱われるか。変数を名前で指す書き方の1つ1つを、線形性の検査はどの引き方で表から引き、型検査はループの変数について通すか。どのテストが固定しているか。CI のどの検査を通す必要があるか。直す場所を決めるために選んだ。読み取り専用のサブエージェント1つに渡した。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "ループの変数を表に入れない作りは、誰がいつ決めたか。通す案と断る案のどちらにするかは、決まっているか。所有者の判断は、どう記録するか。直し方が言語の規則の選択を含むので選んだ。記録は自分で読んだ。"
+      }
+    ],
+    "omitted": "related_files は、how の報告の 20 件である。CI の検査のスクリプト（tools/refactoring/ の各ファイル）は、how.ci_gates から辿れるので、一覧には入れていない。"
+  },
+  "problem": {
+    "summary": "`for` ループの変数を読みで借用する（`peek(&i)`）と、型検査は通すのに、線形性の検査が「variable `i` not in state table」の内部エラー（終了コード 255）で止まる。`TFor` の枝がループの変数を状態の表に入れず、`TBorrow` の枝が名前で表を引くからである。",
+    "scope": "含めた範囲は、ループの変数が通る段（構文解析から C の生成まで）、変数を名前で指す書き方と線形性の検査の引き方、関係するテストと CI の検査、経緯の記録である。外した範囲は、`lib/LinearityCheck.ml` を分けるリファクタリング、`for` の範囲の規則（#192、#217。直してある）、上流の Austral への報告である。"
+  },
+  "related_files": [
+    {
+      "path": "lib/LinearityCheck.ml",
+      "relevance": "high",
+      "role": "The linearity check. The crash site: TBorrow looks up the borrowed name with a failing lookup, and TFor never adds the loop variable to the state table.",
+      "key_symbols": [
+        {
+          "name": "get_entry",
+          "kind": "function (tolerant lookup)",
+          "location": "lib/LinearityCheck.ml:160",
+          "note": "Returns an option; never fails."
+        },
+        {
+          "name": "get_entry_or_fail",
+          "kind": "function (failing lookup)",
+          "location": "lib/LinearityCheck.ml:163",
+          "note": "Raises internal_err 'variable `x` not in state table' at line 170. This is the message of issue #191."
+        },
+        {
+          "name": "add_entry",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:175",
+          "note": "Adds as Unconsumed; raises internal_err if the name is already in the table (line 182)."
+        },
+        {
+          "name": "update_tbl",
+          "kind": "function (failing lookup)",
+          "location": "lib/LinearityCheck.ml:200",
+          "note": "Calls get_entry_or_fail."
+        },
+        {
+          "name": "remove_entry",
+          "kind": "function (failing lookup)",
+          "location": "lib/LinearityCheck.ml:204",
+          "note": "Calls get_entry_or_fail; reports ForgotToConsume only for a linear-ish type that is not consumed."
+        },
+        {
+          "name": "get_state",
+          "kind": "function (failing lookup)",
+          "location": "lib/LinearityCheck.ml:291",
+          "note": "Calls get_entry_or_fail."
+        },
+        {
+          "name": "check_variables_consumed_by_expression",
+          "kind": "function (tolerant lookup)",
+          "location": "lib/LinearityCheck.ml:411",
+          "note": "Uses IdentifierMap.find_opt at line 415, so a name used in an expression but absent from the table is skipped. Its comment (line 410) says the loop variable is not in the table."
+        },
+        {
+          "name": "check_later_expression_consumes_no_variable_borrowed_for_earlier_one",
+          "kind": "function (failing lookup)",
+          "location": "lib/LinearityCheck.ml:435",
+          "note": "Looks up each borrowed_variable of a temporary's initializer with get_entry_or_fail (line 438) and update_tbl (line 443) (#217)."
+        },
+        {
+          "name": "check_stmt / TFor branch",
+          "kind": "match arm",
+          "location": "lib/LinearityCheck.ml:562",
+          "note": "Ignores the loop name (pattern `_` in the second position) and calls check_loop_body."
+        },
+        {
+          "name": "check_stmt / TBorrow branch",
+          "kind": "match arm",
+          "location": "lib/LinearityCheck.ml:570",
+          "note": "get_state at 572, update_tbl at 582 and 592, add_entry of the rename at 586, remove_entry of the rename at 594."
+        },
+        {
+          "name": "check_loop_body",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:623",
+          "note": "Compares states before and after the body with get_entry (tolerant) over trim_free of the table after the body."
+        },
+        {
+          "name": "linearity_check",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:675",
+          "note": "Starts from empty_tbl and adds the parameters (init_tbl, line 669)."
+        }
+      ]
+    },
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "high",
+      "role": "Type checker of statements. Binds the loop variable in the lexical environment and decides which borrows and assignments of an immutable local are accepted.",
+      "key_symbols": [
+        {
+          "name": "augment_for",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:405",
+          "note": "Pushes the loop variable with type index_type and source VarLocal Immutable (line 411), checks the body, then removes it (line 413). Builds TFor (span, name, i', f', b')."
+        },
+        {
+          "name": "augment_let_loop_bound",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:216",
+          "note": "Types each lifted bound as a temporary of type Index (TLetTmp, VarLocal Mutable) or raises ForBoundNotIndex (line 223)."
+        },
+        {
+          "name": "augment_borrow",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:415",
+          "note": "Mode check at lines 428-453: Read is accepted for any variable (430); Write on VarLocal Immutable raises CannotBorrowImmutableVarMutably (435); Reborrow passes the mode check (450) but raises ReborrowOfNonMutableReference unless the type is a WriteRef (486). Sets origin WrittenBorrow/AnonymousBorrow (503/507) and pushes the rename as VarLocal Immutable (509)."
+        },
+        {
+          "name": "augment_assign_var",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:327",
+          "note": "Rejects VarLocal Immutable with CantAssignToImmutableVar (344)."
+        },
+        {
+          "name": "augment_let",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:187",
+          "note": "Calls check_var_doesnt_collide_with_decl (190); augment_for does not."
+        }
+      ]
+    },
+    {
+      "path": "lib/LexEnv.mli",
+      "relevance": "medium",
+      "role": "The lexical environment and the var_source tag.",
+      "key_symbols": [
+        {
+          "name": "var_source",
+          "kind": "type",
+          "location": "lib/LexEnv.mli:20",
+          "note": "Only VarParam and VarLocal of mutability. There is no tag for a loop variable."
+        },
+        {
+          "name": "push_var",
+          "kind": "function",
+          "location": "lib/LexEnv.mli:37",
+          "note": "Raises VariableAlreadyExists when the name is in scope (lib/LexEnv.ml:54-59)."
+        }
+      ]
+    },
+    {
+      "path": "lib/Stages.ml",
+      "relevance": "high",
+      "role": "The AST types of every stage.",
+      "key_symbols": [
+        {
+          "name": "Ast.AFor",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:45",
+          "note": "span, name, initial, final, body."
+        },
+        {
+          "name": "AstLC.LetLoopBound",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:192",
+          "note": "A temporary that holds a bound of a for loop."
+        },
+        {
+          "name": "AstDB.ABorrow",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:346",
+          "note": "declared_reference is an option: None for an anonymous borrow."
+        },
+        {
+          "name": "Tast.borrow_origin",
+          "kind": "type",
+          "location": "lib/Stages.ml:506",
+          "note": "WrittenBorrow or AnonymousBorrow."
+        },
+        {
+          "name": "Tast.TFor",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:532",
+          "note": "span * identifier * texpr * texpr * tstmt. No type and no source tag for the variable."
+        },
+        {
+          "name": "Tast.TBorrow",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:533",
+          "note": "original is a plain identifier; also rename, region, orig_type, ref_type, body, mode, origin."
+        },
+        {
+          "name": "Tast.TLocalVar",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:558",
+          "note": "How a use of the loop variable is typed."
+        },
+        {
+          "name": "Mtast.MFor",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:686",
+          "note": "identifier * mexpr * mexpr * mstmt."
+        }
+      ]
+    },
+    {
+      "path": "lib/LiftControlPass.ml",
+      "relevance": "medium",
+      "role": "Lifts the two for bounds into temporaries (LetLoopBound).",
+      "key_symbols": [
+        {
+          "name": "lift / Ast.AFor arm",
+          "kind": "match arm",
+          "location": "lib/LiftControlPass.ml:111",
+          "note": "Two fresh temporaries, then AFor with initial=Temporary tmp_initial and final=Temporary tmp_final; the loop name is passed through unchanged."
+        }
+      ]
+    },
+    {
+      "path": "lib/DesugarBorrows.ml",
+      "relevance": "high",
+      "role": "Turns anonymous borrow expressions into borrow statements around the statement that holds them.",
+      "key_symbols": [
+        {
+          "name": "lift_borrows",
+          "kind": "function",
+          "location": "lib/DesugarBorrows.ml:34",
+          "note": "BorrowExpr (43) and Reborrow (48) become Variable rename and are collected in acc."
+        },
+        {
+          "name": "make_rename",
+          "kind": "function",
+          "location": "lib/DesugarBorrows.ml:19",
+          "note": "The rename is <name>_tmp_ref<N>."
+        },
+        {
+          "name": "wrap_stmt_with_borrows_at",
+          "kind": "function",
+          "location": "lib/DesugarBorrows.ml:142",
+          "note": "Builds AstDB.ABorrow with declared_reference = None and region _tmp_region_<N>."
+        },
+        {
+          "name": "transform_stmt / AFor arm",
+          "kind": "match arm",
+          "location": "lib/DesugarBorrows.ml:232",
+          "note": "Borrows in the bounds wrap the whole for statement; the body is transformed on its own."
+        }
+      ]
+    },
+    {
+      "path": "lib/DesugarPaths.ml",
+      "relevance": "medium",
+      "role": "Desugars paths and lvalues; a read path borrows its head, an lvalue path write-borrows its head, a ref path borrows nothing.",
+      "key_symbols": [
+        {
+          "name": "desugar_path_inner",
+          "kind": "function",
+          "location": "lib/DesugarPaths.ml:28",
+          "note": "Base case: Variable head for a ref transform, BorrowExpr (mode, head) otherwise."
+        },
+        {
+          "name": "transform_lvalue",
+          "kind": "function",
+          "location": "lib/DesugarPaths.ml:94",
+          "note": "desugar_path with WriteBorrow."
+        },
+        {
+          "name": "transform_stmt / AAssign arm",
+          "kind": "match arm",
+          "location": "lib/DesugarPaths.ml:105",
+          "note": "LValue (name, []) becomes AAssignVar; a non-empty path becomes AAssign."
+        }
+      ]
+    },
+    {
+      "path": "lib/Parser.mly",
+      "relevance": "medium",
+      "role": "Grammar of for, borrow statement, borrow expressions and assignment.",
+      "key_symbols": [
+        {
+          "name": "statement / FOR",
+          "kind": "grammar rule",
+          "location": "lib/Parser.mly:306",
+          "note": "FOR identifier FROM expression TO expression DO block END FOR SEMI gives CFor."
+        },
+        {
+          "name": "borrow_stmt",
+          "kind": "grammar rule",
+          "location": "lib/Parser.mly:359",
+          "note": "borrow r: &[T, R] := &x do ... end borrow; (mode &, &!, &~ at 368-371)."
+        },
+        {
+          "name": "atomic_expression borrows",
+          "kind": "grammar rule",
+          "location": "lib/Parser.mly:403",
+          "note": "&x, &!x (404), &~x (405) take a bare identifier."
+        }
+      ]
+    },
+    {
+      "path": "lib/CodeGen.ml",
+      "relevance": "medium",
+      "role": "C generation for MFor and MBorrow.",
+      "key_symbols": [
+        {
+          "name": "MFor arm",
+          "kind": "match arm",
+          "location": "lib/CodeGen.ml:370",
+          "note": "CExplicitBlock [CLet (v, size_t, initial); CFor (v, final, body)]."
+        },
+        {
+          "name": "MBorrow arm",
+          "kind": "match arm",
+          "location": "lib/CodeGen.ml:376",
+          "note": "Read/Write: CLet (rename, CPointer (gen_type orig_type), CAddressOf (CVar original)). AnonymousBorrow gives CBlock, WrittenBorrow gives CExplicitBlock."
+        }
+      ]
+    },
+    {
+      "path": "lib/CRenderer.ml",
+      "relevance": "low",
+      "role": "Renders C.",
+      "key_symbols": [
+        {
+          "name": "CFor arm",
+          "kind": "match arm",
+          "location": "lib/CRenderer.ml:135",
+          "note": "for (; v <= final; v++) { ... }"
+        }
+      ]
+    },
+    {
+      "path": "lib/LinearityErrors.ml",
+      "relevance": "medium",
+      "role": "The linearity error variants and their wording.",
+      "key_symbols": [
+        {
+          "name": "t",
+          "kind": "type",
+          "location": "lib/LinearityErrors.ml:52",
+          "note": "17 constructors, e.g. CannotBorrow (67), ReadWhileBorrowedWrite (63)."
+        },
+        {
+          "name": "render",
+          "kind": "function",
+          "location": "lib/LinearityErrors.ml:87",
+          "note": "One arm per constructor."
+        }
+      ]
+    },
+    {
+      "path": "lib/Error.ml",
+      "relevance": "low",
+      "role": "Error categories; linearity_error and internal_err.",
+      "key_symbols": [
+        {
+          "name": "linearity_error",
+          "kind": "function",
+          "location": "lib/Error.ml:96",
+          "note": "Raises Linearity e."
+        },
+        {
+          "name": "internal_err",
+          "kind": "function",
+          "location": "lib/Error.ml:106",
+          "note": "Raises Internal message; titled 'Internal Error' (line 153)."
+        }
+      ]
+    },
+    {
+      "path": "test/UnexecutedCheckerTest.ml",
+      "relevance": "medium",
+      "role": "OCaml unit tests that call LinearityCheck directly on hand-built Tast.",
+      "key_symbols": [
+        {
+          "name": "test_name_not_declared",
+          "kind": "unit test",
+          "location": "test/UnexecutedCheckerTest.ml:271",
+          "note": "Pins the get_entry_or_fail internal error text via TAssignVar of an undeclared name."
+        },
+        {
+          "name": "test_name_declared_twice",
+          "kind": "unit test",
+          "location": "test/UnexecutedCheckerTest.ml:264",
+          "note": "Pins the add_entry duplicate internal error."
+        },
+        {
+          "name": "test_assign_temporary",
+          "kind": "unit test",
+          "location": "test/UnexecutedCheckerTest.ml:294",
+          "note": "Uses borrow_t (TBorrow helper at 281)."
+        }
+      ]
+    },
+    {
+      "path": "test-programs/runner.py",
+      "relevance": "medium",
+      "role": "End-to-end test runner.",
+      "key_symbols": [
+        {
+          "name": "collect_tests",
+          "kind": "function",
+          "location": "test-programs/runner.py:255",
+          "note": "Classifies each test directory by zustral-stderr.txt, program-stdout.txt, program-stderr.txt, cli.txt."
+        },
+        {
+          "name": "_test_cmd",
+          "kind": "function",
+          "location": "test-programs/runner.py:392",
+          "note": "Default command: compile Test.zum --entrypoint=Test:main --error-format=json."
+        },
+        {
+          "name": "_run_failure_test",
+          "kind": "function",
+          "location": "test-programs/runner.py:543",
+          "note": "Fails if exit code is 0; compares trimmed stderr with zustral-stderr.txt exactly."
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/build-and-test.yml",
+      "relevance": "medium",
+      "role": "CI gates.",
+      "key_symbols": []
+    },
+    {
+      "path": "tools/refactoring/measure.sh",
+      "relevance": "medium",
+      "role": "Per-file metrics compared with tools/refactoring/expected/metrics.tsv.",
+      "key_symbols": [
+        {
+          "name": "metrics",
+          "kind": "function",
+          "location": "tools/refactoring/measure.sh:169",
+          "note": "Columns lines, raise, internal and others."
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/unpinned-messages.py",
+      "relevance": "medium",
+      "role": "Every literal piece of an error message must appear in some expected output.",
+      "key_symbols": []
+    },
+    {
+      "path": "tools/refactoring/coverage.sh",
+      "relevance": "medium",
+      "role": "Instrumented build; every line executed (--unexecuted --check) and every error wording shown (--messages).",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/walkthrough.md",
+      "relevance": "medium",
+      "role": "Prose walkthrough of the passes; its linearity section states that every variable is in the table.",
+      "key_symbols": []
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "Lists #191 as awaiting the owner's decision.",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "Parser",
+      "path": "lib/Parser.mly",
+      "responsibility": "Parses `for i from a to b do ... end for;` into CFor, borrow statements into CBorrow, and `&x`, `&!x`, `&~x` into CBorrowExpr/CReborrow.",
+      "collaborators": [
+        "lib/Lexer.mll",
+        "lib/Cst.ml"
+      ]
+    },
+    {
+      "component": "AbstractionPass",
+      "path": "lib/AbstractionPass.ml",
+      "responsibility": "CST to Ast; CFor becomes Ast.AFor with the name unchanged; borrow expressions keep a qualified identifier.",
+      "collaborators": [
+        "lib/CombiningPass.ml"
+      ]
+    },
+    {
+      "component": "DesugaringPass",
+      "path": "lib/DesugaringPass.ml",
+      "responsibility": "Runs, per body, the #192 check, then LiftControlPass.lift, then DesugarPaths.transform_stmt, then DesugarBorrows.transform_stmt.",
+      "collaborators": [
+        "lib/LiftControlPass.ml",
+        "lib/DesugarPaths.ml",
+        "lib/DesugarBorrows.ml",
+        "lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml"
+      ]
+    },
+    {
+      "component": "TypingPass",
+      "path": "lib/TypingPass.ml",
+      "responsibility": "Binds the loop variable as an immutable local of type Index and decides which borrows and assignments are legal.",
+      "collaborators": [
+        "lib/LexEnv.ml",
+        "lib/TypeCheckExpr.ml",
+        "lib/Env.ml"
+      ]
+    },
+    {
+      "component": "LinearityCheck",
+      "path": "lib/LinearityCheck.ml",
+      "responsibility": "Walks each body in execution order with a state table of variables; the loop variable is never added.",
+      "collaborators": [
+        "lib/LinearityErrors.ml",
+        "lib/Error.ml"
+      ]
+    },
+    {
+      "component": "Monomorphize and CodeGen",
+      "path": "lib/CodeGen.ml",
+      "responsibility": "TFor becomes MFor and then a C block with a size_t loop variable; a borrow becomes a pointer to the C local.",
+      "collaborators": [
+        "lib/Monomorphize.ml",
+        "lib/CRenderer.ml"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "The for loop variable is an ordinary identifier through every stage: no stage gives it a distinct tag. The type checker binds it as VarLocal Immutable of type Index (lib/TypingPass.ml:411), and its uses become TLocalVar, exactly like a `let`. The linearity check adds parameters, `let`, destructuring and case bindings, temporaries and borrow renames to its state table, but its TFor arm (lib/LinearityCheck.ml:562) never adds the loop name. Expression uses survive because check_variables_consumed_by_expression skips names that are not in the table (lib/LinearityCheck.ml:415). A read borrow `&i` is accepted by the type checker (lib/TypingPass.ml:430), and the desugaring turns it into a TBorrow statement around the statement that holds it (lib/DesugarBorrows.ml:142). That arm looks `i` up with get_state (lib/LinearityCheck.ml:572), which raises the internal error of get_entry_or_fail (lib/LinearityCheck.ml:170). After the linearity check, nothing would object: the C code declares `size_t i` and takes `&i` (lib/CodeGen.ml:373, lib/CodeGen.ml:393).",
+    "key_concepts": [
+      {
+        "name": "state table",
+        "meaning": "A map from variable name to type, state (Unconsumed, BorrowedRead, BorrowedWrite, Consumed) and last-change number, plus the borrows in progress and the initializers of temporaries.",
+        "evidence": "lib/LinearityCheck.ml:117"
+      },
+      {
+        "name": "failing vs tolerant lookup",
+        "meaning": "get_entry, the TAssignTmp lookup and find_opt in expressions tolerate a missing name. get_entry_or_fail, get_state, update_tbl and remove_entry raise an internal error.",
+        "evidence": "lib/LinearityCheck.ml:163"
+      },
+      {
+        "name": "anonymous borrow",
+        "meaning": "`&x`, `&!x`, `&~x` in an expression become a variable named <x>_tmp_ref<N>, and the enclosing statement is wrapped in a borrow statement with declared_reference None and origin AnonymousBorrow.",
+        "evidence": "lib/DesugarBorrows.ml:43"
+      },
+      {
+        "name": "loop bound temporaries",
+        "meaning": "LiftControlPass moves both bounds into LetLoopBound temporaries before the for, so TFor's bounds are TTemporary expressions (#192).",
+        "evidence": "lib/LiftControlPass.ml:111"
+      },
+      {
+        "name": "Free universe",
+        "meaning": "Index is Integer, so FreeUniverse. A Free variable is never set to Consumed, is dropped by trim_free before loop and branch comparisons, and causes no ForgotToConsume. Under a write borrow, though, reading it is still an error (ReadWhileBorrowedWrite, #179).",
+        "evidence": "lib/TypeSystem.ml:15"
+      },
+      {
+        "name": "var_source",
+        "meaning": "The lexical environment's only tags are VarParam and VarLocal Immutable/Mutable. The loop variable shares VarLocal Immutable with `let` variables and borrow renames.",
+        "evidence": "lib/LexEnv.mli:20"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "Source `for i from 0 to 2 do ... end for;` (life of the loop variable, target A)",
+        "steps": [
+          {
+            "location": "lib/Lexer.mll:114",
+            "symbol": "FOR token",
+            "action": "`for`, `from` (116), `to` (117) are keywords; identifiers start with a letter (43)."
+          },
+          {
+            "location": "lib/Parser.mly:306",
+            "symbol": "statement",
+            "action": "Builds CFor (span, name, initial, final, body) (Cst at lib/Cst.ml:112)."
+          },
+          {
+            "location": "lib/AbstractionPass.ml:43",
+            "symbol": "abs_stmt",
+            "action": "Ast.AFor {span; name; initial; final; body}; the name is an unqualified identifier (lib/Stages.ml:45)."
+          },
+          {
+            "location": "lib/Compiler.ml:91",
+            "symbol": "compile_mod",
+            "action": "After check_returns, calls DesugaringPass.desugar (lib/DesugaringPass.ml:16-19)."
+          },
+          {
+            "location": "lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml:21",
+            "symbol": "check_expressions_lifted_apart_of_every_statement_share_no_mutably_borrowed_variable",
+            "action": "#192: rejects a write borrow in one bound and a use in the other; recurses into the body. The loop name is ignored."
+          },
+          {
+            "location": "lib/LiftControlPass.ml:111",
+            "symbol": "lift",
+            "action": "ABlock (LetLoopBound (tmp_initial, InitialLoopBound, e1), LetLoopBound (tmp_final, FinalLoopBound, e2)) followed by AstLC.AFor with Temporary bounds; the name is passed through."
+          },
+          {
+            "location": "lib/DesugarPaths.ml:130",
+            "symbol": "transform_stmt",
+            "action": "AstDP.AFor, identity on the name."
+          },
+          {
+            "location": "lib/DesugarBorrows.ml:232",
+            "symbol": "transform_stmt",
+            "action": "AstDB.AFor; anonymous borrows of the (already temporary) bounds would wrap the for. In practice they sit in the LetLoopBound statements (lib/DesugarBorrows.ml:203)."
+          },
+          {
+            "location": "lib/TypingPass.ml:216",
+            "symbol": "augment_let_loop_bound",
+            "action": "Each bound becomes TLetTmp (tmp, Index, value), pushed as VarLocal Mutable."
+          },
+          {
+            "location": "lib/TypingPass.ml:405",
+            "symbol": "augment_for",
+            "action": "Infers the bounds, push_var name index_type (VarLocal Immutable) at 411, checks the body, returns TFor (span, name, i', f', b') and remove_var name (413). A name already in scope raises VariableAlreadyExists (lib/LexEnv.ml:58)."
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:676",
+            "symbol": "variable lookup (get_variable gives VarLexical (VarLocal _))",
+            "action": "A use of `i` in the body becomes TLocalVar (i, Index)."
+          },
+          {
+            "location": "lib/LinearityCheck.ml:562",
+            "symbol": "check_stmt TFor",
+            "action": "Runs the #217 re-check of the bounds, check_expr on start and final, then check_loop_body. The loop name is not added to the table."
+          },
+          {
+            "location": "lib/EvaluationOrderOfStatement.ml:64",
+            "symbol": "fix_evaluation_order_of_statement",
+            "action": "Only recurses into the body."
+          },
+          {
+            "location": "lib/Monomorphize.ml:385",
+            "symbol": "monomorphize_stmt",
+            "action": "TFor becomes MFor (name, start, final, body)."
+          },
+          {
+            "location": "lib/CodeGen.ml:370",
+            "symbol": "gen_stmt MFor",
+            "action": "CExplicitBlock [CLet (i, CBuiltinType CSizeType, Some initial); CFor (i, final, body)]."
+          },
+          {
+            "location": "lib/CRenderer.ml:135",
+            "symbol": "render_stmt CFor",
+            "action": "`{ size_t i = _t1; for (; i <= _t2; i++) { ... } }` (inferred shape; temporaries named _t<N>, lib/Identifier.ml:62)."
+          }
+        ],
+        "result": "The loop variable is an immutable local of type Index, emitted as a C size_t. The type checker knows it, but the linearity table never holds it."
+      },
+      {
+        "trigger": "`peek(&i);` inside the loop body (the crash, issue #191)",
+        "steps": [
+          {
+            "location": "lib/Parser.mly:403",
+            "symbol": "atomic_expression",
+            "action": "CBorrowExpr (span, ReadBorrow, i)."
+          },
+          {
+            "location": "lib/AbstractionPass.ml:101",
+            "symbol": "abs_expr",
+            "action": "BorrowExpr (ReadBorrow, qualified i)."
+          },
+          {
+            "location": "lib/DesugarBorrows.ml:43",
+            "symbol": "lift_borrows",
+            "action": "Replaces it by Variable i_tmp_ref<N> and records {original=i; rename; mode=Read}."
+          },
+          {
+            "location": "lib/DesugarBorrows.ml:242",
+            "symbol": "transform_stmt ADiscarding",
+            "action": "Wraps the statement: ABorrow {original=i; rename=i_tmp_ref<N>; declared_reference=None; region=_tmp_region_<M>; mode=Read; body=ADiscarding}."
+          },
+          {
+            "location": "lib/TypingPass.ml:430",
+            "symbol": "augment_borrow",
+            "action": "Read mode is accepted for any variable; ref_type = ReadRef (Index, region); origin AnonymousBorrow (507); builds TBorrow."
+          },
+          {
+            "location": "lib/LinearityCheck.ml:572",
+            "symbol": "check_stmt TBorrow",
+            "action": "get_state place tbl i, then get_entry_or_fail fails, so internal_err \"variable `i` not in state table\" (line 170)."
+          }
+        ],
+        "result": "The compiler stops with an Internal Error. If the arm got past this point, update_tbl (582, 592) would fail the same way."
+      },
+      {
+        "trigger": "`printLn(i)` or `if i = 0 then` inside the loop body (tolerated today)",
+        "steps": [
+          {
+            "location": "lib/LinearityCheck.ml:241",
+            "symbol": "count_appearances_of_variables",
+            "action": "TLocalVar (i, _) counts i once."
+          },
+          {
+            "location": "lib/LinearityCheck.ml:415",
+            "symbol": "check_variables_consumed_by_expression",
+            "action": "IdentifierMap.find_opt i tbl.rows is None, so i is dropped from the check."
+          }
+        ],
+        "result": "Expression uses of the loop variable pass silently. That is why only borrows crash."
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "Two sequential loops may reuse a name (`for a ... end for; for a ... end for;`). If the fix adds the loop variable with add_entry, it must remove it when the loop ends, or the second loop hits the add_entry duplicate internal error. An existing passing test does exactly this.",
+        "evidence": [
+          "lib/LinearityCheck.ml:182",
+          "test-programs/suites/036-type-checker-paths/044-names-free-after-their-scope/Test.zum:16"
+        ]
+      },
+      {
+        "description": "Patching only the TBorrow arm does not cover the #217 re-check. When a borrow of the loop variable wraps a lifted temporary (a nested for bound `for j from f(&i) to g(i)`, or an assignment right side `a[k] := f(&i)`), the borrowed variable is recorded in initializers_of_temporaries. The TFor and TAssign arms then call get_entry_or_fail and update_tbl on it (inferred from the code; no test).",
+        "evidence": [
+          "lib/LinearityCheck.ml:438",
+          "lib/LinearityCheck.ml:443",
+          "lib/LinearityCheck.ml:466",
+          "lib/LinearityCheck.ml:564",
+          "lib/LinearityCheck.ml:513"
+        ]
+      },
+      {
+        "description": "Adding the loop variable to the table before check_loop_body is safe for the loop comparison. Index is Free, so trim_free drops it and its state never becomes Consumed. remove_entry raises no ForgotToConsume for a Free type. TReturn inside the loop skips Free variables.",
+        "evidence": [
+          "lib/LinearityCheck.ml:194",
+          "lib/LinearityCheck.ml:206",
+          "lib/LinearityCheck.ml:381",
+          "lib/LinearityCheck.ml:613"
+        ]
+      },
+      {
+        "description": "Once the loop variable is in the table, the #179 rule applies to it: a read of `i` in the same statement as a write borrow of `i` would be an error. But `&!i` and `&~i` are already rejected by the type checker for an immutable local, so only read borrows reach the check (inferred).",
+        "evidence": [
+          "lib/LinearityCheck.ml:405",
+          "lib/TypingPass.ml:435",
+          "lib/TypingPass.ml:486"
+        ]
+      },
+      {
+        "description": "docs/walkthrough.md says every variable, of any universe, is in the table, and lists what is added (parameters, let, case bindings). That is false for the for-loop variable today. The fix should make the sentence true, or the doc should be corrected.",
+        "evidence": [
+          "docs/walkthrough.md:149",
+          "docs/walkthrough.md:151"
+        ]
+      },
+      {
+        "description": "The get_entry_or_fail internal-error line must stay executed for the coverage gate. Today only the unit test test_name_not_declared executes it, through TAssignVar.",
+        "evidence": [
+          "test/UnexecutedCheckerTest.ml:271",
+          "lib/LinearityCheck.ml:170",
+          ".github/workflows/build-and-test.yml:77"
+        ]
+      },
+      {
+        "description": "In C, the loop variable is declared with CSizeType (`size_t`), while the borrow's pointer type comes from gen_type of Index (`au_index_t`). The two are compatible only because au_index_t is a typedef of size_t.",
+        "evidence": [
+          "lib/CodeGen.ml:373",
+          "lib/CRenderer.ml:211",
+          "lib/prelude.c:26"
+        ]
+      },
+      {
+        "description": "augment_for does not call check_var_doesnt_collide_with_decl, unlike augment_let and augment_borrow. A loop variable named like a module declaration is not rejected there (inferred; unrelated to #191).",
+        "evidence": [
+          "lib/TypingPass.ml:190",
+          "lib/TypingPass.ml:418",
+          "lib/TypingPass.ml:405"
+        ]
+      },
+      {
+        "description": "The doc comment of Tast.TCast says LiftControlPass puts an Index cast around the for bounds. The pass now emits LetLoopBound, typed by augment_let_loop_bound without a cast, so the comment looks stale (inferred).",
+        "evidence": [
+          "lib/Stages.ml:581",
+          "lib/LiftControlPass.ml:119",
+          "lib/TypingPass.ml:221"
+        ]
+      },
+      {
+        "description": "Line counts of lib/LinearityCheck.ml (707) and its raise/internal counts are recorded. Any change to the file must re-record metrics.tsv with measure.sh --record.",
+        "evidence": [
+          "tools/refactoring/expected/metrics.tsv:66"
+        ]
+      }
+    ],
+    "constructs_that_name_a_variable": [
+      {
+        "construct": "anonymous read borrow",
+        "surface_syntax": "f(&i)",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/DesugarBorrows.ml:43",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state, plus update_tbl at 582 and 592: failing",
+        "type_checker_accepts_for_loop_variable": "yes",
+        "evidence": [
+          "lib/TypingPass.ml:430",
+          "lib/DesugarBorrows.ml:142",
+          "lib/LinearityCheck.ml:170"
+        ],
+        "tests": [
+          "test-programs/suites/007-borrowing/002-anon-read"
+        ]
+      },
+      {
+        "construct": "written borrow statement, read mode",
+        "surface_syntax": "borrow r: &[Index, R] := &i do ... end borrow;",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/TypingPass.ml:178",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state: failing",
+        "type_checker_accepts_for_loop_variable": "yes",
+        "evidence": [
+          "lib/Parser.mly:359",
+          "lib/TypingPass.ml:430",
+          "lib/TypingPass.ml:503"
+        ],
+        "tests": [
+          "test-programs/suites/007-borrowing/016-borrow-free"
+        ]
+      },
+      {
+        "construct": "anonymous or written write borrow",
+        "surface_syntax": "f(&!i) / borrow r: &![Index, R] := &!i do",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/DesugarBorrows.ml:43",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state: failing (unreachable for a loop variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/TypingPass.ml:435",
+          "lib/TypeErrors.ml:169"
+        ],
+        "tests": [
+          "test-programs/suites/015-mutability/003-cant-mutborrow-let",
+          "test-programs/suites/015-mutability/004-cant-anon-mutborrow-let"
+        ]
+      },
+      {
+        "construct": "reborrow",
+        "surface_syntax": "f(&~i) / borrow r: &![T, R] := &~i do",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/DesugarBorrows.ml:48",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state: failing (unreachable for a loop variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/TypingPass.ml:450",
+          "lib/TypingPass.ml:486"
+        ],
+        "tests": [
+          "test-programs/suites/033-type-checker-errors/015-reborrow-non-mutable-reference"
+        ]
+      },
+      {
+        "construct": "read path",
+        "surface_syntax": "i.f / i[k] / i->f",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/DesugarPaths.ml:36",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state: failing (unreachable for a loop variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/DesugarPaths.ml:45",
+          "lib/TypeCheckExpr.ml:805",
+          "lib/TypeCheckExpr.ml:915"
+        ],
+        "tests": []
+      },
+      {
+        "construct": "reference path (ref transform)",
+        "surface_syntax": "&(i.f)",
+        "typed_node": "lib/Stages.ml:558",
+        "created_by": "lib/DesugarPaths.ml:33",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:415 find_opt: tolerant (no borrow is made; the head stays a Variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/DesugarPaths.ml:48",
+          "lib/TypeCheckExpr.ml:796"
+        ],
+        "tests": []
+      },
+      {
+        "construct": "assignment to the variable",
+        "surface_syntax": "i := e;",
+        "typed_node": "lib/Stages.ml:525",
+        "created_by": "lib/DesugarPaths.ml:108",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:522 get_entry_or_fail: failing (unreachable for a loop variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/TypingPass.ml:344",
+          "lib/GenericErrors.ml:71"
+        ],
+        "tests": [
+          "test-programs/suites/015-mutability/001-cant-assign-let"
+        ]
+      },
+      {
+        "construct": "path assignment",
+        "surface_syntax": "i.f := e; / i[k] := e;",
+        "typed_node": "lib/Stages.ml:533",
+        "created_by": "lib/DesugarPaths.ml:94",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:572 get_state on a Write TBorrow around TAssign: failing (unreachable for a loop variable)",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/DesugarBorrows.ml:186",
+          "lib/TypingPass.ml:435"
+        ],
+        "tests": [
+          "test-programs/suites/033-type-checker-errors/026-assignment-to-a-slot-of-an-immutable-variable-points-at-the-assignment"
+        ]
+      },
+      {
+        "construct": "plain use in an expression (call argument, condition, index, bound)",
+        "surface_syntax": "printLn(i); if i = 0 then; a[i]; for j from i to 3",
+        "typed_node": "lib/Stages.ml:558",
+        "created_by": "lib/TypeCheckExpr.ml:676",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:415 IdentifierMap.find_opt: tolerant",
+        "type_checker_accepts_for_loop_variable": "yes",
+        "evidence": [
+          "lib/LinearityCheck.ml:241",
+          "lib/LinearityCheck.ml:410"
+        ],
+        "tests": [
+          "test-programs/suites/036-type-checker-paths/044-names-free-after-their-scope",
+          "test-programs/suites/001-trivial/004-for-loop"
+        ]
+      },
+      {
+        "construct": "temporary initializer recorded under a borrow (#217 re-check)",
+        "surface_syntax": "for j from f(&i) to g(i) do / a[k] := f(&i);",
+        "typed_node": "lib/Stages.ml:547",
+        "created_by": "lib/LiftControlPass.ml:111",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:438 get_entry_or_fail and 443 update_tbl: failing (reached only after the TBorrow arm passes)",
+        "type_checker_accepts_for_loop_variable": "yes",
+        "evidence": [
+          "lib/LinearityCheck.ml:467",
+          "lib/LinearityCheck.ml:564",
+          "lib/LinearityCheck.ml:513"
+        ],
+        "tests": []
+      },
+      {
+        "construct": "temporary assignment",
+        "surface_syntax": "(none; made by LiftControlPass for while conditions)",
+        "typed_node": "lib/Stages.ml:548",
+        "created_by": "lib/LiftControlPass.ml:107",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:474 get_entry: tolerant",
+        "type_checker_accepts_for_loop_variable": "unknown",
+        "evidence": [
+          "lib/LinearityCheck.ml:486"
+        ],
+        "tests": []
+      },
+      {
+        "construct": "shadowing the loop variable with let, destructuring, case binding, borrow rename or nested for",
+        "surface_syntax": "let i: T := e; / for i ... inside for i",
+        "typed_node": "lib/Stages.ml:522",
+        "created_by": "lib/TypingPass.ml:195",
+        "lookup_in_linearity_check": "lib/LinearityCheck.ml:457 add_entry: fails only on duplicates",
+        "type_checker_accepts_for_loop_variable": "no",
+        "evidence": [
+          "lib/LexEnv.ml:58"
+        ],
+        "tests": [
+          "test-programs/suites/036-type-checker-paths/045-for-variable-collides"
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "what_it_pins": "A for loop runs from 0 to 10 inclusive, and the loop variable is read in conditions.",
+        "path": "test-programs/suites/001-trivial/004-for-loop",
+        "kind": "e2e-pass",
+        "note": "Files: Test.zum, program-stdout.txt, README.md."
+      },
+      {
+        "what_it_pins": "The loop variable is passed as a call argument (printLn(a)), and two sequential loops reuse one name.",
+        "path": "test-programs/suites/036-type-checker-paths/044-names-free-after-their-scope",
+        "kind": "e2e-pass",
+        "note": "Breaks if the fix adds the loop name and does not remove it at the loop end."
+      },
+      {
+        "what_it_pins": "A for loop variable that collides with a let in scope is a Generic Error 'push_var: var with the name i already exists'.",
+        "path": "test-programs/suites/036-type-checker-paths/045-for-variable-collides",
+        "kind": "e2e-error",
+        "note": "zustral-stderr.txt is the JSON error."
+      },
+      {
+        "what_it_pins": "Consuming an outer linear variable inside a for body is ConsumedInLoop.",
+        "path": "test-programs/suites/006-linearity/007-outside-for-loop",
+        "kind": "e2e-error",
+        "note": "Example of the JSON expected-error format with kind 'Linearity Error'."
+      },
+      {
+        "what_it_pins": "Nested for loops with linear state.",
+        "path": "test-programs/suites/038-late-stage-paths/001-nested-loop-pending",
+        "kind": "e2e-pass",
+        "note": ""
+      },
+      {
+        "what_it_pins": "Anonymous read borrow of a let variable.",
+        "path": "test-programs/suites/007-borrowing/002-anon-read",
+        "kind": "e2e-pass",
+        "note": "No output file: it must compile and run with no stdout."
+      },
+      {
+        "what_it_pins": "Written borrow statement of a Free variable.",
+        "path": "test-programs/suites/007-borrowing/016-borrow-free",
+        "kind": "e2e-pass",
+        "note": ""
+      },
+      {
+        "what_it_pins": "#192/#217 rules across the two lifted for bounds.",
+        "path": "test-programs/suites/007-borrowing/042-read-in-one-bound-of-a-for-of-a-variable-that-the-other-bound-borrows-mutably",
+        "kind": "e2e-error",
+        "note": "Tests 042-063 of 007-borrowing cover for bounds. None borrows the loop variable."
+      },
+      {
+        "what_it_pins": "Mutable borrow of an immutable let, written and anonymous.",
+        "path": "test-programs/suites/015-mutability/004-cant-anon-mutborrow-let",
+        "kind": "e2e-error",
+        "note": "There is no loop-variable variant."
+      },
+      {
+        "what_it_pins": "Assignment to an immutable let.",
+        "path": "test-programs/suites/015-mutability/001-cant-assign-let",
+        "kind": "e2e-error",
+        "note": "There is no loop-variable variant."
+      },
+      {
+        "what_it_pins": "The text of the get_entry_or_fail internal error.",
+        "path": "test/UnexecutedCheckerTest.ml",
+        "kind": "ocaml-unit",
+        "note": "test_name_not_declared (line 271), test_name_declared_twice (264), test_assign_temporary (294), test_case_without_when_clauses (306); registered at lines 526-527. Run by `make test` (test/dune)."
+      },
+      {
+        "what_it_pins": "No test borrows, assigns or reborrows a for loop variable, and no expected output contains 'Internal'.",
+        "path": "test-programs/suites",
+        "kind": "e2e-pass",
+        "note": "Searches: grep -rli internal over *.txt under suites and cli returned nothing; a per-file grep for &i, &!i, &~i and `i :=` on each loop name over every Test.zum, standard/ and examples/ returned nothing."
+      }
+    ],
+    "ci_gates": [
+      {
+        "gate": "build",
+        "runs": ".github/workflows/build-and-test.yml:35",
+        "recorded_in": "lib/dune",
+        "what_a_change_must_update": "Warning 4 is an error (lib/dune:18): a new constructor needs an arm at every match on its type, and no catch-all arm is allowed."
+      },
+      {
+        "gate": "OCaml unit tests",
+        "runs": ".github/workflows/build-and-test.yml:38",
+        "recorded_in": "test/dune",
+        "what_a_change_must_update": "A new test module must be listed in test/dune names; a new case must be listed in the suite of its file (e.g. test/UnexecutedCheckerTest.ml:526)."
+      },
+      {
+        "gate": "end-to-end tests",
+        "runs": ".github/workflows/build-and-test.yml:41",
+        "recorded_in": "test-programs/suites/*/*/",
+        "what_a_change_must_update": "Add a test directory with Test.zum, README.md (one-line description), and program-stdout.txt or zustral-stderr.txt (JSON, from `python test-programs/runner.py --replace-stderr`)."
+      },
+      {
+        "gate": "command-line tests",
+        "runs": ".github/workflows/build-and-test.yml:44",
+        "recorded_in": "test-programs/cli/*/expected.txt",
+        "what_a_change_must_update": "Nothing, unless the CLI output changes."
+      },
+      {
+        "gate": "metrics equal the record",
+        "runs": ".github/workflows/build-and-test.yml:50",
+        "recorded_in": "tools/refactoring/expected/metrics.tsv",
+        "what_a_change_must_update": "Run tools/refactoring/measure.sh --record whenever a file's line count or its raise/internal/wildcard/etc. counts change (LinearityCheck.ml is recorded at 707 lines, raise 17, internal 2). By convention, the factory also writes docs/issues/<date>/issue-<n>/totals.txt from measure.sh --tree . (tools/refactoring/measure.sh:211)."
+      },
+      {
+        "gate": "no unused exports",
+        "runs": ".github/workflows/build-and-test.yml:53",
+        "recorded_in": "tools/refactoring/expected/unused-exports.txt",
+        "what_a_change_must_update": "Do not add a value to a .mli that nothing outside uses (LinearityCheck.mli exports only check_module_linearity and as_typed_module)."
+      },
+      {
+        "gate": "every error message has a test",
+        "runs": ".github/workflows/build-and-test.yml:56",
+        "recorded_in": "tools/refactoring/expected/unpinned-messages.txt",
+        "what_a_change_must_update": "Every string literal (4 chars or more) in a new render arm of lib/*Errors.ml must appear in some zustral-stderr.txt or cli expected.txt."
+      },
+      {
+        "gate": "no error escapes a stage",
+        "runs": ".github/workflows/build-and-test.yml:60",
+        "recorded_in": "tools/refactoring/escape-check.py",
+        "what_a_change_must_update": "Raise through Error helpers inside a stage wrapped by Outcome.catch (lib/LinearityCheck.ml:691 already does)."
+      },
+      {
+        "gate": "only the environment makes IDs",
+        "runs": ".github/workflows/build-and-test.yml:64",
+        "recorded_in": "tools/refactoring/id-makers.py",
+        "what_a_change_must_update": "Nothing for a linearity change."
+      },
+      {
+        "gate": "every wording is shown by a program",
+        "runs": ".github/workflows/build-and-test.yml:71",
+        "recorded_in": "tools/refactoring/expected/unexecuted-message-lines.txt",
+        "what_a_change_must_update": "Every line of a new render arm must be executed by some program of the corpus."
+      },
+      {
+        "gate": "every line is executed by a test",
+        "runs": ".github/workflows/build-and-test.yml:77",
+        "recorded_in": "tools/refactoring/expected/unexecuted-lines.tsv",
+        "what_a_change_must_update": "Every new line or branch of lib/ must be executed by an e2e program or a unit test. The record is empty and should stay empty (tools/refactoring/expected/unexecuted-lines.tsv:3)."
+      },
+      {
+        "gate": "equivalence with the base branch",
+        "runs": ".github/workflows/build-and-test.yml:87",
+        "recorded_in": "(none)",
+        "what_a_change_must_update": "Nothing: a difference only warns (line 89). A bug fix is expected to differ."
+      },
+      {
+        "gate": "examples and stdlib",
+        "runs": ".github/workflows/build-and-test.yml:92",
+        "recorded_in": "examples/, standard/",
+        "what_a_change_must_update": "Nothing: no example or stdlib file borrows a loop variable."
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "線形性の検査の `TFor` の枝は、ループの変数を状態の表に入れない。",
+        "rationale": "理由を書いた記録はない。上流の Austral の最初の実装から、この形である。表は、線形の値の消費を追うために作られ、式の検査は表にある変数だけを調べるので、`Index` 型のループの変数は、表になくても困らなかった。名前で表を引く `borrow` 文の枝だけが、表にない変数で止まる。",
+        "confidence": "inferred",
+        "evidence": [
+          {
+            "source": "0f3bd027 lib/LinearityCheck.ml",
+            "supports": "2022-06-03 の上流のコミット。`TFor` の枝は、範囲の式と本体を調べるだけで、変数を表に足さない。`get_entry_or_fail` は、このコミットが入れた。"
+          },
+          {
+            "source": "5434a7a8 lib/LinearityCheck.ml",
+            "supports": "フォークする前の上流の最後の形（2023-06-18）。`TFor` の枝は変数を足さず、`TBorrow` の枝は `is_unconsumed` から `get_entry_or_fail` で表を引く。上流にも同じ不具合がある。"
+          },
+          {
+            "source": "5434a7a8 lib/TypingPass.ml",
+            "supports": "上流の型検査も、ループの変数を `push_var lexenv name index_type (VarLocal Immutable)` で登録する。読みの借用は何でも通す。"
+          },
+          {
+            "source": "lib/LinearityCheck.ml:562",
+            "supports": "いまの `TFor` の枝。`add_entry` を呼ばない。"
+          }
+        ],
+        "reasoning": "コミットの題（WIP linearity checking function、Use get_entry_or_fail）と本文に、ループの変数を外す理由は書かれていない。上流の式の検査は表の行を順に調べる作りだったので、表にない変数は調べられなかった。そこから、外したのは判断ではなく、足す必要がなかったからだと読んだ。",
+        "alternatives": [
+          {
+            "explanation": "ループの変数は借用させない、という上流の言語の決まりがあり、表に入れないのはその表れである。",
+            "evidence_for": [],
+            "evidence_against_or_missing": [
+              "上流の型検査は、ループの変数の読みの借用を断らない（5434a7a8 lib/TypingPass.ml の `(_, Read)` の枝）。決まりがあるなら、型検査が位置の付いたエラーにするはずである。",
+              "リポジトリに、`for` 文や借用の言語仕様の文書はない（how.open_questions）。上流の仕様書は、このリポジトリにない。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "無名の借用 `&i` は、`borrow` 文に脱糖される。だから `&i` も、`borrow` 文と同じ枝で止まる。",
+        "rationale": "上流が 2023-06-03 に、式の中の借用（`TBorrowExpr`）を消し、文を包む `borrow` 文に置き換えた。それより前は、`&i` は表の行を順に調べる式の検査を通り、表にない変数で止まらなかった。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "a5aee46b lib/DesugarBorrows.ml",
+            "supports": "2023-06-03 に、上流が脱糖の段 `DesugarBorrows` を足した。"
+          },
+          {
+            "source": "d18cf43b lib/LinearityCheck.ml",
+            "supports": "同じ日に、上流が `TBorrowExpr` を、TAST、線形性の検査、単相化、C の生成から消した。"
+          },
+          {
+            "source": "lib/DesugarBorrows.ml:142",
+            "supports": "いまの脱糖。借用を含む文を `ABorrow` で包む。"
+          }
+        ],
+        "reasoning": "2つのコミットの差分と日付から導いた。コミットの本文に説明はない。",
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "`lib/LinearityCheck.ml` のコメント「The variable of a `for` loop is not in the table.」は、決まりではなく、前からある事実の説明である。",
+        "rationale": "PR #202（issue #177）が、式の検査を「式が使う変数を、名前で表から引く」形に変えた。そのとき、表にない名前を飛ばす理由として、この文を足した。計画は「前と同じく調べない」と書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "aa0783e3 lib/LinearityCheck.ml",
+            "supports": "PR #202 のコミット。このコメントと、`IdentifierMap.find_opt` で表にない名前を飛ばす行を足した。"
+          },
+          {
+            "source": "docs/issues/20261124/issue-177/fix-plan.adoc:61",
+            "supports": "「表にない名前（`for` 文の変数）は、前と同じく調べない。」"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "#191 は、通す案と断る案のどちらにするかを、所有者が決める。まだ決まっていない。",
+        "rationale": "issue の「期待する動き」が、2つの案を「または」で並べている。2026-12-01 のファクトリーの実行は、言語の規則の選択だとして、#191 を見送った。README は、いまのコードが通す案に合っている、と書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/191",
+            "supports": "「コンパイルが通って、`0`、`1`、`2` を出力する。または、ループの変数は借用できないと決めて、位置の付いたエラーにする。」コメントは 0 件である（2026-12-08 に確かめた）。"
+          },
+          {
+            "source": "README.md:115",
+            "supports": "「所有者の判断が要る。…いまのコードは、通す案に合っている。ループの変数は書き換えられない局所変数で、読みの借用は何でも通すからである。」"
+          },
+          {
+            "source": "fe70987f README.md",
+            "supports": "PR #222 が、「所有者の判断が要る」の文を README に足した。それより前（1578c2d6、PR #193）は、不具合として挙げるだけだった。"
+          },
+          {
+            "source": "docs/issues/20261201/issue-assignment-to-workers.json:54",
+            "supports": "ファクトリーの仕分け。#191 は skipped で、理由は「所有者の判断が要る。…言語の規則の選択である。コードは1つ目の案を支えている」。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-5",
+        "decision": "所有者の判断を記録に書く形は、#192 に前例がある。",
+        "rationale": "#192 では、エージェントが調べた結果と推奨を示し、所有者が推奨を選んだ。計画の「判断」の節に、選んだ答えと、「所有者が決めた」の文がある。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261201/issue-192/fix-plan.adoc:27",
+            "supports": "「所有者が決めた。調べた結果と推奨を示し、所有者が推奨を選んだ。」"
+          },
+          {
+            "source": "README.md:106",
+            "supports": "「所有者が自分で決めた既定は、#192 だけである。所有者は、45 項目をまとめて確かめることはせず、判断は issue ですると答えた（2026-12-02）。」"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-6",
+        "decision": "この不具合は、issue #179 の PR のコードレビューで見つかり、その PR では直さなかった。",
+        "rationale": "前からある不具合で、その PR の差分の外だったからである。#217 の PR も、同じ理由で直さなかった。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261124/issue-179/fix-plan.adoc:92",
+            "supports": "「コードレビューが、前からある不具合を2つ見つけた。この PR では直さず、issue にした。」の1つ目が #191 である。"
+          },
+          {
+            "source": "docs/issues/20261201/issue-217/fix-plan.adoc:116",
+            "supports": "「`for` の変数を借用すると内部エラーになる…前からあり、issue #191 が開いている。」"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/193",
+            "supports": "PR #193 の本文が #191 を挙げている。PR にコメントとレビューはない。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log、git show（`git fetch --unshallow origin master` で全履歴を取ってから）",
+        "status": "searched",
+        "scope": "`-S'not in state table'`、`-S'TFor'`、`-S'TBorrowExpr'`、`-S'AnonymousBorrow'`、`-S'for` loop is not in the table'`、`-L` で `TFor` の枝の履歴。`DesugarBorrows.ml`、`DesugarPaths.ml`、`LiftControlPass.ml` が足されたコミット。README の #191 の行の履歴。",
+        "result_or_reason": "`TFor` の枝が変数を表に足さないのは、上流の 2022-06-03 からである。`&i` が `borrow` 文になったのは、上流の 2023-06-03 である。コメントは PR #202 が足した。README の「所有者の判断が要る」は PR #222 が足した。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "issue #191 の本文とコメント。PR #193 の本文、コメント、レビュー。issue #192 の本文とコメント。PR #202 の本文。開いている PR の一覧。",
+        "result_or_reason": "issue #191 にコメントはない。PR #193 にコメントとレビューはない。issue #192 は閉じていて、コメントはない。所有者の #192 の判断は、計画と README に写されている。このブランチの PR は、まだない。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "WebSearch（上流の austral/austral の issue）",
+        "status": "no_results",
+        "scope": "検索語は `austral language for loop variable borrow \"not in state table\" internal compiler error github austral/austral issue`。1回だけ検索した。",
+        "result_or_reason": "上流の issue は見つからなかった。このセッションの GitHub の権限は、このリポジトリだけなので、上流の issue の一覧は直接には読んでいない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、docs/walkthrough.md、docs/issues/20261124/（issue-177、issue-179）、docs/issues/20261201/（issue-192、issue-216、issue-217、issue-assignment-to-workers.json）、AGENTS.md、.github/ のテンプレート。",
+        "result_or_reason": "仕分けの理由、所有者の判断を記録する形、`for` 文の言語仕様がないことが分かった。"
+      },
+      {
+        "category": "documents",
+        "source": "Google Drive、Gmail",
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "AGENTS.md:68 が、設計上の決定の経緯は GitHub Issues に残すと決めている。リポジトリの外の文書は探していない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人の開発で、チャットはない。過去の Claude Code のセッションの記録は、このコンテナにない。計画と PR の本文に写された分だけを読んだ。"
+      },
+      {
+        "category": "observability",
+        "source": "GitHub Actions の check-runs",
+        "status": "searched",
+        "scope": "origin/master の先頭 e6e79e31 の check-runs。",
+        "result_or_reason": "`build` と `build-and-test-linux` が、どちらも success である。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "Zustral は手元で実行するコンパイラで、稼働中のサービスがない。エラーを集める仕組みは、リポジトリにない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測は、リポジトリにない。"
+      }
+    ],
+    "confidence_summary": "不具合がどのコミットから来たかと、誰が何を決めていないかは、履歴と記録で確かである。ループの変数を表に入れなかった理由は、記録になく、推論である。どちらの案にするかは、所有者が決めていない。"
+  },
+  "constraints": [
+    {
+      "type": "business",
+      "description": "README says #191 needs the owner's decision: compile and print 0, 1, 2, or reject borrowing a loop variable with a positioned error. It notes the current code fits the first option.",
+      "evidence": "README.md:115"
+    },
+    {
+      "type": "business",
+      "description": "The factory skipped #191 earlier for the same reason, and noted that augment_for registers VarLocal Immutable and that read borrows of anything are accepted.",
+      "evidence": "docs/issues/20261201/issue-assignment-to-workers.json:54"
+    },
+    {
+      "type": "convention",
+      "description": "One function per file and at most 200 lines per file are the stated rules (AGENTS.md). LinearityCheck.ml already has 707 lines, so the rule is not enforced on existing files.",
+      "evidence": "AGENTS.md:61"
+    },
+    {
+      "type": "convention",
+      "description": "Documents, commit messages and PR descriptions are written in Japanese; tests follow test-driven development.",
+      "evidence": "AGENTS.md:67"
+    },
+    {
+      "type": "technical",
+      "description": "Warning 4 is an error: a fragile catch-all match fails the build.",
+      "evidence": "lib/dune:18"
+    },
+    {
+      "type": "technical",
+      "description": "Expected compiler errors are compared as exact JSON text after trimming blank lines (--error-format=json is the default command).",
+      "evidence": "test-programs/runner.py:575"
+    },
+    {
+      "type": "technical",
+      "description": "Expected-error files include the absolute-from-repo-root filename and source context lines, so a test directory's name is part of its expected output.",
+      "evidence": "test-programs/suites/036-type-checker-paths/045-for-variable-collides/zustral-stderr.txt:11"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "scoped entry in the state table",
+      "description": "A binding statement calls add_entry before its body and remove_entry after it, as TLet does. Destructuring and case use the same pattern with lists.",
+      "examples": [
+        "lib/LinearityCheck.ml:457",
+        "lib/LinearityCheck.ml:460",
+        "lib/LinearityCheck.ml:509",
+        "lib/LinearityCheck.ml:666"
+      ],
+      "applies_to": "Adding the for loop variable to the table in the TFor arm."
+    },
+    {
+      "name": "scoped variable in the lexical environment",
+      "description": "augment_for pushes the name before the body and removes it after, mirroring augment_let.",
+      "examples": [
+        "lib/TypingPass.ml:411",
+        "lib/TypingPass.ml:197"
+      ],
+      "applies_to": "Keeping the linearity table's scoping in sync with the type checker's."
+    },
+    {
+      "name": "linearity fix commit shape",
+      "description": "A LinearityCheck change ships with e2e tests (README.md, Test.zum, zustral-stderr.txt or program-stdout.txt), a re-recorded metrics.tsv, and a docs/issues/<date>/issue-<n>/ record (fix-plan.adoc, preliminary-investigation.json, totals.txt).",
+      "examples": [
+        "docs/issues/20261201/issue-217/fix-plan.adoc:1",
+        "tools/refactoring/expected/metrics.tsv:66"
+      ],
+      "applies_to": "The #191 PR (git show --stat a739c534 and 1578c2d6)."
+    },
+    {
+      "name": "adding a linearity error variant",
+      "description": "Commit 1578c2d6 (#179) shows the steps. Add the constructor to LinearityErrors.t and its render arm in lib/LinearityErrors.ml. Raise it with linearity_error from LinearityCheck.ml. Add an e2e test whose zustral-stderr.txt shows every literal of the arm. Re-record metrics.tsv. Update docs/walkthrough.md and README.md. A type-checker error would go instead to lib/TypeErrors.ml (type t at line 62 region, render at 169 region) and be raised with type_error from lib/TypingPass.ml.",
+      "examples": [
+        "lib/LinearityErrors.ml:63",
+        "lib/LinearityErrors.ml:155",
+        "lib/Error.ml:96",
+        "lib/TypeErrors.ml:62"
+      ],
+      "applies_to": "The alternative fix that rejects a borrow of a loop variable."
+    },
+    {
+      "name": "tolerant lookup for names this pass may not track",
+      "description": "Expression checking and TAssignTmp use find_opt/get_entry and skip missing names.",
+      "examples": [
+        "lib/LinearityCheck.ml:415",
+        "lib/LinearityCheck.ml:474"
+      ],
+      "applies_to": "The alternative of tolerating a missing name in TBorrow (not recommended: see the #217 gotcha)."
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "通す案なら、`TFor` の枝で、本体の前にループの変数を `add_entry` で表に入れ、本体の後に `remove_entry` で消す。`TLet` と同じ形である。型は `Index` である。",
+      "basis": [
+        "why-1",
+        "lib/LinearityCheck.ml:457",
+        "lib/LinearityCheck.ml:460",
+        "lib/TypingPass.ml:411"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "avoid",
+      "description": "`TBorrow` の枝だけを、表にない名前を許す形に直さない。入れ子の `for` の範囲や、代入の右辺で借用すると、#217 の調べ直し（`get_entry_or_fail` と `update_tbl`）が、同じ内部エラーで止まる。コードを読んだ推論で、再現はしていない。",
+      "basis": [
+        "lib/LinearityCheck.ml:438",
+        "lib/LinearityCheck.ml:443"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "表に足したまま消さないと、同じ名前のループを2つ並べたプログラムが、`add_entry` の重複の内部エラーで止まる。既存のテスト 036-type-checker-paths/044 が、この形を持つ。",
+      "basis": [
+        "lib/LinearityCheck.ml:182",
+        "test-programs/suites/036-type-checker-paths/044-names-free-after-their-scope/Test.zum:16"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "ループの変数への代入、書き込みの借用、再借用、同じ名前の再宣言は、型検査が断っている。この振る舞いは変えない。",
+      "basis": [
+        "lib/TypingPass.ml:344",
+        "lib/TypingPass.ml:435",
+        "lib/TypingPass.ml:486",
+        "lib/LexEnv.ml:58"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "`get_entry_or_fail` の内部エラーの行は、カバレッジの検査のために、テストで実行され続けなければならない。単体テスト `test_name_not_declared` が実行している。",
+      "basis": [
+        "test/UnexecutedCheckerTest.ml:271",
+        "lib/LinearityCheck.ml:170"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "`lib/LinearityCheck.ml` を変えたら、`tools/refactoring/measure.sh --record` で計測値を記録し直す。`docs/walkthrough.md` の規則 1 と、`lib/LinearityCheck.ml` のコメント（「The variable of a `for` loop is not in the table.」）を、直した後の事実に合わせる。",
+      "basis": [
+        "tools/refactoring/expected/metrics.tsv:66",
+        "docs/walkthrough.md:151",
+        "lib/LinearityCheck.ml:410",
+        "why-3"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "risk",
+      "description": "断る案にするなら、ループの変数を `let` の変数と見分ける印が要る。いまは、どの段も見分けていない。新しいエラーの文面には、テストが要る（CI の「エラーメッセージにはどれもテストがある」）。",
+      "basis": [
+        "lib/TypingPass.ml:411",
+        "why-4"
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "通す案と断る案のどちらにするか。所有者が決める（why-4）。影響: 断る案なら、型検査に新しいエラーと、ループの変数を見分ける印が要り、直す場所が変わる。調べた範囲: issue #191、README.md:115、ファクトリーの仕分け。次の確認先: PR で所有者に判断を求める。",
+    "通す案で直した後、生成する C が gcc と clang で通り、`0`、`1`、`2` を出すか。影響: 通らなければ、C の生成も直す範囲に入る。調べた範囲: lib/CodeGen.ml:373 と lib/CodeGen.ml:393 を読んだ（ループの変数は `size_t` で宣言し、借用は `&i` を取る）。次の確認先: 直したコンパイラで issue のプログラムを実行する。",
+    "#217 の調べ直しが、ループの変数の借用で止まるか（入れ子の `for` の範囲 `for j from f(&i) to g(i)`、代入の右辺 `a[k] := f(&i)`）。影響: 止まるなら、テストに入れる形が増える。調べた範囲: コードを読んだ推論だけである。次の確認先: いまのコンパイラと、直したコンパイラで、2つの形を実行する。",
+    "`borrow` 文の本体や、`if`、`while`、`case` の条件で、ループの変数を借用する形も、同じ原因で止まるか。影響: テストに入れる形を決める。調べた範囲: lib/DesugarBorrows.ml の `transform_stmt` を読んだ（条件の借用は、文の全体を包む）。次の確認先: いまのコンパイラで実行する。",
+    "リポジトリに、`for` 文と借用の言語仕様の文書がない。影響: 「期待する動き」の根拠は、型検査のコードと issue の文だけである。調べた範囲: docs/、README.md、CONTEXT.md を検索した（how の報告）。次の確認先: 所有者の判断。",
+    "Whether the loop variable should get its own var_source tag, for an error that names it as a loop variable, is a design choice. No code distinguishes it today."
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "lib/LinearityCheck.ml:562",
+      "reason": "The TFor arm, where the loop variable could be added with add_entry before check_loop_body and removed after it, mirroring TLet (457-460). This one change also fixes the failing lookups at 572/582/592 and at 438/443."
+    },
+    {
+      "path": "lib/LinearityCheck.ml:570",
+      "reason": "The TBorrow arm, the crash site, and the place for a rejection if the owner chooses an error."
+    },
+    {
+      "path": "lib/TypingPass.ml:415",
+      "reason": "augment_borrow decides which borrows of an immutable local are legal. A type-level rejection of loop-variable borrows would go here, and would need a way to tell a loop variable apart (LexEnv.var_source)."
+    },
+    {
+      "path": "lib/LinearityCheck.ml:410",
+      "reason": "The comment 'The variable of a `for` loop is not in the table' must be updated by the fix."
+    },
+    {
+      "path": "docs/walkthrough.md:149",
+      "reason": "States that every variable is in the table; the list at 151 should mention the for variable after the fix."
+    },
+    {
+      "path": "test-programs/suites/007-borrowing/064-assignment-whose-right-side-reads-the-variable-that-its-left-side-writes",
+      "reason": "The last test of the borrowing suite. A new test would be 065-... in the same suite (naming: three-digit number, then a sentence-like kebab-case name)."
+    }
+  ]
+}
