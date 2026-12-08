@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 open Identifier
+open IdentifierMap
 open Common
 open Type
 open TypeSystem
@@ -583,13 +584,22 @@ and reserve_definition (env: env) (mod_id: mod_id) (mn: module_name) (def: combi
          let (env, instance_id) = register place env (NewInstance input) in
          (* Convert the list of methods into a list of instance_method_input records *)
          let typeclass_methods: typeclass_method_decl list = get_typeclass_methods env typeclass_id in
+         (* No two methods of a typeclass share a name: `register` refuses a
+            name that its module has already declared. *)
+         let typeclass_methods_by_name: typeclass_method_decl IdentifierMap.t =
+           List.fold_left
+             (fun (by_name: typeclass_method_decl IdentifierMap.t) (tc_method: typeclass_method_decl) ->
+               IdentifierMap.add tc_method.name tc_method by_name)
+             IdentifierMap.empty
+             typeclass_methods
+         in
          let method_map (CMethodDef (name, method_typarams, params, rt, meth_docstring, body)): (instance_method_input * astmt) =
            let effective_typarams: typarams = merge_typarams place typarams method_typarams in
            let _ = check_method_type_parameters_are_regions place name method_typarams in
            let value_params = List.map (parse_param place effective_typarams) params
            and rt = parse' place rm effective_typarams rt
            and method_id: typeclass_method_id =
-             (match List.find_opt (fun (m: typeclass_method_decl) -> equal_identifier m.name name) typeclass_methods with
+             (match IdentifierMap.find_opt name typeclass_methods_by_name with
               | Some { id; _ } ->
                  id
               | None ->

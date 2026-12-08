@@ -52,7 +52,7 @@ lib/ExportInstantiation.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml	31	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml	29	3	0	0	0	0	0	0	0	0	0
 lib/ExternalNameCheck.ml	17	2	0	0	0	0	0	0	0	0	0
-lib/ExtractionPass.ml	652	18	0	0	0	0	0	0	0	0	0
+lib/ExtractionPass.ml	662	18	0	0	0	0	0	0	0	0	0
 lib/ForeignType.ml	138	2	0	0	0	0	0	0	0	0	0
 lib/GenericDeclarationCopiedByMonomorph.ml	37	0	0	0	0	0	0	0	0	0	0
 lib/GenericErrors.ml	214	0	0	0	0	0	1	0	0	0	0
@@ -63,7 +63,7 @@ lib/IdentifierSet.ml	25	0	0	0	0	0	0	0	0	0	0
 lib/ImportResolution.ml	101	5	0	0	0	0	0	0	0	0	0
 lib/Imports.ml	59	1	0	0	0	0	0	0	0	0	0
 lib/InstanceIdSet.ml	16	0	0	0	0	0	0	0	0	0	0
-lib/InstanceMethodsMatchTypeclass.ml	66	3	0	0	0	0	0	0	0	0	0
+lib/InstanceMethodsMatchTypeclass.ml	79	3	0	0	0	0	0	0	0	0	0
 lib/LexEnv.ml	86	2	0	0	0	0	0	1	0	0	0
 lib/Lexer.mll	197	4	0	4	0	0	0	0	0	0	0
 lib/LiftControlPass.ml	221	0	0	0	0	0	0	0	0	0	0
