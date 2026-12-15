@@ -1,0 +1,16 @@
+module body C03CaseBindingWrongSlotAndRenamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let option: Option[Int32] := Some(value => 3);
+        case option of
+            when Some(valu as helper: Int32) do
+                skip;
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

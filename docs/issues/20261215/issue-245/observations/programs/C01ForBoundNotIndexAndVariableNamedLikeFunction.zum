@@ -1,0 +1,12 @@
+module body C01ForBoundNotIndexAndVariableNamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        for helper from true to 2 do
+            skip;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

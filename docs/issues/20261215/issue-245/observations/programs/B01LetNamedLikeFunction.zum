@@ -1,0 +1,11 @@
+module body B01LetNamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let helper: Int32 := 1;
+        printLn(helper);
+        return ExitSuccess();
+    end;
+end module body.

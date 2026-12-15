@@ -1,0 +1,136 @@
+diff --git a/test-programs/suites/009-names/016-for-variable-named-like-a-function/README.md b/test-programs/suites/009-names/016-for-variable-named-like-a-function/README.md
+new file mode 100644
+index 0000000..ce9fe46
+--- /dev/null
++++ b/test-programs/suites/009-names/016-for-variable-named-like-a-function/README.md
+@@ -0,0 +1 @@
++Test that the variable of a `for` loop cannot have the name of a declaration of the module, as a `let` variable cannot (issue #245; lib/TypingPass.ml, augment_for).
+diff --git a/test-programs/suites/009-names/016-for-variable-named-like-a-function/Test.zum b/test-programs/suites/009-names/016-for-variable-named-like-a-function/Test.zum
+new file mode 100644
+index 0000000..7047445
+--- /dev/null
++++ b/test-programs/suites/009-names/016-for-variable-named-like-a-function/Test.zum
+@@ -0,0 +1,12 @@
++module body Test is
++    function helper(): Int32 is
++        return 7;
++    end;
++
++    function main(): ExitCode is
++        for helper from 0 to 2 do
++            printLn(helper);
++        end for;
++        return ExitSuccess();
++    end;
++end module body.
+diff --git a/test-programs/suites/009-names/016-for-variable-named-like-a-function/zustral-stderr.txt b/test-programs/suites/009-names/016-for-variable-named-like-a-function/zustral-stderr.txt
+new file mode 100644
+index 0000000..857a70e
+--- /dev/null
++++ b/test-programs/suites/009-names/016-for-variable-named-like-a-function/zustral-stderr.txt
+@@ -0,0 +1,26 @@
++{
++  "module": "Test",
++  "kind": "Generic Error",
++  "text": [
++    { "type": "text", "content": "The variable " },
++    { "type": "code", "content": "helper" },
++    {
++      "type": "text",
++      "content": " collides with the name of a declaration."
++    }
++  ],
++  "span": {
++    "filename": "test-programs/suites/009-names/016-for-variable-named-like-a-function/Test.zum",
++    "startp": { "line": 7, "column": 8 },
++    "end": { "line": 9, "column": 16 }
++  },
++  "context": [
++    [ 5, "" ],
++    [ 6, "    function main(): ExitCode is" ],
++    [ 7, "        for helper from 0 to 2 do" ],
++    [ 8, "            printLn(helper);" ],
++    [ 9, "        end for;" ],
++    [ 10, "        return ExitSuccess();" ],
++    [ 11, "    end;" ]
++  ]
++}
+diff --git a/test-programs/suites/009-names/017-case-binding-named-like-a-function/README.md b/test-programs/suites/009-names/017-case-binding-named-like-a-function/README.md
+new file mode 100644
+index 0000000..a68c683
+--- /dev/null
++++ b/test-programs/suites/009-names/017-case-binding-named-like-a-function/README.md
+@@ -0,0 +1 @@
++Test that a binding of a `when` cannot have the name of a declaration of the module, as a `let` variable cannot (issue #245; lib/TypingPass.ml, augment_case).
+diff --git a/test-programs/suites/009-names/017-case-binding-named-like-a-function/Test.zum b/test-programs/suites/009-names/017-case-binding-named-like-a-function/Test.zum
+new file mode 100644
+index 0000000..4ff10ab
+--- /dev/null
++++ b/test-programs/suites/009-names/017-case-binding-named-like-a-function/Test.zum
+@@ -0,0 +1,16 @@
++module body Test is
++    function helper(): Int32 is
++        return 7;
++    end;
++
++    function main(): ExitCode is
++        let option: Option[Int32] := Some(value => 3);
++        case option of
++            when Some(value as helper: Int32) do
++                printLn(helper);
++            when None do
++                skip;
++        end case;
++        return ExitSuccess();
++    end;
++end module body.
+diff --git a/test-programs/suites/009-names/017-case-binding-named-like-a-function/zustral-stderr.txt b/test-programs/suites/009-names/017-case-binding-named-like-a-function/zustral-stderr.txt
+new file mode 100644
+index 0000000..1502d9c
+--- /dev/null
++++ b/test-programs/suites/009-names/017-case-binding-named-like-a-function/zustral-stderr.txt
+@@ -0,0 +1,29 @@
++{
++  "module": "Test",
++  "kind": "Generic Error",
++  "text": [
++    { "type": "text", "content": "The variable " },
++    { "type": "code", "content": "helper" },
++    {
++      "type": "text",
++      "content": " collides with the name of a declaration."
++    }
++  ],
++  "span": {
++    "filename": "test-programs/suites/009-names/017-case-binding-named-like-a-function/Test.zum",
++    "startp": { "line": 8, "column": 8 },
++    "end": { "line": 13, "column": 17 }
++  },
++  "context": [
++    [ 6, "    function main(): ExitCode is" ],
++    [ 7, "        let option: Option[Int32] := Some(value => 3);" ],
++    [ 8, "        case option of" ],
++    [ 9, "            when Some(value as helper: Int32) do" ],
++    [ 10, "                printLn(helper);" ],
++    [ 11, "            when None do" ],
++    [ 12, "                skip;" ],
++    [ 13, "        end case;" ],
++    [ 14, "        return ExitSuccess();" ],
++    [ 15, "    end;" ]
++  ]
++}
+diff --git a/test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum b/test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum
+index 09070ed..696324a 100644
+--- a/test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum
++++ b/test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum
+@@ -14,8 +14,8 @@ module body Test is
+     function allocateOrDie(): Pointer[Int64] is
+         let addr: Address[Int64] := allocateBuffer(2);
+         case nullCheck(addr) of
+-            when Some(value: Pointer[Int64]) do
+-                return value;
++            when Some(value as pointer: Pointer[Int64]) do
++                return pointer;
+             when None do
+                 abort("Allocation failed.");
+         end case;

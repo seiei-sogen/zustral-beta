@@ -1,0 +1,16 @@
+module body C05CaseOfNonUnionAndBindingRenamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let number: Int32 := 3;
+        case number of
+            when Some(value as helper: Int32) do
+                skip;
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

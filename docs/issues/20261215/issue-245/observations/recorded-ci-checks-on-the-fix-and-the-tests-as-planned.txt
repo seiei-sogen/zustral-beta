@@ -1,0 +1,39 @@
+#### 2026-12-15、コミット 809abd50、直す前の木 d19e4bc1、Linux x86_64、gcc (GCC) 12.2.0
+
+#### 計画の直し方と、計画のテストの木で: tools/refactoring/run-every-ci-check-locally.sh
+#### 終了コード 1
+ok    make (33s)
+ok    make-test (9s)
+ok    end-to-end (217s)
+ok    command-line (1s)
+FAIL  metrics-equal-the-record (8s)  $WORK/logs/metrics-equal-the-record.log
+ok    no-unused-exports (7s)
+ok    every-message-has-a-test (0s)
+ok    no-error-escapes-a-stage (1s)
+ok    only-environment-makes-ids (1s)
+ok    every-wording-is-shown (121s)
+ok    every-line-is-executed (81s)
+ok    examples (6s)
+ok    stdlib-build (1s)
+ok    stdlib-test (0s)
+
+#### 落ちた検査 metrics-equal-the-record のログ
+--- $WORK/planned/tools/refactoring/expected/metrics.tsv	2026-12-08 12:53:56.000000000 +0000
++++ /tmp/nix-shell-22734-64643676/tmp.z2HzhpZo6L/metrics.tsv	2026-12-15 12:29:20.958429900 +0000
+@@ -109,7 +109,7 @@
+ lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
+ lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
+ lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
+-lib/TypingPass.ml	836	36	0	0	0	1	0	0	0	0	0
++lib/TypingPass.ml	838	36	0	0	0	1	0	0	0	0	0
+ lib/Util.ml	105	0	0	0	0	1	0	0	0	0	0
+ lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
+ lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0
+MISMATCH metrics.tsv
+
+#### 直す前のコンパイラと、計画の直し方のコンパイラで、計画のテストの木のすべてのプログラムを比べる
+programs 3176, differing 4
+DIFFERS suites/009-names/016-for-variable-named-like-a-function: exit out.c stderr
+DIFFERS suites/009-names/017-case-binding-named-like-a-function: exit out.c stderr
+DIFFERS typecheck/009-names/016-for-variable-named-like-a-function: exit stderr
+DIFFERS typecheck/009-names/017-case-binding-named-like-a-function: exit stderr

@@ -1,0 +1,20 @@
+module body B04ForVariableAndCaseBindingWithFreeNames is
+    record Pair: Free is
+        left: Int32;
+        right: Int32;
+    end;
+
+    function main(): ExitCode is
+        for left from 0 to 1 do
+            printLn(left);
+        end for;
+        let option: Option[Int32] := Some(value => 3);
+        case option of
+            when Some(value as right: Int32) do
+                printLn(right);
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

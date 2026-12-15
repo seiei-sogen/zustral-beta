@@ -1,0 +1,8 @@
+module body B02ForVariableNamedLikePervasiveFunction is
+    function main(): ExitCode is
+        for argumentCount from 0 to 1 do
+            printLn(argumentCount);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.
