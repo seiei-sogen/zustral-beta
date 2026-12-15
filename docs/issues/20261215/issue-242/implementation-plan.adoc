@@ -196,12 +196,12 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 
 == 単位 1: README を書き直す
 
-* [ ] 最初に、落ちる検査を見る。`python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` を、直す前の `test-programs/README.md` で実行する。`NG` が2行出て、終了コード 1 で終わる（観察 1）。
-* [ ] `test-programs/README.md` を、試作のパッチで書き直す。リポジトリの根で `git apply docs/issues/20261215/issue-242/observations/variants-tried-before-the-plan/the-readme-of-the-test-programs-rewritten-in-japanese-with-the-names-the-runner-reads.patch` を実行する。直す所があれば、パッチからの違いを「実行の記録」に書く。
-* [ ] 検査。同じスクリプトが、`ok` の2行と、終了コード 0 で終わる。
-* [ ] 検査。期待ファイルの名前が、表の行（`|` で始まる行）のほかに出ない。`+grep -n -e zustral-stderr.txt -e program-stdout.txt -e program-stderr.txt test-programs/README.md | grep -v '^[0-9]*:|'+` が何も出さない。
-* [ ] 検査。下の表の README の文が、どれも根拠に当たる。文を変えたら、表も直す。
-* [ ] 検査。`+git diff --stat d19e4bc1 -- lib cli bin+` が空である。
+* [x] 最初に、落ちる検査を見る。`python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` を、直す前の `test-programs/README.md` で実行する。`NG` が2行出て、終了コード 1 で終わる（観察 1）。
+* [x] `test-programs/README.md` を、試作のパッチで書き直す。リポジトリの根で `git apply docs/issues/20261215/issue-242/observations/variants-tried-before-the-plan/the-readme-of-the-test-programs-rewritten-in-japanese-with-the-names-the-runner-reads.patch` を実行する。直す所があれば、パッチからの違いを「実行の記録」に書く。
+* [x] 検査。同じスクリプトが、`ok` の2行と、終了コード 0 で終わる。
+* [x] 検査。期待ファイルの名前が、表の行（`|` で始まる行）のほかに出ない。`+grep -n -e zustral-stderr.txt -e program-stdout.txt -e program-stderr.txt test-programs/README.md | grep -v '^[0-9]*:|'+` が何も出さない。
+* [x] 検査。下の表の README の文が、どれも根拠に当たる。文を変えたら、表も直す。
+* [x] 検査。`+git diff --stat d19e4bc1 -- lib cli bin+` が空である。
 
 新しく作るファイルは、ない。
 
