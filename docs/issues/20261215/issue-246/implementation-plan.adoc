@@ -223,9 +223,9 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 === 単位 2: `docs/refactoring-plan.md` の2行に書き足す
 
-* [ ] 最初の検査。`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらの行にも「その後、#124 を直したときに」がない。
-* [ ] 変える所。2行の末尾に、「判断」の文を足す。新しく作るファイルはない。
-* [ ] 検査。同じ `grep` が、同じ2行を出し、2行とも「その後、#124 を直したときに」を含む。`+git diff --numstat d19e4bc1 -- docs/refactoring-plan.md+` が、足した行と消した行を 2 と 2 で出す。`+git diff -U0 d19e4bc1 -- docs/refactoring-plan.md | grep -o '#[0-9]*' | sort -u+` が `#124` だけを出し、`+git show d19e4bc1:docs/refactoring-plan.md | grep -c '#124'+` が 1 以上である（足す文は、新しい番号を引かない。`docs/check-plan.py` の指摘は変わらない）。
+* [x] 最初の検査。`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらの行にも「その後、#124 を直したときに」がない。
+* [x] 変える所。2行の末尾に、「判断」の文を足す。新しく作るファイルはない。
+* [x] 検査。同じ `grep` が、同じ2行を出し、2行とも「その後、#124 を直したときに」を含む。`+git diff --numstat d19e4bc1 -- docs/refactoring-plan.md+` が、足した行と消した行を 2 と 2 で出す。`+git diff -U0 d19e4bc1 -- docs/refactoring-plan.md | grep -o '#[0-9]*' | sort -u+` が `#124` だけを出し、`+git show d19e4bc1:docs/refactoring-plan.md | grep -c '#124'+` が 1 以上である（足す文は、新しい番号を引かない。`docs/check-plan.py` の指摘は変わらない）。
 
 === 単位 3: 全体の検査
 
