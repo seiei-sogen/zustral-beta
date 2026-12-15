@@ -17,8 +17,10 @@ tools/refactoring/ を一時ディレクトリに取り出し、variants-tried-b
                     tools/refactoring/baseline/totals.txt と違う行の名前を比べる。
 
 いまの正規表現の案は、BASE の measure.sh の正規表現を、そのまま変数に移しただけであることも確かめる
-（文字列が同じで、記録との比較が match になる）。この木の measure.sh に RAISE_PATTERN があれば、
-計画の案と同じ文字列かも確かめる（実装した後の確かめ）。
+（文字列が同じで、記録との比較が match になる）。この木の measure.sh に RAISE_PATTERN があれば、実装した後の
+確かめとして、次の3つも確かめる。RAISE_PATTERN が計画の案と同じ文字列であること。この木の samples/raise.tsv の
+見本が、計画の案の見本と同じ行であること（見本がなくても --self-test は通るので）。docs/refactoring-plan.md が書く、
+計画の時点の木の raise の合計が、計画の案で数えた数であること。
 
 使い方（リポジトリのルートで。nix-shell の中でも外でもよい）:
     python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py 一時ディレクトリ
@@ -158,9 +160,13 @@ def main() -> None:
     inline = re.search(r"count '(raise_error[^']*)'", run("git", "show", f"{BASE}:tools/refactoring/measure.sh"))
     same = inline is not None and inline.group(1) == patterns["いまの正規表現"]
     report(same, "いまの正規表現の案の RAISE_PATTERN", f"{BASE} の measure.sh の正規表現と{'同じ' if same else '違う'}文字列", "同じ")
-    if "RAISE_PATTERN=" in (ROOT / "tools" / "refactoring" / "measure.sh").read_text():
+    implemented = "RAISE_PATTERN=" in (ROOT / "tools" / "refactoring" / "measure.sh").read_text()
+    if implemented:
         same = raise_pattern(ROOT) == patterns["計画の案"]
         report(same, "この木の measure.sh の RAISE_PATTERN", f"計画の案と{'同じ' if same else '違う'}文字列", "同じ")
+        # --self-test passes with no sample of raise at all, so the samples themselves are compared.
+        same = samples(ROOT) == samples(trees["計画の案"])
+        report(same, "この木の samples/raise.tsv の見本", f"計画の案と{'同じ' if same else '違う'}行", "同じ")
 
     print("\n見本の行の表")
     header, *rows = table("table-of-sample-lines")
@@ -203,6 +209,10 @@ def main() -> None:
         ]
         for name, value, expected in zip(header[1:], got, row[1:]):
             report(value == expected, f"{variant:<12} {name}", value, expected)
+        if variant == "計画の案" and implemented:
+            cited = re.search(r"計画の時点の木に当てると (\d+) と出る", (ROOT / "docs" / "refactoring-plan.md").read_text())
+            cited_total = cited.group(1) if cited else "見つからない"
+            report(cited_total == got[3], "docs/refactoring-plan.md の、計画の時点の木の raise", cited_total, got[3])
 
     print("\n計画の時点の木の表")
     baseline = totals((base / "tools" / "refactoring" / "baseline" / "totals.txt").read_text())

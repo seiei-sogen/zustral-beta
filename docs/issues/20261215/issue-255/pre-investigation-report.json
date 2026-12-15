@@ -195,7 +195,7 @@
           "name": "NEVER_RETURNS",
           "kind": "const",
           "location": "tools/refactoring/unexecuted-lines.py:48-53",
-          "note": "c_compiler_error を含む。52 行は PR #208 で足された。"
+          "note": "c_compiler_error を含む。c_compiler_error は PR #170 で足された（PR の差分）。浅いクローンの blame は 52 行を PR #208 に付けるが、#208 は同じ行から report_and_exit を消しただけである。"
         }
       ]
     },
@@ -442,11 +442,11 @@
             "supports": "本文に、measure.sh、raise、c_compiler の語はない。一覧を変えない理由は書かれていない。"
           },
           {
-            "source": "14453ce41d3517db87349e849b402ba06d247953 tools/refactoring/unexecuted-lines.py",
-            "supports": "PR #208 で、別の写し（NEVER_RETURNS）には c_compiler_error を足した（52 行の blame）。measure.sh、raising-functions.py、unexecuted-errors.py の写しは変えなかった。"
+            "source": "https://api.github.com/repos/seiei-sogen/zustral-beta/pulls/170/files",
+            "supports": "PR #170 で、別の写し（tools/refactoring/unexecuted-lines.py の NEVER_RETURNS）には c_compiler_error を足した。measure.sh、raising-functions.py、unexecuted-errors.py の写しは変えなかった。PR #208（pulls/208/files）は、同じ行から report_and_exit を消しただけである。計画の敵対的な検証で、席 1 が指摘して直した。"
           }
         ],
-        "reasoning": "c_compiler_error が入った PR も、その後に一覧の写しの1つを直した PR も、measure.sh の一覧を変えず、変えない理由も書いていない。docstring（tools/refactoring/unexecuted-errors.py:14-18）が一覧を lib/Error.mli に委ねていることからも、一覧は Error.mli のヘルパー全部を指すつもりで書かれたと読める。",
+        "reasoning": "c_compiler_error を入れた PR #170 は、一覧の写しの1つ（NEVER_RETURNS）には足し、measure.sh の一覧には足さず、足さない理由も書いていない。docstring（tools/refactoring/unexecuted-errors.py:14-18）が一覧を lib/Error.mli に委ねていることからも、一覧は Error.mli のヘルパー全部を指すつもりで書かれたと読める。",
         "alternatives": [
           {
             "explanation": "C コンパイラの失敗は、コンパイラの外の失敗なので、作り直しの計画が減らしたい「エラーを上げる所」から、わざと外した。",
@@ -529,7 +529,7 @@
         "source": "git log、git blame（作業ツリーは浅いクローンで、aa0783e3 より前がない）",
         "status": "searched",
         "scope": "`-S'entrypoint|generic)_error'`（tools/refactoring）、`-S'c_compiler_error'`、`-S'\"c_compiler_error\"'`、tools/refactoring/measure.sh:174、tools/refactoring/raising-functions.py:16、tools/refactoring/unexecuted-errors.py:70、tools/refactoring/unexecuted-lines.py:49-53 の blame",
-        "result_or_reason": "正規表現の3つの写しはどれも浅い境界の aa0783e3 から来ていて、ローカルでは書かれた時を遡れない。unexecuted-lines.py の c_compiler_error は 14453ce4（PR #208）で足された。統合用の木の .git に書かないため、--unshallow はしなかった。"
+        "result_or_reason": "正規表現の3つの写しはどれも浅い境界の aa0783e3 から来ていて、ローカルでは書かれた時を遡れない。blame は unexecuted-lines.py の c_compiler_error の行を 14453ce4（PR #208）に付けるが、PR の差分（pulls/170/files、pulls/208/files）では、c_compiler_error を足したのは PR #170 で、#208 は同じ行から report_and_exit を消した。統合用の木の .git に書かないため、--unshallow はしなかった。"
       },
       {
         "category": "source_control",

@@ -35,7 +35,7 @@ issue は、「所有者の判断が要ること: なし。エージェントの
 
 === 経緯
 
-* 一覧と、名前の後の空白は、計測を入れた PR #136 からある。`c_compiler_error` は、その後の PR #170 で入った。PR #170 も、ほかの写し（`tools/refactoring/unexecuted-lines.py` の `NEVER_RETURNS`）に `c_compiler_error` を足した PR #208 も、`measure.sh` の一覧を変えず、変えない理由も書いていない（事前調査の why-1）。
+* 一覧と、名前の後の空白は、計測を入れた PR #136 からある。`c_compiler_error` は、その後の PR #170 で入った。PR #170 は、ヘルパーの一覧のほかの写しの1つ（`tools/refactoring/unexecuted-lines.py` の `NEVER_RETURNS`）には `c_compiler_error` を足し、`measure.sh` の一覧には足さなかった。足さない理由も書いていない（事前調査の why-1）。
 * 名前の後に空白を求める理由を書いた記録は、見つからない（why-2）。
 * 見つけたのは、#254 のセルフレビューである。そこでは、コードの方を1行に書き直して避けた（`docs/issues/20261208/issue-227/implementation-plan.adoc` の「セルフレビュー」）。
 
@@ -95,7 +95,7 @@ issue の `printf` のコマンドは、`0` を出す。`c_compiler_error` を�
 +
 どの案でも、`raise` のほかの列と、ファイルの一覧は、記録と同じである。いまの正規表現の案は、記録との比較が `match metrics.tsv` である。変数に移しても、数は変わらない。いまの木では、issue の案と計画の案の違いは、記録に出ない。ヘルパーの名前や `raise` で行が終わる呼び出しも、名前の直後に括弧を書いた呼び出しも、いまの木にはないからである。計画の時点の木で増える2行は、観察 1 の `lib/Util.ml` の2行である。
 +
-`docs/refactoring-plan.md` の 263 行は、「今の数え方は、[…] 計画の時点の木に当てると 104 と出る」と書く。数え方を直すと、この数は 106 になる。
+`docs/refactoring-plan.md` の 263 行は、「今の数え方は、昔の書き方（`+err "..."+`、`austral_raise`、`Errors.x`）を数えないので、計画の時点の木に当てると 104 と出る」と書く。数え方を直すと、この数は 106 になる。増える2行は、昔の書き方の `Errors.c_compiler_error` の呼び出し（`lib/Util.ml` の 207 行）と、`module Errors` の中のその定義（13 行）である。数だけを直すと、理由の文と合わなくなる。
 
 観察 4。計画の時点の木を作る手順。::
 `measure.sh` の冒頭は、計画の時点の木を、`lib/Cli*.ml` を `cli/` へ動かして作る、と書く。そのとおりに作って、いまの `measure.sh --tree` で数えると、`baseline/totals.txt` と、`raise` のほかに、`files`、`lines`、`strings` が違う。`lib/Cli*.mli` が `lib/` に残り、`measure.sh` が、実装のないインターフェース（`interfaces_alone`）として数えるからである。`lib/Cli*.mli` も動かすと、違うのは `raise` だけになる。`raise` は、`docs/refactoring-plan.md` の 263 行が書くとおり、当時の書き方に合わせた数え方の数なので、今の数え方では合わない。
@@ -127,9 +127,9 @@ issue の `printf` のコマンドは、`0` を出す。`c_compiler_error` を�
 ** いまの木と計画の時点の木では、issue の案と数が同じである（観察 3）。記録に出る違いはない。
 * 名前でない文字のすべてで区切る案は、採らない。コメントの文の終わりの `raise.` を数える（観察 2、3）。この列は、コメントを除かずに行を数える。区切りを広くすると、コメントの文を拾う。
 * `(_at)?` を消すのは、エージェントが選んだ。`_at` で終わるヘルパーは、いまの木にも、計画の時点の木にもない（観察 1）。見本の読み手に、使われない選択肢を残さない。
-* 計画の時点の木を、直した数え方で数え直す。`docs/refactoring-plan.md` の 261 行が、数え方を直したら、計画の時点の木も数え直す、と決めている。`raise` は、263 行の「104」を「106」に直す（観察 3）。`baseline/totals.txt` の `raise` は、当時の書き方に合わせた数え方の数なので、変えない（263 行がそう書く）。
+* 計画の時点の木を、直した数え方で数え直す。`docs/refactoring-plan.md` の 261 行が、数え方を直したら、計画の時点の木も数え直す、と決めている。`raise` は、263 行の「104」を「106」に直す（観察 3）。同じ文の理由（昔の書き方を数えない）も、`Errors.c_compiler_error` の呼び出しとその定義の行のほかは数えない、に直す。増える2行が、昔の書き方 `Errors.x` の行だからである。`baseline/totals.txt` の `raise` は、当時の書き方に合わせた数え方の数なので、変えない（263 行がそう書く）。
 * `measure.sh` の冒頭の手順に、`lib/Cli*.mli` を動かすことを足す。エージェントが選んだ。数え直しに使う手順で、書いてあるとおりに動かすと、`raise` のほかの3行も合わない（観察 4）。この PR が直すのと同じコメントの節である。1行の直しなので、別の issue にしない。
-* ヘルパーの一覧のほかの写し（`raising-functions.py`、`unexecuted-errors.py`）は、変えない。issue の範囲の外である。`raising-functions.py` は、CI が実行しない。`unexecuted-errors.py` は、CI が `coverage.sh --messages` の形で実行するが、その出力は `PLACE` を変えても同じだった。`PLACE` の違いが出る `--errors` の形は、CI が実行しない。どちらにも、出力の記録はない（観察 5）。
+* ヘルパーの一覧のほかの写し（`raising-functions.py`、`unexecuted-errors.py`、`unexecuted-kinds.py`）は、変えない。issue の範囲の外である。`raising-functions.py` は、CI が実行しない。`unexecuted-errors.py` は、CI が `coverage.sh --messages` の形で実行するが、その出力は `PLACE` を変えても同じだった。`PLACE` の違いが出る `--errors` の形は、CI が実行しない。どちらにも、出力の記録はない（観察 5）。`unexecuted-kinds.py` の `USER_ERROR` は、`coverage.sh --kinds` だけが使い、CI はこの形を実行しない。
 
 誰が決めたか。エージェントが選んだ。issue の直し方に従い、区切りの形、`(_at)?` を消すこと、計画の時点の木の手順の直しは、issue の案と違う方を、エージェントが選んだ。所有者は、この計画について、まだ何も言っていない。
 
@@ -146,12 +146,12 @@ issue の `printf` のコマンドは、`0` を出す。`c_compiler_error` を�
 * `tools/refactoring/measure.sh`: `RAISE_PATTERN` と、その説明。`self_test` の列。冒頭の説明と、計画の時点の木を作る手順。
 * `tools/refactoring/samples/raise.tsv`: 新しく作る。ほかの列の見本と同じ形（頭に `#` の2行、その後に `count` か `skip` と OCaml の1行）である。中身は、計画の案のパッチの見本である。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
-* `docs/refactoring-plan.md`: 263 行の数。行は足さない。
+* `docs/refactoring-plan.md`: 263 行の数と、その理由の文。行は足さない。
 * `docs/issues/20261215/issue-255/`: この計画、事前調査、観察。
 
 PR は1つである。`Closes #255` を付ける。依存する PR はない。`master` の `d19e4bc1` の上に積む。統合と push は、調整役が行う。
 
-同じ実行の、`lib/` を変えるほかの issue（#232、#245、#247、#250）の PR も、`expected/metrics.tsv` を記録し直す。同じ行を変えれば、ぶつかる。ぶつかったら、手で混ぜずに、統合した木で `measure.sh --record` を実行して作り直す（`.claude/skills/zustral-software-factory/worker-takes-each-assigned-issue-from-investigation-to-merge.md` の決まり）。この PR が先に入ると、ほかの PR の木の `raise` の数え方も変わる。ヘルパーの名前か `raise` で行を終える書き方や、名前の直後に括弧を書く書き方が、ほかの PR にあれば、その行の数が増える。
+同じ実行のほかの issue のうち、計画が `expected/metrics.tsv` を記録し直すもの（#245、#247、#250）の PR も、この記録を変える。同じ行を変えれば、ぶつかる。ぶつかったら、手で混ぜずに、統合した木で `measure.sh --record` を実行して作り直す（`.claude/skills/zustral-software-factory/worker-takes-each-assigned-issue-from-investigation-to-merge.md` の決まり）。この PR が先に入ると、ほかの PR の木の `raise` の数え方も変わる。ヘルパーの名前か `raise` で行を終える書き方や、名前の直後に括弧を書く書き方が、ほかの PR にあれば、その行の数が増える。
 
 === CI の 14 個の検査への影響
 
@@ -179,14 +179,14 @@ CI の「base との比較」（`tools/refactoring/check.sh`）は、2つのコ�
 
 == 単位 1: 見本を足し、正規表現を変数に移す
 
-最初に書く、失敗するテストは、見本である。いまの正規表現では、観察 2 の表で「いまの正規表現」が `skip` の5行が落ちる。
+先に、正規表現を文字を変えずに変数に移し、数が変わらないことを見る。その後に書く、失敗するテストが、見本である。いまの正規表現では、観察 2 の表で「いまの正規表現」が `skip` の5行が落ちる。見本を足すと、`measure.sh` は見本で止まって記録と比べないので、移す検査を先にする。
 
-* [ ] `tools/refactoring/samples/raise.tsv` を足す。計画の案のパッチの見本と同じ行にする。
 * [ ] `tools/refactoring/measure.sh`。174 行の正規表現を、文字を変えずに、`IO_PATTERN` の前の `RAISE_PATTERN` に移す。`metrics` は `"$(count "$RAISE_PATTERN" "$f")"` にする。
+* [ ] 検査。`measure.sh` が `match metrics.tsv` を出す。移しても数が変わらないことを、これで見る。
+* [ ] `tools/refactoring/samples/raise.tsv` を足す。計画の案のパッチの見本と同じ行にする。
 * [ ] `self_test` の列の一覧と `case` に、`raise` を足す。
 * [ ] 冒頭の `--self-test` の説明を、5つの列（`raise`、`io`、`names`、`state`、`planstate`）に直す。いまの説明は、`planstate` も抜けている。`metrics` の前の列の説明の `raise` は、`STATE_PATTERN` と同じに「`RAISE_PATTERN` above」と書く。
 * [ ] 検査。`measure.sh --self-test` が、終了コード 1 で、観察 2 の5行を出す。
-* [ ] 検査。見本の判定の行を一時的に消した木で、`measure.sh` が `match metrics.tsv` を出す。移しても数が変わらないことを、これで見る。消した見本は `git checkout` で戻す。
 * [ ] 見本と、移しただけの変数を、コミットする。落ちる見本が、修正より先に履歴に入る。
 
 結果。`raise` の列に、見本ができる。数は、まだ変わらない。
@@ -210,8 +210,13 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 * [ ] `measure.sh` の冒頭の手順の `mv` に、`"$D"/lib/Cli*.mli` を足す。説明の文に、インターフェースも動かすことを足す。
 * [ ] 検査。直した手順で計画の時点の木を作り、`measure.sh --tree` で数える。`baseline/totals.txt` と違うのが `raise` の行だけで、`raise` が 106 である。
-* [ ] `docs/refactoring-plan.md` の 263 行の「104」を、「106」に直す。行は足さない。
-* [ ] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を実行する。この木の `RAISE_PATTERN` が計画の案と同じ文字列であることも、このスクリプトが確かめる。
+* [ ] `docs/refactoring-plan.md` の 263 行の文を、次のように直す。行は足さない。
++
+[source,markdown]
+----
+今の数え方は、昔の書き方（`err "..."`、`austral_raise`、`Errors.x`）を、`Errors.c_compiler_error` の呼び出しとその定義の行のほかは数えないので、計画の時点の木に当てると 106 と出る。
+----
+* [ ] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を実行する。実装した後の木では、このスクリプトは、次の3つも確かめる。この木の `RAISE_PATTERN` が、計画の案と同じ文字列であること。この木の `samples/raise.tsv` の見本が、計画の案のパッチの見本と同じ行であること（見本が1行もなくても `--self-test` は通るので）。`docs/refactoring-plan.md` の 263 行の数が、計画の案で数えた計画の時点の木の数であること。
 
 結果。計画の時点の木の数が、今の数え方の数になる。手順のとおりに作った木で、`raise` のほかの行が `baseline/totals.txt` と合う。
 
@@ -227,7 +232,7 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 なし。
 
-ヘルパーの一覧のほかの写しが `c_compiler` を欠くことは、issue にしない。いまの木で、CI の検査の結果は変わらず、変わるのは、CI が実行しない形の出力の、数の1行ずつだけである（観察 5）。「範囲外」に書く。
+ヘルパーの一覧のほかの写しが `c_compiler` を欠くことは、issue にしない。いまの木で、CI の検査の結果は変わらず、変わるのは、CI が実行しない形の出力だけである（観察 5、「範囲外」）。「範囲外」に書く。
 
 == 採らなかった案
 
@@ -241,7 +246,7 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 ヘルパーが増えても、`measure.sh` を直さずに数えられる。採らないのは、一覧に漏れたヘルパーが、いまは `c_compiler_error` の1つだけだからである（観察 1、事前調査の why-1）。`.mli` から一覧を読む処理は、`+val make_error : place -> error -> zustral_error+` のような行を拾わないように書く必要があり、その処理にも見本が要る。issue も、一覧に名前を足す直し方を示している。
 
 ヘルパーの一覧のほかの写しも、同じに直す。::
-`raising-functions.py` は、`ok_or_raise` を持たず、`measure.sh` の写しではない。`unexecuted-errors.py` は、`\b` で区切るので、行の終わりの形は、すでに数える。CI の検査の結果は、どちらを直しても変わらない（観察 5）。issue の範囲の外である。
+`raising-functions.py` は、`ok_or_raise` を持たず、`measure.sh` の写しではない。`unexecuted-errors.py` は、`\b` で区切るので、行の終わりの形は、すでに数える。`unexecuted-kinds.py` は、`coverage.sh --kinds` だけが使う。CI の検査の結果は、どれを直しても変わらない（観察 5）。issue の範囲の外である。
 
 1行に2つある呼び出しを、2と数える。::
 どの列も、合う行の数を数える（`grep -c`）。`raise` の列だけを変えると、ほかの列と数え方が違う。どの列の数も変わるので、issue の範囲の外である。
@@ -249,6 +254,7 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 == 範囲外
 
 * `tools/refactoring/raising-functions.py` の `RAISE` と、`tools/refactoring/unexecuted-errors.py` の `PLACE` に、`c_compiler` がないこと。変えたときの違いは、観察 5 のとおりである。
+* `tools/refactoring/unexecuted-kinds.py` の `USER_ERROR` に、`c_compiler` がないこと。`c_compiler_error` を上げる行は、実行されない行の分類で、利用者のエラーを上げる腕ではなく、`other code` に分けられる（「レビュー」の1回目）。CI は `coverage.sh --kinds` を実行しない。
 * コメントの中の語を数えること。`raise` の列は、前から、コメントの中の `type_error` や `raise` の後に空白がある行を数える。この計画は、それを変えない。
 * `docs/research/functional-domain-refactoring/README.md` の `raise` の列の説明（476 と、当時の名前）。計画の時点の記録である。
 * `tools/refactoring/baseline/totals.txt` の `raise`。当時の数え方の数である（`docs/refactoring-plan.md` の 263 行）。
@@ -259,10 +265,64 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * ヘルパーの一覧を `lib/Error.mli` から読む案は、試作していない。
 * 観察は、nix-shell の外の GNU grep でも行った。CI は、nix-shell の中の GNU grep で `measure.sh` を実行する。2つの grep で、正規表現の読み方が同じことは、単位 4 の手元の検査（nix-shell の中）で確かめる。
 * `coverage.sh --errors` は、プログラムだけを実行した点で数える。単体テストを含めたときの違いは、見ていない。
+* `unexecuted-kinds.py` の `USER_ERROR` に `c_compiler` を足したときに、`coverage.sh --kinds` の出力が変わるかは、実行していない。
 
 == レビュー
 
-（後で埋める。）
+=== 敵対的な検証（`/interrogate`）
+
+2026-12-15 に、計画の最初の版（コミット `609cfa4c` の木）を検証した。レビュアーは、席 1 と席 2 である。脱落した席はない。席 1 は指摘 4 件（major 1 件、minor 3 件）、席 2 は指摘 1 件（minor）を挙げた。
+
+指摘は、計画を直す前に、どれもコマンドを再実行して確かめた。5 件とも、報告のとおりだった。どれも、計画の手順か、後の段が読んで動く事実を、違えている。落とした指摘はない。2つの席の間に、食い違いはなかった。同じ原因の指摘もなかった。
+
+[cols="1,5,6,6"]
+|===
+| 席 | 指摘 | 確かめた結果 | 分け方と、直したこと
+
+| 1
+| 単位 1 の「消した見本は `git checkout` で戻す」は、失敗する。見本が空のままでも、計画のその後の検査は全部通る。
+| 再現した。単位 1 の時点の `samples/raise.tsv` は、git がまだ知らないファイルなので、`git checkout` は `did not match any file(s) known to git` と終了コード 1 で終わり、頭の2行だけが残る。計画の案の正規表現と、判定の行のない `raise.tsv` で、`--self-test` は通る。表の検査のスクリプトは、見本を案のパッチから作った木から読み、この木の `raise.tsv` を読まない（スクリプトを読んだ）。
+| 対応する。単位 1 の順を変えた。変数に移しただけの木で `match metrics.tsv` を見てから、見本を足す。見本を消して戻す手順は、なくなった。表の検査のスクリプトに、この木の `samples/raise.tsv` が計画の案の見本と同じ行であることの確かめを足し、単位 3 に書いた。
+
+| 1
+| `docs/refactoring-plan.md` の 263 行は、数だけを 106 に直すと、理由の文（`Errors.x` を数えない）と合わなくなる。
+| 再現した。計画の時点の木で、`Errors.x` を含む行のうち、いまの正規表現が数える行はなく、計画の案は `lib/Util.ml` の 207 行（`Errors.c_compiler_error` の呼び出し）を数える。計画の案だけが数える行は、その行と、13 行の定義である（観察 1 の記録にもある）。
+| 対応する。判断と単位 3 に、理由の文も直すと書き、直した後の文を単位 3 に置いた。観察 3 の文に、増える2行が何かを足した。
+
+| 1
+| 「経緯」の引用が違う。`NEVER_RETURNS` に `c_compiler_error` を足したのは、PR #208 でなく PR #170 である。
+| 再現した。PR の差分（`gh api` の `pulls/170/files` と `pulls/208/files`）で、#170 が足し、#208 は同じ行から `report_and_exit` を消した。作業ツリーは浅いクローンで、`aa0783e3` より前がない。事前調査は、その blame を読んでいた。
+| 対応する。「経緯」と、事前調査の why-1 の根拠と推論、`NEVER_RETURNS` の注、git の調べの結果を直した。結論（足し漏れで、外した記録はない）は変わらない。
+
+| 1
+| 記録がぶつかる相手の一覧に #232 があるが、#232 の計画は `lib/` を変えない。
+| 再現した。#232 の計画は、`lib/` を変えないと書き、`metrics.tsv` に触れない。席の報告の時点で計画がなかった #247 は、いまは計画があり、記録し直す。#246 は `lib/` のコメントを変えるが、記録は変えない。
+| 対応する。「変わること、PR、依存」の一覧を、計画が記録し直す issue（#245、#247、#250）に直した。実装は変わらない。
+
+| 2
+| ヘルパーの一覧の写しが、もう1つある（`tools/refactoring/unexecuted-kinds.py` の `USER_ERROR`）。計画も事前調査も、これを挙げていない。
+| 再現した。`USER_ERROR` に `c_compiler` がない。`kind_of` に `cli/Os.ml` の 81 行の形を渡すと `other code`、`cli_error` に替えると `an arm that raises an error for the user` を返す。これを呼ぶのは `coverage.sh --kinds` だけで、CI のワークフローと `run-every-ci-check-locally.sh` は `--kinds` を実行しない。
+| 対応する。判断、採らなかった案、範囲外、別の issue にするもの、確かめていないことの、写しの一覧に足した。変えない判断は、変わらない。
+|===
+
+却下した指摘と、検討のまま残した指摘は、ない。
+
+2つの席は、ほかの主張も確かめて、合っていたと報告している。単位 1 と単位 2 の予告（`--self-test` が落ちる行、直した後に記録と違うのが `cli/Os.ml` の `raise` だけであること）、nix-shell の中の GNU grep でも同じ結果になること（「確かめていないこと」の3つ目）、計画の時点の木を作る手順と、その木の数、どちらの木にも計画の案が数えない実際のエラーを上げる所がないこと、#254 の形を計画の案が数えること、実装した後の木で表の検査のスクリプトが通ること、ほかの issue の作業ツリーで新しく数えられる行がないこと、引用した行番号と中身、CI の検査の数と `measure.sh` を読む検査である。この段落は、席の報告であり、実行し直していない。
+
+=== 1回目
+
+2026-12-15。敵対的な検証の指摘を、計画に入れた。指摘の確かめは、上の表の「確かめた結果」のとおりである。計画に入れた変更は、次のとおりである。
+
+* 単位 1 の順。正規表現を変数に移し、`match metrics.tsv` を見てから、見本を足して落ちることを見る。この順を、作業ツリーで試作して確かめた。移しただけの木で `match metrics.tsv` になり、見本を足すと `--self-test` が観察 2 の5行を出して終了コード 1 で終わった。試作は `git checkout` と `rm` で戻した。
+* 単位 3。`docs/refactoring-plan.md` の 263 行は、数と理由の文を直す。直した後の文を置いた。検査の項目に、表の検査のスクリプトが実装した後の木で確かめる3つを書いた。
+* 判断、変えるファイル、観察 3 の文を、263 行の直し方に合わせた。
+* 「経緯」と事前調査の、PR #170 と PR #208 の取り違えを直した。
+* 「変わること、PR、依存」の、記録がぶつかる相手の一覧を直した。
+* ヘルパーの一覧の写しに、`unexecuted-kinds.py` の `USER_ERROR` を足した（判断、別の issue にするもの、採らなかった案、範囲外、確かめていないこと）。
+* `observations/check-the-tables-of-observations-of-the-plan.py` に、この木の `measure.sh` に `RAISE_PATTERN` があるときだけ実行する確かめを、2つ足した。この木の `samples/raise.tsv` の見本が計画の案の見本と同じ行であることと、`docs/refactoring-plan.md` の 263 行の数が計画の案で数えた数であることである。後の方は、自分で足した。計画が数を文書に写すので、スクリプトで元と比べる（この実行の決まり）。
+** 直す前の木では、足した確かめは実行されない。出力は、`observations/recorded-observations.txt` の同じ節と同じで、終了コード 0 だった。記録は取り直していない。
+** 計画の案のパッチを当て、263 行の数を直した木で、どの行も `ok` で、終了コード 0 だった。
+** その木で、見本の判定の行を消し、263 行の数を戻すと、足した2つが `NG` になり、終了コード 1 で終わった。試作は `git checkout` と `rm` で戻した。
 
 == 実行の記録
 
