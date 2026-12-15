@@ -436,3 +436,36 @@ issue #246 が求めることは、`TCast` のコメントから「or the `Index
 計画の本文に、直すことは見つからなかった。範囲を超える変更も、別の issue にするものも、見つからなかった。
 
 所有者の判断が要ることは、見つからなかった。
+
+=== 実装の敵対的な検証（`/interrogate`）
+
+2026-12-15 に、段10 で、差分（`+git diff d19e4bc1..HEAD+`、先頭はコミット `9ad7d090`）を検証した。報告は、席 1 の1つである。
+
+席 1 の指摘は 2 件で、どちらも minor である。直す前に、どちらも、コマンドをこの作業ツリーで実行し直した。2 件とも、報告のとおりだった。落とした指摘はない。同じ原因の指摘もない。
+
+[cols="1,5,6,6"]
+|===
+| 席 | 指摘 | 確かめた結果 | 分け方と、直したこと
+
+| 1
+| `lib/TypeCheckExpr.mli` の `check` の説明（37 行から）が、`check` が型を検査する位置に代入を挙げたままで、直した `check_annotated` の説明と、代入について食い違う。base にもある文である。
+| `sed -n '37,41p' lib/TypeCheckExpr.mli` は「of a `return`, of an assignment, of a constant」を出した。`lib/` で `TypeCheckExpr.check` を呼ぶのは、`lib/TypingPass.ml` の 54 行（`check_expr` の中。`check_expr` を呼ぶのは `return` の 558 行だけ）と、定数の 739 行だけだった。代入の右辺は、`augment_let_tmp`（207 行）から `check_annotated` を通る。
+| 対応する。`check` の説明から「of an assignment,」を除いた。行の数は変えない。`+sed -n '37,41p' lib/TypeCheckExpr.mli \| grep -c 'of an assignment'+` は、直す前に 1、直した後に 0 を出した。「判断」の `check_annotated` の説明の節に理由を、終わりの条件 1、変えるファイル、単位 1 に、この1行と検査を足した。エージェントが選んだ。
+
+| 1
+| 事前調査の JSON が、`augment_let_tmp` を `lib/TypingPass.ml:198`、そのコメントを 202 行から（`202-206`）と引く。
+| `git show d19e4bc1:lib/TypingPass.ml` で、198 行は空行、199 行が `and augment_let_tmp`、202 行は `+\| Some (ty, _) ->+` で、コメントは 203 行から 206 行だった。JSON で 198 と 202 を引く行は 8 行で、どれも、この関数かそのコメントを指していた。
+| 対応する。198 を 199 に、202 を 203 にした（`202-206` は `203-206`）。直した後、`+grep -c 'lib/TypingPass.ml:\(198\\|202\)'+` は 0 を出し、JSON は `json.load` で読めた。同じ JSON が引く `lib/TypingPass.ml` のほかの行も、base で、引いた中身の行だった。
+|===
+
+却下した指摘、検討のまま残した指摘、記録のみの指摘は、ない。席が1つなので、席の間の食い違いもない。
+
+直した後の検査。::
+* 直した変更は、コミット `76e588c0` である。その変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` で、終了コード 0 で終わった。実行の後、`git status --short` は空だった。計測値は変わらず、`measure.sh --record` は実行していない。その後のコミットが変えたのは、この計画だけである。
+* この記録を書いた後に、計画を asciidoctor で変換して、警告がないことを確かめた。
+
+席 1 は、ほかの主張も確かめて、合っていたと報告している。次は席の報告であり、実行し直していない。
+
+* 先頭 `9ad7d090` の木で、14 個の検査が `ok` で、`tools/refactoring/check.sh d19e4bc1 --quick` が違うプログラムを出さなかったこと。
+* `lib/Stages.ml` の差分が観察のパッチと同じで、`lib` の差分が2つのファイルだけであること。`TCast` を作る所と呼ぶ所、代入の形ごとの `TCast` の有無、観察 1 の表と観察 2 の数、`docs/refactoring-plan.md` に足した2文の事実、単位 2 の検査、計画が引く行番号。
+* `return 300;` はキャストにならず、代入の `x := 300;` はキャストになること（`check` の説明の「stays a literal」が `return` で合うこと）。この探りのコンパイルは、実行し直していない。
