@@ -31,7 +31,7 @@ README は、テストのディレクトリに置くファイルの名前を、�
 
 === 計画を書く前に試した観察
 
-2026-12-15 に、作業ツリーでビルドしたコンパイラで試した。コンパイラとスイートは、`d19e4bc1` と同じである。このブランチは、`docs/issues/20261215/issue-242/` だけを足している。記録は `observations/recorded-observations.txt` にあり、`observations/record-the-observations.sh` が、変更のない木で取り直す。記録の数は、その時の値である。この計画には写さない。
+2026-12-15 に、作業ツリーでビルドしたコンパイラで試した。コンパイラとスイートは、`d19e4bc1` と同じである。直す前の README と試作は、`d19e4bc1` の README から作るので、記録は、直した後の木で取り直しても同じ比べ方になる。記録は `observations/recorded-observations.txt` にあり、`observations/record-the-observations.sh` が、変更のない木で取り直す。記録の数は、その時の値である。この計画には写さない。
 
 [cols="1,6,6,4"]
 |===
@@ -412,4 +412,17 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 
 == セルフレビュー
 
-（実装の後で書く。）
+=== 1回目
+
+2026-12-15。書いたことが実物と合っているかを、コマンドで確かめた。
+
+* コミット `b652ac54` の変更のない木で、`observations/record-the-observations.sh` を実行した。終了コードは 0 で、記録との差は先頭のコミットの行だけだった。取り直した記録は捨て、`c9e5405f` の記録を残した。
+* 書き直した `test-programs/README.md` で、単位 1 の3つの検査を実行し直した。名前を比べるスクリプトは `ok` の2行と終了コード 0、表の外の期待ファイルの名前の `grep` は何も出さず、`+git diff --stat d19e4bc1 -- lib cli bin+` は空だった。
+* 根拠の表と「現状」「範囲外」が引く行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`tools/refactoring/measure.sh`、`docs/plan.md`、`test-programs/cli-runner.py` で読み直した。どれも、引いた中身の行である。`equivalence.py` は、`cli.txt` の最初の語を落とし、`$DIR` を `resolve()` した根からのパスに替え、一時ディレクトリを `cwd` にして実行する。
+* README の例の形（`$DIR/../../../../standard/src/Equality.zum`）は、`030-type-errors/125-…/cli.txt` にある。
+* 別の issue の下書きの事実（`README copy.md` と `README.md` の中身、`b01073aa` の木にあること）を、ファイルと `git ls-tree` で確かめた。
+
+見つけたことと、直したことは、次のとおりである。
+
+* 「現状」の観察の段落が、「このブランチは、`docs/issues/20261215/issue-242/` だけを足している」と書いていた。記録は単位 1 の後のコミット `c9e5405f` で取り直したので、いまのブランチは README も変えている。この文を、記録が直した後の木でも同じ比べ方になる理由に替えた。
+* `observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py` の説明が「試しのテストを4つ作り」と書いていたが、試しは5つある。数を書かない形に直した。説明の文だけの変更で、記録は取り直していない。

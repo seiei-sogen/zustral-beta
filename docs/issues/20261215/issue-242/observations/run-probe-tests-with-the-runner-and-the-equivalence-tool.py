@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""試しのテストを4つ作り、test-programs/runner.py と tools/refactoring/equivalence.py の両方で実行する。
+"""試しのテストを作り、test-programs/runner.py と tools/refactoring/equivalence.py の両方で実行する。
 
 使い方（リポジトリの根で、nix-shell の中で。先に make で ./zustral を作っておく）:
   python3 docs/issues/20261215/issue-242/observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py
