@@ -1,0 +1,22 @@
+import Standard.Order (TotalOrder, compareReturnsEqual);
+import Standard.Equality (Equality, equal);
+
+module body P03ImportsCompareReturnsEqualAndEqualityEqual is
+    generic [T: Type(TotalOrder, Equality), R: Region, S: Region]
+    function printBothEqualities(a: &[T, R], b: &[T, S]): Unit is
+        printLn(compareReturnsEqual(a, b));
+        printLn(equal(a, b));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let one: Int32 := 1;
+        let two: Int32 := 2;
+        printBothEqualities(&one, &one);
+        printBothEqualities(&one, &two);
+        let no: Bool := false;
+        let yes: Bool := true;
+        printBothEqualities(&no, &yes);
+        return ExitSuccess();
+    end;
+end module body.

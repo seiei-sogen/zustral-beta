@@ -1,0 +1,229 @@
+diff --git a/docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py b/docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py
+index 668b6ff2..d8373e75 100644
+--- a/docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py
++++ b/docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py
+@@ -1,4 +1,4 @@
+-"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44).
++"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44; compareReturnsEqual is the name of issue #232).
+ usage: python3 generate-equality-and-order-instances-of-builtin-types.py standard [tests-only]
+ It replaces the six files whole: move a hand edit of them into this script before running it again."""
+ import sys, pathlib
+@@ -106,8 +106,13 @@ module Standard.Order is
+         method compare(a: &[T, R], b: &[T, S]): Ordering;
+     end;
+ 
++    """
++    Whether `compare` returns `Equal` for the two values. It needs only a
++    `TotalOrder` instance: the method `equal` of `Standard.Equality` needs an
++    `Equality` instance.
++    """
+     generic [T: Type(TotalOrder), R: Region, S: Region]
+-    function equal(a: &[T, R], b: &[T, S]): Bool;
++    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool;
+ 
+     -- Bool, the integer types and the floating-point types are partially
+     -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
+@@ -119,7 +124,7 @@ module Standard.Order is
+ def order_zum():
+     out = LICENSE + '''module body Standard.Order is
+     generic [T: Type(TotalOrder), R: Region, S: Region]
+-    function equal(a: &[T, R], b: &[T, S]): Bool is
++    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool is
+         case compare(a, b) of
+              when Equal do
+                   return true;
+@@ -241,6 +246,10 @@ def order_test():
+     TotalOrder,
+     partialCompare,
+     compare,
++    compareReturnsEqual
++);
++import Standard.Equality (
++    Equality,
+     equal
+ );
+ import Standard.Test.Unit (
+@@ -278,8 +287,17 @@ module body Standard.Test.Order is
+         assertTrue(numberOfOrdering(compare(small, large)) = 1, "the small value is less than the large one.");
+         assertTrue(numberOfOrdering(compare(small, small)) = 2, "a value is equal to itself.");
+         assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
+-        assertTrue(equal(small, small), "equal() says a value is equal to itself.");
+-        assertFalse(equal(small, large), "equal() says the small value is not equal to the large one.");
++        assertTrue(compareReturnsEqual(small, small), "compareReturnsEqual() says a value is equal to itself.");
++        assertFalse(compareReturnsEqual(small, large), "compareReturnsEqual() says the small value is not equal to the large one.");
++        return nil;
++    end;
++
++    -- One module imports both compareReturnsEqual and the method equal of
++    -- Standard.Equality, and calls both (issue #232).
++    generic [T: Type(TotalOrder, Equality), R: Region, S: Region]
++    function assertCompareReturnsEqualAgreesWithEqualityEqual(small: &[T, R], large: &[T, S]): Unit is
++        assertTrue(compareReturnsEqual(small, small) = equal(small, small), "compareReturnsEqual() and equal() agree on a value and itself.");
++        assertTrue(compareReturnsEqual(small, large) = equal(small, large), "compareReturnsEqual() and equal() agree on two different values.");
+         return nil;
+     end;
+ 
+@@ -300,7 +318,7 @@ module body Standard.Test.Order is
+ '''
+     names = []
+     for t in TYPES_WITH_A_PARTIAL_INSTANCE:
+-        asserts = ["assertPartialOrderOfSmallAndLargeValue"] + (["assertTotalOrderOfSmallAndLargeValue"] if t in TOTALLY_ORDERED_TYPES else [])
++        asserts = ["assertPartialOrderOfSmallAndLargeValue"] + (["assertTotalOrderOfSmallAndLargeValue", "assertCompareReturnsEqualAgreesWithEqualityEqual"] if t in TOTALLY_ORDERED_TYPES else [])
+         n, b = per_type_test(t, asserts, "assertNanIsIncomparableWithItself"); names.append(n); out += b
+     out += '    function orderTestSuite(): Unit is\n        suiteHeading("Standard.Order");\n' + "".join(f"        {n}();\n" for n in names) + "        return nil;\n    end;\nend module body.\n"
+     return out
+diff --git a/standard/src/Order.zui b/standard/src/Order.zui
+index 37f88ca8..f6b1724c 100644
+--- a/standard/src/Order.zui
++++ b/standard/src/Order.zui
+@@ -44,8 +44,13 @@ module Standard.Order is
+         method compare(a: &[T, R], b: &[T, S]): Ordering;
+     end;
+ 
++    """
++    Whether `compare` returns `Equal` for the two values. It needs only a
++    `TotalOrder` instance: the method `equal` of `Standard.Equality` needs an
++    `Equality` instance.
++    """
+     generic [T: Type(TotalOrder), R: Region, S: Region]
+-    function equal(a: &[T, R], b: &[T, S]): Bool;
++    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool;
+ 
+     -- Bool, the integer types and the floating-point types are partially
+     -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
+diff --git a/standard/src/Order.zum b/standard/src/Order.zum
+index 62606781..fe01ea59 100644
+--- a/standard/src/Order.zum
++++ b/standard/src/Order.zum
+@@ -7,7 +7,7 @@
+ --
+ module body Standard.Order is
+     generic [T: Type(TotalOrder), R: Region, S: Region]
+-    function equal(a: &[T, R], b: &[T, S]): Bool is
++    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool is
+         case compare(a, b) of
+              when Equal do
+                   return true;
+diff --git a/standard/test/Order.zum b/standard/test/Order.zum
+index a65a0930..01bfd70e 100644
+--- a/standard/test/Order.zum
++++ b/standard/test/Order.zum
+@@ -17,6 +17,10 @@ import Standard.Order (
+     TotalOrder,
+     partialCompare,
+     compare,
++    compareReturnsEqual
++);
++import Standard.Equality (
++    Equality,
+     equal
+ );
+ import Standard.Test.Unit (
+@@ -54,8 +58,17 @@ module body Standard.Test.Order is
+         assertTrue(numberOfOrdering(compare(small, large)) = 1, "the small value is less than the large one.");
+         assertTrue(numberOfOrdering(compare(small, small)) = 2, "a value is equal to itself.");
+         assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
+-        assertTrue(equal(small, small), "equal() says a value is equal to itself.");
+-        assertFalse(equal(small, large), "equal() says the small value is not equal to the large one.");
++        assertTrue(compareReturnsEqual(small, small), "compareReturnsEqual() says a value is equal to itself.");
++        assertFalse(compareReturnsEqual(small, large), "compareReturnsEqual() says the small value is not equal to the large one.");
++        return nil;
++    end;
++
++    -- One module imports both compareReturnsEqual and the method equal of
++    -- Standard.Equality, and calls both (issue #232).
++    generic [T: Type(TotalOrder, Equality), R: Region, S: Region]
++    function assertCompareReturnsEqualAgreesWithEqualityEqual(small: &[T, R], large: &[T, S]): Unit is
++        assertTrue(compareReturnsEqual(small, small) = equal(small, small), "compareReturnsEqual() and equal() agree on a value and itself.");
++        assertTrue(compareReturnsEqual(small, large) = equal(small, large), "compareReturnsEqual() and equal() agree on two different values.");
+         return nil;
+     end;
+ 
+@@ -79,6 +92,7 @@ module body Standard.Test.Order is
+         let large: Bool := true;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -88,6 +102,7 @@ module body Standard.Test.Order is
+         let large: Nat8 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -97,6 +112,7 @@ module body Standard.Test.Order is
+         let large: Nat16 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -106,6 +122,7 @@ module body Standard.Test.Order is
+         let large: Nat32 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -115,6 +132,7 @@ module body Standard.Test.Order is
+         let large: Nat64 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -124,6 +142,7 @@ module body Standard.Test.Order is
+         let large: Int8 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -133,6 +152,7 @@ module body Standard.Test.Order is
+         let large: Int16 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -142,6 +162,7 @@ module body Standard.Test.Order is
+         let large: Int32 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -151,6 +172,7 @@ module body Standard.Test.Order is
+         let large: Int64 := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -160,6 +182,7 @@ module body Standard.Test.Order is
+         let large: Index := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
+@@ -169,6 +192,7 @@ module body Standard.Test.Order is
+         let large: ByteSize := 2;
+         assertPartialOrderOfSmallAndLargeValue(&small, &large);
+         assertTotalOrderOfSmallAndLargeValue(&small, &large);
++        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
+         return nil;
+     end;
+ 
