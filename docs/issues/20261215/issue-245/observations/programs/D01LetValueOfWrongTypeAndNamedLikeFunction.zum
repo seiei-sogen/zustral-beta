@@ -1,0 +1,10 @@
+module body D01LetValueOfWrongTypeAndNamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let helper: Int32 := true;
+        return ExitSuccess();
+    end;
+end module body.

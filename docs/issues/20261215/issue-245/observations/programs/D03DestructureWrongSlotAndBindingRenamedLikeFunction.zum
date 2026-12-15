@@ -1,0 +1,15 @@
+module body D03DestructureWrongSlotAndBindingRenamedLikeFunction is
+    record Box: Free is
+        value: Int32;
+    end;
+
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let box: Box := Box(value => 3);
+        let { valu as helper: Int32 } := box;
+        return ExitSuccess();
+    end;
+end module body.

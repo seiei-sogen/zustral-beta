@@ -1,0 +1,20 @@
+diff --git a/lib/TypingPass.ml b/lib/TypingPass.ml
+index d1e49b6..2e9c4ea 100644
+--- a/lib/TypingPass.ml
++++ b/lib/TypingPass.ml
+@@ -405,6 +405,7 @@ and augment_while (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
+ and augment_for (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (name: identifier) (initial: aexpr) (final: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
+   let ctx = stmt_at ctx span in
+   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
++  let _ = check_var_doesnt_collide_with_decl ctx name in
+   (* Both bounds are temporaries of the type Index (augment_let_loop_bound). *)
+   (let i' = infer_expr place module_name env rm typarams lexenv initial
+       and f' = infer_expr place module_name env rm typarams lexenv final in
+@@ -673,6 +674,7 @@ and augment_when (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (typebindin
+   let (StmtCtx (_, menv, rm, typarams, _, place)) = ctx in
+   let (AbstractWhen (name, bindings, body)) = w
+   and (TypedCase (_, slots)) = c in
++  let _ = List.iter (fun (Stages.Ast.QBinding { rename; _ }) -> check_var_doesnt_collide_with_decl ctx rename) bindings in
+   (* Check the set of binding names is the same as the set of slots *)
+   let binding_names = List.map (fun (Stages.Ast.QBinding { name; _ }) -> name) bindings
+   and slot_names = List.map (fun (TypedSlot (n, _)) -> n) slots in

@@ -1,0 +1,11 @@
+module body A03ForVariableNamedLikeConstant is
+    constant limit: Int32 := 50;
+
+    function main(): ExitCode is
+        for limit from 0 to 1 do
+            printLn(limit);
+        end for;
+        printLn(limit);
+        return ExitSuccess();
+    end;
+end module body.

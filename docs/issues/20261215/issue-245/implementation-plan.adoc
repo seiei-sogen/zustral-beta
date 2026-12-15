@@ -1,0 +1,538 @@
+= issue #245 の計画: `for` ループの変数と `case` の束縛を、モジュールの宣言と同じ名前なら断る
+
+== 目的
+
+issue #245 は、名前の規則の抜けである。`let` の変数は、モジュールの宣言（関数、定数など）と同じ名前にできない。``The variable `helper` collides with the name of a declaration.`` で断られる。`for` ループの変数と、`case` の `when` の束縛は、同じ名前でもコンパイルを通り、その名前は、本体の中で宣言を隠す。
+
+[source]
+----
+module body ForNamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        for helper from 0 to 2 do
+            printLn(helper);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.
+----
+
+いまのコンパイラでは、このプログラムは `0`、`1`、`2` を出力する。
+
+issue の「期待する動き」は、1つだけである。`for` ループの変数と、`case` の束縛も、`let` の変数と同じエラーで断られる。案を並べていない。`README.md` の「次にやること」も、#245 に「所有者の判断が要る」と書いていない。だから、この計画は、規則を変える判断を求めない。エージェントが選ぶのは、検査を置く場所と、テストの形と、断られるようになるテストの直し方である。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. issue の2つのプログラム（`for` と、`case` の束縛）が、`let` の変数と同じ種類と文面のエラーで断られる。テストが固定する。
+. `case` の束縛で検査するのは、本体で使う名前（`as` の後の名前。`as` がなければ slot の名前）である。slot の名前が宣言と同じでも、`as` で付け替えた束縛は通る。テストが固定する。
+. 宣言の種類（定数、レコード、union、union の case、関数、型クラス、型クラスのメソッド）と、参照で受ける `case` の束縛が、同じエラーで断られる。下の観察の表で確かめる。
+. 取り込んだ名前（`Pervasive` の名前と、`import` の別名）と、レコードの slot の名前は、これまでどおり、`for` の変数と `case` の束縛に使える。下の観察の表で確かめる。
+. リポジトリのプログラムのうち、直す前に通っていたものは、テスト `020-evaluation-order/029` のほかは、同じ出力で通る。029 は、束縛の名前を付け替えて、同じ出力で通す。base との比較で確かめる。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。
+
+== 現状
+
+この節は、直す前の状態を書いている。コンパイラの木は、master の `d19e4bc1` である。
+
+=== 原因
+
+. 型検査（`lib/TypingPass.ml`）は、利用者が書いた局所の名前を、名前ごとに局所の表（`LexEnv`）に入れる。宣言との重なりの検査（`check_var_doesnt_collide_with_decl`）は、名前を入れる所ごとに呼ぶ形である。
+. 呼ぶ所は5つある。`augment_let`、`augment_destructure`、`augment_borrow`、関数の引数（`augment_decl`）、インスタンスのメソッドの引数（`augment_method_def`）である。文の検査の3つは、`stmt_at` で文の位置に移った直後に、文のほかの検査より先に呼ぶ。
+. `augment_for` と、`case` の束縛を表に入れる `augment_when` は、呼ばない。
+. 式の中の名前を引く `augment_variable`（`lib/TypeCheckExpr.ml`）は、局所の表を先に引く。表にあれば、宣言を見ない。だから、`for` の変数と `case` の束縛は、同じ名前の宣言を隠す。`augment_variable` のコメントは、「A variable cannot have the name of a declaration of the module (check_var_doesnt_collide_with_decl).」と書いている。`for` と `case` では、これが成り立っていない。
+
+`check_var_doesnt_collide_with_decl` が見るのは、いま検査しているモジュールの宣言だけである（`get_decl_by_name` をモジュールの名前で引く）。取り込んだ名前は、見ない。
+
+=== 経緯
+
+* 検査は、上流の Austral で、2023-05-10 に入った。コミット `b8f040cd`（「Ensure local variables don't collide with declarations」）が、`let`、分解、`borrow` に足し、`4a768eee` が、関数とメソッドの引数に足した。テスト（いまの `009-names/005-var-collides-decl` と `006-param-collides-decl`）は、同じ日の `a53cbc65` である。`for` と `case` には、足していない。フォークの元の最後のコミット `725b4d11` でも、同じである。
+* `for` と `case` を外した理由を書いた記録は、上流のコミット、Zustral の PR、issue、`docs/` のどれにもない（事前調査の `why-2`）。入れ忘れと読む。
+* PR #170（`cc47cbd0`）は、検査の関数の文脈（エラーの位置）を直したが、呼ぶ所は増やしていない。
+* issue #191 の作業で、エージェントが見つけ、不具合として issue にした（`docs/issues/20261208/issue-191/implementation-plan.adoc` の「別の issue にするもの」）。所有者がいまの振る舞いを選んだ記録はない（事前調査の `why-3`）。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、`d19e4bc1` でビルドしたコンパイラ（「いまのコンパイラ」）と、試作のコンパイラで試した。試作は、`d19e4bc1` の木を `git archive` で一時ディレクトリに取り出し、パッチを当ててビルドした。この作業ツリーは、変えていない。パッチは、`observations/variants-tried-before-the-plan/` にある。どれも、`d19e4bc1` の `lib/TypingPass.ml` に当たる。
+
+[cols="3,5"]
+|===
+| パッチ | 中身
+
+| `the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case.patch`
+| 計画の直し方。`augment_for` の頭で変数を、`augment_case` の頭で、書いた順にすべての `when` の束縛を検査する。表の「直した後」の列である。
+
+| `the-check-of-the-bindings-at-the-head-of-augment-when.patch`
+| `for` は同じ。束縛を、`augment_when` の頭で、`when` ごとに検査する。
+
+| `the-check-of-the-bindings-just-before-push-vars-in-augment-when.patch`
+| `for` は同じ。束縛を、`augment_when` の中で、slot の集合と型を比べた後、`push_vars` の直前に検査する。
+
+| `a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding.patch`
+| 計画の直し方のうち、束縛の名前（`rename`）でなく slot の名前（`name`）を検査する、わざと誤った形。テストがこの誤りを捕まえるかを見るために作った。
+|===
+
+観察 1。名前の形ごとの結果。::
+`observations/programs/` のプログラムを、1本ずつコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、位置の始まりの行、説明の最初の文である。A は、直した後に重なりのエラーで断られる形、B は、変わらない形、C は、エラーが2つ当てはまる形、D は、比べるための `let` と分解の形である。
+
+[#table-of-observations,cols="4,5,5,5"]
+|===
+| プログラム | 形 | いまのコンパイラ | 直した後
+
+| `A01ForVariableNamedLikeFunction`
+| `for` の変数が関数と同じ名前（issue の1つ目のプログラム）
+| `+出力 0 1 2+`
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+
+| `A02ForVariableCallsTheFunctionOfItsName`
+| A01 の本体で、関数のほうを `helper()` と呼ぶ
+| `+Type Error（8 行目）: The type Index is neither a function, method or function pointer, and cannot be called.+`
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+
+| `A03ForVariableNamedLikeConstant`
+| `for` の変数が定数と同じ名前。ループの後で定数を読む
+| `+出力 0 1 50+`
+| `+Generic Error（5 行目）: The variable limit collides with the name of a declaration.+`
+
+| `A04ForVariableNamedLikeRecord`
+| `for` の変数がレコードと同じ名前
+| `+出力 0 1+`
+| `+Generic Error（8 行目）: The variable Pair collides with the name of a declaration.+`
+
+| `A05ForVariableNamedLikeUnion`
+| `for` の変数が union と同じ名前
+| `+出力 0 1+`
+| `+Generic Error（8 行目）: The variable Color collides with the name of a declaration.+`
+
+| `A06ForVariableNamedLikeUnionCase`
+| `for` の変数が union の case と同じ名前
+| `+出力 0 1+`
+| `+Generic Error（8 行目）: The variable Red collides with the name of a declaration.+`
+
+| `A07ForVariableNamedLikeTypeclass`
+| `for` の変数が型クラスと同じ名前
+| `+出力 0 1+`
+| `+Generic Error（7 行目）: The variable Shape collides with the name of a declaration.+`
+
+| `A08ForVariableNamedLikeTypeclassMethod`
+| `for` の変数が型クラスのメソッドと同じ名前
+| `+出力 0 1+`
+| `+Generic Error（7 行目）: The variable area collides with the name of a declaration.+`
+
+| `A09CaseBindingRenamedLikeFunction`
+| `when` の束縛を `as` で関数と同じ名前にする（issue の2つ目のプログラム）
+| `+出力 3+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `A10CaseBindingNamedLikeFunction`
+| `as` のない束縛が関数と同じ名前（テスト 029 の形）。`case` の後で関数を呼ぶ
+| `+出力 3 7+`
+| `+Generic Error（8 行目）: The variable value collides with the name of a declaration.+`
+
+| `A11CaseBindingRenamedLikeConstant`
+| `when` の束縛が定数と同じ名前。`case` の後で定数を読む
+| `+出力 3 50+`
+| `+Generic Error（6 行目）: The variable limit collides with the name of a declaration.+`
+
+| `A12CaseBindingRenamedLikeRecord`
+| `when` の束縛がレコードと同じ名前
+| `+出力 3+`
+| `+Generic Error（9 行目）: The variable Pair collides with the name of a declaration.+`
+
+| `A13CaseBindingOfReferenceRenamedLikeFunction`
+| 参照で受ける `case` の束縛が関数と同じ名前
+| `+出力 3+`
+| `+Generic Error（9 行目）: The variable helper collides with the name of a declaration.+`
+
+| `A14CaseBindingRenamedLikeTypeclassMethod`
+| `when` の束縛が型クラスのメソッドと同じ名前
+| `+出力 3+`
+| `+Generic Error（8 行目）: The variable area collides with the name of a declaration.+`
+
+| `B01LetNamedLikeFunction`
+| `let` の変数が関数と同じ名前（issue の比べるためのプログラム）
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+
+| `B02ForVariableNamedLikePervasiveFunction`
+| `for` の変数が、`Pervasive` の関数 `argumentCount` と同じ名前
+| `+出力 0 1+`
+| `+出力 0 1+`
+
+| `B03CaseBindingRenamedLikeImportNickname`
+| `when` の束縛が、取り込んだ関数の別名と同じ名前
+| `+出力 3+`
+| `+出力 3+`
+
+| `B04ForVariableAndCaseBindingWithFreeNames`
+| `for` の変数と `when` の束縛が、レコードの slot と同じ名前
+| `+出力 0 1 3+`
+| `+出力 0 1 3+`
+
+| `B05CaseBindingRenamedAwayFromSlotNamedLikeFunction`
+| slot の名前 `value` は関数と同じだが、束縛は `as number` で付け替える
+| `+出力 3 7+`
+| `+出力 3 7+`
+
+| `C01ForBoundNotIndexAndVariableNamedLikeFunction`
+| `for` の下限が `Bool` で、変数が関数と同じ名前
+| `+Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.+`
+| `+Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.+`
+
+| `C02NestedForVariablesNamedLikeFunction`
+| 関数と同じ名前の `for` を入れ子にする
+| `+Generic Error（8 行目）: push_var: var with the name helper already exists+`
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C03CaseBindingWrongSlotAndRenamedLikeFunction`
+| `when` の slot の名前が違い（`valu`）、束縛が関数と同じ名前
+| `+Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C04CaseBindingWrongTypeAndRenamedLikeFunction`
+| `when` の束縛の型が違い（`Int64`）、束縛が関数と同じ名前
+| `+Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C05CaseOfNonUnionAndBindingRenamedLikeFunction`
+| `case` の値が union でなく、束縛が関数と同じ名前
+| `+Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C06CaseBindingRenamedLikeFunctionAndVariableInScope`
+| 関数と同じ名前の `for` の中で、同じ名前の束縛
+| `+Generic Error（9 行目）: push_var: var with the name helper already exists+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction`
+| 前の `when None` の本体に型の誤りがあり、後の `when Some` の束縛が関数と同じ名前
+| `+Type Error（10 行目）: Cannot cast to Int32 from Bool+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond`
+| C07 の2つの `when` を、書く順だけ入れ替える
+| `+Type Error（12 行目）: Cannot cast to Int32 from Bool+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst`
+| `when Some` と `when None` の両方の本体に型の誤りがある（関数と同じ名前はない）
+| `+Type Error（8 行目）: Cannot cast to Int32 from Bool+`
+| `+Type Error（8 行目）: Cannot cast to Int32 from Bool+`
+
+| `D01LetValueOfWrongTypeAndNamedLikeFunction`
+| `let` の値の型が違い、変数が関数と同じ名前
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
+
+| `D02DestructureOfNonRecordAndBindingRenamedLikeFunction`
+| 分解する値がレコードでなく、束縛が関数と同じ名前
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+
+| `D03DestructureWrongSlotAndBindingRenamedLikeFunction`
+| 分解の slot の名前が違い（`valu`）、束縛が関数と同じ名前
+| `+Generic Error（12 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（12 行目）: The variable helper collides with the name of a declaration.+`
+|===
+
+A の形は、いまは、どれも通る（A02 は、関数を呼べない型エラーになる）。直した後は、どれも、`let` の変数（B01）と同じ種類と文面のエラーになる。宣言の種類（A01、A03 から A08、A11、A12、A14）、`as` のある束縛とない束縛（A09、A10）、参照で受ける `case`（A13）で、違いはない。
+
+エラーの位置は、`for` では `for` 文、`case` では `case` 文の全体である。`when` ごとの位置（span）は、ないからである。`when` の束縛が有効範囲の変数と重なるときの既存のエラー（テスト `036-type-checker-paths/047-case-binding-collides`）も、同じ位置である。
+
+B の形は、変わらない。取り込んだ名前（B02、B03）とレコードの slot の名前（B04）は、宣言の検査の対象ではない。`let` の変数が取り込んだ名前を隠せること（テスト `009-names/007-let-variable-named-as-import-nickname`）と、そろっている。B05 は、slot の名前 `value` が関数と同じでも、`as number` で付け替えれば通ることを見る。
+
+観察 2。エラーが2つ当てはまるとき、検査を置く場所で、出るエラーが変わる。::
+観察 1 のプログラムを、ほかの3つのパッチのコンパイラでも試した。次の表は、どれかの列が、計画の直し方（観察 1 の表の「直した後」）と違う行である。表にない行は、4つのパッチのどのコンパイラでも、「直した後」と同じである。
+
+[#table-of-variants,cols="4,5,5,5"]
+|===
+| プログラム | when の頭に置く形 | push_vars の直前に置く形 | slot の名前を検査する形
+
+| `A09CaseBindingRenamedLikeFunction`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+| `+出力 3+`
+
+| `A11CaseBindingRenamedLikeConstant`
+| `+Generic Error（6 行目）: The variable limit collides with the name of a declaration.+`
+| `+Generic Error（6 行目）: The variable limit collides with the name of a declaration.+`
+| `+出力 3 50+`
+
+| `A12CaseBindingRenamedLikeRecord`
+| `+Generic Error（9 行目）: The variable Pair collides with the name of a declaration.+`
+| `+Generic Error（9 行目）: The variable Pair collides with the name of a declaration.+`
+| `+出力 3+`
+
+| `A13CaseBindingOfReferenceRenamedLikeFunction`
+| `+Generic Error（9 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（9 行目）: The variable helper collides with the name of a declaration.+`
+| `+出力 3+`
+
+| `A14CaseBindingRenamedLikeTypeclassMethod`
+| `+Generic Error（8 行目）: The variable area collides with the name of a declaration.+`
+| `+Generic Error（8 行目）: The variable area collides with the name of a declaration.+`
+| `+出力 3+`
+
+| `B05CaseBindingRenamedAwayFromSlotNamedLikeFunction`
+| `+出力 3 7+`
+| `+出力 3 7+`
+| `+Generic Error（8 行目）: The variable value collides with the name of a declaration.+`
+
+| `C03CaseBindingWrongSlotAndRenamedLikeFunction`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+| `+Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).+`
+| `+Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).+`
+
+| `C04CaseBindingWrongTypeAndRenamedLikeFunction`
+| `+Generic Error（8 行目）: The variable helper collides with the name of a declaration.+`
+| `+Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64+`
+| `+Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64+`
+
+| `C05CaseOfNonUnionAndBindingRenamedLikeFunction`
+| `+Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32+`
+| `+Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32+`
+| `+Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32+`
+
+| `C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction`
+| `+Type Error（10 行目）: Cannot cast to Int32 from Bool+`
+| `+Type Error（10 行目）: Cannot cast to Int32 from Bool+`
+| `+Type Error（10 行目）: Cannot cast to Int32 from Bool+`
+
+| `C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond`
+| `+Type Error（12 行目）: Cannot cast to Int32 from Bool+`
+| `+Type Error（12 行目）: Cannot cast to Int32 from Bool+`
+| `+Type Error（12 行目）: Cannot cast to Int32 from Bool+`
+|===
+
+* 計画の直し方は、`case` の束縛の重なりを、`case` 文のほかの検査より先に出す。C03 から C05、C07、C08 のどれでも、重なりのエラーである。`let` と分解も、同じ順である。D01 から D03 で、値の型の誤り、レコードでない値、slot の名前の誤りより先に、重なりのエラーが出る。
+* `when` の頭に置く形は、`case` の値の検査（C05）と、前の `when` の本体の検査（C07）より後に、重なりを検査する。C08 では、後に書いた `when None` の本体のエラーが、先に書いた `when Some` の束縛の重なりより先に出る。`augment_case` が、`when` を、書いた順でなく、union が case を宣言した順（`Option` では `None` が先）に並べ替えて検査するからである。この並べ替えは、直す前からある。両方の `when` の本体に型の誤りがある C09 で、いまのコンパイラも、後に書いた `when None` のエラーを出す。
+* `push_vars` の直前に置く形は、slot の名前の誤り（C03）と型の誤り（C04）を、重なりより先に出す。
+* `for` の変数は、どのパッチでも、範囲の誤りが先に出る（C01）。`LiftControlPass` が、範囲の2つの式を、`for` 文より前の一時変数の文（`LetLoopBound`）に移すからである。`augment_for` に届くのは、その一時変数である。だから、`augment_for` の中のどこに検査を置いても、C01 の結果は変わらない。`let` の値は、`let` 文の本体の最初の文に移るので、重なりが先に出る（D01）。
+* 入れ子の `for`（C02）と、`for` の中の同じ名前の束縛（C06）は、いまは `push_var` のエラーになる。直した後は、外の `for` の変数の重なりのエラーになる。
+* slot の名前を検査する誤った形では、`as` で宣言と同じ名前に付け替えた束縛（A09、A11 から A14）が通り、slot の名前が関数と同じで、束縛を付け替えたもの（B05）が断られる。C03 から C08 でも、重なりを見逃す。
+
+観察 3。直した後に出力が変わるリポジトリのプログラムは、テスト 029 だけである。::
+`tools/refactoring/equivalence.py` で、いまのコンパイラと計画の直し方のコンパイラを、リポジトリのすべてのプログラムで比べた。スイート、型検査だけの形のスイート、標準ライブラリとそのテスト、`examples/`、コマンドラインのテストである。差が出たのは、`020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side` だけである。スイートの形と、型検査だけの形の両方で、直した後は、終了コード 255 と、``The variable `value` collides with the name of a declaration.`` になる。関数 `value` と、`when Some(value: Pointer[Int64])` の束縛が重なっている。事前調査の静的な走査が挙げた1件と、同じである。
+
+観察 4。029 は、束縛を付け替えれば、どちらのコンパイラでも、同じ出力で通る。::
+029 の `when Some(value: Pointer[Int64])` を `when Some(value as pointer: Pointer[Int64])` に、`return value;` を `return pointer;` にした。いまのコンパイラでも、計画の直し方のコンパイラでも、`python3 test-programs/runner.py 020-evaluation-order 029` が `PASS` である。期待する出力のファイル（`program-stdout.txt`）は、変えていない。
+
+観察 5。新しいテストの2件は、いまのコンパイラで落ち、計画の直し方で通り、誤った形を捕まえる。::
+下の単位 2 の2件（016、017）を、試作の木に置いて実行した。いまのコンパイラでは、2件とも `FAIL` である。理由は、「Zustral compiler succeeded, but was expected to fail.」である。計画の直し方では、2件とも `PASS` である。slot の名前を検査する誤った形では、016 は `PASS`、017 と、束縛を付け替えた 029 が `FAIL` である。期待するエラーのファイルは、計画の直し方のコンパイラの出力から作った。単位 2 では、既存の 005 の形に合わせて書いてから、出力と比べる。
+
+観察 6。計画の直し方は、計測値の記録のほかの、CI の検査を通る。::
+`d19e4bc1` の木に、計画の直し方のパッチと、計画のテストのパッチ（`the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch`。016、017、付け替えた 029）を当てて、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。落ちたのは、`metrics-equal-the-record` だけである。違いは、`tools/refactoring/expected/metrics.tsv` の `lib/TypingPass.ml` の行の `lines` の列だけである。単位 3 で、記録し直す。エラーメッセージにはどれもテストがあることと、コンパイラのどの行もテストで実行されることの検査は、通った。
++
+同じ木のすべてのプログラムを、いまのコンパイラと計画の直し方のコンパイラで比べた（CI の「equivalence with the base branch」と同じ比べ方）。差が出たのは、016 と 017 だけである。付け替えた 029 は、差が出ない。
++
+この2つは、`observations/record-the-ci-checks-on-the-fix-and-the-tests-as-planned.sh` が取り直す。出力は、`observations/recorded-ci-checks-on-the-fix-and-the-tests-as-planned.txt` にある。
+
+観察は、`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` が取り直す。`d19e4bc1` の木と、4つのパッチを当てた木で、コンパイラをビルドし、表の列ごとに `observations/check-the-tables-of-observations-of-the-plan.py` を実行する。続けて、観察 3 の比較と、計画の直し方の木での `make test` を行う。出力は、`observations/recorded-observations.txt` にある。スクリプトは、表を読んで、プログラムを実行し、列と比べる。対応は、表だけが持つ。
+
+== 判断
+
+=== 検査を置く場所
+
+*`for` は `augment_for` の頭で、`case` は `augment_case` の頭で、書いた順にすべての `when` の束縛を検査する。どちらも、`stmt_at` で文の位置に移った直後に置く。*
+
+* 既にある3つの文（`let`、分解、`borrow`）と、同じ置き方である。どれも、文の位置に移った直後に、文のほかの検査より先に、重なりを検査する。
+* エラーの順が、`let` と分解にそろう。2つのエラーが当てはまるとき、重なりが先に出る（観察 2 の C03 から C05 と、D01 から D03）。分解の値がレコードでないとき（D02）と、`case` の値が union でないとき（C05）が、同じ順になる。
+* 書いた順に、最初に重なった束縛のエラーが出る。`when` ごとに置く形は、`when` を union の宣言の順に検査する並べ替えを受け継ぎ、後に書いた `when` のエラーを先に出す（C08）。
+* `for` には、選ぶ余地がない。範囲は `augment_for` より前の文で検査されるので、`augment_for` の中のどこに置いても、結果は変わらない（C01）。頭に置くのは、ほかの文とそろえるためである。
+* 直す量は、どの置き場所も同じである。パッチは、どれも、`augment_for` に1行と、束縛の検査に1行を足す。
+
+誰が決めたか。エージェントが選んだ。issue は、置き場所を書いていない。どの置き場所でも、通るプログラムと断られるプログラムは同じで、違うのは、エラーが2つ当てはまるプログラムで、どちらのエラーを出すかだけである（観察 2）。
+
+=== 断られるようになるテスト 029 の直し方
+
+*029 の `when` の束縛を `value as pointer` に付け替える。関数 `value` の名前は変えない。*
+
+* 029 の `README.md` は、`sp[at(1)] := value(9);` と、関数の名前で、テストが確かめる出力を説明している。issue #244（代入の評価順。所有者の判断待ち）も、029 を、この名前で引いている。関数の名前を変えると、どちらの文書も直すことになる。
+* 束縛の名前は、テストが確かめることと関係がない。付け替えても、出力は変わらない（観察 4）。
+* 付け替えた 029 は、slot の名前が宣言と同じでも、`as` で付け替えれば通ることを、リポジトリの中で示す。slot の名前を検査する誤った形を、017 と一緒に捕まえる（観察 5）。
+
+誰が決めたか。エージェントが選んだ。事前調査の `change_guidance` と同じである。
+
+=== テストの形
+
+*`test-programs/suites/009-names/` に、2件を足す。`for` の変数が関数と同じ名前の 016 と、`when` の束縛を `as` で関数と同じ名前にした 017 である。どちらも、issue のプログラムの形である。*
+
+* 検査を足す所は2つなので、2件である。016 は `augment_for` の検査を、017 は `augment_case` の検査を通る。片方の検査を外すと、その1件だけが落ちるはずである。単位 3 で確かめる。
+* 017 を `as` のある形にするのは、検査する名前が、slot の名前でなく、束縛の名前であることを固定するためである。`as` のない形（A10）では、2つの名前が同じなので、誤った形と見分けられない。
+* 宣言の種類ごと（A03 から A08、A11、A12、A14）と、参照で受ける `case`（A13）は、テストにしない。どれも、同じ `get_decl_by_name` の同じ道を通る。016 と 017 が通る直し方で、これらだけが通らない作りは、見当たらない。観察の表とスクリプトが記録する。
+* エラーの順（C の行）は、テストにしない。重なりの検査が先か後かは、エラーが2つあるプログラムでどちらを出すかであり、約束ではない。観察の表が記録する。
+* 取り込んだ名前が使えること（B02、B03）は、テストにしない。`let` については既存のテスト（`009-names/007`）があり、検査の関数は、取り込んだ名前を見ない。`for` と `case` のために、同じ形を足さない。
+* 置き場所は `009-names`、番号は続きの 016 と 017、中身は `Test.zum`、1行の英語の `README.md`、`zustral-stderr.txt` である。既存の `005-var-collides-decl` と `012-method-parameter-named-like-a-function` の形に合わせる。`README.md` には、確かめる関数を、`036-type-checker-paths` のテストの形（`lib/TypingPass.ml, augment_for`）で書く。
+
+=== 変えないもの
+
+*エラーの種類と文面、検査の関数の名前、`lib/TypingPass.ml` のファイルの分け方、`tools/refactoring/expected/coverage.txt` は、変えない。*
+
+* エラーは、issue の「期待する動き」のとおり、`let` と同じ `VarCollidesWithDecl` を使う。新しい文面を足さないので、エラーメッセージのテストの検査に、影響がない。
+* `check_var_doesnt_collide_with_decl` は、動詞と目的語で、何を確かめるかを言っている。名前を変えると、既に呼んでいる5つの所と、`lib/TypeCheckExpr.ml` のコメントが、この修正と関係なく変わる。
+* `lib/TypingPass.ml` は、`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。この修正が足すのは、2行である。分けるリファクタリングは、この issue の範囲の外である。#191 も、`lib/LinearityCheck.ml` を分けていない。
+* `coverage.txt` は、引数なしの `coverage.sh` の記録で、CI は比べない。記録が PR #170 から古いことは、#248（所有者の判断待ち）が扱っている。#191 も、記録し直していない。
+
+== 変わること、PR、依存
+
+利用者に見える変化は、1つである。`for` ループの変数と、`case` の `when` の束縛（`as` の後の名前。`as` がなければ slot の名前）が、同じモジュールの宣言と同じ名前なら、コンパイルが断られる。宣言は、定数、レコード、union、union の case、関数、型クラス、型クラスのメソッドである。エラーは、`let` の変数と同じ `Generic Error` の ``The variable `helper` collides with the name of a declaration.`` で、位置は `for` 文か `case` 文である。直す前は、通って、本体の中でその名前が宣言を隠していた。
+
+これまでどおり使える名前は、取り込んだ名前（`Pervasive` の名前と、`import` の別名。B02、B03）と、レコードの slot の名前（B04）である。検査の関数は、いまのモジュールの宣言だけを引くので、`import` の別名でない名前も同じはずである（試していない）。
+
+リポジトリの中で、断られるようになるのは、テスト 029 だけである（観察 3）。標準ライブラリ、`examples/`、コマンドラインのテストには、ない。
+
+変えるファイルは、次のとおりである。
+
+* `lib/TypingPass.ml`: `augment_for` と `augment_case` に1行ずつ。
+* `test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum`: 束縛の名前。
+* `test-programs/suites/009-names/016-for-variable-named-like-a-function/` と `017-case-binding-named-like-a-function/`: 新しいテスト。
+* `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
+* `docs/issues/20261215/issue-245/`: この計画、事前調査、観察、別の issue の下書き。
+
+`README.md` と `totals.txt` は、調整役が統合のときに書く。
+
+PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issue-245`、base は master の `d19e4bc1` である。依存する PR はない。同じ実行の #250（無名の借用が作る名前）も、名前の重なりを扱うが、触る所は、無名の借用の脱糖（`lib/DesugarBorrows.ml`）の名前である。この修正は、その名前の検査を変えない。
+
+=== CI の 14 個の検査と、base との比較への影響
+
+[cols="3,6"]
+|===
+| 検査 | 影響
+
+| `make`、`make test`
+| 変わらない。単体テストは、試作でも通る（観察 6）。`test/UnexecutedCheckerTest.ml` は、`for` の変数 `k` の文を型検査に渡す（`test_block_order`）が、テストのモジュールに、`k` という宣言はない。
+
+| end-to-end（`test-programs/runner.py`）
+| 029 は、単位 1 で付け替えるまで、直した後のコンパイラで落ちる。016 と 017 は、単位 2 から単位 3 の間だけ落ちる。
+
+| command-line（`test-programs/cli-runner.py`）
+| 変わらない（観察 3）。
+
+| metrics equal the record（`measure.sh`）
+| 落ちる。`lib/TypingPass.ml` の行数が変わる。単位 3 で `measure.sh --record` で記録し直す。ほかの列が変わらないことは、記録の差分で見る。
+
+| no unused exports、no error escapes a stage、only the environment makes IDs
+| 変わらない。公開する関数も、例外の道も、ID を作る所も、足さない。
+
+| every error message has a test（`unpinned-messages.py`）、every wording is shown（`coverage.sh --messages`）
+| 変わらない。文面を足さない。`VarCollidesWithDecl` の文面は、既存のテスト 005 などが出す。
+
+| every line is executed（`coverage.sh --unexecuted --check`）
+| 通る（観察 6）。足す2行は、`for` の文と、束縛のある `when` を持つ `case` 文のたびに実行される。
+
+| examples、stdlib build、stdlib test
+| 変わらない（観察 3）。
+
+| equivalence with the base branch（CI では警告だけ）
+| 差が出るのは、016 と 017 である（観察 6）。base のコンパイラでは通り、直した後は断られる。付け替えた 029 は、どちらのコンパイラでも同じ出力になる。
+|===
+
+== 単位 1: テスト 029 の束縛を付け替える
+
+先に、断られるようになるプログラムを、直す前のコンパイラでも直した後のコンパイラでも通る形にする。修正のコミットに、テストの書き換えを混ぜない。
+
+* [ ] `020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum` の `when Some(value: Pointer[Int64])` を `when Some(value as pointer: Pointer[Int64])` に、`return value;` を `return pointer;` にする。`program-stdout.txt` と `README.md` は、変えない。
+* [ ] 検査。直す前のコンパイラで、`python3 test-programs/runner.py 020-evaluation-order 029` が `PASS` である。
+* [ ] 検査。`git diff` で、変わったのが `Test.zum` の2行だけであることを見る。
+
+結果は、「実行の記録」に書く。
+
+== 単位 2: 落ちるテストを足す
+
+* [ ] `test-programs/suites/009-names/016-for-variable-named-like-a-function/`。`Test.zum` は、issue の1つ目のプログラムで、モジュールの名前を `Test` にしたものである。`zustral-stderr.txt` は、`Generic Error`、``The variable `helper` collides with the name of a declaration.``、位置は `for` 文（7 行目から 9 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_for` を書く。
+* [ ] `test-programs/suites/009-names/017-case-binding-named-like-a-function/`。`Test.zum` は、issue の2つ目のプログラム（`when Some(value as helper: Int32)`）である。`zustral-stderr.txt` は、同じ種類と文面で、位置は `case` 文（8 行目から 13 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_case` を書く。束縛の名前（`as` の後）を検査することも書く。
+* [ ] `zustral-stderr.txt` は、コンパイラを実行する前に、005 の形に合わせて手で書く。
+* [ ] 検査。直す前のコンパイラで、2件とも `FAIL` になる。理由は、「Zustral compiler succeeded, but was expected to fail.」である。
+* [ ] 2件だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+
+== 単位 3: 検査を足す
+
+* [ ] `lib/TypingPass.ml` の `augment_for` で、`let ctx = stmt_at ctx span in` と、文脈を分ける行の後に、変数の検査を置く。
++
+[source,ocaml]
+----
+  let _ = check_var_doesnt_collide_with_decl ctx name in
+----
+* [ ] `augment_case` で、同じく `stmt_at` と文脈を分ける行の後、`case` の値を推論する前に、書いた順にすべての `when` の束縛を検査する。
++
+[source,ocaml]
+----
+  List.iter (fun (AbstractWhen (_, bindings, _)) ->
+      List.iter (fun (Stages.Ast.QBinding { rename; _ }) -> check_var_doesnt_collide_with_decl ctx rename) bindings)
+    whens;
+----
++
+形は、`observations/variants-tried-before-the-plan/the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case.patch` と同じ振る舞いになるようにする。書き方（`let _ =` か `;` か、改行の位置）は、まわりのコードに合わせて決める。
+* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。記録の差分が、`lib/TypingPass.ml` の行だけであることを見る。
+* [ ] 検査。016 と 017 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
+* [ ] 検査。誤った形（`a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding.patch` の振る舞い。`augment_case` の検査が `name` を見る）では、017 と 029 が `FAIL` になる。`augment_for` の行を外した形では、016 だけが、`augment_case` の行を外した形では、017 だけが `FAIL` になる。どれも、作業用の木にパッチを当ててビルドしたコンパイラを `ZUSTRAL` で渡して確かめる。このブランチの木は、変えない。
+
+== 単位 4: 観察の記録と検査
+
+* [ ] `observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。
+* [ ] 表の「直した後」の列を、このブランチでビルドしたコンパイラでも確かめる（`check-the-tables-of-observations-of-the-plan.py --compiler ./zustral --column 直した後`）。パッチの試作と、実装が、同じ振る舞いであることを見る。
+* [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
+* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
+* [ ] 検査。`tools/refactoring/check.sh d19e4bc1 --quick`（base との比較）で、差が出るのは、016 と 017 だけである。
+
+== 別の issue にするもの
+
+* `case` の `when` は、書いた順でなく、union が case を宣言した順に検査されるので、後に書いた `when` のエラーが先に出る（観察 2 の C09）。直す前からあり、この修正とは関係がない。計画の置き場所は、この順に頼らない。不具合である。下書きは `issues-to-file/case-checks-its-whens-in-the-order-the-union-declares-its-cases.md` にある。下書きを書く前に、`gh api` で取った issue の一覧（閉じたものも含む全件の題）で、同じ内容の issue がないことを見た。
+
+ほかに、観察で見えたことは、issue にしない。
+
+* `for` の範囲の誤りが、変数の重なりより先に出ること（C01）。`for` の範囲を一時変数の文に移す作りから来る。どちらも `for` 文の位置のエラーで、利用者が困る形が見当たらない。
+* 有効範囲の変数と重なる `for` の変数と束縛が、`push_var: var with the name i already exists` という内部の関数の名前を含む文面になること（C02、C06、テスト 045、047）。テストが、この文面を固定している。#250 も、同じ文面に触れている。
+
+== 採らなかった案
+
+`when` の頭に置く。::
+`when` ごとに、`augment_when` の頭で検査する形である。検査が、名前を表に入れる `push_vars` と同じ関数に入る利点がある。採らないのは、`case` の値の検査と、union の宣言の順で前にある `when` の本体の検査より、後になるからである。後に書いた `when` のエラーが、先に書いた束縛の重なりより先に出る（C08）。`let` と分解の順とも違う（C05 と D02）。
+
+`push_vars` の直前に置く。::
+slot の名前と型の誤りを、重なりより先に出す（C03、C04）。分解は、重なりを先に出す（D03）。
+
+`LexEnv.push_var` で検査する。::
+`push_var` は、環境もモジュールの名前も受け取らないので、宣言を引けない。コンパイラが作る一時変数も、`push_var` を通る。事前調査の `change_guidance` の `avoid` のとおりである。
+
+関数 `value` の名前を変えて、029 を直す。::
+029 の `README.md` と issue #244 が、関数の名前で引いているので、文書を2か所直すことになる（「判断」）。
+
+宣言の種類ごとや、参照で受ける `case` の束縛のテストも足す。::
+同じ道を通るので、016 と 017 より先に約束を破る変更を捕まえない（「判断」）。観察の表が記録する。
+
+新しいエラーの種類か文面を作る（たとえば、ループの変数のための文面）。::
+issue の「期待する動き」は、`let` と同じエラーである。文面を足すと、エラーメッセージのテストの検査に、行が増える。
+
+== 範囲外
+
+* `lib/TypingPass.ml` を分けるリファクタリング。前から 200 行を大きく超えている。この修正が足すのは2行である。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
+* `case` の `when` を検査する順（別の issue にするもの）。
+* #250（無名の借用が作る参照の名前が、利用者の変数と重なる）。同じ実行で、別に扱う。
+* #244（代入の評価順）。029 が確かめる出力は、変えない。
+* 取り込んだ名前と重なる局所の名前を断るかどうか。`let` も断らない（テスト `009-names/007`）。規則を変える判断になる。
+* 上流の Austral への報告。上流のコンパイラは、実行していない。
+
+== 確かめていないこと
+
+* リポジトリの外のプログラムで、断られるようになるものの数。数えられない。
+* 宣言の種類のうち、観察で試したのは、表の A の行の7つである。`get_decl_by_name` が引く種類は、`lib/Env.ml` の `name_must_be_free` のコメントで見た。
+* 汎用の関数、インスタンスのメソッド、型クラスの既定の中の `for` と `case`。検査の文脈（`stmt_ctx`）は同じ作りで作られると、コードを読んで見ただけである。
+* C コンパイラは、nix の gcc だけで試した。この修正は型検査の段だけを変え、通るプログラムの生成する C は変わらない（観察 3 の比較）。
+* `for` の範囲の誤りが先に出る順（C01）を、`LiftControlPass` を変えて入れ替える形は、試していない。
+
+== レビュー
+
+（計画の検証と、2回のレビューの後に書く。）
+
+== 実行の記録
+
+（実装の後に書く。）
+
+== セルフレビュー
+
+（実装の後に書く。）
