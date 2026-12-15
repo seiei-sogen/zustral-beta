@@ -399,6 +399,11 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * `nix-shell --command 'tools/refactoring/check.sh d19e4bc1 --quick'` は、どの段も `ok` で、終了コード 0 で終わった。等価性の段は、差の出たプログラムが 0 だった。木は `28bb2ac8` で、`observations/recorded-observations.txt` だけが、下の記録の実行で変わっていた。
 * `observations/record-the-observations.sh` を、コミット `28bb2ac8` の、変更のない木で、nix-shell の外で実行した。終了コード 0 だった。前の記録（`b7abb97e` の木）と `git diff` で比べた。違うのは、見出しのコミット、一時ディレクトリのパス、実装した後の木でだけ実行する3つの確かめの行（どれも `ok`）だけである。
 
+=== セルフレビューの後の検査
+
+* セルフレビューの3回を終えたコミット `9ed55b50` の、変更のない木（`git status --short` が空）で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個を実行した。どれも `ok` で、終了コード 0 だった。この後のコミットは、この計画の、この記録だけを変える。
+* 計画を `asciidoctor --failure-level WARN` で変換し、警告なしで通った。セルフレビューで足した等幅の正規表現が上付きや強調として読まれていたので、等幅の中身を `+` の対で囲んで直し（`9ed55b50`）、変換した HTML の等幅に `<sup>`、`<em>`、置き換えられた記号がないことを見た。
+
 == セルフレビュー
 
 実装した段とは別のエージェントが、`d19e4bc1..350e11ba` の差分と、この計画を初めて読んで行った。
