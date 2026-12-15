@@ -110,7 +110,7 @@ C コンパイラの呼び出しは、2026-12-02 のスクリプトと同じ形�
 
 観察 3 と 6 から、いまの木のスイートは、nix の clang 16 で全件が通る。事前調査の「確かな記録は clang 18.1.3 だけ」という問いは、これで閉じる。clang の段のために、生成する C を直す必要はない。
 
-観察 10 と、観察 3 の秒（clang 16 の走りは、gcc の走りと同じくらいかかる）から、CI の時間は、スイートの段1つ分と、初回の clang 16 の取得の分だけ増える見込みである（推論。単位 4 で、PR の CI の実行で測る）。
+観察 10 と、観察 3 の秒（clang 16 の走りは、gcc の走りと同じ桁の時間がかかる。どちらが長いかは、走らせるたびに変わる）から、CI の時間は、スイートの段1つ分と、初回の clang 16 の取得の分だけ増える見込みである（推論。単位 4 で、PR の CI の実行で測る）。
 
 == 判断
 
@@ -232,7 +232,7 @@ C コンパイラの呼び出しは、2026-12-02 のスクリプトと同じ形�
 
 試作の木で、手元の検査の 15 個が、すべて `ok` だった（観察 9）。
 
-`README.md` の「CI と同じ 14 個の検査」は、15 個になる。この文は「いまの進み具合と、次にやること」の節にあるので、この実行では調整役が直す。
+`README.md` の「CI と同じ 14 個の検査」は、15 個になる。「終わったこと」の「選んだ既定の確認」の項の「CI は、clang で実行していない（#243）」も、古くなる。どちらの文も「いまの進み具合と、次にやること」の節にあるので、この実行では調整役が直す。
 
 === PR と依存
 
@@ -251,11 +251,11 @@ PR は1つである。ブランチは `pipe-20261215/issue-243` で、`Closes #2
 
 == 単位 2: clang でスイートを走らせるスクリプトと、CI と手元の段を足す
 
-* [ ] 新しいファイル `test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh`。判断 4 のとおり、`PATH` の clang を確かめて版を1行出し、印を残して clang を呼ぶスクリプトを `CC` に渡してスイートを走らせ、印を確かめる。スクリプトの仕事は、この1つである（`AGENTS.md` の、1ファイルに1つ）。
+* [ ] 新しいファイル `test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh`。判断 4 のとおり、`PATH` の clang を確かめて版を1行出し、印を残して clang を呼ぶスクリプトを `CC` に渡してスイートを走らせ、印を確かめる。スクリプトの仕事は、この1つである（`AGENTS.md` の、1ファイルに1つ）。実行ビットを付けて、`git ls-files -s` で `100755` になっていることを見る。CI と手元の検査は、スクリプトをじかに呼ぶ。試作のパッチも `new file mode 100755` である。
 * [ ] `.github/workflows/build-and-test.yml`: 段「end-to-end tests」の後ろに、段「end-to-end tests with clang」を足す。命令は `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'` である。上のコメントに、`docs/decimal.md` の2節と #243 を書く。
 * [ ] `tools/refactoring/run-every-ci-check-locally.sh`: `end-to-end` の後ろに、`run_one_check end-to-end-with-clang` で同じ命令を足す。頭のコメントに、この段が2つ目の `nix-shell` に入り、初回は clang 16 を取得することを書く。
 * [ ] 最初に見る失敗。引数を入れたシェルで、スイートは gcc で全件 `PASS` になり、その後でスクリプトが、終了コード 1 と「runner.py did not call the C compiler that CC names」で止まる。`runner.py` が、まだ `CC` を読まないからである（観察 6）。
-* [ ] 検査。引数なしのシェルと、名前を間違えた引数のシェルで、スクリプトが、終了コード 1 と「the clang in PATH is not from nix: /usr/bin/clang」で止まる（観察 6）。clang のない機械では、「no clang in PATH」で止まる。
+* [ ] 検査。引数なしのシェルと、名前を間違えた引数のシェルで、スクリプトが、終了コード 1 と「the clang in PATH is not from nix: /usr/bin/clang」で止まる（観察 6）。clang が `PATH` にないときは、終了コード 1 と「no clang in PATH」で止まる。この機械には `/usr/bin/clang` があるので、`PATH` を coreutils だけにして見る。`+nix-shell --command 'PATH=$(dirname $(command -v dirname)) $(command -v bash) test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'+`。
 * [ ] ここまでをコミットする。失敗する検査が、直す変更より先に履歴に入る。
 
 結果。CI の clang の段は、この時点では落ちる。
@@ -347,7 +347,7 @@ clang の段の報告を、`FAILURES.txt` と別の名前に書かせる。::
 * 2026-12-02 のスクリプト（`check-the-evidence-of-every-row-of-the-ledger.sh`）を、`CC` の形に書き換えること。その日の記録である。nix のシェルの `CC=gcc` を通って、`PATH` の先頭の `gcc` という名前のスクリプトに届くので、そのまま動く（観察 5 の、nix の `CC` の行）。
 * `runner.py` を分けること。
 * #73 の箱 A の、ほかの項目。
-* `README.md` の「14 個の検査」の数と、「次にやること」の #243 の行。この実行では、調整役が書く。
+* `README.md` の「14 個の検査」の数と、「終わったこと」の「CI は、clang で実行していない（#243）」と、「次にやること」の #243 の行。この実行では、調整役が書く。
 
 == 確かめていないこと
 
@@ -419,6 +419,29 @@ clang の段の報告を、`FAILURES.txt` と別の名前に書かせる。::
 * 「PR と依存」に、#182 の `SKILL.md` を足した。
 * 「採らなかった案」に、席 1 と席 2 が挙げた、もう1つの案を足した。
 * 「確かめていないこと」から、`CC` にない実行ファイルの項を消した（観察 13）。評価順の項に、席 2 の報告を足した。
+
+=== 2回目
+
+2026-12-15。1回目で直した計画を、issue #243 の本文に照らして、頭から読み直した。作業ツリーの HEAD は `8179d949` である。
+
+確かめたことは、次のとおりである。
+
+* 観察のスクリプト2つを、実行し直した。観察 1 から 8 の出力は、`recorded-observations.txt` と、秒と見出しの行を除いて一致した。観察 11 から 13 の出力は、`recorded-limits-of-the-clang-stage-that-the-interrogation-of-the-plan-found.txt` と、印のスクリプトの一時パスと見出しの行を除いて一致した。比べたのは `diff` である。観察 9 と 10 は、記録を読んだだけで、実行し直していない。観察 10 の「3割ほど」は、記録の end-to-end の秒を、ステップの合計で割って確かめた。
+* 計画が引く行を、`sed -n` で読んだ。`runner.py` の 233、441、460、616、635 行目。ワークフローの 40-41 行目と、cache の鍵の行。手元の検査の 6 行目と 32 行目。PR のテンプレートの 29 行目。ファクトリーの作業役の手順の 97 行目。`docs/plan.md` の 426 行目。#68 の計画の 221 行目。PR #240 の計画の 405 行目。どれも、計画の書くとおりだった。
+* 数。手元の検査の `run_one_check` は 14 個で、CI の検査のステップは、base との比較を入れて 15 個である。閉包の 1253 MiB と 2511 MiB は、#68 の計画の 274 行目と同じである。
+* 名前。`report_test_results`、`run_tests_parallel` の `assert`、`_run_success_test`、`_run_program_failure_test`、`cli/Os.ml` の `cc` の呼び出し、事前調査の why-1 から why-4、`fb66b955` の日付。#182 が開いていること。#73 の箱 A の候補の名前と、飛ばす形の記述（`gh api` で読んだ）。
+* issue が求める3つ（`runner.py` が環境変数から読み、既定は `gcc`。CI と手元の検査に段を1つ。`shell.nix` の `clang_16` の引数）は、単位 3、単位 2、単位 1 に対応する。issue の「2026-12-02 のスクリプトの仕組みは要らなくなる」は、範囲外に、理由と一緒にある。
+* 漏れの検索。`runner.py` を呼ぶ所（`run-tests.sh`、`tools/refactoring/check.sh`、CI、手元の検査）、`GCC` の文、`FAILURES.txt`、「14 個」、`clang` を、`docs/issues/` の外で検索した。
+
+見つけて、直したことは、次の3つである。
+
+* 単位 2 に、新しいスクリプトの実行ビットがなかった。CI と手元の検査はスクリプトをじかに呼ぶので、ビットがないと、段が「Permission denied」で落ちる。試作のスクリプトのビットを外して `nix-shell --command` で呼び、終了コード 126 と「Permission denied」を見た。試作のパッチは `100755` である。単位 2 に、実行ビットを付けて `git ls-files -s` で見ることを足した。
+* 単位 2 の「clang のない機械では、「no clang in PATH」で止まる」は、この機械では確かめる命令がなかった（`/usr/bin/clang` がある）。`PATH` を coreutils だけにする命令を書いた。試作のスクリプトを写した一時ディレクトリで、その形で走らせ、終了コード 1 と「no clang in PATH」が出ることを見た。
+* `README.md` の「終わったこと」の「CI は、clang で実行していない（#243）」が、この PR で古くなる。計画は「14 個の検査」と「次にやること」の行しか挙げていなかった。「CI の検査への影響」の後の段落と「範囲外」に足した。調整役が直す。
+
+もう1つ、観察 3 の秒の読みを直した。実行し直すと、gcc の走りと clang 16 の走りの秒の差は、記録のときより大きかった。どちらも、共有した機械の壁時計の値である。「同じくらい」を「同じ桁」に直した。CI の時間の見込みは、単位 4 で測ることに変わりはない。
+
+判断 1 から 4 と、単位の並びは変えていない。AGENTS.md の約束（説明的な名前、1ファイルに1つの仕事、文書は日本語、失敗する検査を先にコミットする TDD の順）にも、工程の原本の決まりにも、反する所は見つからなかった。`runner.py` の 200 行を超える大きさは前からあり、範囲外に書いてある。
 
 == 実行の記録
 
