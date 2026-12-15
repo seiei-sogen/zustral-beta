@@ -30,7 +30,7 @@ patch -s -o "$scratch/README-of-the-prototype.md" "$scratch/README-before-the-fi
 failed=0
 run() { # run <期待する終了コード> <コマンド...>
   local expected=$1; shift
-  echo "#### $*"
+  echo "#### $*" | sed "s|$scratch|\$SCRATCH|g"
   "$@" 2>&1 | grep -v '^warning: ' | sed "s|$scratch|\$SCRATCH|g"
   local status=${PIPESTATUS[0]}
   echo "#### 終了コード $status（期待 $expected）"
