@@ -135,6 +135,7 @@ README の試作は、`observations/variants-tried-before-the-plan/the-readme-of
 *図からファイルの名前を外し、テストのディレクトリに置くファイルは、表1つに書く。*
 
 * 名前を2か所に持っていたので、改名のときに図だけが古くなった（「原因」）。1か所にすれば、同じずれは起きない。
+* 期待ファイル（`program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt`）の名前は、表の行にだけ書く。表の3つの行は、意味の頭に「期待ファイル。」と書く。表の後の文は、名前を並べ直さずに「期待ファイル」と呼ぶ。
 * 図は、ディレクトリの形を書く。`test-programs/` の直下の `runner.py`、`suites/`、`test-template/`、`cli-runner.py`、`cli/` を並べる。いまの図は `suites/` しか書いていない。
 * 表は、`docs/plan.md:37-39` の期待ファイルの表と、同じ形と言い方にする。そこに `Test.zum`、`cli.txt`、`README.md` の行を足す。
 * `cli.txt` の書き方は、表の下に節を立てて書く。根の外を `$DIR` から指す理由（観察 7）も書く。issue の「経緯」が、テストを足す人がここでつまずいたと書いているからである。
@@ -157,7 +158,7 @@ README の試作は、`observations/variants-tried-before-the-plan/the-readme-of
 
 *README の名前と `runner.py` の名前を比べるスクリプトは、この issue の観察と検査に使う。CI には足さない。*
 
-* 判断 1 で、名前の一覧は README の中で1か所になる。ずれの原因が、そこでなくなる。
+* 判断 1 で、テストのディレクトリに置くファイルの一覧は、README の中で表1つになる。期待ファイルの名前は、表の行にだけ出る（単位 1 の検査）。ずれの原因が、そこでなくなる。
 * 制御ファイルの名前を変えたのは、上流の 2022 年の改名と、このリポジトリの PR #167 だけである（事前調査の why-1、why-2）。めったに変わらない。
 * CI に足すと、`.github/workflows/build-and-test.yml` と `tools/refactoring/run-every-ci-check-locally.sh` に、文書1つのための15個目の検査が入る。issue の期待する動きは、文書の一致だけである。
 * スクリプトは `observations/` に残る。次に名前を変える人は、同じスクリプトを実行できる。
@@ -198,6 +199,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 * [ ] 最初に、落ちる検査を見る。`python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` を、直す前の `test-programs/README.md` で実行する。`NG` が2行出て、終了コード 1 で終わる（観察 1）。
 * [ ] `test-programs/README.md` を、試作のパッチで書き直す（`git apply`）。直す所があれば、パッチからの違いを「実行の記録」に書く。
 * [ ] 検査。同じスクリプトが、`ok` の2行と、終了コード 0 で終わる。
+* [ ] 検査。期待ファイルの名前が、表の行（`|` で始まる行）のほかに出ない。`+grep -n -e zustral-stderr.txt -e program-stdout.txt -e program-stderr.txt test-programs/README.md | grep -v '^[0-9]*:|'+` が何も出さない。
 * [ ] 検査。下の表の README の文が、どれも根拠に当たる。文を変えたら、表も直す。
 * [ ] 検査。`+git diff --stat d19e4bc1 -- lib cli bin+` が空である。
 
@@ -228,7 +230,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 | `Test.zum`。`cli.txt` がなければ、このファイルだけを本体だけのモジュールとしてコンパイルする
 | `test-programs/runner.py:402-412`、観察 5
 
-| `program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt` の意味
+| `program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt` の意味。この3つが期待ファイルである
 | `test-programs/runner.py:275-354`、`docs/plan.md:37-39`
 
 | `zustral-stderr.txt` の中身は JSON である
@@ -276,6 +278,9 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 
 図の2行の名前だけを直す。::
 差分はいちばん小さい。採らないのは、名前の一覧が2か所に残り、次の改名で同じずれが起きるからである。`Test.zui` の誤りと、`cli.txt` の欠けも残る。issue は、`cli.txt` の書き方が分かることも求めている。
+
+表の後の文でも、期待ファイルの名前を並べる。::
+計画の最初の版の試作は、この形だった（コミット `c0bdf43b`）。読む人は、表に戻らずに済む。採らないのは、期待ファイルの名前が表の外にも出て、判断 1 の「1か所」が成り立たないからである。
 
 英語のまま直す。::
 スイートとテストの `README.md` とは、そろう。採らないのは、判断 2 の理由による。
