@@ -1,0 +1,52 @@
+#### 2026-12-15、コミット a0039f4a、Linux x86_64
+
+#### python3 docs/issues/20261215/issue-242/observations/survey-the-files-in-the-test-directories-of-the-suites.py
+テストのディレクトリ 1547 個、cli.txt 78 個
+ok    スイートに output.txt と error.txt という名前のファイルはない
+ok    テストのディレクトリのファイルは、ソース、runner が読む4つの名前、README.md のどれかである。例外は README copy.md の1つだけである  [test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md]
+ok    Test.zum のほかのソース（Test.zui を含む）は、どれもそのテストの cli.txt が $DIR/名前 で名指している
+ok    Test.zui を持つテストは、どれも cli.txt を持つ  [Test.zui を持つテスト 42 個]
+ok    cli.txt は、どれも1行である
+ok    cli.txt は、どれも最初の語が ./zustral である
+ok    cli.txt は、どれも --error-format=json を含む
+ok    cli.txt は、どれも --output=$C_PATH を含む
+ok    cli.txt のパスの語は、どれも $DIR/ で始まる
+ok    テストのディレクトリの外を $DIR/../ で指す cli.txt がある  [125-float64-given-for-a-type-parameter-that-requires-standard-equality, 126-float64-given-for-a-type-parameter-that-requires-standard-total-order]
+ok    zustral-stderr.txt は、どれも JSON として読める
+ok    zustral-stderr.txt を、program-stdout.txt か program-stderr.txt と一緒に持つテストはない
+ok    program-stderr.txt は、単独のテストと、program-stdout.txt と一緒のテストの両方がある  [単独 6 個、一緒 5 個]
+ok    期待ファイルを1つも持たないテストがある  [44 個]
+ok    README.md を持たないテストがある  [211 個。例 test-programs/suites/012-numbers/add-Int16-Index]
+ok    スイートのディレクトリは、どれも番号で始まる
+ok    番号で始まらないテストのディレクトリがある  [163 個。スイート 011-bugs, 012-numbers]
+ok    スイートの直下の README.md は、あるスイートとないスイートがある  [スイート 35 個のうち 13 個]
+ok    test-template/ は README.md と Test.zum だけを持つ  [README.md, Test.zum]
+ok    docs/ と README.md のほかに、test-programs/README を名指すファイルはない
+#### 終了コード 0（期待 0）
+
+#### nix-shell --command python3 docs/issues/20261215/issue-242/observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py
+#     001-test-zui-with-a-syntax-error-and-no-cli-txt: runner PASS、equivalence.py の終了コード 0、エラー なし
+#     002-test-zui-with-a-syntax-error-named-in-cli-txt: runner FAIL、equivalence.py の終了コード 255、エラー Parse Error: Error during parse.（$ROOT/test-programs/suites/999-probes-of-issue-242/002-test-zui-with-a-syntax-error-named-in-cli-txt/Test.zui）
+#     003-standard-library-named-from-the-root-of-the-repository: runner PASS、equivalence.py の終了コード 255、エラー Command Line Arguments Error: Failed to read file standard/src/Equality.zum: No such file or directory（位置なし）
+#     004-standard-library-named-from-dir: runner PASS、equivalence.py の終了コード 0、エラー なし
+ok    試し 1。cli.txt がなければ、構文の誤った Test.zui を置いても、runner で通る（Test.zui を読まない）
+ok    試し 2。同じ Test.zui を cli.txt で名指すと、runner でコンパイルが失敗する。エラーの位置は Test.zui である  [Parse Error: Error during parse.（$ROOT/test-programs/suites/999-probes-of-issue-242/002-test-zui-with-a-syntax-error-named-in-cli-txt/Test.zui）]
+ok    試し 3。標準ライブラリを根からの相対パスで指す cli.txt は、runner で通る
+ok    試し 3。同じ cli.txt は、equivalence.py では、標準ライブラリのファイルを読めずに失敗する  [Command Line Arguments Error: Failed to read file standard/src/Equality.zum: No such file or directory（位置なし）]
+ok    試し 4。標準ライブラリを $DIR/../../../../ から指す cli.txt は、runner で通る
+ok    試し 4。同じ cli.txt は、equivalence.py でもコンパイルが通る
+ok    試し 5。空の program-stdout.txt があると、runner はテストを実行する前に、エラーで止まる  [終了コード 255、最後の行 `program-stdout.txt` exists, but it is empty.]
+#### 終了コード 0（期待 0）
+
+#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py test-programs/README.md
+runner が読む名前: Test.zum, cli.txt, program-stderr.txt, program-stdout.txt, zustral-stderr.txt
+NG    runner が読む名前は、どれも test-programs/README.md にある  [ない: cli.txt]
+NG    test-programs/README.md の .txt の名前は、どれも runner が読む  [読まない: error.txt, output.txt]
+#### 終了コード 1（期待 1）
+
+#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py /tmp/tmp.3aq8DZoCOX/README-of-the-prototype.md
+runner が読む名前: Test.zum, cli.txt, program-stderr.txt, program-stdout.txt, zustral-stderr.txt
+ok    runner が読む名前は、どれも $SCRATCH/README-of-the-prototype.md にある
+ok    $SCRATCH/README-of-the-prototype.md の .txt の名前は、どれも runner が読む
+#### 終了コード 0（期待 0）
+
