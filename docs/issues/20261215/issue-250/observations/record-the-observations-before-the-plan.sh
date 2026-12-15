@@ -58,8 +58,10 @@ suite_of() { # suite_of <木>: the failing tests, the last line of the end-to-en
   rm -f FAILURES.txt
 }
 
-unit_tests_of() { # unit_tests_of <木>: the unit tests that fail
-  (cd "$work/$1" && make test 2>&1) | grep -E '^Error: |^FAILED' || echo "落ちた単体テストはない"
+unit_tests_of() { # unit_tests_of <木>: the unit tests that fail. nix-shell sets pipefail, so no `||` after a pipe.
+  local failed
+  failed=$( (cd "$work/$1" && make test 2>&1) | grep -E '^Error: |^FAILED')
+  echo "${failed:-落ちた単体テストはない}"
 }
 
 reserved_names_in_the_c_of() { # reserved_names_in_the_c_of <木>
@@ -71,7 +73,9 @@ reserved_names_in_the_c_of() { # reserved_names_in_the_c_of <木>
 
 numbers_given_out_twice() { # numbers_given_out_twice <木>: every program of the repository, as CI's comparison runs them
   python3 tools/refactoring/equivalence.py snapshot "$work/$1/zustral" "$work/$1-snapshot"
-  echo "番号を2回出したプログラム: $(grep -rl 'given out twice' "$work/$1-snapshot" | sed "s|$work/$1-snapshot/||" | tr '\n' ' ' || true)"
+  local twice
+  twice=$(grep -rl 'given out twice' "$work/$1-snapshot" | sed "s|$work/$1-snapshot/||" | tr '\n' ' ')
+  echo "番号を2回出したプログラム: ${twice:-なし}"
 }
 
 renumbered_by_the_normalizer() { # renumbered_by_the_normalizer <木>
