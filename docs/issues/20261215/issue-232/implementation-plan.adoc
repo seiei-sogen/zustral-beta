@@ -51,7 +51,9 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 
 この issue は、コンパイラを変えない。表の2つの列は、同じコンパイラで、標準ライブラリだけを替えて取った。「直す前」は `d19e4bc1` の `standard/src` で、「直した後（試作）」は、試作のパッチを当てた写しの `standard/src` である。試作のパッチは、`observations/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch` にある。issue #44 の生成スクリプトを直し、それを実行して3つのファイルを書き出し直したものである。試作は捨てる。単位 1 と単位 2 で、テストを先にして書き直す。
 
-観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
+観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、コミット `7f4b129e` の、変更のない木で取った。その後のコミットが変えたのは、この計画と、記録のファイルだけである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
+
+表を確かめるスクリプトと、数を突き合わせるスクリプトは、初回から通った。表の1行と、計画の「14 個とも」をわざと変えると、どちらも、変えた所を `NG` と出して、終了コード 1 で終わった。変えた所は戻した。
 
 観察 1。生成スクリプトは、いまの木の6つのファイルを、そのまま書き出す。::
 `d19e4bc1` の写しで、生成スクリプトを実行して、木と比べた。6つのファイル（`standard/src` と `standard/test` の `Equality` と `Order`）は、どれも同じだった。試作の写しでも、直した生成スクリプトが、試作の6つのファイルを、そのまま書き出した。

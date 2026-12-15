@@ -1,0 +1,1372 @@
+#### 2026-12-15、コミット 7f4b129e、Linux x86_64、gcc (GCC) 12.2.0
+#### before は d19e4bc1 の木。after は HEAD 7f4b129e に試作のパッチを当てた木。tests-only は d19e4bc1 の木に、パッチの standard/test/Order.zum だけを当てた木。
+
+## 1. issue #44 の生成スクリプトと、標準ライブラリの6つのファイル
+#### generator_reproduces_the_six_files_of before
+6つのファイルは、木と同じである
+#### 終了コード 0（期待 0）
+
+#### generator_reproduces_the_six_files_of after
+6つのファイルは、木と同じである
+#### 終了コード 0（期待 0）
+
+## 2. 観察の表
+#### python3 docs/issues/20261215/issue-232/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --standard before/standard/src --column before-the-fix
+ok    P01ImportsEqualFromBothModules  Declaration Error（2 行目）: Colliding imports: a declaration with name equal has already been imported.
+ok    P02ImportsOrderEqualUnderAnotherNickname  出力 true true false false
+ok    P03ImportsCompareReturnsEqualAndEqualityEqual  Declaration Error（1 行目）: No declaration with the name compareReturnsEqual in the module Standard.Order
+ok    P04CallsOrderEqualOnAUserTypeWithOnlyTotalOrder  出力 true false
+ok    P05CallsCompareReturnsEqualOnAUserTypeWithOnlyTotalOrder  Declaration Error（1 行目）: No declaration with the name compareReturnsEqual in the module Standard.Order
+5 件のうち、一致 5 件、不一致 0 件（列: 直す前）
+#### 終了コード 0（期待 0）
+
+#### python3 docs/issues/20261215/issue-232/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --standard after/standard/src --column after-the-fix
+ok    P01ImportsEqualFromBothModules  Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order
+ok    P02ImportsOrderEqualUnderAnotherNickname  Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order
+ok    P03ImportsCompareReturnsEqualAndEqualityEqual  出力 true true false false false false
+ok    P04CallsOrderEqualOnAUserTypeWithOnlyTotalOrder  Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order
+ok    P05CallsCompareReturnsEqualOnAUserTypeWithOnlyTotalOrder  出力 true false
+5 件のうち、一致 5 件、不一致 0 件（列: 直した後（試作））
+#### 終了コード 0（期待 0）
+
+## 3. Standard.Order か Standard.Equality から取り込むソース
+#### python3 -I docs/issues/20261215/issue-232/observations/list-every-import-of-standard-order-and-standard-equality.py before
+standard/test/Equality.zum: Standard.Equality (PartialEquality, Equality, partialEq, equal)
+standard/test/Order.zum: Standard.Order (Ordering, LessThan, Equal, GreaterThan, PartialOrdering, Comparable, Incomparable, PartialOrder, TotalOrder, partialCompare, compare, equal)
+test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum: Standard.Equality (Equality, equal)
+test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/Test.zum: Standard.Order (TotalOrder, Ordering, LessThan, Equal, GreaterThan, compare)
+#### 終了コード 0（期待 0）
+
+#### python3 -I docs/issues/20261215/issue-232/observations/list-every-import-of-standard-order-and-standard-equality.py after
+standard/test/Equality.zum: Standard.Equality (PartialEquality, Equality, partialEq, equal)
+standard/test/Order.zum: Standard.Order (Ordering, LessThan, Equal, GreaterThan, PartialOrdering, Comparable, Incomparable, PartialOrder, TotalOrder, partialCompare, compare, compareReturnsEqual)
+standard/test/Order.zum: Standard.Equality (Equality, equal)
+test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum: Standard.Equality (Equality, equal)
+test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/Test.zum: Standard.Order (TotalOrder, Ordering, LessThan, Equal, GreaterThan, compare)
+#### 終了コード 0（期待 0）
+
+## 4. 標準ライブラリの2つ以上のモジュールが宣言する名前
+#### python3 -I docs/issues/20261215/issue-232/observations/list-the-names-that-two-modules-of-the-standard-library-both-declare.py before/standard/src
+equal: Standard.Equality（Equality.zui:27）、Standard.Order（Order.zui:48）
+getSpan: Standard.Buffer（Buffer.zui:199）、Standard.String（String.zui:83）
+getSpanMut: Standard.Buffer（Buffer.zui:205）、Standard.String（String.zui:89）
+length: Standard.Buffer（Buffer.zui:71）、Standard.String（String.zui:57）
+storeNth: Standard.Buffer（Buffer.zui:87）、Standard.String（String.zui:73）
+writeByte: Standard.IO（IO/IO.zui:30）、Standard.StringBuilder（StringBuilder.zui:18）
+#### 終了コード 0（期待 0）
+
+#### python3 -I docs/issues/20261215/issue-232/observations/list-the-names-that-two-modules-of-the-standard-library-both-declare.py after/standard/src
+getSpan: Standard.Buffer（Buffer.zui:199）、Standard.String（String.zui:83）
+getSpanMut: Standard.Buffer（Buffer.zui:205）、Standard.String（String.zui:89）
+length: Standard.Buffer（Buffer.zui:71）、Standard.String（String.zui:57）
+storeNth: Standard.Buffer（Buffer.zui:87）、Standard.String（String.zui:73）
+writeByte: Standard.IO（IO/IO.zui:30）、Standard.StringBuilder（StringBuilder.zui:18）
+#### 終了コード 0（期待 0）
+
+## 5. テストだけを先に書いた木の、標準ライブラリのビルド
+#### make -C tests-only/standard
+make: Entering directory 'tests-only/standard'
+../zustral compile src/Tuples.zui,src/Tuples.zum src/Bounded.zui,src/Bounded.zum src/Equality.zui,src/Equality.zum src/Order.zui,src/Order.zum src/Box.zui,src/Box.zum src/Buffer.zui,src/Buffer.zum src/String.zui,src/String.zum src/StringBuilder.zui,src/StringBuilder.zum src/IO/IO.zui,src/IO/IO.zum src/IO/Terminal.zui,src/IO/Terminal.zum test/Unit.zui,test/Unit.zum test/Tuples.zui,test/Tuples.zum test/Bounded.zui,test/Bounded.zum test/Equality.zui,test/Equality.zum test/Order.zui,test/Order.zum test/Box.zui,test/Box.zum test/Buffer.zui,test/Buffer.zum test/String.zui,test/String.zum test/StringBuilder.zui,test/StringBuilder.zum test/IO/Terminal.zui,test/IO/Terminal.zum test/Main.zui,test/Main.zum --entrypoint=Standard.Test:Main --output=test_bin
+Error:
+  Title: Declaration Error
+  Module:
+    Standard.Test.Order
+  Location:
+    Filename: 'test/Order.zum'
+    From: line 8, column 0
+    To: line 21, column 2
+  Description:
+    No declaration with the name `compareReturnsEqual` in the module `Standard.Order`
+  Code:
+     6 | -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+     7 | --
+     8 | import Standard.Order (
+     9 |     Ordering,
+    10 |     LessThan,
+    11 |     Equal,
+    12 |     GreaterThan,
+    13 |     PartialOrdering,
+    14 |     Comparable,
+    15 |     Incomparable,
+    16 |     PartialOrder,
+    17 |     TotalOrder,
+    18 |     partialCompare,
+    19 |     compare,
+    20 |     compareReturnsEqual
+    21 | );
+    22 | import Standard.Equality (
+    23 |     Equality,
+make: *** [Makefile:29: test_bin] Error 255
+make: Leaving directory 'tests-only/standard'
+#### 終了コード 2（期待 2）
+
+## 6. 直した後の木の、標準ライブラリのビルドとテスト
+#### make -C after/standard
+make: Entering directory 'after/standard'
+../zustral compile src/Tuples.zui,src/Tuples.zum src/Bounded.zui,src/Bounded.zum src/Equality.zui,src/Equality.zum src/Order.zui,src/Order.zum src/Box.zui,src/Box.zum src/Buffer.zui,src/Buffer.zum src/String.zui,src/String.zum src/StringBuilder.zui,src/StringBuilder.zum src/IO/IO.zui,src/IO/IO.zum src/IO/Terminal.zui,src/IO/Terminal.zum test/Unit.zui,test/Unit.zum test/Tuples.zui,test/Tuples.zum test/Bounded.zui,test/Bounded.zum test/Equality.zui,test/Equality.zum test/Order.zui,test/Order.zum test/Box.zui,test/Box.zum test/Buffer.zui,test/Buffer.zum test/String.zui,test/String.zum test/StringBuilder.zui,test/StringBuilder.zum test/IO/Terminal.zui,test/IO/Terminal.zum test/Main.zui,test/Main.zum --entrypoint=Standard.Test:Main --output=test_bin
+make: Leaving directory 'after/standard'
+#### 終了コード 0（期待 0）
+
+#### after/standard/test_bin
+Suite: Standard.Tuples
+    Test: Pair
+        Assert: `first` is false ✓
+        Assert: `second` is 10 ✓
+    Test: Triple
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+    Test: Tuple4
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+        Assert: `fourth` is 4 ✓
+    Test: Tuple5
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+        Assert: `fourth` is 4 ✓
+        Assert: `fifth` is 5 ✓
+Suite: Standard.Bounded
+    Test: Bool
+        Assert: minBound is false ✓
+        Assert: maxBound is true ✓
+    Test: Nat8
+        Assert: Nat8 minBound is correct ✓
+        Assert: Nat8 maxBound is correct ✓
+    Test: Nat16
+        Assert: Nat16 minBound is correct ✓
+        Assert: Nat16 maxBound is correct ✓
+    Test: Nat32
+        Assert: Nat32 minBound is correct ✓
+        Assert: Nat32 maxBound is correct ✓
+    Test: Nat64
+        Assert: Nat64 minBound is correct ✓
+        Assert: Nat64 maxBound is correct ✓
+    Test: Int8
+        Assert: Int8 minBound is correct ✓
+        Assert: Int8 maxBound is correct ✓
+    Test: Int16
+        Assert: Int16 minBound is correct ✓
+        Assert: Int16 maxBound is correct ✓
+    Test: Int32
+        Assert: Int32 minBound is correct ✓
+        Assert: Int32 maxBound is correct ✓
+    Test: Int64
+        Assert: Int64 minBound is correct ✓
+        Assert: Int64 maxBound is correct ✓
+    Test: Index
+        Assert: Index minBound is correct ✓
+        Assert: Index maxBound is correct ✓
+Suite: Standard.Equality
+    Test: Unit
+        Assert: nil is partially equivalent to itself. ✓
+        Assert: nil is equal to itself. ✓
+    Test: Bool
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat8
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat16
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int8
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int16
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Index
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: ByteSize
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Float32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a NaN is not partially equivalent to itself. ✓
+    Test: Float64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a NaN is not partially equivalent to itself. ✓
+Suite: Standard.Order
+    Test: Bool
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat8
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat16
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int8
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int16
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Index
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: ByteSize
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Float32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: a NaN is incomparable with itself. ✓
+    Test: Float64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: a NaN is incomparable with itself. ✓
+Suite: Standard.Box
+    Test: Basic lifecycle: makeBox and unbox
+        Assert: box contents equal 10 ✓
+    Test: readFree
+        Assert: readFree result equals 10 ✓
+    Test: storeFree
+        Assert: box contents equal 20 ✓
+    Test: boxSwap
+        Assert: old box contents equal 10 ✓
+        Assert: box contents equal 20 ✓
+    Test: unboxReadRef
+        Assert: value from reference equals 10 ✓
+        Assert: unbox value equals 10 ✓
+Suite: Standard.Buffer
+    Test: Basic lifecycle: allocateEmpty and destroyEmpty
+        Assert: Basic lifecycle done. ✓
+    Test: initialize, length, nth, and destroyFree
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 10 ✓
+        Assert: [2] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: initializeEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: storeNth
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [0] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: swapNth
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: old = 10 ✓
+        Assert: [0] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: swapIndex
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 20 ✓
+        Assert: [0] = 20 ✓
+        Assert: [1] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: swapTransform
+        Assert: length ✓
+        Assert: [0] = 60 ✓
+        Assert: destroyFree complete ✓
+    Test: initialize then fill
+        Assert: length ✓
+        Assert: [0] = 20 ✓
+        Assert: [1] = 20 ✓
+        Assert: [2] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: insertFront
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: insertBack
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: removeFirst
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+    Test: removeLast
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+    Test: reverse (empty)
+        Assert: length ✓
+        Assert: length ✓
+    Test: reverse (non-empty)
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: inPlaceMap
+        Assert: [0] = 2 ✓
+        Assert: [1] = 4 ✓
+        Assert: [2] = 6 ✓
+        Assert: [3] = 8 ✓
+        Assert: [4] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: inPlaceMapEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: map
+        Assert: [0] = N ✓
+        Assert: [1] = S ✓
+        Assert: [2] = E ✓
+        Assert: [3] = W ✓
+        Assert: destroyFree complete ✓
+    Test: mapEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: getSpan
+        Assert: length ✓
+        Assert: length ✓
+        Assert: sp[0] = 1 ✓
+        Assert: sp[1] = 2 ✓
+        Assert: sp[2] = 3 ✓
+    Test: getSpanMut
+        Assert: length ✓
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 20 ✓
+        Assert: [2] = 30 ✓
+    Test: reverse even number of elements
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: reverse odd number of elements
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: insert capacity resize
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+    Test: capacity growth calculation
+        Assert: length ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Elemaent at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+    Test: edge case invariants
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Edge case invariants passed ✓
+Suite: Standard.String
+    Test: makeEmpty and destroyString
+        Assert: length ✓
+        Assert: makeEmpty and destroyString complete ✓
+    Test: makeString and destroyString
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = a ✓
+        Assert: [2] = a ✓
+        Assert: [3] = a ✓
+        Assert: destroyString complete ✓
+    Test: fromLiteral
+        Assert: length ✓
+        Assert: [0] = H ✓
+        Assert: [1] = e ✓
+        Assert: [2] = l ✓
+        Assert: [3] = l ✓
+        Assert: [4] = o ✓
+        Assert: [5] = , ✓
+        Assert: [6] =   ✓
+        Assert: [7] = W ✓
+        Assert: [8] = o ✓
+        Assert: [9] = r ✓
+        Assert: [10] = l ✓
+        Assert: [11] = d ✓
+        Assert: [12] = ! ✓
+        Assert: destroyString complete ✓
+    Test: fromLiteral empty
+        Assert: length ✓
+        Assert: destroyString complete ✓
+    Test: storeNth
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = a ✓
+        Assert: [2] = a ✓
+        Assert: [0] = b ✓
+        Assert: destroyString complete ✓
+Suite: Standard.StringBuilder
+    Test: basic
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = b ✓
+        Assert: [2] = c ✓
+        Assert: [3] = d ✓
+        Assert: [4] = e ✓
+        Assert: [5] = f ✓
+Suite: Standard.IO.Terminal
+    Test: stdout: writeByte
+a        Assert: writeByte completed ✓
+    Test: stderr: writeByte
+        Assert: writeByte completed ✓
+#### 終了コード 0（期待 0）
+
+## 7. ほかの重なる名前の1つ（Standard.Buffer と Standard.String の length）を、両方から取り込む
+#### ./zustral compile after/standard/src/Box.zui,after/standard/src/Box.zum after/standard/src/Buffer.zui,after/standard/src/Buffer.zum after/standard/src/String.zui,after/standard/src/String.zum docs/issues/20261215/issue-232/observations/program-for-another-shared-name/ImportsLengthFromBufferAndString.zum --entrypoint=ImportsLengthFromBufferAndString:main --output=length.bin
+Error:
+  Title: Declaration Error
+  Module:
+    ImportsLengthFromBufferAndString
+  Location:
+    Filename: 'docs/issues/20261215/issue-232/observations/program-for-another-shared-name/ImportsLengthFromBufferAndString.zum'
+    From: line 2, column 0
+    To: line 2, column 32
+  Description:
+    Colliding imports: a declaration with name `length` has already been imported.
+    
+    Consider giving it a different nickname using `as`.
+  Code:
+    1 | import Standard.Buffer (length);
+    2 | import Standard.String (length);
+    3 | 
+    4 | module body ImportsLengthFromBufferAndString is
+#### 終了コード 255（期待 255）
+
+## 8. 直した後の木の標準ライブラリを、clang でビルドしてテストする（macOS の CI は、標準ライブラリをビルドする）
+#### clang-as-cc/cc --version
+Ubuntu clang version 18.1.3 (1ubuntu1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/bin
+#### 終了コード 0（期待 0）
+
+#### make -C after/standard clean
+make: Entering directory 'after/standard'
+test -f test_bin && rm test_bin
+make: Leaving directory 'after/standard'
+#### 終了コード 0（期待 0）
+
+#### make_with_the_cc_of failing-cc -C after/standard
+make: Entering directory 'after/standard'
+../zustral compile src/Tuples.zui,src/Tuples.zum src/Bounded.zui,src/Bounded.zum src/Equality.zui,src/Equality.zum src/Order.zui,src/Order.zum src/Box.zui,src/Box.zum src/Buffer.zui,src/Buffer.zum src/String.zui,src/String.zum src/StringBuilder.zui,src/StringBuilder.zum src/IO/IO.zui,src/IO/IO.zum src/IO/Terminal.zui,src/IO/Terminal.zum test/Unit.zui,test/Unit.zum test/Tuples.zui,test/Tuples.zum test/Bounded.zui,test/Bounded.zum test/Equality.zui,test/Equality.zum test/Order.zui,test/Order.zum test/Box.zui,test/Box.zum test/Buffer.zui,test/Buffer.zum test/String.zui,test/String.zum test/StringBuilder.zui,test/StringBuilder.zum test/IO/Terminal.zui,test/IO/Terminal.zum test/Main.zui,test/Main.zum --entrypoint=Standard.Test:Main --output=test_bin
+Error:
+  Title: C Compiler Error
+  Module:
+    [unknown]
+  Location:
+    [no span available]
+  Description:
+    Failed to run C compiler.
+    
+    Command: `cc '/tmp/nix-shell-9950-1667707713/zustral_bea3a6.c' -fwrapv -lm -o 'test_bin'`
+    
+    Exit code: 1
+    
+    Standard output:
+    
+    
+    Standard error:
+    
+  Code:
+    [no span available]
+
+make: *** [Makefile:29: test_bin] Error 255
+make: Leaving directory 'after/standard'
+#### 終了コード 2（期待 2）
+
+#### make_with_the_cc_of clang-as-cc -C after/standard
+make: Entering directory 'after/standard'
+../zustral compile src/Tuples.zui,src/Tuples.zum src/Bounded.zui,src/Bounded.zum src/Equality.zui,src/Equality.zum src/Order.zui,src/Order.zum src/Box.zui,src/Box.zum src/Buffer.zui,src/Buffer.zum src/String.zui,src/String.zum src/StringBuilder.zui,src/StringBuilder.zum src/IO/IO.zui,src/IO/IO.zum src/IO/Terminal.zui,src/IO/Terminal.zum test/Unit.zui,test/Unit.zum test/Tuples.zui,test/Tuples.zum test/Bounded.zui,test/Bounded.zum test/Equality.zui,test/Equality.zum test/Order.zui,test/Order.zum test/Box.zui,test/Box.zum test/Buffer.zui,test/Buffer.zum test/String.zui,test/String.zum test/StringBuilder.zui,test/StringBuilder.zum test/IO/Terminal.zui,test/IO/Terminal.zum test/Main.zui,test/Main.zum --entrypoint=Standard.Test:Main --output=test_bin
+make: Leaving directory 'after/standard'
+#### 終了コード 0（期待 0）
+
+#### after/standard/test_bin
+Suite: Standard.Tuples
+    Test: Pair
+        Assert: `first` is false ✓
+        Assert: `second` is 10 ✓
+    Test: Triple
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+    Test: Tuple4
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+        Assert: `fourth` is 4 ✓
+    Test: Tuple5
+        Assert: `first` is 1 ✓
+        Assert: `second` is 2 ✓
+        Assert: `third` is 3 ✓
+        Assert: `fourth` is 4 ✓
+        Assert: `fifth` is 5 ✓
+Suite: Standard.Bounded
+    Test: Bool
+        Assert: minBound is false ✓
+        Assert: maxBound is true ✓
+    Test: Nat8
+        Assert: Nat8 minBound is correct ✓
+        Assert: Nat8 maxBound is correct ✓
+    Test: Nat16
+        Assert: Nat16 minBound is correct ✓
+        Assert: Nat16 maxBound is correct ✓
+    Test: Nat32
+        Assert: Nat32 minBound is correct ✓
+        Assert: Nat32 maxBound is correct ✓
+    Test: Nat64
+        Assert: Nat64 minBound is correct ✓
+        Assert: Nat64 maxBound is correct ✓
+    Test: Int8
+        Assert: Int8 minBound is correct ✓
+        Assert: Int8 maxBound is correct ✓
+    Test: Int16
+        Assert: Int16 minBound is correct ✓
+        Assert: Int16 maxBound is correct ✓
+    Test: Int32
+        Assert: Int32 minBound is correct ✓
+        Assert: Int32 maxBound is correct ✓
+    Test: Int64
+        Assert: Int64 minBound is correct ✓
+        Assert: Int64 maxBound is correct ✓
+    Test: Index
+        Assert: Index minBound is correct ✓
+        Assert: Index maxBound is correct ✓
+Suite: Standard.Equality
+    Test: Unit
+        Assert: nil is partially equivalent to itself. ✓
+        Assert: nil is equal to itself. ✓
+    Test: Bool
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat8
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat16
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Nat64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int8
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int16
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Int64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Index
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: ByteSize
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: a value is not equal to a different one. ✓
+    Test: Float32
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a NaN is not partially equivalent to itself. ✓
+    Test: Float64
+        Assert: a value is partially equivalent to itself. ✓
+        Assert: a value is not partially equivalent to a different one. ✓
+        Assert: a NaN is not partially equivalent to itself. ✓
+Suite: Standard.Order
+    Test: Bool
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat8
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat16
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Nat64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int8
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int16
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Int64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Index
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: ByteSize
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: the small value is less than the large one. ✓
+        Assert: a value is equal to itself. ✓
+        Assert: the large value is greater than the small one. ✓
+        Assert: compareReturnsEqual() says a value is equal to itself. ✓
+        Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
+        Assert: compareReturnsEqual() and equal() agree on two different values. ✓
+    Test: Float32
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: a NaN is incomparable with itself. ✓
+    Test: Float64
+        Assert: the small value is partially less than the large one. ✓
+        Assert: a value is partially equal to itself. ✓
+        Assert: the large value is partially greater than the small one. ✓
+        Assert: a NaN is incomparable with itself. ✓
+Suite: Standard.Box
+    Test: Basic lifecycle: makeBox and unbox
+        Assert: box contents equal 10 ✓
+    Test: readFree
+        Assert: readFree result equals 10 ✓
+    Test: storeFree
+        Assert: box contents equal 20 ✓
+    Test: boxSwap
+        Assert: old box contents equal 10 ✓
+        Assert: box contents equal 20 ✓
+    Test: unboxReadRef
+        Assert: value from reference equals 10 ✓
+        Assert: unbox value equals 10 ✓
+Suite: Standard.Buffer
+    Test: Basic lifecycle: allocateEmpty and destroyEmpty
+        Assert: Basic lifecycle done. ✓
+    Test: initialize, length, nth, and destroyFree
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 10 ✓
+        Assert: [2] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: initializeEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: storeNth
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [0] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: swapNth
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: old = 10 ✓
+        Assert: [0] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: swapIndex
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 20 ✓
+        Assert: [0] = 20 ✓
+        Assert: [1] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: swapTransform
+        Assert: length ✓
+        Assert: [0] = 60 ✓
+        Assert: destroyFree complete ✓
+    Test: initialize then fill
+        Assert: length ✓
+        Assert: [0] = 20 ✓
+        Assert: [1] = 20 ✓
+        Assert: [2] = 20 ✓
+        Assert: destroyFree complete ✓
+    Test: insertFront
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: insertBack
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: removeFirst
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+    Test: removeLast
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+    Test: reverse (empty)
+        Assert: length ✓
+        Assert: length ✓
+    Test: reverse (non-empty)
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: inPlaceMap
+        Assert: [0] = 2 ✓
+        Assert: [1] = 4 ✓
+        Assert: [2] = 6 ✓
+        Assert: [3] = 8 ✓
+        Assert: [4] = 10 ✓
+        Assert: destroyFree complete ✓
+    Test: inPlaceMapEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: map
+        Assert: [0] = N ✓
+        Assert: [1] = S ✓
+        Assert: [2] = E ✓
+        Assert: [3] = W ✓
+        Assert: destroyFree complete ✓
+    Test: mapEmpty
+        Assert: length ✓
+        Assert: destroyFree complete ✓
+    Test: getSpan
+        Assert: length ✓
+        Assert: length ✓
+        Assert: sp[0] = 1 ✓
+        Assert: sp[1] = 2 ✓
+        Assert: sp[2] = 3 ✓
+    Test: getSpanMut
+        Assert: length ✓
+        Assert: length ✓
+        Assert: [0] = 10 ✓
+        Assert: [1] = 20 ✓
+        Assert: [2] = 30 ✓
+    Test: reverse even number of elements
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: reverse odd number of elements
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+        Assert: nth ✓
+    Test: insert capacity resize
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+    Test: capacity growth calculation
+        Assert: length ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Elemaent at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+        Assert: Element at index preserved after resizes ✓
+    Test: edge case invariants
+        Assert: length ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: nth ✓
+        Assert: length ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Minimum capacity boundary test ✓
+        Assert: Edge case invariants passed ✓
+Suite: Standard.String
+    Test: makeEmpty and destroyString
+        Assert: length ✓
+        Assert: makeEmpty and destroyString complete ✓
+    Test: makeString and destroyString
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = a ✓
+        Assert: [2] = a ✓
+        Assert: [3] = a ✓
+        Assert: destroyString complete ✓
+    Test: fromLiteral
+        Assert: length ✓
+        Assert: [0] = H ✓
+        Assert: [1] = e ✓
+        Assert: [2] = l ✓
+        Assert: [3] = l ✓
+        Assert: [4] = o ✓
+        Assert: [5] = , ✓
+        Assert: [6] =   ✓
+        Assert: [7] = W ✓
+        Assert: [8] = o ✓
+        Assert: [9] = r ✓
+        Assert: [10] = l ✓
+        Assert: [11] = d ✓
+        Assert: [12] = ! ✓
+        Assert: destroyString complete ✓
+    Test: fromLiteral empty
+        Assert: length ✓
+        Assert: destroyString complete ✓
+    Test: storeNth
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = a ✓
+        Assert: [2] = a ✓
+        Assert: [0] = b ✓
+        Assert: destroyString complete ✓
+Suite: Standard.StringBuilder
+    Test: basic
+        Assert: length ✓
+        Assert: [0] = a ✓
+        Assert: [1] = b ✓
+        Assert: [2] = c ✓
+        Assert: [3] = d ✓
+        Assert: [4] = e ✓
+        Assert: [5] = f ✓
+Suite: Standard.IO.Terminal
+    Test: stdout: writeByte
+a        Assert: writeByte completed ✓
+    Test: stderr: writeByte
+        Assert: writeByte completed ✓
+#### 終了コード 0（期待 0）
+
