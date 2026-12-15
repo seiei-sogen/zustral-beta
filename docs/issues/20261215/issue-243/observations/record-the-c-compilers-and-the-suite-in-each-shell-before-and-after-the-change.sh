@@ -20,19 +20,22 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../.." && pwd)
 commit_before_the_change=d19e4bc1
 patch_of_the_whole_change=$here/variants-tried-before-the-plan/the-whole-change-as-first-tried.patch
+patch_of_the_guard_that_runs_the_suite_with_cc_false=$here/variants-tried-before-the-plan/the-guard-runs-the-suite-with-cc-false-and-leaves-failures-txt.patch
 argument_that_adds_clang_16=withClang16ForChecksThatCompileCWithClang
 cd "$root"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-for tree in before prototype; do
+for tree in before prototype guard-with-cc-false; do
   mkdir "$work/$tree"
   git archive "$commit_before_the_change" shell.nix test-programs standard | tar -x -C "$work/$tree"
 done
 # 試作のうち、shell.nix と test-programs/ の部分だけを当てる。ほかの部分は、この観察では使わない。
 (cd "$work/prototype" && git apply --include=shell.nix --include='test-programs/*' "$patch_of_the_whole_change") ||
   { echo "the patch does not apply to $commit_before_the_change"; exit 2; }
+(cd "$work/guard-with-cc-false" && git apply --include=shell.nix --include='test-programs/*' "$patch_of_the_guard_that_runs_the_suite_with_cc_false") ||
+  { echo "the patch of the guard does not apply to $commit_before_the_change"; exit 2; }
 shell_before=$work/before/shell.nix
 shell_of_the_prototype=$work/prototype/shell.nix
 with_clang_16=("$shell_of_the_prototype" --arg "$argument_that_adds_clang_16" true)
@@ -122,12 +125,14 @@ run_the_script() { # 名前 写し nix-shell の引数...
   local tmp_of_the_run=$work/tmp-of-$label
   mkdir "$tmp_of_the_run"
   (cd "$work/$tree" && TMPDIR=$tmp_of_the_run nix-shell "$@" --command "$script_of_the_prototype") > "$work/script-$label.log" 2>&1
-  echo "$label: 終了コード $?、最後の行「$(tail -1 "$work/script-$label.log")」、1行目「$(head -1 "$work/script-$label.log")」、PASS $(grep -c ' PASS$' "$work/script-$label.log")、FAIL $(grep -c ' FAIL$' "$work/script-$label.log")、TMPDIR に残ったもの $(find "$tmp_of_the_run" -mindepth 1 -maxdepth 1 | wc -l) 個"
+  echo "$label: 終了コード $?、最後の行「$(tail -1 "$work/script-$label.log")」、1行目「$(head -1 "$work/script-$label.log")」、PASS $(grep -c ' PASS$' "$work/script-$label.log")、FAIL $(grep -c ' FAIL$' "$work/script-$label.log")、TMPDIR に残ったもの $(find "$tmp_of_the_run" -mindepth 1 -maxdepth 1 | wc -l) 個、FAILURES.txt $([[ -e $work/$tree/FAILURES.txt ]] && echo がある || echo はない)"
 }
 run_the_script prototype-with-clang-16 prototype "${with_clang_16[@]}"
 run_the_script prototype-without-the-argument prototype "$shell_of_the_prototype"
 run_the_script prototype-with-a-misspelled-argument prototype "$shell_of_the_prototype" --arg "${argument_that_adds_clang_16}x" true
 run_the_script runner-before-the-change before-with-the-script "${with_clang_16[@]}"
+echo "### 採らなかった見張り（CC=false で 001-trivial を走らせ、失敗することを見る）"
+run_the_script guard-with-cc-false guard-with-cc-false "${with_clang_16[@]}"
 
 echo
 echo "## 観察 7. clang 16 は、runner.py のフラグに何を言うか"

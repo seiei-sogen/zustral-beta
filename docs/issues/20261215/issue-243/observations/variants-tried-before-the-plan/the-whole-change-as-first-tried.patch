@@ -47,10 +47,10 @@ index afae7d9..408e5f4 100644
  }
 diff --git a/test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh b/test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh
 new file mode 100755
-index 0000000..24cb1d5
+index 0000000..cfc7781
 --- /dev/null
 +++ b/test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,21 @@
 +#!/usr/bin/env bash
 +# Runs the end-to-end suite with clang 16 of the pinned nixpkgs (issue #243). The generated C
 +# compiles with gcc and with clang (docs/decimal.md, section 2). Run it in the shell that has it:
@@ -64,16 +64,14 @@ index 0000000..24cb1d5
 +[[ $clang == /nix/store/* ]] || { echo "the clang in PATH is not from nix: $clang"; exit 1; }
 +"$clang" --version | head -1
 +
-+# Without this, a runner.py that ignores CC would run the suite with gcc and pass. With a C
-+# compiler that always fails, the suite must fail. The files of that run are removed here.
-+files_of_the_run_that_must_fail=$(mktemp -d)
-+if TMPDIR=$files_of_the_run_that_must_fail CC=false python3 test-programs/runner.py 001-trivial > /dev/null; then
-+  echo "runner.py did not call the C compiler that CC names"
-+  exit 1
-+fi
-+rm -rf "$files_of_the_run_that_must_fail"
-+
-+CC=$clang exec python3 test-programs/runner.py
++# A runner.py that ignores CC would run the suite with gcc, and pass. So CC names a script that
++# leaves a mark and runs clang, and the mark must be there after the suite.
++work=$(mktemp -d)
++trap 'rm -rf "$work"' EXIT
++printf '#!/bin/sh\n: > "%s/clang-was-called"\nexec "%s" "$@"\n' "$work" "$clang" > "$work/clang"
++chmod +x "$work/clang"
++CC=$work/clang python3 test-programs/runner.py
++[[ -e $work/clang-was-called ]] || { echo "runner.py did not call the C compiler that CC names"; exit 1; }
 diff --git a/test-programs/runner.py b/test-programs/runner.py
 index 65433d0..80e63f0 100755
 --- a/test-programs/runner.py
