@@ -49,9 +49,17 @@ run() { # run <実行する場所の説明> <コマンド...>
   echo
 }
 
-suite_of() { # suite_of <木>: the failing tests and the last line of the end-to-end suite
+suite_of() { # suite_of <木>: the failing tests, the last line of the end-to-end suite, and the C errors of the failures
   ZUSTRAL="$work/$1/zustral" python3 test-programs/runner.py | grep -E ' FAIL$|^All tests passed|^Some tests failed'
+  if [ -f FAILURES.txt ]; then
+    echo "落ちたテストの C コンパイラのエラー（番号を <n> にして数える）:"
+    grep -ho 'error: .*' FAILURES.txt | sed -E 's/_t[0-9]+/_t<n>/g' | sort | uniq -c
+  fi
   rm -f FAILURES.txt
+}
+
+unit_tests_of() { # unit_tests_of <木>: the unit tests that fail
+  (cd "$work/$1" && make test 2>&1) | grep -E '^Error: |^FAILED' || echo "落ちた単体テストはない"
 }
 
 reserved_names_in_the_c_of() { # reserved_names_in_the_c_of <木>
@@ -93,6 +101,10 @@ for variant in "$chosen" "${other_names[@]}" "$scope" "$probe"; do build_tree "$
   echo "### 観察 3。end-to-end のスイート"
   for variant in base "$chosen" "${other_names[@]}" "$scope"; do
     run "nix-shell の中、$variant" nix-shell --command "$(declare -f suite_of); work=$work; suite_of $variant"
+  done
+  echo "### 観察 3。単体テスト（名前の形だけを変え、単体テストを変えない試作）"
+  for variant in "${other_names[@]}"; do
+    run "nix-shell の中、$variant" nix-shell --command "$(declare -f unit_tests_of); work=$work; unit_tests_of $variant"
   done
   echo "### 観察 4。大文字で始まる変数を借用したときの、C の参照の名前（clang -Wreserved-identifier）"
   for variant in base "$chosen" "${other_names[@]}"; do
