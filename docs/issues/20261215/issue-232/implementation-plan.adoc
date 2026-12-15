@@ -47,11 +47,11 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 
 === 計画を書く前に試した観察
 
-2026-12-15 に、コミット `bf2aaf85` でビルドしたコンパイラで試した。コンパイラのソースは、`d19e4bc1` と同じである。C コンパイラは、nix の gcc 12.2.0 である。
+2026-12-15 に、このブランチでビルドしたコンパイラで試した。このブランチは、コンパイラのソースを変えていないので、`d19e4bc1` のコンパイラと同じである。C コンパイラは、観察 8 のほかは、nix の gcc 12.2.0 である。
 
 この issue は、コンパイラを変えない。表の2つの列は、同じコンパイラで、標準ライブラリだけを替えて取った。「直す前」は `d19e4bc1` の `standard/src` で、「直した後（試作）」は、試作のパッチを当てた写しの `standard/src` である。試作のパッチは、`observations/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch` にある。issue #44 の生成スクリプトを直し、それを実行して3つのファイルを書き出し直したものである。試作は捨てる。単位 1 と単位 2 で、テストを先にして書き直す。
 
-観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。
+観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
 
 観察 1。生成スクリプトは、いまの木の6つのファイルを、そのまま書き出す。::
 `d19e4bc1` の写しで、生成スクリプトを実行して、木と比べた。6つのファイル（`standard/src` と `standard/test` の `Equality` と `Order`）は、どれも同じだった。試作の写しでも、直した生成スクリプトが、試作の6つのファイルを、そのまま書き出した。
@@ -121,10 +121,10 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 観察 4 の名前のうち、`length` で試した。`Standard.Buffer` と `Standard.String` から `length` を取り込むプログラム（`observations/program-for-another-shared-name/ImportsLengthFromBufferAndString.zum`）は、``Colliding imports: a declaration with name `length` has already been imported.`` で止まる。ほかの4つは、取り込んで試していない。
 
 観察 8。試作の写しの標準ライブラリは、clang でもビルドでき、テストが通る。::
-macOS の CI（`.github/workflows/build-macos.yml`）は、標準ライブラリをビルドする。`cc` という名前で clang 18.1.3 を呼ぶスクリプトを `PATH` の先頭に置いて、試作の写しで `make -C standard` と `standard/test_bin` を実行した。どちらも終了コード 0 で終わった。
+macOS の CI（`.github/workflows/build-macos.yml`）は、標準ライブラリをビルドする。`cc` という名前で clang 18.1.3 を呼ぶスクリプトを `PATH` の先頭に置いて、試作の写しで `make -C standard` と `standard/test_bin` を実行した。どちらも終了コード 0 で終わった。必ず失敗するスクリプトを同じ形で置くと、`make -C standard` が失敗する。だから、置いたスクリプトが、実際に呼ばれている。
 
 観察 9。試作の木は、CI の検査を通る。::
-試作の木（一時ディレクトリに、このブランチをクローンし、パッチを当てたもの）で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。14 個とも `ok` だった。同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` も実行した。結果は、「CI の 14 個の検査への影響」にある。
+試作の木（一時ディレクトリに、このブランチをクローンし、パッチを当てたもの）で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。14 個とも `ok` だった。同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` も実行した。違うプログラムは 0 本だった。検査ごとの見込みは、「CI の 14 個の検査への影響」にある。
 
 == 判断
 
@@ -200,7 +200,7 @@ PR は1つで、`Closes #232` を付ける。master の `d19e4bc1` の上に積�
 
 === CI の 14 個の検査への影響
 
-試作の木で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した結果と、見込みである。
+試作の木で、`tools/refactoring/run-every-ci-check-locally.sh` を実行して、14 個とも `ok` だった（観察 9）。検査ごとの影響の見込みと、その理由は、次のとおりである。
 
 [cols="3,6"]
 |===
@@ -228,7 +228,7 @@ PR は1つで、`Closes #232` を付ける。master の `d19e4bc1` の上に積�
 | 変わる。足すテストが、ここで実行される。試作の木で通った（観察 6）。
 |===
 
-base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）は、14 個の外で、CI では pull request のときだけ実行される。base のコンパイラと、この木のコンパイラで、この木のプログラムを比べる。2つのコンパイラはソースが同じなので、違うプログラムは出ない見込みである。試作の木で実行した結果も、「CI の 14 個の検査への影響」の実行の結果と一緒に、記録の節に書く。
+base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）は、14 個の外で、CI では pull request のときだけ実行される。base のコンパイラと、この木のコンパイラで、この木のプログラム（標準ライブラリとそのテストを含む）を比べる。2つのコンパイラはソースが同じなので、違いは出ない。試作の木で実行して、違うプログラムは 0 本だった（観察 9）。この比較は、標準ライブラリを変えたことを、差として見せない。標準ライブラリの変更は、`stdlib-build` と `stdlib-test` が確かめる。
 
 == 単位ごとの作業
 
@@ -305,7 +305,6 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 * `Standard.Equality` のメソッドの名前を変える案は、試作していない。届く所は、検索とコードの読みで数えた。
 * リポジトリの外で、`Standard.Order` の `equal` を使うプログラムがあるかは、分からない。あれば、名前を替える必要がある。
 * 観察の表は、nix の gcc 12.2.0 だけで実行した。clang 18.1.3 で試したのは、試作の写しの標準ライブラリのビルドとテストだけである（観察 8）。macOS の CI は、手元では実行していない。
-* 試作の木での base との比較は、コンパイラのソースが同じであることから、違いが出ないと見込んでいる。実行の結果は、記録の節に書く。
 * 上流の Austral の issue は、このセッションから読めなかった（事前調査の `sources_consulted`）。
 
 == レビュー、実行の記録、セルフレビュー

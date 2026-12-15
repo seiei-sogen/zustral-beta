@@ -63,6 +63,12 @@ generator_reproduces_the_six_files_of() { # <木>
   python3 -I "$1/$generator" "$copy/standard" && diff -r "$1/standard" "$copy/standard" && echo "6つのファイルは、木と同じである"
 }
 
+# zustral は、C コンパイラを cc の名前で呼ぶ。<ディレクトリ>の cc を、PATH の先頭に置いて make する。
+make_with_the_cc_of() { # <ディレクトリ> <make の引数...>
+  local directory=$1; shift
+  PATH="$work/$directory:$PATH" make "$@"
+}
+
 {
   echo "#### $(date -u +%Y-%m-%d)、コミット $(git rev-parse --short=8 HEAD)、$(uname -sm)、$(cc --version | head -n 1)"
   echo "#### before は $base の木。after は $after。tests-only は $base の木に、パッチの standard/test/Order.zum だけを当てた木。"
@@ -91,12 +97,15 @@ generator_reproduces_the_six_files_of() { # <木>
     --entrypoint=ImportsLengthFromBufferAndString:main --output="$work/length.bin"
   echo "## 8. 直した後の木の標準ライブラリを、clang でビルドしてテストする（macOS の CI は、標準ライブラリをビルドする）"
   if [ -x /usr/bin/clang ]; then
-    mkdir "$work/clang-as-cc"
+    mkdir "$work/clang-as-cc" "$work/failing-cc"
     printf '#!/bin/sh\nexec /usr/bin/clang "$@"\n' > "$work/clang-as-cc/cc"
-    chmod +x "$work/clang-as-cc/cc"
+    printf '#!/bin/sh\nexit 1\n' > "$work/failing-cc/cc"
+    chmod +x "$work/clang-as-cc/cc" "$work/failing-cc/cc"
     run 0 "$work/clang-as-cc/cc" --version
+    # 置いた cc が呼ばれていることを、必ず失敗する cc で確かめる。
     run 0 make -C "$work/after/standard" clean
-    run 0 env PATH="$work/clang-as-cc:$PATH" make -C "$work/after/standard"
+    run 2 make_with_the_cc_of failing-cc -C "$work/after/standard"
+    run 0 make_with_the_cc_of clang-as-cc -C "$work/after/standard"
     run 0 "$work/after/standard/test_bin"
   else
     echo "/usr/bin/clang がないので、実行していない"
