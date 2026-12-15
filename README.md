@@ -107,6 +107,16 @@ Australの線形型を受け継ぎ、ガベージコレクションに頼らず�
 
 - **選んだ既定の確認。** 2026-12-02 に、PR #170 と、その後の PR が所有者の代わりに選んだ既定と、変わった振る舞いを、45 項目に並べて、証拠を確かめた。[確認表](docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/ledger-of-defaults-chosen-on-behalf-of-owner.adoc) にある。証拠は、テスト、スクリプトの実行、文書の記録の3種類で、項目ごとの種類と数は、確認表にある。同じディレクトリのスクリプトが、証拠を確かめ直す。テストが固定していなかった振る舞いに、テストを 3 件足した。`Float64` が `Equality` と `TotalOrder` を実装していないことと、代入が、右辺を、左辺の添字より先に評価することである。スイートは、clang 18.1.3 でも全件が通る。CI は、clang で実行していない（#243）。所有者が自分で決めた既定は、#192 だけである。所有者は、45 項目をまとめて確かめることはせず、判断は issue ですると答えた（2026-12-02）。判断が残るのは、#241（型変数の値の `-x`）と #244（代入の評価順）で、「次にやること」の 1 に並べてある。ほかの既定は、いまのままにする。エージェントが選んだもので、所有者は、項目ごとには確かめていない。
 
+- **「次にやること」の文書と計測の道具の 3 件。** 2026-12-15 に、「次にやること」の 1 のうち、所有者の判断が要らず、ほかのセッションが扱っていない 8 件を、issue ごとに、事前調査、実行して確かめる観察、計画、計画の敵対的な検証、計画のレビューの順で進めた。その途中で、所有者が締め切りを決めて、質を下げずに issue を絞るように言った。エージェントが、計画のレビューが先に済んだ 3 件を選び、実装、3回のセルフレビュー、差分の敵対的な検証まで進めた（PR #261）。残りの 5 件は、計画までで止めて、「次にやること」に残した。所有者の言葉と、issue ごとにどの段まで進んだかは、[作業の記録](docs/issues/20261215/record-of-the-run-that-took-the-issues-of-the-readme-through-the-pipe.adoc) にある。issue ごとの事前調査と計画は、[`docs/issues/20261215/`](docs/issues/20261215/) にある。
+
+  直したのは、#242（`test-programs/README.md` が、期待ファイルを、`runner.py` が読む名前で書く）、#246（`lib/Stages.ml` の `TCast` のコメントを、いまの `LiftControlPass` に合わせる）、#255（`tools/refactoring/measure.sh` の `raise` の列が、`c_compiler_error` の呼び出しと、ヘルパーの名前で行が終わる呼び出しを数える）である。コンパイラの振る舞いは、どれも変えていない。
+
+  エージェントが選んだことは、次のとおりである。所有者は、項目ごとには確かめていない。違う判断にするときは、issue を開き直して、直す PR を作る。
+
+  - #242: `test-programs/README.md` の全文を、日本語で書き直した。図からファイルの名前を外し、テストのディレクトリに置くファイルを、表1つに書いた。`cli.txt` の書き方の節を足した。README の名前と `runner.py` の名前を比べる検査は、CI に足していない。比べるスクリプトは、issue の記録の `observations/` にある。上流から残った `README copy.md` は、消さずに、#262 に分けた。
+  - #246: issue が挙げたコメントのほかに、同じ古い説明を書いていた所も直した。`lib/TypeCheckExpr.mli` の `check_annotated` の説明と、`docs/refactoring-plan.md` の2つの文である。
+  - #255: `raise` の列の正規表現を、変数 `RAISE_PATTERN` に移して、`measure.sh --self-test` が見本（`tools/refactoring/samples/raise.tsv`）で確かめるようにした。計測値の記録は、`cli/Os.ml` の `raise` の列だけが変わった。見本が、正規表現の一部（`raise_error`、ヘルパーの3つ、名前の前の区切り）を確かめていないことが、セルフレビューと差分の敵対的な検証で分かった。見本は足さずに、#263 に分けた。
+
 - **Decimal の仕様。** [`docs/decimal.md`](docs/decimal.md) にある。実装は、試作（`docs/research/decimal-prototype`）だけで、本番のコンパイラには、まだ入っていない。試作の実行時の C については、コンパイラが渡しうるどの入力でも、128 ビットの途中結果が折り返さないことなどを、CBMC で検証するスクリプトがある（`tools/formal-verification/decimal-runtime-128-bit-headroom/`、PR #185）。手順は、スキル `verify-decimal-runtime-128-bit-headroom` にある。試作の突き合わせは、サニタイザのフラグを替えれば、gcc 12.2.0 と 13.3.0、clang 16.0.1 と 18.1.3 のどれでも、276642 件すべてが一致する（`docs/issues/20261201/issue-68/reproduce-the-observations-of-this-plan.sh` が再実行する）。
 
 #### 次にやること
@@ -139,6 +149,7 @@ Australの線形型を受け継ぎ、ガベージコレクションに頼らず�
    **判断は要らず、計画もまだないもの。**
 
    - テストのディレクトリの残り物: #262（`test-programs/suites/008-typeclasses/015-foreign-tc-local-type/` に、上流から残った `README copy.md` がある。消すだけである。#242 の作業からの提案）。
+   - 計測の道具の見本: #263（`tools/refactoring/samples/raise.tsv` に、`raise_error`、3つのヘルパー、名前の前の区切りを確かめる見本がない。足す見本は、issue に書いてある。#255 の作業からの提案）。
 
    **途中まで直してあり、残りがあるもの。**
 

@@ -232,7 +232,7 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 == 別の issue にするもの
 
-* `samples/raise.tsv` に、`RAISE_PATTERN` の一部を確かめる見本がないこと（`issues-to-file/raise-samples-do-not-guard-every-part-of-the-pattern.md`）。名前の前の区切り `+(^|[^_a-zA-Z])+` は、セルフレビューの2回目で見つけた。`raise_error` と、ヘルパーの `declaration`、`entrypoint`、`generic` は、実装の敵対的な検証で見つけた。
+* `samples/raise.tsv` に、`RAISE_PATTERN` の一部を確かめる見本がないこと（`issues-to-file/raise-samples-do-not-guard-every-part-of-the-pattern.md`）。名前の前の区切り `+(^|[^_a-zA-Z])+` は、セルフレビューの2回目で見つけた。`raise_error` と、ヘルパーの `declaration`、`entrypoint`、`generic` は、実装の敵対的な検証で見つけた。調整役が、2026-12-15 に、#263 として立てた。
 
 ヘルパーの一覧のほかの写しが `c_compiler` を欠くことは、issue にしない。いまの木で、CI の検査の結果は変わらず、変わるのは、CI が実行しない形の出力だけである（観察 5、「範囲外」）。「範囲外」に書く。
 
