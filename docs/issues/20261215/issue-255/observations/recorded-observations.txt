@@ -1,4 +1,4 @@
-#### 2026-12-15、コミット b7abb97e、Linux x86_64
+#### 2026-12-15、コミット 28bb2ac8、Linux x86_64
 
 #### issue の再現: reproduce_the_issue
 0
@@ -19,8 +19,10 @@ b3aa759:lib/Util.ml:207:    Errors.c_compiler_error ~command ~exit_code:code ~st
 （ここまでが、見つかった行）
 #### 終了コード 0
 
-#### nix-shell の外: python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run/tables
+#### nix-shell の外: python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/tables
 ok    いまの正規表現の案の RAISE_PATTERN: d19e4bc1 の measure.sh の正規表現と同じ文字列
+ok    この木の measure.sh の RAISE_PATTERN: 計画の案と同じ文字列
+ok    この木の samples/raise.tsv の見本: 計画の案と同じ行
 
 見本の行の表
 ok    'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })' が計画の案の見本にある: True
@@ -83,6 +85,7 @@ ok    計画の案         記録と `raise` が違うファイル: `cli/Os.ml`
 ok    計画の案         `cli/Os.ml` の `raise`: 5
 ok    計画の案         この木の `raise` の合計: 272
 ok    計画の案         計画の時点の木の `raise` の合計: 106
+ok    docs/refactoring-plan.md の、計画の時点の木の raise: 106
 ok    名前でない文字で切る案 の、raise のほかの列とファイルの一覧: 記録と同じ
 ok    名前でない文字で切る案  記録と `raise` が違うファイル: `cli/Os.ml`、`lib/ExportInstantiation.ml`
 ok    名前でない文字で切る案  `cli/Os.ml` の `raise`: 5
@@ -94,7 +97,7 @@ ok    `lib/Cli*.ml` だけを動かす の、baseline/totals.txt と違う行: `
 ok    `lib/Cli*.mli` も動かす の、baseline/totals.txt と違う行: `raise`
 #### 終了コード 0
 
-#### nix-shell の外: docs/issues/20261215/issue-255/observations/compare-the-raising-functions-with-the-pattern-unchanged-and-with-the-pattern-of-the-plan.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run/raising-functions
+#### nix-shell の外: docs/issues/20261215/issue-255/observations/compare-the-raising-functions-with-the-pattern-unchanged-and-with-the-pattern-of-the-plan.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/raising-functions
 #### RAISE の行に ok_or_raise がある数: 0
 #### そのままの出力の、最初の3行:
 top-level functions: 897
@@ -107,7 +110,7 @@ can raise, directly or through a call: 461
 > with a raise site in the body: 153
 #### 終了コード 0
 
-#### nix-shell の中: nix-shell --command docs/issues/20261215/issue-255/observations/list-the-unexecuted-places-of-errors-with-and-without-c-compiler-in-the-helpers.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run/coverage
+#### nix-shell の中: nix-shell --command docs/issues/20261215/issue-255/observations/list-the-unexecuted-places-of-errors-with-and-without-c-compiler-in-the-helpers.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/coverage
 #### coverage.sh --errors の終了コード 0。出力の最後の行: error places 237, unexecuted 13
 #### --errors、PLACE がそのまま: 終了コード 0、最後の行: error places 237, unexecuted 13
 #### --errors、PLACE に c_compiler を足した: 終了コード 0、最後の行: error places 239, unexecuted 13

@@ -224,9 +224,9 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 == 単位 4: 検査
 
-* [ ] 検査。`ZUSTRAL_CI_CHECK_LOG_DIR` に自分用の一時ディレクトリを指して、`nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'` を実行する。14 個が `ok` である。
-* [ ] 検査。`nix-shell --command 'tools/refactoring/check.sh d19e4bc1 --quick'` で base と比べる。どの段も `ok` で、等価性の段に差が出ない。
-* [ ] 検査。コミットした後の、変更のない木で、リポジトリのルートから、nix-shell の外で、`docs/issues/20261215/issue-255/observations/record-the-observations.sh 一時ディレクトリ` を実行し、記録を取り直す。中で計装したビルドを1回するので、十数分かかる。
+* [x] 検査。`ZUSTRAL_CI_CHECK_LOG_DIR` に自分用の一時ディレクトリを指して、`nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'` を実行する。14 個が `ok` である。
+* [x] 検査。`nix-shell --command 'tools/refactoring/check.sh d19e4bc1 --quick'` で base と比べる。どの段も `ok` で、等価性の段に差が出ない。
+* [x] 検査。コミットした後の、変更のない木で、リポジトリのルートから、nix-shell の外で、`docs/issues/20261215/issue-255/observations/record-the-observations.sh 一時ディレクトリ` を実行し、記録を取り直す。中で計装したビルドを1回するので、十数分かかる。
 
 結果。CI と同じ検査が通る。観察の記録が、実装した後の木のものになる。
 
@@ -357,7 +357,47 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 
 == 実行の記録
 
-（後で埋める。）
+2026-12-15 に、単位 1 から単位 4 までを実行した。コミットは、単位ごとに1つである。
+
+=== 計画から変えたこと
+
+* 単位 1 の後では、14 個の検査を実行していない。単位 1 は、計画のとおり、落ちる見本をコミットする。`measure.sh` は見本で止まるので、その木では `metrics-equal-the-record` が落ちる。代わりに、`measure.sh --self-test` が落ちることを見た。
+* 単位 2 の後の 14 個の検査は、`89654005` の木で始めた。実行の途中で、単位 3 の変更を作業ツリーに入れた。`docs/refactoring-plan.md` は、どの検査も読まない。`measure.sh` は、`metrics-equal-the-record` が終わった後に変えた。`run-every-ci-check-locally.sh` の中で `measure.sh` を実行するのは、その検査だけである。記録として使うのは、単位 4 の、変更のない木の実行である。
+* 単位 3 の手順の検査は、計画の時点の木を作る3行を `measure.sh` の冒頭のコメントから取り出して、そのまま実行した。計画は、木の作り方を書いていなかった。手で写し直すと、コメントの手順そのものを確かめたことにならないからである。
+* 単位 4 では、14 個の検査と、観察の記録を、同じ時に走らせた。観察の記録は、一時ディレクトリに base の木を作ってビルドするので、作業ツリーの `_build` を使わない。`check.sh` は、作業ツリーで `dune` を使うので、14 個の検査が終わった後に実行した。
+
+=== 単位 1: 見本を足し、正規表現を変数に移す
+
+コミットは、`e5d7cf24` である。
+
+* 正規表現を文字を変えずに `RAISE_PATTERN` に移した木で、`measure.sh` が `match metrics.tsv` を出し、終了コード 0 で終わった。
+* `samples/raise.tsv` は、計画の案のパッチから、スクリプト（`awk`）で取り出した。
+* 見本と `self_test` の列を足した木で、`measure.sh --self-test` が、観察 2 の5行（`c_compiler_error` の行、行の終わりで切れる `parse_error`、`linearity_error(`、行の終わりの `raise`、`raise(`）を `expected count, got skip` と出し、終了コード 1 で終わった。ほかの行は出なかった。
+
+=== 単位 2: 正規表現を直し、記録を取り直す
+
+コミットは、`89654005` である。
+
+* `measure.sh --self-test` が、終了コード 0 で通った。
+* `measure.sh` が `MISMATCH metrics.tsv` を出した。差分は、`cli/Os.ml` の行の `raise` の1か所だけで、記録の 3 に対して 5 だった。計画の予告と合う。
+* `measure.sh --record` の後、`measure.sh` が `match metrics.tsv` を出した。
+* この木の `measure.sh` と `samples/raise.tsv` を、`d19e4bc1` の `tools/refactoring/` に計画の案のパッチを当てたものと、`diff` で比べた。`measure.sh` の違いは、単位 3 で直す冒頭の手順の2行だけだった。`samples/raise.tsv` は同じだった。
+* 14 個の検査は、どれも `ok` だった（上の「計画から変えたこと」の2つ目のとおり、途中で作業ツリーを変えている）。
+
+=== 単位 3: 計画の時点の木の数え直しと、文書
+
+コミットは、`28bb2ac8` である。
+
+* 冒頭の手順を `measure.sh` から取り出して実行し、`measure.sh --tree` の出力を `baseline/totals.txt` と `diff` で比べた。違うのは `raise` の行だけで、106 だった。
+* この木の `measure.sh` は、計画の案のパッチを当てた `measure.sh` と、`diff` で同じになった。
+* `observations/check-the-tables-of-observations-of-the-plan.py` が、どの行も `ok` を出し、終了コード 0 で終わった。実装した後の木でだけ実行する3つの確かめ（`RAISE_PATTERN`、見本の行、`docs/refactoring-plan.md` の 263 行の数）も実行され、どれも `ok` だった。
+* スクリプトが初回から全部通ったので、この木で3か所をわざと変えて実行した。`RAISE_PATTERN` の区切りから `+|\(+` を消す、見本から行の終わりの `raise` の行を消す、263 行の数を 104 に戻す、である。3つとも `NG` になり、終了コード 1 で終わった。変えた所は `git checkout` で戻した。
+
+=== 単位 4: 検査
+
+* `tools/refactoring/run-every-ci-check-locally.sh` の 14 個は、どれも `ok` だった。コミット `28bb2ac8` の、変更のない木で実行した。
+* `nix-shell --command 'tools/refactoring/check.sh d19e4bc1 --quick'` は、どの段も `ok` で、終了コード 0 で終わった。等価性の段は、差の出たプログラムが 0 だった。木は `28bb2ac8` で、`observations/recorded-observations.txt` だけが、下の記録の実行で変わっていた。
+* `observations/record-the-observations.sh` を、コミット `28bb2ac8` の、変更のない木で、nix-shell の外で実行した。終了コード 0 だった。前の記録（`b7abb97e` の木）と `git diff` で比べた。違うのは、見出しのコミット、一時ディレクトリのパス、実装した後の木でだけ実行する3つの確かめの行（どれも `ok`）だけである。
 
 == セルフレビュー
 
