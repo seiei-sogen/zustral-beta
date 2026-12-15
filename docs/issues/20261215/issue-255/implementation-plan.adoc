@@ -232,7 +232,7 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 == 別の issue にするもの
 
-* `samples/raise.tsv` に、名前の前の区切り `+(^|[^_a-zA-Z])+` を確かめる見本がないこと（`issues-to-file/raise-samples-do-not-guard-the-boundary-before-the-name.md`）。セルフレビューの2回目で見つけた。
+* `samples/raise.tsv` に、`RAISE_PATTERN` の一部を確かめる見本がないこと（`issues-to-file/raise-samples-do-not-guard-every-part-of-the-pattern.md`）。名前の前の区切り `+(^|[^_a-zA-Z])+` は、セルフレビューの2回目で見つけた。`raise_error` と、ヘルパーの `declaration`、`entrypoint`、`generic` は、実装の敵対的な検証で見つけた。
 
 ヘルパーの一覧のほかの写しが `c_compiler` を欠くことは、issue にしない。いまの木で、CI の検査の結果は変わらず、変わるのは、CI が実行しない形の出力だけである（観察 5、「範囲外」）。「範囲外」に書く。
 
@@ -404,6 +404,32 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * セルフレビューの3回を終えたコミット `9ed55b50` の、変更のない木（`git status --short` が空）で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個を実行した。どれも `ok` で、終了コード 0 だった。この後のコミットは、この計画の、この記録だけを変える。
 * 計画を `asciidoctor --failure-level WARN` で変換し、警告なしで通った。セルフレビューで足した等幅の正規表現が上付きや強調として読まれていたので、等幅の中身を `+` の対で囲んで直し（`9ed55b50`）、変換した HTML の等幅に `<sup>`、`<em>`、置き換えられた記号がないことを見た。
 
+== 実装の敵対的な検証（`/interrogate`）
+
+2026-12-15 に、`d19e4bc1..ceef6c2b` の差分を、2つのレビュアーで検証した。レビュアーは、席 1 と席 2 である。脱落した席はない。席 1 の指摘は 1 件（minor）、席 2 の指摘は 1 件（minor）である。2つは同じ原因なので、まとめて1つにした。
+
+指摘は、直す前に、実物で確かめた。報告のとおりだった。落とした指摘はない。2つの席の間に、食い違いはなかった。
+
+[cols="1,5,6,6"]
+|===
+| 席 | 指摘 | 確かめた結果 | 分け方と、直したこと
+
+| 1、2
+| `samples/raise.tsv` は、`RAISE_PATTERN` の `raise_error` と、ヘルパーの `declaration`、`entrypoint`、`generic` を受け持たない。どれを消しても、`measure.sh --self-test` は通る。セルフレビューの2回目は、`count` の行がこれらを受け持つと書いている。
+| 再現した。`ceef6c2b` の `tools/`、`lib/`、`cli/` を一時ディレクトリに取り出し、`RAISE_PATTERN` の選択肢と区切りを1つずつ消して、`measure.sh --self-test` を実行した（18 通り）。`raise_error`、`declaration`、`entrypoint`、`generic`、名前の前の区切りを消した5通りは、終了コード 0 で通った。ほかの 13 通りは、`raise: expected count, got skip` を出し、終了コード 1 で終わった。席 1 のスクリプトも、この作業ツリーの `ceef6c2b` で実行し直した。`raise_error` と3つのヘルパーを消した木で、`--self-test` は通り、`measure.sh` は `MISMATCH metrics.tsv` を出した。
+| 対応する。席が示した2つの直し方のうち、見本を変えない方を、エージェントが選んだ。セルフレビューの2回目の文を、実物に合わせた。名前の前の区切りの下書きに、`raise_error` と3つのヘルパーを足し、名前を `issues-to-file/raise-samples-do-not-guard-every-part-of-the-pattern.md` に変えた。「別の issue にするもの」も直した。
+|===
+
+見本を変えない方を選んだ理由は、次のとおりである。
+
+* 計画は、見本を計画の案のパッチと同じ行に決め、表の検査のスクリプトがそれを比べる。見本を足すなら、パッチとスクリプトの前提も変える。セルフレビューの2回目は、同じ理由で、名前の前の区切りの見本を足さずに下書きにした。同じ扱いにする。
+* 終わりの条件の2つ目（`c_compiler_error`、行の終わり、開き括弧の形を、見本が毎回確かめる）は、満たしている。見本が受け持たない4つは、いまの木では、記録との比較が止める。
+* 下書きの `count` の4行（`lib/Error.ml`、`lib/TypeParser.ml`、`lib/Entrypoint.ml` の行）は、いまの正規表現で4行とも数え、`raise_error` と3つのヘルパーのどれかを消すと、その行だけを数えなくなる（`grep -cE` で確かめた）。同じ内容の issue は、`gh api` の issue の一覧になかった。
+
+検討のまま残した指摘と、却下した指摘は、ない。直したのは、この計画と、別の issue の下書きだけである。コード、テスト、道具は変えていない。
+
+2つの席は、ほかの主張も確かめて、合っていたと報告している。先頭の木での 14 個の検査と `check.sh d19e4bc1 --quick`、`--self-test` と記録との比較、直す前と直した後の正規表現で数えが変わる行が `cli/Os.ml` の 81 行と 110 行（と、数えない `lib/Error.mli` の 108 行）だけであること、`d19e4bc1` の正規表現で `--self-test` が観察 2 の5行で落ちること、計画の時点の木を作る手順とその木の `raise` が 106 であること、表の検査のスクリプトの出力が記録と同じで、壊すと `NG` になること、ほかの issue の作業ツリーで新しく数えられる行がないこと、`measure.sh` を呼ぶ所がどれも引数なしの比較であること、である。この段落は、席の報告であり、上の表のほかは実行し直していない。席 1 は、計画の `asciidoctor` の主張、事前調査のパスと引用の数、同じ内容の issue がないことを、確かめていないと報告した。
+
 == セルフレビュー
 
 実装した段とは別のエージェントが、`d19e4bc1..350e11ba` の差分と、この計画を初めて読んで行った。
@@ -427,8 +453,8 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 2026-12-15。`deslop` に従い、`measure.sh` の差分、`samples/raise.tsv`、観察のスクリプトを読んだ。直したコードはない。計画の外の改善を1つ見つけ、別の issue の下書きにした。
 
 * `measure.sh` の差分に、要らないコメント、守りすぎの分岐、使われない分岐はない。`RAISE_PATTERN` の上のコメントは、区切りの理由（引数が次の行から始まる）だけを足している。`samples/raise.tsv` の頭の2行は、ほかの見本（`io.tsv`、`state.tsv` など）と同じ形である。
-* 見本の行は、どれも1つの選択肢か区切りを受け持つ。`count` の行は、`RAISE_PATTERN` の選択肢（`raise_error`、`ok_or_raise`、`internal_err`、`failwith`、`assert false`、ヘルパーの名前、`raise`）と、名前の後の3つの区切りを受け持つ。`skip` の行は、名前の後に名前の文字が続く形（`type_errors`）、文の終わりの `raise.`、一覧にない `+_error+`（`+Zustral_error+`、`+render_error_+`）、値として作るエラー（`+Error (Internal ...)+`）を受け持つ。実装を写しただけの行はない。
-* 名前の前の区切り `+(^|[^_a-zA-Z])+` を受け持つ見本がない。`RAISE_PATTERN` から消しても、`--self-test` は通る。`austral_raise (Austral_error e)` と `my_type_error place e` は、いまの正規表現では数えず、消した正規表現では数えた（`grep -cE`）。いまの `lib/` と `cli/` に、前の区切りで数えなくなる行はない。前の区切りは PR #136 からあり、この issue が変えた所ではない。計画は見本を計画の案のパッチと同じ行に決め、表の検査のスクリプトがそれを比べるので、ここでは足さず、`issues-to-file/raise-samples-do-not-guard-the-boundary-before-the-name.md` に下書きを置いた。同じ内容の issue は、`gh api` の issue の一覧になかった。
+* `count` の行は、`RAISE_PATTERN` の選択肢のうち、`ok_or_raise`、`internal_err`、`failwith`、`assert false`、ヘルパーの `parse`、`cli`、`type`、`linearity`、`c_compiler`、`raise` と、名前の後の3つの区切りを受け持つ。`raise_error` と、ヘルパーの `declaration`、`entrypoint`、`generic` を受け持つ行はない。`raise_error` の見本の行（`+let parse_error ... = raise_error place (Parse e)+`）は、`parse_error` でも数えられる。この段落は、実装の敵対的な検証で直した。直す前は、見本の行がどれも1つの選択肢か区切りを受け持ち、`count` の行が `raise_error` とヘルパーの名前の全部を受け持つ、と書いていた（「実装の敵対的な検証」）。`skip` の行は、名前の後に名前の文字が続く形（`type_errors`）、文の終わりの `raise.`、一覧にない `+_error+`（`+Zustral_error+`、`+render_error_+`）、値として作るエラー（`+Error (Internal ...)+`）を受け持つ。実装を写しただけの行はない。
+* 名前の前の区切り `+(^|[^_a-zA-Z])+` を受け持つ見本がない。`RAISE_PATTERN` から消しても、`--self-test` は通る。`austral_raise (Austral_error e)` と `my_type_error place e` は、いまの正規表現では数えず、消した正規表現では数えた（`grep -cE`）。いまの `lib/` と `cli/` に、前の区切りで数えなくなる行はない。前の区切りは PR #136 からあり、この issue が変えた所ではない。計画は見本を計画の案のパッチと同じ行に決め、表の検査のスクリプトがそれを比べるので、ここでは足さず、別の issue の下書きを置いた。下書きは、実装の敵対的な検証で `issues-to-file/raise-samples-do-not-guard-every-part-of-the-pattern.md` に名前を変え、`raise_error` と3つのヘルパーを足した。同じ内容の issue は、`gh api` の issue の一覧になかった。
 * 表の検査のスクリプトが落ちることを、もう一度見た。計画の数の表の「計画の案」の「この木の `raise` の合計」を 272 から 273 に変えて実行すると、その行が `NG` になり、終了コード 1 で終わった。変えた所は `git checkout` で戻した。
 * `observations/check-the-tables-of-observations-of-the-plan.py` は、関数が 14 個で、docstring とコメントと空行を除いて 158 行である。AGENTS.md の原則は1ファイルに1関数だが、分けない。エージェントが選んだ。観察を再実行するための1回きりのスクリプトで、`tools/` の道具ではなく、前例（`docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py`、関数 8 個）も1ファイルに置いている。200 行の約束は守っている。
 * 名前（`RAISE_PATTERN`、`samples/raise.tsv`、観察のスクリプトとパッチの名前）は、ほかの列と前例と同じ形で、何をするかが分かる。
