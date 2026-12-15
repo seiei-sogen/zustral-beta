@@ -266,9 +266,9 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 
 == 単位 2: 記録と検査
 
-* [ ] 単位 1 をコミットした後の、変更のない木で、`docs/issues/20261215/issue-242/observations/record-the-observations.sh` を実行する。終了コード 0 で終わる。直す前の README と試作は、`d19e4bc1` から読むので、直した後の木でも同じ比べ方になる。`+git diff+` で、記録の差が先頭のコミットの行だけであることを見てから、記録をコミットする。
-* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
-* [ ] 検査。`git diff --stat d19e4bc1` に出るのは、`test-programs/README.md` と `docs/issues/20261215/issue-242/` だけである。
+* [x] 単位 1 をコミットした後の、変更のない木で、`docs/issues/20261215/issue-242/observations/record-the-observations.sh` を実行する。終了コード 0 で終わる。直す前の README と試作は、`d19e4bc1` から読むので、直した後の木でも同じ比べ方になる。`+git diff+` で、記録の差が先頭のコミットの行だけであることを見てから、記録をコミットする。
+* [x] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [x] 検査。`git diff --stat d19e4bc1` に出るのは、`test-programs/README.md` と `docs/issues/20261215/issue-242/` だけである。
 
 == 別の issue にするもの
 
@@ -384,7 +384,31 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 
 == 実行の記録
 
-（実装の後で書く。）
+2026-12-15 に、単位 1 と単位 2 を実行した。計画から変えたことは、ない。試作のパッチは、直さずに当てた。計測値は変わらないので、`tools/refactoring/measure.sh --record` は実行していない。計画の予告（「変わること、PR、依存」）のとおり、`metrics-equal-the-record` は `ok` である。
+
+=== 単位 1: README を書き直す
+
+コミットは、`c9e5405f` である。
+
+* 直す前の README で、`observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` は、`NG` の2行（`cli.txt` がない。`error.txt` と `output.txt` を runner が読まない）と、終了コード 1 で終わった。
+* リポジトリの根で、計画のとおり `git apply` で試作のパッチを当てた。当てた後の `test-programs/README.md` は、`d19e4bc1` の README に `patch` で試作を当てたものと、`cmp` で同じである。
+* 当てた後、同じスクリプトは `ok` の2行と、終了コード 0 で終わった。表の外に期待ファイルの名前が出ないことの `grep` は、何も出さなかった。`+git diff --stat d19e4bc1 -- lib cli bin+` は空だった。
+* `grep` の検査は初回から通ったので、わざと違いを入れた。README の末尾に、`zustral-stderr.txt` と `error.txt` を書いた1行を足した。`grep` はその行を出し、名前を比べるスクリプトは `NG` の1行（`error.txt` を runner が読まない）と、終了コード 1 で終わった。足した行は、元に戻した。
+* 根拠の表の行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`test-programs/cli-runner.py` で読み直した。README の文は、どれも表の根拠に当たる。
+* コミット `c9e5405f` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。
+
+=== 単位 2: 記録と検査
+
+コミットは、`9236bd78`（記録）である。
+
+* コミット `c9e5405f` の変更のない木で、`observations/record-the-observations.sh` を実行した。終了コードは 0 である。`+git diff+` で見た記録の差は、先頭のコミットの行（`f980351f` から `c9e5405f`）だけだった。
+* `git diff --stat d19e4bc1` に出たのは、`test-programs/README.md` と、`docs/issues/20261215/issue-242/` の下のファイルだけである。
+* コミット `9236bd78` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画だけである。
+
+実行していないことは、次のとおりである。
+
+* `tools/refactoring/check.sh d19e4bc1 --quick`（base との比較）。単位の検査にない。コンパイラのソースは base と同じなので、差は出ないはずである。PR の CI が実行する。
+* GitHub の画面での README の表示。
 
 == セルフレビュー
 
