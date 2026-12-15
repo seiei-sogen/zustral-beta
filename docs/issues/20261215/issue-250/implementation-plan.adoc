@@ -163,7 +163,7 @@ D01 を `--target-type=c` で C にして、`clang -fsyntax-only -Wreserved-iden
 選んだ案は、借用する変数の名前を名前に入れない。同じ関数の中で、2つの借用が同じ名前にならないことは、番号だけが守る。そこで、試作に、同じ番号が2回出たら内部エラーにする仕掛けを足した（`the-fix-plus-a-probe-that-stops-when-a-number-is-given-out-twice.patch`）。CI の base との比較と同じ形で、リポジトリのすべてのプログラム（スイートを2つの形で、標準ライブラリ、例、コマンドラインのテスト）をコンパイルした。仕掛けは、1回も働かなかった。仕掛けは、1つのプロセスの中の番号を覚えるので、同じプロセスで2回コンパイルする単体テストでは、使えない。
 
 観察 6。base との比較では、違いは参照の名前だけである。::
-`observations/compare-every-program-with-the-base-after-renaming-the-references.py` で、base と、選んだ案の試作を比べた。CI と同じ比べ方では、無名の借用を含むプログラムが、C の名前の違いで違う。CI は、この違いを警告にして、失敗にはしない（`.github/workflows/build-and-test.yml` の「equivalence with the base branch」）。base の記録の中の `+<変数>_tmp_ref<番号>+` を `+_tmp_ref<番号>+` に置き換えて比べ直すと、違うプログラムはない。置き換えは、利用者の名前にも当たりうる。スクリプトは、ソースに `+_tmp_ref+` を書いたプログラムを挙げて、別に数える。いまは、そういうプログラムはない。直した後の C に前の形の名前が残らないことも、確かめる。違うプログラムの数は、記録にある。
+`observations/compare-every-program-with-the-base-after-renaming-the-references.py` で、base と、選んだ案の試作を比べた。CI と同じ比べ方では、C を生成するプログラムが、すべて違う。組み込みのモジュールも無名の借用を作り（`lib/builtin/Pervasive.zum` の `printSpan` の `value[i]`）、その参照の名前（`+value_tmp_ref0+`）が、C を生成するどのプログラムにも入るからである。CI は、この違いを警告にして、失敗にはしない（`.github/workflows/build-and-test.yml` の「equivalence with the base branch」）。base の記録の中の `+<変数>_tmp_ref<番号>+` を `+_tmp_ref<番号>+` に置き換えて比べ直すと、違うプログラムはない。置き換えは、利用者の名前にも当たりうる。スクリプトは、ソースに `+_tmp_ref+` を書いたプログラムを挙げて、別に数える。いまは、そういうプログラムはない。直した後の C に前の形の名前が残らないことも、確かめる。違うプログラムの数は、記録にある。
 
 観察 7。いまの `equivalence.py` の `--normalize-ids` は、新しい形の名前を振り直さない。::
 いまの正規表現 `GENERATED` は、参照の名前を、`+<変数>_tmp_ref+` の後に数字が続く形で探す。`+_tmp_ref7+` は、どの形にも当たらず、そのまま残る。試作の正規表現では、`+_tmp_ref7+` が `+_tmp_ref0+` になり、前の形の `+i_tmp_ref7+` はそのまま残る。`+_t+`、`tmp`、`+mono_+` の振り直しは、変わらない。
@@ -204,7 +204,7 @@ D01 を `--target-type=c` で C にして、`clang -fsyntax-only -Wreserved-iden
 利用者に見える変化は、2つである。
 
 * 表の A の形が、コンパイルを通る。新しく断られるようになるプログラムはない（観察 3、観察 6）。スイートのエラーの文面も変わらない。
-* `--target-type=c` で出す C の中の、無名の借用の参照の名前が、`+i_tmp_ref1+` から `+_tmp_ref1+` に変わる。
+* `--target-type=c` で出す C の中の、無名の借用の参照の名前が、`+i_tmp_ref1+` から `+_tmp_ref1+` に変わる。組み込みのモジュールの参照の名前も変わるので、利用者のプログラムに無名の借用がなくても、C は変わる（観察 6）。
 
 変えるファイルは、次のとおりである。
 
@@ -236,7 +236,7 @@ PR は1つで、`Closes #250` を付ける。依存する PR はない。base �
 | `no-error-escapes-a-stage`、`only-environment-makes-ids` | 変わらない。番号は、これまでどおり `+Supply.next_borrow_rename+` から取る。
 | `every-line-is-executed` | `+make_rename+` の行は減る。残る行は、無名の借用のあるテストが実行する（観察 8 で通った）。
 | `examples`、`stdlib-build`、`stdlib-test` | 通る（観察 8）。生成する C の中の名前だけが変わる。
-| base との比較 | 無名の借用を含むプログラムで差が出て、警告になる。失敗にはならない。名前を置き換えて比べると、差はない（観察 6）。
+| base との比較 | C を生成するすべてのプログラムで差が出て、警告になる。失敗にはならない。名前を置き換えて比べると、差はない（観察 6）。
 |===
 
 == 単位 1: 落ちるテストを足す
@@ -275,10 +275,10 @@ let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
 == 単位 3: 観察の記録と検査
 
 * [ ] コミットした後の、変更のない木で、`check-the-table-of-observations-of-the-plan.py` を実行する。「直した後」の列を、この木のコンパイラ（`./zustral`）で、nix の gcc、nix の外の gcc、clang で確かめる。「いまのコンパイラ」の列は、`d19e4bc1` でビルドしたコンパイラで確かめる。出力を、`observations/recorded-observations-after-the-fix.txt` に置く。clang では、C の行だけが食い違う（観察 1）。
-* [ ] 同じ木で、`compare-every-program-with-the-base-after-renaming-the-references.py` を、`d19e4bc1` のコンパイラと、この木のコンパイラで実行する。置き換えた後に違うのが、016、017、018 だけであることを見る。出力を、同じ記録に足す。
+* [ ] 同じ木で、`compare-every-program-with-the-base-after-renaming-the-references.py` を、`d19e4bc1` のコンパイラと、この木のコンパイラで実行する。置き換えた後に違うのが、ソースに `+_tmp_ref+` を書いた 016、017、018 だけで、「そのほか」と「直す前の形の名前が残る」が「なし」であることを見る。出力を、同じ記録に足す。
 * [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。変えた所は戻す。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
-* [ ] 検査。`+tools/refactoring/check.sh FETCH_HEAD --quick+`（base との比較）は、無名の借用を含むプログラムで差を出す。CI は、これを警告にする。違いが名前だけであることは、上の比べ直しが示す。
+* [ ] 検査。`+tools/refactoring/check.sh FETCH_HEAD --quick+`（base との比較）は、C を生成するすべてのプログラムで差を出す（観察 6）。CI は、これを警告にする。違いが名前だけであることは、上の比べ直しが示す。
 
 == 別の issue にするもの
 
