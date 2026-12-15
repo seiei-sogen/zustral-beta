@@ -110,7 +110,8 @@ echo "## 観察 5. 試作の runner.py は、CC を読み、なければ gcc を
 run_the_suite prototype-cc-of-nix prototype gcc env "$shell_before"
 run_the_suite prototype-without-cc prototype gcc "env -u CC" "$shell_before"
 run_the_suite prototype-cc-false prototype gcc "env CC=false" "$shell_before"
-echo "CC=false の失敗の理由: $(grep -h '^Reason:' "$work/suite-prototype-cc-false.log" | sort | uniq -c | sed 's/^ *//')"
+# runner.py は、落ちたテストの詳しい報告を、走らせたディレクトリの FAILURES.txt に書く。
+echo "CC=false の失敗の理由: $(grep -h '^Reason:' "$work/prototype/FAILURES.txt" | sort | uniq -c | sed 's/^ *//')"
 run_the_suite prototype-cc-names-clang-16 prototype clang "env CC=$work/c-compiler-named-gcc/gcc" "${with_clang_16[@]}"
 run_the_suite prototype-cc-with-a-flag prototype gcc "env CC='$work/c-compiler-named-gcc/gcc -O2'" "$shell_before"
 
@@ -124,6 +125,7 @@ run_the_script() { # 名前 写し nix-shell の引数...
   local label=$1 tree=$2; shift 2
   local tmp_of_the_run=$work/tmp-of-$label
   mkdir "$tmp_of_the_run"
+  rm -f "$work/$tree/FAILURES.txt"  # 前の観察が残したもの
   (cd "$work/$tree" && TMPDIR=$tmp_of_the_run nix-shell "$@" --command "$script_of_the_prototype") > "$work/script-$label.log" 2>&1
   echo "$label: 終了コード $?、最後の行「$(tail -1 "$work/script-$label.log")」、1行目「$(head -1 "$work/script-$label.log")」、PASS $(grep -c ' PASS$' "$work/script-$label.log")、FAIL $(grep -c ' FAIL$' "$work/script-$label.log")、TMPDIR に残ったもの $(find "$tmp_of_the_run" -mindepth 1 -maxdepth 1 | wc -l) 個、FAILURES.txt $([[ -e $work/$tree/FAILURES.txt ]] && echo がある || echo はない)"
 }

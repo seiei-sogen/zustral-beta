@@ -20,5 +20,7 @@ echo "#### $commit_before_the_change に試作を当てた木。$(date -u +%FT%T
 cd "$copy"
 nix-shell --command 'make > make.log 2>&1 && ZUSTRAL_CI_CHECK_LOG_DIR=$PWD/ci-check-logs tools/refactoring/run-every-ci-check-locally.sh'
 status=$?
+echo "end-to-end-with-clang の出力の1行目: $(head -1 ci-check-logs/end-to-end-with-clang.log)"
+echo "検査の後に、写しの頭に FAILURES.txt $([[ -e FAILURES.txt ]] && echo がある || echo はない)。"
 echo "#### 終了コード $status。写しは $copy にある。"
 exit "$status"
