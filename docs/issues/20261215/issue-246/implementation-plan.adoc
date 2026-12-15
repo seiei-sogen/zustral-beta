@@ -1,0 +1,242 @@
+= issue #246 の計画: `TCast` のコメントから、`for` の範囲のキャストの句を除く
+
+== 目的
+
+issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの作りと合っていない、という文書の不具合である。
+
+[source,ocaml]
+----
+    | TCast of texpr * ty
+    (** A type annotation that changed the expression: it gave a literal its
+        type, or it turned a write reference into a read reference. The
+        annotation is one the user wrote (`e : T`, or the type of a `let`,
+        which annotates the value), or the `Index` that `LiftControlPass`
+        puts around the bounds of a `for`. *)
+----
+
+最後の句が古い。PR #170 から、`LiftControlPass` は、`for` の範囲をキャストで包まない。issue の「期待する動き」は、この句を消すことである。
+
+コンパイラの振る舞いは変えない。事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。
+. `docs/refactoring-plan.md` の、範囲をキャストで包むと書いた2行が、その後に変わったことを言う。行は増やさない。
+. コンパイラの振る舞いが変わらない。base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`）で、違うプログラムがない。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。計測値の記録は、書き直さずに通る。
+
+== 現状
+
+この節は、直す前の状態を書いている。コンパイラの木は、master の `d19e4bc1` である。
+
+=== 原因と経緯
+
+* `TCast` を新しく作るのは、`TypeCheckExpr.check_annotated` だけである。注釈がリテラルに型を与えるときと、書き込みの参照を読み取りの参照に変えるときに作る。`check_annotated` を呼ぶのは3か所である。利用者の `e : T`（`TypeCheckExpr.infer_before_place_types_literal` の `Typecast` の枝）、`let` の型（`TypingPass.augment_initial_assign`）、代入の左辺の型（`TypingPass.augment_let_tmp`）である。代入の右辺は、`LiftControlPass` が一時変数へ移し、型検査が、その一時変数を左辺の型で宣言する（#30）。
+* `for` の範囲は、`LiftControlPass` が `LetLoopBound` の一時変数へ移す。型検査（`TypingPass.augment_let_loop_bound`）が、`Index` を期待して型を付け、合わなければ `ForBoundNotIndex` で断る。`check_annotated` は通らない。
+* 古い句は、PR #136 のコミット `fb0dac4a` が書いた。そのときの `LiftControlPass` は、範囲を `Typecast (transform initial, idx)` で包んでいた。PR #170 のコミット `a47266b8`（スカッシュは `cc47cbd0`）が、キャストを `LetLoopBound` に替えた。コメントは直さなかった（事前調査の why-1 と why-2、観察 5）。
+* 句も、キャストを消したことも、所有者がわざと選んだ記録はない（事前調査の why-3）。
+* `docs/refactoring-plan.md` の 805 行と 870 行も、範囲はキャストで包まれている、と書く。R の項目の「結果」の記録で、書いた時点では正しかった。この2行を行番号で引く文書は、この issue の事前調査のほかにない（`grep` で見た）。コードのコメントで、同じことを書く所は、`TCast` のコメントのほかにない。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、`d19e4bc1` の木から作ったコンパイラで試した。
+
+探りのコンパイラは、`d19e4bc1` の木に、探りのパッチ（`observations/variants-tried-before-the-plan/a-probe-that-logs-which-annotation-site-made-a-tcast.patch`）を当てて作った。型注釈の3か所と、`for` の範囲に型を付ける所で、できた式が `TCast` かどうかを、環境変数 `ZUSTRAL_PROBE_TCAST_LOG` が指すファイルに書く。環境変数がなければ、何もしない。探りは、リポジトリには入れない。
+
+コメントの2つの案も、同じディレクトリにパッチで置いた。どちらも `d19e4bc1` の `lib/Stages.ml` に当たる。
+
+観察は、`observations/record-the-observations-with-a-probe-and-the-comment-variants.sh` が、まとめて取り直す。出力は、`observations/recorded-observations.txt` にある。
+
+観察 1。形ごとの結果。::
+`observations/programs/` のプログラムを、1本ずつ、2つのコンパイラに渡した。「C の行」は、`d19e4bc1` のコンパイラが出した C のうち、`main` の本体の、数のリテラルを含む行である。生成した名前の番号は `N` にした。「探りの記録」は、探りのコンパイラで型検査だけをして、探りがこのプログラムについて書いた行である。
+
+[#table-of-observations,cols="4,4,5,4"]
+|===
+| プログラム | 形 | C の行 | 探りの記録
+
+| `ForWithLiteralBounds`
+| `for i from 0 to 2`。範囲はリテラル
+| `+au_index_t _tN = 0;+` / `+au_index_t _tN = 2;+`
+| 3 行目 for bound: no TCast / 3 行目 for bound: no TCast
+
+| `LetTypeAnnotatesLiteral`
+| `let x: Nat16 := 300;`
+| `+x = ((au_nat16_t) 300);+`
+| 3 行目 let: TCast
+
+| `UserAnnotationTypesLiteral`
+| `printLn(300 : Nat16);`
+| `+mono_N(((au_nat16_t) ((au_nat16_t) 300)));+`
+| 3 行目 e : T: TCast
+
+| `AssignmentLvalueTypeAnnotatesLiteral`
+| `var x: Nat16 := 0;` の後で `x := 300;`
+| `+x = ((au_nat16_t) 0);+` / `+au_nat16_t _tN = ((au_nat16_t) 300);+`
+| 3 行目 let: TCast / 4 行目 assignment: TCast
+
+| `AssignmentLvalueTypeTurnsWriteReferenceIntoReadReference`
+| 読み取りの参照の変数に、書き込みの参照を代入する（#30 の形）。呼ばれない汎用の関数の中
+| なし
+| 4 行目 let: no TCast / 5 行目 assignment: TCast
+|===
+
+`for` の範囲は、リテラルでも `TCast` にならない。C でも、範囲の一時変数にキャストはない。`let` の型、`e : T`、代入の左辺の型は、どれも `TCast` を作る。代入の左辺の型は、リテラルに型を与えるときも、書き込みの参照を読み取りの参照に変えるときも、`TCast` を作る。
+
+C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられない。どちらも `lib/Monomorphize.ml` で `MCast` になる。`UserAnnotationTypesLiteral` の二重のキャストは、外が引数の `TImplicitCast`、内が `e : T` の `TCast` である。だから探りを使った。
+
+表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを2つのコンパイラに渡して、列と比べる。
+
+観察 2。スイートの全件で、`for` の範囲は `TCast` にならない。::
+探りのコンパイラで、`test-programs/runner.py` の全件を実行した。全件が通った。探りの記録を、`observations/tally-the-probe-log-by-annotation-site.py` で数えた。`for bound` の行に、`TCast` は1つもない。スイートのプログラムと一緒に型検査される組み込みモジュール（`lib/builtin/`）の `for` も、同じである。3つの場所（`e : T`、`let`、`assignment`）は、どれも、スイートのプログラムで `TCast` を作った。スクリプトは、この2つの主張を確かめ、崩れれば終了コード 1 で終わる。場所ごとの数は、記録にある。
+
+観察 3。句を消すだけだと、計測値の記録と合わなくなる。代入を挙げる案は、合ったままである。::
+句を消すだけの案（`only-the-clause-about-the-for-bounds-is-removed.patch`）は、`lib/Stages.ml` を1行減らす。`tools/refactoring/measure.sh` は、`tools/refactoring/expected/metrics.tsv` の `lib/Stages.ml` の行数で `MISMATCH metrics.tsv` になった。代入を挙げる案（`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch`）は、行の数を変えない。`measure.sh` は `match metrics.tsv` だった。
+
+観察 4。代入を挙げる案のコンパイラは、リポジトリのすべてのプログラムで、`d19e4bc1` のコンパイラと同じ結果を出す。::
+`tools/refactoring/equivalence.py` で、2つのコンパイラの結果を集めて比べた。違うプログラムはなかった。集める範囲は、スイート（実行と、型検査だけの2回）、標準ライブラリとそのテスト、例、コマンドラインのテストである。比べるのは、終了コード、生成した C、標準出力、標準エラー、残したファイルの名前である。
+
+観察 5。経緯のコミット。::
+`git show` で見た。`fb0dac4a` が、`lib/Stages.ml` に古い句を足している。`cc47cbd0` が、`lib/LiftControlPass.ml` の `Typecast (transform initial, idx)` と `Typecast (transform final, idx)` を消して、`AstLC.LetLoopBound` を足している。同じコミットは、`TCast` のコメントを変えていない。
+
+== 判断
+
+=== `TCast` のコメント
+
+*古い句を消し、代わりに、代入の左辺の型を、`TCast` を作る型注釈として挙げる。*
+
+[source,ocaml]
+----
+    | TCast of texpr * ty
+    (** A type annotation that changed the expression: it gave a literal its
+        type, or it turned a write reference into a read reference. The
+        annotation is one the user wrote (`e : T`, or the type of a `let`,
+        which annotates the value), or the type of the lvalue of an
+        assignment, which annotates the right-hand side. *)
+----
+
+* 句を消すだけでは、残る文が、型注釈を `e : T` と `let` の型の2つだけ挙げる。代入の左辺の型も、`TCast` を作る（観察 1 の代入の2行、観察 2）。消すだけでは、コメントは、なお作りを言い尽くさない。
+* 書き方は、`TypingPass.augment_let_tmp` のコメント（"That type annotates the right-hand side, as the type of a `let` does its value"）に合わせた。
+* 行の数が変わらないので、計測値の記録を書き直さずに済む（観察 3）。
+* コンパイラの振る舞いは変わらない（観察 4）。
+
+誰が決めたか。エージェントが選んだ。issue の「期待する動き」（句を消す）より、1つ多く書く方である。消す句は、issue のとおりである。
+
+=== `docs/refactoring-plan.md`
+
+*805 行と 870 行の末尾に、その後 #170 で範囲をキャストで包まなくなったことを、1文ずつ足す。行は増やさない。*
+
+足す文は、次のとおりである。
+
+805 行:: その後、#170 で、両端はキャストで包まなくなった。両端の型が `Index` でなければ、`TypeErrors.ForBoundNotIndex` が、どちらの端かを言う。
+870 行:: その後、#170 で、両端は `LetLoopBound` の一時変数になった（3つの段の構文木の節）。型検査が `Index` の型を付け、キャストの節では包まない。
+
+* 同じ誤りが、コメントのほかに、この2行にある。いまの作りを `LiftControlPass` やキャストで調べる人が、この2行に着く。
+* このファイルは、項目の「結果」が後で変わったとき、その行の末尾に「その後、…」と書き足してきた（405 行、541 行など）。同じ形にする。記録の元の文は書き換えない。
+* 行番号で引かれうる文書なので、行を足さない。
+* `LetLoopBound` の節は、`lib/Stages.ml` の `AstLC`、`AstDP`、`AstDB` の3つにある。`ForBoundNotIndex` の文面は、どちらの端か（initial か final）を言う（`test-programs/suites/030-type-errors/115-for-initial-bound-not-index`）。
+
+誰が決めたか。エージェントが選んだ。issue は、この文書に触れていない。
+
+== 変わること、PR、依存
+
+利用者に見える変化は、ない。コンパイラの振る舞いは変わらない（観察 4）。断られるようになるもの、名前が変わるものはない。リポジトリのスイート、例（`examples/`）、標準ライブラリ（`standard/`）に、影響を受けるものはない（観察 4）。
+
+変えるファイルは、次のとおりである。
+
+* `lib/Stages.ml`: `TCast` のコメントの2行。
+* `docs/refactoring-plan.md`: 805 行と 870 行の末尾。
+* `docs/issues/20261215/issue-246/`: この計画と、観察と、その記録。
+
+PR は1つで、`Closes #246` を付ける。ブランチは `pipe-20261215/issue-246` で、base は master の `d19e4bc1` である。依存する PR はない。
+
+=== CI の 14 個の検査への影響
+
+[cols="3,6"]
+|===
+| 検査 | 影響
+
+| `make`、`make-test`
+| コメントだけの変更である。単位 1 の検査でビルドする。
+
+| `end-to-end`、`command-line`、`examples`、`stdlib-build`、`stdlib-test`
+| 結果は変わらない。観察 4 が、この5つが使うプログラムを、すべて比べている。
+
+| `metrics-equal-the-record`
+| `tools/refactoring/expected/` は書き直さない。`lib/Stages.ml` の行の数が変わらない（観察 3）。
+
+| `every-message-has-a-test`、`every-wording-is-shown`
+| エラーの文面を変えないので、変わらない。
+
+| `every-line-is-executed`
+| コードの行を変えないので、変わらない。
+
+| `no-unused-exports`、`no-error-escapes-a-stage`、`only-environment-makes-ids`
+| コードを変えないので、変わらない。
+|===
+
+base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では警告）も、違うプログラムを出さない見込みである。観察 4 が、同じ比べ方を、案のパッチで行った。
+
+== 単位ごとの作業
+
+=== 単位 1: `TCast` のコメントを直す
+
+* [ ] 最初の検査。`grep -n 'LiftControlPass' lib/Stages.ml` が、`TCast` のコメントの行を出す。直した後は、何も出ない。テストは足さない。コメントは振る舞いでなく、それを確かめるテストは、わざとした変更でしか落ちない。代入の左辺の型が `TCast` を作ることは、観察 1 と 2 が実物で示している。
+* [ ] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。新しく作るファイルはない。
+* [ ] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`git diff d19e4bc1 -- lib cli bin` が、このコメントの2行だけである。
+
+=== 単位 2: `docs/refactoring-plan.md` の2行に書き足す
+
+* [ ] 最初の検査。`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらの行にも「その後、#170」がない。
+* [ ] 変える所。2行の末尾に、「判断」の文を足す。新しく作るファイルはない。
+* [ ] 検査。同じ `grep` が、同じ2行を出し、2行とも「その後、#170」を含む。`git diff --numstat d19e4bc1 -- docs/refactoring-plan.md` が、足した行と消した行を 2 と 2 で出す。
+
+=== 単位 3: 全体の検査
+
+* [ ] コミットした後の、変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [ ] 同じ木で、`tools/refactoring/check.sh FETCH_HEAD --quick`（base は `d19e4bc1`）を実行して、違うプログラムがない。
+* [ ] 計画を asciidoctor で変換して、警告がない。
+
+== 別の issue にするもの
+
+ない。調べた範囲で、`for` の範囲のキャストを、いまのこととして書く所は、この PR で直す3か所だけである。`issues-to-file/` は作らない。
+
+== 採らなかった案
+
+句を消すだけにする（issue の案）。::
+代入の左辺の型を挙げないので、コメントは、なお作りを言い尽くさない（観察 1、2）。`lib/Stages.ml` が1行減り、計測値の記録を書き直すことになる（観察 3）。
+
+コメントで、`TypeCheckExpr.check_annotated` を名指しする。::
+いまのコメントは、注釈の出どころを、利用者が書く形（`e : T`、`let` の型）で言っている。代入も、同じく形で言える。関数の名前で言うと、名前や作りが変わったときに古くなる。今回の古い句も、段の名前（`LiftControlPass`）で言っていたので、#170 の後に古くなった。
+
+`docs/refactoring-plan.md` の2行を、いまの作りに書き換える。::
+「結果」は、その項目の時点の記録である。元の文を残し、後で変わったことを末尾に足すのが、このファイルの書き方である。
+
+`docs/refactoring-plan.md` に触らない。::
+いまの作りを調べる人が、2行に着いて、範囲はキャストで包まれていると読む。書き足しは、行を増やさずにできる。
+
+== 範囲外
+
+* `TCast` を読む段（`lib/LinearityCheck.ml`、`lib/Monomorphize.ml` など）。コメントの変更は、どれの振る舞いも変えない。
+* `TypeCheckExpr.check_annotated` のコメント（"A type annotation has three uses"）。いまの作りと合っている。
+* `README.md` の「次にやること」と、`totals.txt`。統合のときに、調整役が書く。
+
+== 確かめていないこと
+
+* 代入を挙げる案のコンパイラは、`d19e4bc1` のコンパイラと、ファイルのバイト列が違う。同じ木を2回ビルドすると、同じバイト列になった。違う所が何かは、調べていない。コンパイルの結果は、リポジトリのすべてのプログラムで同じだった（観察 4）。
+* 探りは、式の一番外の節だけを見る。範囲の式の中に利用者が `e : T` を書けば、その `TCast` は `e : T` の行に数える。
+* 探りで数えたのは、スイートと、組み込みモジュールだけである。例と標準ライブラリは、数えていない。
+* odoc でドキュメントを作って、コメントの見え方を確かめてはいない。CI も作らない。
+
+== レビュー、実行の記録、セルフレビュー
+
+=== レビュー
+
+段4（計画の敵対的な検証）と段5（計画のレビュー）で埋める。
+
+=== 実行の記録
+
+段6（実装）で埋める。
+
+=== セルフレビュー
+
+段8 で埋める。

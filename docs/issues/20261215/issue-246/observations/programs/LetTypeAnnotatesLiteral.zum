@@ -1,0 +1,7 @@
+module body LetTypeAnnotatesLiteral is
+    function main(): ExitCode is
+        let x: Nat16 := 300;
+        printLn(x);
+        return ExitSuccess();
+    end;
+end module body.
