@@ -197,7 +197,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 == 単位 1: README を書き直す
 
 * [ ] 最初に、落ちる検査を見る。`python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` を、直す前の `test-programs/README.md` で実行する。`NG` が2行出て、終了コード 1 で終わる（観察 1）。
-* [ ] `test-programs/README.md` を、試作のパッチで書き直す（`git apply`）。直す所があれば、パッチからの違いを「実行の記録」に書く。
+* [ ] `test-programs/README.md` を、試作のパッチで書き直す。リポジトリの根で `git apply docs/issues/20261215/issue-242/observations/variants-tried-before-the-plan/the-readme-of-the-test-programs-rewritten-in-japanese-with-the-names-the-runner-reads.patch` を実行する。直す所があれば、パッチからの違いを「実行の記録」に書く。
 * [ ] 検査。同じスクリプトが、`ok` の2行と、終了コード 0 で終わる。
 * [ ] 検査。期待ファイルの名前が、表の行（`|` で始まる行）のほかに出ない。`+grep -n -e zustral-stderr.txt -e program-stdout.txt -e program-stderr.txt test-programs/README.md | grep -v '^[0-9]*:|'+` が何も出さない。
 * [ ] 検査。下の表の README の文が、どれも根拠に当たる。文を変えたら、表も直す。
@@ -231,7 +231,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 | `test-programs/runner.py:402-412`、観察 5
 
 | `program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt` の意味。この3つが期待ファイルである
-| `test-programs/runner.py:275-354`、`docs/plan.md:37-39`
+| `test-programs/runner.py:275-353`、`docs/plan.md:37-39`
 
 | `zustral-stderr.txt` の中身は JSON である
 | `test-programs/runner.py:411`、観察 6、8
@@ -266,7 +266,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 
 == 単位 2: 記録と検査
 
-* [ ] 単位 1 をコミットした後の、変更のない木で、`docs/issues/20261215/issue-242/observations/record-the-observations.sh` を実行する。終了コード 0 で終わる。直す前の README と試作は、`d19e4bc1` から読むので、直した後の木でも同じ比べ方になる。
+* [ ] 単位 1 をコミットした後の、変更のない木で、`docs/issues/20261215/issue-242/observations/record-the-observations.sh` を実行する。終了コード 0 で終わる。直す前の README と試作は、`d19e4bc1` から読むので、直した後の木でも同じ比べ方になる。`+git diff+` で、記録の差が先頭のコミットの行だけであることを見てから、記録をコミットする。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
 * [ ] 検査。`git diff --stat d19e4bc1` に出るのは、`test-programs/README.md` と `docs/issues/20261215/issue-242/` だけである。
 
@@ -361,6 +361,26 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 * `observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` は、直した試作で `ok` の2行と終了コード 0 で終わる。
 * 観察の記録を、コミット `f980351f` の変更のない木で取り直した。終了コードは 0 で、記録の差はコミットの行だけである。
 * `f980351f` の木（`git archive`）に直した試作を当てた写しで、14 個の検査を実行し直した。どれも `ok` だった。結果は `observations/ci-checks-on-the-tree-with-the-prototype-readme.txt` にある。
+
+=== 2回目
+
+2026-12-15。1回目で直した計画（コミット `2ae02d98`）を、issue #242 の本文と照らして、頭から読み直した。数と主張を、次のとおりコマンドで確かめた。
+
+* 観察の記録を、`2ae02d98` の変更のない木で `observations/record-the-observations.sh` により取り直した。終了コードは 0 で、記録との差は先頭のコミットの行だけだった。取り直した記録は捨て、`f980351f` の記録を残した。
+* 計画が引く行を、どれも読んだ。`test-programs/runner.py` の 22、78、269-270、285-288、289-300、327-339、356-362、395-400、402-412、411、762 行、`tools/refactoring/equivalence.py` の 76-85 行と 140-151 行、`tools/refactoring/measure.sh` の 43-47 行、`docs/plan.md` の 37-39 行、`test-programs/cli-runner.py` の 2-19 行である。`equivalence.py` の `$DIR` が絶対パスになることは、42-43 行と 71 行（`SUITES` は `resolve()` した根から作る）で確かめた。
+* `d19e4bc1` の `test-programs/README.md` を一時ディレクトリに取り出し、試作のパッチが `git apply --whitespace=error-all --check` で当たることを見た。当てた後、単位 1 の `grep` の検査は何も出さず、名前を比べるスクリプトは `ok` の2行と終了コード 0 で終わる。直す前の README では、`NG` の2行と終了コード 1 で終わる。
+* `program-stderr.txt` の行の「実行が 0 以外で終わり」を、`test-programs/runner.py` の `_run_program_failure_test` の 647-648 行で確かめた。
+* README の `$DIR/Test.zui,$DIR/Test.zum` の形は、スイートの `cli.txt` にある。
+* issue #145 と PR #167 の題を `gh api` で読み、判断 2 と判断 3 の引き方と合うことを見た。
+* 漏れを探した。`git grep` で `test-programs/README`、`output.txt`、`error.txt`、`cli.txt` を探した。直す前の README のほかに、古い名前を書く文書はない。`test-programs/README` を名指すのは、根の `README.md` の「次にやること」と、過去の作業記録だけである。`cli.txt` を書くのは `docs/plan.md:136` で、仕組みがあると言うだけなので、直さない。
+* issue の求めることの1つ1つ（図の名前、図と箇条書きの食い違い、`error.txt` の説明の誤り、`cli.txt` の `$DIR` と `$C_PATH`、`equivalence.py` の絶対パス、テストの `README.md`）が、試作の README の表か `cli.txt` の節にあり、単位 1 の検査か根拠の表に当たることを見た。
+* 別の issue の下書きの見出しは、`.github/ISSUE_TEMPLATE/proposal-of-change-or-owner-decision.md` に合う。消してよい節（所有者の判断、経緯）の扱いも、テンプレートのとおりである。同じ内容の issue がないことを、issue の一覧（3ページ）で確かめた。
+
+見つけたことと、直したことは、次のとおりである。どれも、計画の判断を変えない。
+
+* 根拠の表の `test-programs/runner.py:275-354` は、354 行が空行だった。`275-353` に直した。
+* 単位 1 の書き直しの手順が `git apply` とだけ書き、パッチのパスを書いていなかった。根で実行するコマンドを、パスごと書いた。
+* 単位 2 は、記録を取り直した後に、記録の差を見ることと、記録をコミットすることを書いていなかった。足した。
 
 == 実行の記録
 
