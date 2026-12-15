@@ -232,7 +232,7 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 == 別の issue にするもの
 
-なし。
+* `samples/raise.tsv` に、名前の前の区切り `(^|[^_a-zA-Z])` を確かめる見本がないこと（`issues-to-file/raise-samples-do-not-guard-the-boundary-before-the-name.md`）。セルフレビューの2回目で見つけた。
 
 ヘルパーの一覧のほかの写しが `c_compiler` を欠くことは、issue にしない。いまの木で、CI の検査の結果は変わらず、変わるのは、CI が実行しない形の出力だけである（観察 5、「範囲外」）。「範囲外」に書く。
 
@@ -416,3 +416,14 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * `docs/refactoring-plan.md` の 263 行の理由の文。計画の時点の木で、直した正規表現だけが数える行は `lib/Util.ml` の 13 行と 207 行の2つで、どちらも `Errors.c_compiler_error` の定義と呼び出しだった。いまの木では、`cli/Os.ml` の 81 行と 110 行と、数えない `lib/Error.mli` の 108 行だった。逆に、直す前の正規表現だけが数える行は、どちらの木にもない。
 * 実行の記録の単位 4 の、観察の記録の違い。`609cfa4c` と `350e11ba` の `recorded-observations.txt` の差は、見出しのコミット、一時ディレクトリのパス、実装した後の木でだけ実行する3つの `ok` の行だけだった。
 * 単位 4 の `check.sh d19e4bc1 --quick` と、単位 2 と単位 4 の 14 個の検査の記録は、実行し直していない。14 個の検査は、セルフレビューの後に、この段で実行し直す（「実行の記録」）。
+
+=== 2回目: スクリプトとテストの作り
+
+2026-12-15。`deslop` に従い、`measure.sh` の差分、`samples/raise.tsv`、観察のスクリプトを読んだ。直したコードはない。計画の外の改善を1つ見つけ、別の issue の下書きにした。
+
+* `measure.sh` の差分に、要らないコメント、守りすぎの分岐、使われない分岐はない。`RAISE_PATTERN` の上のコメントは、区切りの理由（引数が次の行から始まる）だけを足している。`samples/raise.tsv` の頭の2行は、ほかの見本（`io.tsv`、`state.tsv` など）と同じ形である。
+* 見本の行は、どれも1つの選択肢か区切りを受け持つ。`count` の行は、`RAISE_PATTERN` の選択肢（`raise_error`、`ok_or_raise`、`internal_err`、`failwith`、`assert false`、ヘルパーの名前、`raise`）と、名前の後の3つの区切りを受け持つ。`skip` の行は、名前の後に名前の文字が続く形（`type_errors`）、文の終わりの `raise.`、一覧にない `_error`（`Zustral_error`、`render_error_`）、値として作るエラー（`Error (Internal ...)`）を受け持つ。実装を写しただけの行はない。
+* 名前の前の区切り `(^|[^_a-zA-Z])` を受け持つ見本がない。`RAISE_PATTERN` から消しても、`--self-test` は通る。`austral_raise (Austral_error e)` と `my_type_error place e` は、いまの正規表現では数えず、消した正規表現では数えた（`grep -cE`）。いまの `lib/` と `cli/` に、前の区切りで数えなくなる行はない。前の区切りは PR #136 からあり、この issue が変えた所ではない。計画は見本を計画の案のパッチと同じ行に決め、表の検査のスクリプトがそれを比べるので、ここでは足さず、`issues-to-file/raise-samples-do-not-guard-the-boundary-before-the-name.md` に下書きを置いた。同じ内容の issue は、`gh api` の issue の一覧になかった。
+* 表の検査のスクリプトが落ちることを、もう一度見た。計画の数の表の「計画の案」の「この木の `raise` の合計」を 272 から 273 に変えて実行すると、その行が `NG` になり、終了コード 1 で終わった。変えた所は `git checkout` で戻した。
+* `observations/check-the-tables-of-observations-of-the-plan.py` は、関数が 14 個で、docstring とコメントと空行を除いて 158 行である。AGENTS.md の原則は1ファイルに1関数だが、分けない。エージェントが選んだ。観察を再実行するための1回きりのスクリプトで、`tools/` の道具ではなく、前例（`docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py`、関数 8 個）も1ファイルに置いている。200 行の約束は守っている。
+* 名前（`RAISE_PATTERN`、`samples/raise.tsv`、観察のスクリプトとパッチの名前）は、ほかの列と前例と同じ形で、何をするかが分かる。
