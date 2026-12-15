@@ -9,6 +9,7 @@ NG が1つでもあれば、終了コード 1 で終わる。
 """
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -110,6 +111,11 @@ claim(bool(unnumbered), "番号で始まらないテストのディレクトリ�
 
 suite_readmes = [s for s in suites if (s / "README.md").exists()]
 claim(0 < len(suite_readmes) < len(suites), "スイートの直下の README.md は、あるスイートとないスイートがある", f"スイート {len(suites)} 個のうち {len(suite_readmes)} 個")
+
+japanese = re.compile(r"[぀-ヿ一-鿿]")
+readmes = [*(t / "README.md" for t in tests if "README.md" in names_in[t]), *(s / "README.md" for s in suite_readmes)]
+in_japanese = [str(r) for r in readmes if japanese.search(r.read_text())]
+claim(len(in_japanese) <= 1, "スイートとテストの README.md で、ひらがな、カタカナ、漢字を含むものは、多くて1つである", f"{len(readmes)} 個のうち {len(in_japanese)} 個 {', '.join(in_japanese)}")
 
 template = sorted(f.name for f in TEMPLATE.iterdir())
 claim(template == ["README.md", "Test.zum"], "test-template/ は README.md と Test.zum だけを持つ", ", ".join(template))

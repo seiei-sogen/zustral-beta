@@ -20,10 +20,12 @@ if [ -n "$changed" ]; then
   exit 2
 fi
 
+# 直す前の README は、このブランチの base の master のものである。直した後の木で実行しても、同じものと比べる。
+base=d19e4bc1
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-git show HEAD:test-programs/README.md > "$scratch/README.md"
-patch -s -o "$scratch/README-of-the-prototype.md" "$scratch/README.md" < "$prototype"
+git show "$base:test-programs/README.md" > "$scratch/README-before-the-fix.md"
+patch -s -o "$scratch/README-of-the-prototype.md" "$scratch/README-before-the-fix.md" < "$prototype"
 
 failed=0
 run() { # run <期待する終了コード> <コマンド...>
@@ -41,7 +43,7 @@ run() { # run <期待する終了コード> <コマンド...>
   echo
   run 0 python3 "$here/survey-the-files-in-the-test-directories-of-the-suites.py"
   run 0 nix-shell --command "python3 $here/run-probe-tests-with-the-runner-and-the-equivalence-tool.py"
-  run 1 python3 "$here/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py" test-programs/README.md
+  run 1 python3 "$here/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py" "$scratch/README-before-the-fix.md"
   run 0 python3 "$here/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py" "$scratch/README-of-the-prototype.md"
 } > "$record"
 
