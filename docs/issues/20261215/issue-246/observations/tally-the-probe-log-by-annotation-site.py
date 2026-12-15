@@ -7,7 +7,9 @@
 
 計画の主張は2つある。どちらかが崩れれば、終了コード 1 で終わる。
 
-1. `for` の範囲（for bound）の式は、どれも TCast でない。
+1. `for` の範囲（for bound）の式は、どれも TCast でない。これは、範囲の式の一番外を利用者が
+   `e : T` にしたプログラムが、スイートにないことにもよる。そういうプログラムが足されれば、この主張は崩れる
+   （計画の観察 1 の ForWithBoundsTheUserAnnotatesAsIndex）。
 2. 型注釈の3つの場所（e : T、let、assignment）は、どれも、スイートのプログラムで TCast を作る。
 
 使い方:

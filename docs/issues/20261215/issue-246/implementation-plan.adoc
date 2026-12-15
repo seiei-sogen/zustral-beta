@@ -22,7 +22,7 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 
 . `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。
 . `docs/refactoring-plan.md` の、範囲をキャストで包むと書いた2行が、その後に変わったことを言う。行は増やさない。
-. コンパイラの振る舞いが変わらない。base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`）で、違うプログラムがない。
+. コンパイラの振る舞いが変わらない。base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）で、違うプログラムがない。
 . `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。計測値の記録は、書き直さずに通る。
 
 == 現状
@@ -35,7 +35,7 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 * `for` の範囲は、`LiftControlPass` が `LetLoopBound` の一時変数へ移す。型検査（`TypingPass.augment_let_loop_bound`）が、`Index` を期待して型を付け、合わなければ `ForBoundNotIndex` で断る。`check_annotated` は通らない。
 * 古い句は、PR #136 のコミット `fb0dac4a` が書いた。そのときの `LiftControlPass` は、範囲を `Typecast (transform initial, idx)` で包んでいた。PR #170 のコミット `a47266b8`（スカッシュは `cc47cbd0`）が、キャストを `LetLoopBound` に替えた。コメントは直さなかった（事前調査の why-1 と why-2、観察 5）。
 * 句も、キャストを消したことも、所有者がわざと選んだ記録はない（事前調査の why-3）。
-* `docs/refactoring-plan.md` の 805 行と 870 行も、範囲はキャストで包まれている、と書く。R の項目の「結果」の記録で、書いた時点では正しかった。この2行を行番号で引く文書は、この issue の事前調査のほかにない（`grep` で見た）。コードのコメントで、同じことを書く所は、`TCast` のコメントのほかにない。
+* `docs/refactoring-plan.md` の 805 行と 870 行も、範囲はキャストで包まれている、と書く。R の項目の「結果」の記録で、書いた時点では正しかった。この2行を行番号で引く文書は、この issue の事前調査のほかにない（`grep` で見た）。`docs/refactoring-log.tsv` の 70 行も、870 行と同じ R26 の結果を、文言を変えて書いている。コードのコメントで、同じことを書く所は、`TCast` のコメントのほかにない。
 
 === 計画を書く前に試した観察
 
@@ -59,6 +59,11 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 | `+au_index_t _tN = 0;+` / `+au_index_t _tN = 2;+`
 | 3 行目 for bound: no TCast / 3 行目 for bound: no TCast
 
+| `ForWithBoundsTheUserAnnotatesAsIndex`
+| `for i from 0 : Index to 2 : Index`。利用者が範囲を `e : T` で注釈する
+| `+au_index_t _tN = ((au_index_t) 0);+` / `+au_index_t _tN = ((au_index_t) 2);+`
+| 3 行目 e : T: TCast / 3 行目 for bound: TCast / 3 行目 e : T: TCast / 3 行目 for bound: TCast
+
 | `LetTypeAnnotatesLiteral`
 | `let x: Nat16 := 300;`
 | `+x = ((au_nat16_t) 300);+`
@@ -80,14 +85,14 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 | 4 行目 let: no TCast / 5 行目 assignment: TCast
 |===
 
-`for` の範囲は、リテラルでも `TCast` にならない。C でも、範囲の一時変数にキャストはない。`let` の型、`e : T`、代入の左辺の型は、どれも `TCast` を作る。代入の左辺の型は、リテラルに型を与えるときも、書き込みの参照を読み取りの参照に変えるときも、`TCast` を作る。
+利用者が注釈しない `for` の範囲は、リテラルでも `TCast` にならない。C でも、範囲の一時変数にキャストはない。利用者が範囲を `e : T` で注釈すると、範囲の式は、その `e : T` の `TCast` になる。探りは、`e : T` の行に加えて、`for bound` の行にも `TCast` と書く。この `TCast` を作るのは、利用者の注釈である。`let` の型、`e : T`、代入の左辺の型は、どれも `TCast` を作る。代入の左辺の型は、リテラルに型を与えるときも、書き込みの参照を読み取りの参照に変えるときも、`TCast` を作る。
 
 C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられない。どちらも `lib/Monomorphize.ml` で `MCast` になる。`UserAnnotationTypesLiteral` の二重のキャストは、外が引数の `TImplicitCast`、内が `e : T` の `TCast` である。だから探りを使った。
 
 表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを2つのコンパイラに渡して、列と比べる。
 
 観察 2。スイートの全件で、`for` の範囲は `TCast` にならない。::
-探りのコンパイラで、`test-programs/runner.py` の全件を実行した。全件が通った。探りの記録を、`observations/tally-the-probe-log-by-annotation-site.py` で数えた。`for bound` の行に、`TCast` は1つもない。スイートのプログラムと一緒に型検査される組み込みモジュール（`lib/builtin/`）の `for` も、同じである。3つの場所（`e : T`、`let`、`assignment`）は、どれも、スイートのプログラムで `TCast` を作った。スクリプトは、この2つの主張を確かめ、崩れれば終了コード 1 で終わる。場所ごとの数は、記録にある。
+探りのコンパイラで、`test-programs/runner.py` の全件を実行した。全件が通った。探りの記録を、`observations/tally-the-probe-log-by-annotation-site.py` で数えた。`for bound` の行に、`TCast` は1つもない。スイートのプログラムと一緒に型検査される組み込みモジュール（`lib/builtin/`）の `for` も、同じである。これは、スイートと組み込みモジュールに、範囲の式の一番外を `e : T` にしたプログラムがないことの結果でもある。そういうプログラムがあれば、`for bound` の行に `TCast` が出る（観察 1 の `ForWithBoundsTheUserAnnotatesAsIndex`）。3つの場所（`e : T`、`let`、`assignment`）は、どれも、スイートのプログラムで `TCast` を作った。スクリプトは、この2つの主張を確かめ、崩れれば終了コード 1 で終わる。場所ごとの数は、記録にある。
 
 観察 3。句を消すだけだと、計測値の記録と合わなくなる。代入を挙げる案は、合ったままである。::
 句を消すだけの案（`only-the-clause-about-the-for-bounds-is-removed.patch`）は、`lib/Stages.ml` を1行減らす。`tools/refactoring/measure.sh` は、`tools/refactoring/expected/metrics.tsv` の `lib/Stages.ml` の行数で `MISMATCH metrics.tsv` になった。代入を挙げる案（`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch`）は、行の数を変えない。`measure.sh` は `match metrics.tsv` だった。
@@ -115,6 +120,7 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 ----
 
 * 句を消すだけでは、残る文が、型注釈を `e : T` と `let` の型の2つだけ挙げる。代入の左辺の型も、`TCast` を作る（観察 1 の代入の2行、観察 2）。消すだけでは、コメントは、なお作りを言い尽くさない。
+* 利用者が `for` の範囲に `e : T` を書けば、範囲の式は `TCast` になる（観察 1 の `ForWithBoundsTheUserAnnotatesAsIndex`）。新しいコメントは、これを、利用者が書いた `e : T` として挙げている。範囲について、別に書くことはない。
 * 書き方は、`TypingPass.augment_let_tmp` のコメント（"That type annotates the right-hand side, as the type of a `let` does its value"）に合わせた。
 * 行の数が変わらないので、計測値の記録を書き直さずに済む（観察 3）。
 * コンパイラの振る舞いは変わらない（観察 4）。
@@ -135,7 +141,12 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 * 行番号で引かれうる文書なので、行を足さない。
 * `LetLoopBound` の節は、`lib/Stages.ml` の `AstLC`、`AstDP`、`AstDB` の3つにある。`ForBoundNotIndex` の文面は、どちらの端か（initial か final）を言う（`test-programs/suites/030-type-errors/115-for-initial-bound-not-index`）。
 
-誰が決めたか。エージェントが選んだ。issue は、この文書に触れていない。
+`docs/refactoring-log.tsv` の 70 行も、870 行と同じ R26 の結果を、「TCast は、利用者の型注釈と for の両端を表す」と書く。*この行には、触らない。*
+
+* このファイルは、行ごとに時刻の付いた記録である。`docs/refactoring-plan.md` と違って、後で行の末尾に「その後、…」を書き足した行はない（`grep -n 'その後' docs/refactoring-log.tsv` が出すのは 23 行だけで、その「その後」は、書き足しではない）。
+* この行を読む人は、R26 の項目を `docs/refactoring-plan.md` で引けば、870 行に足す文に着く。`docs/refactoring-plan.md` の 13 行は、項目ごとの結果がこのファイルにある、と書いている。
+
+誰が決めたか。エージェントが選んだ。issue は、この2つの文書に触れていない。
 
 == 変わること、PR、依存
 
@@ -193,12 +204,12 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 === 単位 3: 全体の検査
 
 * [ ] コミットした後の、変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
-* [ ] 同じ木で、`tools/refactoring/check.sh FETCH_HEAD --quick`（base は `d19e4bc1`）を実行して、違うプログラムがない。
+* [ ] 同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` を実行して、違うプログラムがない。CI は、直前に `git fetch` をして、`FETCH_HEAD` を渡す。`FETCH_HEAD` は作業ツリーごとにあり、この作業ツリーにはないので、手元では base のコミットを渡す。
 * [ ] 計画を asciidoctor で変換して、警告がない。
 
 == 別の issue にするもの
 
-ない。調べた範囲で、`for` の範囲のキャストを、いまのこととして書く所は、この PR で直す3か所だけである。`issues-to-file/` は作らない。
+ない。調べた範囲で、`for` の範囲のキャストを、いまのこととして書く所は、この PR で直す3か所と、触らない `docs/refactoring-log.tsv` の 70 行（「判断」）だけである。`git grep` で、`両端`、`puts around`、`bounds of a` を含む行も見た。`issues-to-file/` は作らない。
 
 == 採らなかった案
 
@@ -214,6 +225,9 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 `docs/refactoring-plan.md` に触らない。::
 いまの作りを調べる人が、2行に着いて、範囲はキャストで包まれていると読む。書き足しは、行を増やさずにできる。
 
+`docs/refactoring-log.tsv` の 70 行の、結果の列の末尾にも書き足す。::
+このファイルには、後で書き足した行がない。時刻の付いた記録の1行だけを、後の時点の文で変えることになる。R26 の項目は、`docs/refactoring-plan.md` の 870 行の書き足しで読める。
+
 == 範囲外
 
 * `TCast` を読む段（`lib/LinearityCheck.ml`、`lib/Monomorphize.ml` など）。コメントの変更は、どれの振る舞いも変えない。
@@ -223,7 +237,7 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 == 確かめていないこと
 
 * 代入を挙げる案のコンパイラは、`d19e4bc1` のコンパイラと、ファイルのバイト列が違う。同じ木を2回ビルドすると、同じバイト列になった。違う所が何かは、調べていない。コンパイルの結果は、リポジトリのすべてのプログラムで同じだった（観察 4）。
-* 探りは、式の一番外の節だけを見る。範囲の式の中に利用者が `e : T` を書けば、その `TCast` は `e : T` の行に数える。
+* 探りは、式の一番外の節だけを見る。範囲の式の一番外でない所にある `TCast` は、`for bound` の行に数えない。範囲の式の一番外が利用者の `e : T` の場合は、観察 1 で試した。
 * 探りで数えたのは、スイートと、組み込みモジュールだけである。例と標準ライブラリは、数えていない。
 * odoc でドキュメントを作って、コメントの見え方を確かめてはいない。CI も作らない。
 
