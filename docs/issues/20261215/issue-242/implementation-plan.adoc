@@ -281,7 +281,7 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 
 == 別の issue にするもの
 
-* `test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md`。上流から残った、ほかのテストの説明の写しである（観察 3）。消すだけだが、#242 の期待する動きに入らない。下書きは `issues-to-file/stray-readme-copy-left-in-a-test-directory-of-the-typeclass-suite.md` にある。同じ内容の issue がないことを、issue の一覧（全件）で確かめた。
+* `test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md`。上流から残った、ほかのテストの説明の写しである（観察 3）。消すだけだが、#242 の期待する動きに入らない。下書きは `issues-to-file/stray-readme-copy-left-in-a-test-directory-of-the-typeclass-suite.md` にある。同じ内容の issue がないことを、issue の一覧（全件）で確かめた。調整役が、2026-12-15 に、#262 として立てた。
 
 == 採らなかった案
 
