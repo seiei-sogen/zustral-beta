@@ -1255,6 +1255,12 @@ nested-borrow	255 段まで通る	503056 バイト	256 段は断る（error: bra
 * 計画が記録から引いた行は、`check-that-lines-quoted-in-the-plan-are-in-the-records.py` で確かめた。引いた行は 308 件で、記録にない行は、なかった。計画の写しで、時間の表の数を1つと、命令数の行の数を1つ、わざと変えると、その2行を出して、終了コード 1 で終わった。写しは、消した。
 * #257、#258、#259 が挙げるコードの場所（`let_reshape`、`traverse_with_context`、`map_with_context`、`Supply.map`、`trim_free`、`get_type_signature`、`check_instance_locally_unique`、`get_concrete_decl` など、`c_reserved_words`、`indent`、`render_line`）は、`grep` で、いまの木にあることを見た。
 
+=== 最後の検査（2026-12-15）
+
+`tools/refactoring/run-every-ci-check-locally.sh` を、`62feadf` の木で実行した。14 個の検査が、どれも `ok` だった。`62feadf` は、master の `d19e4bc1` の上に、`docs/issues/20261208/issue-228/` の下だけを足している。その後のコミットが変えるのも、`docs/issues/20261208/issue-228/` の下と、`README.md` だけである。
+
+`check.sh` は、やり直していない。直す前と比べる検査で、比べる相手は master である。今日のブランチは、master と `lib/` などが同じなので、比べても、差は出ない。PR #256 の木と、その直前の master との比較は、単位 6 で済んでいる（3172 個のプログラムで、差が 0）。
+
 == セルフレビュー
 
 後で埋める。
