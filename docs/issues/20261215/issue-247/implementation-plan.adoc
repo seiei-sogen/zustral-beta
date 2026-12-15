@@ -1,0 +1,325 @@
+= issue #247 の計画: 線形性の検査で、式が使う名前が状態の表になければ、内部エラーにする
+
+== 目的
+
+issue #247 は、線形性の検査（`lib/LinearityCheck.ml`）が、束縛の入れ忘れを黙って通す作りを直す提案である。
+
+検査は、変数ごとの状態の表を持つ。式の検査（`check_variables_consumed_by_expression`）は、式が使う名前のうち、表にあるものだけを調べる。表にない名前は、`IdentifierMap.find_opt` と `List.filter_map` で捨てる。そのため、束縛を表に入れ忘れても、その変数を式で読むだけのプログラムは通る。借用、代入、更新、削除は、表にない名前を `get_entry_or_fail` で内部エラーにするので、入れ忘れは、そうした使い方で初めて見える。#191 が、その例だった。`for` ループの変数が表に入っておらず、`printLn(i)` は通り、`peek(&i)` だけが `+++variable `i` not in state table+++` の内部エラーになった。
+
+issue の「変えること」は、式が使う名前が表になければ、内部エラーにすることである。利用者に見える振る舞いは変わらない。変わるのは、コンパイラに束縛を足す人が、入れ忘れに気づく早さである。
+
+この計画は、その変更を、テストを先に書いて入れる。事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+行番号は、base の `d19e4bc1` の木のものである。
+
+== 終わりの条件
+
+. 式が使う名前が表にない型付きの木を検査に渡すと、`+++variable `y` not in state table+++` の内部エラーになる。単体テストが、この振る舞いそのものを確かめる。
+. 直す前に通っていたプログラムは、同じ出力で通る。断られていたプログラムは、同じエラーで断られる。リポジトリのすべてのプログラムを、直す前と後のコンパイラで比べて、差がない。
+. 内部エラーを出す行は増えない。表にない名前の内部エラーは、`get_entry_or_fail` が出してきたものと同じ1か所から、同じ文面で出る。
+. `check_variables_consumed_by_expression` のコメントと、`docs/walkthrough.md` の線形性の検査の規則 1 が、直した後の事実を言う。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`）で、プログラムの差がない。
+
+== 現状
+
+=== 作り
+
+. 式の検査は、式を1回たどって、名前ごとの出現を数える（`count_appearances_of_variables`、223 行）。名前を出すのは、`TParamVar`、`TLocalVar`、`TTemporary` と、関数ポインタの呼び出し `TFptrCall` の変数である。
+. `check_variables_consumed_by_expression`（411 行）は、名前ごとに表の行を引き、行の `row_last_change` の大きい順に並べて、状態を進める。並べるのは、エラーが名指す変数を、表をたどっていた頃と同じにするためである（#177）。表にない名前は、415 行の `List.filter_map` で捨てる。
+. 呼び出し元は2つである。`check_expr`（420 行）と、`TLetTmp` の枝（470 行）である。
+. 表を引く関数は、`get_entry`（160 行、`option` を返す）と `get_entry_or_fail`（163 行、表になければ内部エラー）である。どちらも、行のうち型と状態だけを返す。式の検査は、並べるのに行の `row_last_change` が要るので、`get_entry_or_fail` を使えず、表を直接引いている。
+. 内部エラーの文面は、`+++variable `x` not in state table. Table contents: …+++` である（170 行から 173 行）。その上のコメント（167 行から 169 行）が、表にない名前が来ない理由を書いている。型検査が宣言のない変数の使用を断り、この検査が宣言する所で変数を表に入れるからである。
+. 407 行から 410 行のコメントの最後の文は、「A variable missing from the table is skipped (issue #247).」である。#191 の PR が、飛ばす作りへの道しるべとして書いた。
+
+=== 式が使う名前の出所
+
+式の変数は、型検査が lexenv から引いた名前だけである（`lib/TypeCheckExpr.ml` の 674 行と 676 行、681 行、271 行）。線形性の検査は型検査の直後に走り（`lib/Compiler.ml` の 94 行から 97 行）、評価順の固定が一時変数を足すのは、その後である（98 行）。lexenv に名前を入れる所は、どれも、線形性の検査が表に入れる文に対応している。
+
+[cols="3,4,3"]
+|===
+| lexenv に入れる所（`lib/TypingPass.ml`） | 型付きの木の文 | 表に入れる所（`lib/LinearityCheck.ml`）
+
+| 124 行（代入の右辺の一時変数）
+| `TLetTmp`。型検査は代入を先に調べるが、型付きの木では `TLetTmp` が代入の前に並ぶ（`augment_block`、527 行）
+| 464 行
+
+| 195 行（`let`）
+| `TLet`
+| 457 行
+
+| 212 行（一時変数）、221 行（`for` の上下限）
+| `TLetTmp`
+| 464 行
+
+| 276 行（分解）
+| `TDestructure`
+| 503 行
+
+| 411 行（`for` の変数）
+| `TFor`
+| 571 行（#191 から）
+
+| 509 行（`borrow` の参照）
+| `TBorrow`
+| 590 行
+
+| 713 行（`case` の `when` の束縛）
+| `TCase` の `when`
+| 663 行
+
+| 794 行（引数）
+| 関数とメソッドの引数
+| 675 行
+|===
+
+この対応は、コードを読んで作った。どのプログラムでも式の名前が表にあることの証明ではない。リポジトリのプログラムで確かめたのが、下の観察 2 と観察 3 である。
+
+=== 経緯
+
+* 飛ばす作りは、上流 Austral から来た。上流の `check_expr` は、表の変数を1つずつたどって、式の中の出現を数えていた。表にない名前は、たどる対象に入らない。飛ばすことを選んだ記録はない（事前調査の why-1）。
+* #177（PR #202）が、式の名前から表を引く形に書き換えた。振る舞いを変えない書き換えなので、表にない名前を `filter_map` で捨てた。当時のコメントは、捨てる理由を「The variable of a `for` loop is not in the table.」と書いた（why-2）。
+* #191（PR #249）が、ループの変数を表に入れた。飛ばす作りは、頼まれた範囲の外として、#247 に分けた。#191 の作業で、飛ばす代わりに内部エラーにする仕掛けを試し、スイート、`run-examples.sh`、標準ライブラリで、1回も働かなかった（#191 の計画の観察 3）。コマンドラインのテストは、その時は通していない（why-3）。
+* 所有者が、飛ばす振る舞いを選んだ記録はない。#247 にコメントはない。`README.md` は #247 を、所有者の判断が要るものとは別に、提案として並べている（why-4）。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、base の `d19e4bc1` の木を `git archive` で一時ディレクトリに写し、`observations/variants-tried-before-the-plan/` のパッチを当てて、木ごとにビルドして試した。この作業ツリーは変えていない。C コンパイラは、nix の gcc である。
+
+パッチは4つである。
+
+`the-expression-check-finds-each-row-with-the-lookup-that-fails-shared-with-get-entry-or-fail.patch`:: 試作。表を引いて、なければ内部エラーにする `get_state_row_or_fail` を作り、`get_entry_or_fail` をその上に作り直す。式の検査は、`List.filter_map` の代わりに、`List.map` で `get_state_row_or_fail` を呼ぶ。下の「単位 2」の形である。この表では「試作」と呼ぶ。
+`the-expression-check-raises-its-own-internal-error-where-it-skipped-the-name.patch`:: 式の検査の `None` の枝で、同じ文面の内部エラーを直接出す形。#191 の仕掛けと同じ置き方である。「内部エラーを足す形」と呼ぶ。
+`the-unit-test-that-an-expression-using-a-variable-missing-from-the-table-stops-the-check.patch`:: 下の「単位 1」の単体テスト。
+`a-mutation-that-forgets-to-add-the-variable-of-a-for-loop-to-the-table-as-before-issue-191.patch`:: 束縛の入れ忘れを作る変異。`TFor` の枝が、ループの変数を表に入れない。#191 の前の形である。
+
+観察は、`observations/record-the-observations-with-the-variants-tried-before-the-plan.sh` が、まとめて実行し直す。観察 6 のプログラムは `observations/programs/` にあり、`observations/compile-and-run-a-program-and-say-what-happened.py` が、1本ずつコンパイルして実行し、結果を1行で言う。出力は、`observations/recorded-observations.txt` にある。記録は、観察のスクリプトとパッチを入れたコミット `23f6feef` で取った。下の表の「記録」の列は、その中の節の名前である。記録のどの手順も、期待した終了コードで終わった。
+
+[cols="1,5,6"]
+|===
+| 記録 | 試したこと | 結果
+
+| 観察 1
+| base にテストだけを当てて、`dune runtest` を実行した。
+| 足したテストだけが、`the stage did not fail` で落ちる。式が使う名前が表になくても、検査が `Ok` を返す。issue の飛ばしの再現である。
+
+| 観察 2
+| 試作とテストを当てた木で、`measure.sh` を実行した。`measure.sh --record` の後に、14 個の検査を実行した。
+| 計測値の記録と違うのは、`lib/LinearityCheck.ml` の行数だけである。`raise` と `internal` の列は変わらない。14 個の検査は、どれも `ok` である。スイートの全件、コマンドラインのテスト、`run-examples.sh`、標準ライブラリのビルドとテストを通しても、新しい内部エラーは1回も働かない。働けば、そのプログラムの出力が期待と違うか、コンパイルが止まって、検査が落ちる。
+
+| 観察 3
+| base と試作のコンパイラで、`tools/refactoring/equivalence.py` の `snapshot` を取り、`compare` で比べた。
+| 差がない。比べたのは、スイートの全件（型検査だけの実行も含む）、標準ライブラリとそのテスト、`examples/`、コマンドラインのテストの、終了コード、生成する C、標準出力、標準エラー、残るファイルの名前である。
+
+| 観察 4
+| 試作だけを当てて（テストなしで）、`coverage.sh --unexecuted --check` を実行した。
+| 通る。表にない名前の内部エラーの行は、既存の `test_name_not_declared` が実行する。`List.map` の行は、スイートのプログラムが実行する。
+
+| 観察 5
+| 内部エラーを足す形だけを当てて、`measure.sh` と `coverage.sh --unexecuted --check` を実行した。
+| 計測値は、`lib/LinearityCheck.ml` の行数のほかに、`raise` と `internal` が1つずつ増える。行の検査は、足した内部エラーの行を、どのテストも実行しないとして落ちる。
+
+| 観察 6
+| 入れ忘れの変異だけを当てた木と、試作に変異を重ねた木で、`programs/` の2本をコンパイルして実行し、スイートの全件を実行した。
+| 変異だけの木では、`for` の変数を読むだけの `ReadsTheVariableOfAForLoop` は通り、`0 1 2` を出す。借用する `BorrowsTheVariableOfAForLoop` だけが、9 行目で issue の内部エラーになる。スイートで落ちるのは、#191 が足した `007-borrowing` の 065、066、067 だけである。試作に変異を重ねた木では、2本とも、`lib/builtin/Pervasive.zum` の 925 行目で同じ内部エラーになる。組み込みのモジュールが、`for` の変数を式で読んでいるからである。スイートで通るのは、UTF-8 でないファイルを断る `032-other-errors` の 038、039、042 だけである。この3件は、線形性の検査より前で止まる。
+|===
+
+観察 6 が、issue の言う「気づく早さ」である。変異だけの木では、入れ忘れを捕まえるのは、`for` の変数を借用する3件のテストだけである。#191 の前は、そのテストもなかった。直した後は、何をコンパイルしても、組み込みのモジュールで止まる。
+
+観察 2 の「1回も働かない」は、#191 の観察 3 を、いまの木で取り直したものである。#191 の後に、#227 と #228 が `lib/` を変えている。今回は、コマンドラインのテストも通した。
+
+=== 事前調査の問いへの答え
+
+事前調査の `open_questions` の4つに、次のとおり答えた。
+
+. 表にない名前を内部エラーにしたコンパイラで、新しい内部エラーは、リポジトリのプログラムで働くか。働かない（観察 2、観察 3）。
+. 失敗する引きを共有したとき、計測値と行の検査はどうなるか。計測値は行数だけが変わり、行の検査は、テストを足さなくても通る（観察 2、観察 4）。共有しない形では、`raise` と `internal` が増え、テストがなければ行の検査で落ちる（観察 5）。
+. `TAssignTmp` の代入先が表にないときも、内部エラーにすべきか。この PR では変えない（判断 3）。コードを読むと、いまのプログラムでは、その枝に来ない。型検査が `TAssignTmp` を作るのは、`while` の条件だけである（`lib/LiftControlPass.ml` の 91 行から 110 行）。代入先は、同じブロックで `while` の前に置く `LetTmp` の一時変数で、線形性の検査が `TLetTmp` の枝で表に入れる。評価順の固定（`lib/EvaluationOrderOfExpression.ml` の 101 行）も `TAssignTmp` を作るが、線形性の検査の後である。
+. `docs/walkthrough.md` に、表にない名前の扱いを書くか。規則 1 の行の末尾に1文足す（判断 4）。いまの walkthrough は、線形性の検査の内部エラーを書いていない。ほかの段では、内部エラーに触れている（205 行と 221 行）。
+
+== 判断
+
+=== 判断 1: 引き方
+
+*式の検査は、表を、行を返す失敗する引き `get_state_row_or_fail` で引く。`get_entry_or_fail` は、その上に作り直す。*
+
+* 表にない名前の内部エラーが、1か所から、同じ文面で出る。`get_entry_or_fail` の内部エラーの行と、来ない理由を書いたコメントを、そのまま新しい関数へ移す。式の検査にも、同じ理由が当てはまる。
+* 内部エラーを出す行が増えない。計測値の `raise` と `internal` は変わらない（観察 2）。内部エラーを足す形は、両方を増やす（観察 5）。
+* 式の検査が要るのは行そのもの（並べるための `row_last_change`）なので、行を返す引きを作る。型と状態しか要らない5か所の呼び出し元は、`get_entry_or_fail` のまま変えない。
+* 式が使う名前は、どれも表で引く。表にない名前があれば、並べる前に内部エラーになる。同じ式に、表にない名前と、線形性のエラーになる名前があれば、内部エラーが先に出る。どちらも、プログラムが届かない状態での違いである（観察 2、観察 3）。
+
+=== 判断 2: テスト
+
+*`test/UnexecutedCheckerTest.ml` に、式が使う名前が表にない木を検査に渡し、内部エラーの文面を確かめるテストを1件足す。*
+
+* issue の約束（表にない名前は、最初の使用で内部エラー）を破る変更を、捕まえる。飛ばす形に戻すと落ちる。base の木は、その形そのもので、テストが落ちる（観察 1）。
+* プログラムからは、この状態を作れない（観察 2）。だから、`test_name_not_declared` と同じく、型付きの木を直接渡す。
+* 行の検査は、このテストを求めない（観察 4）。テストは、行を実行させるためではなく、振る舞いを固定するために足す。
+* 1件で足りる。式の検査の2つの呼び出し元（`check_expr` と `TLetTmp` の枝）は、同じ関数を呼ぶ。名前を出す式の種類も、同じ1回のたどりで数える。
+
+=== 判断 3: `TAssignTmp` の代入先
+
+*`TAssignTmp` の枝の、代入先が表にないとき（486 行と 487 行）の `+None -> tbl+` は、この PR では変えない。別の issue の下書きにする。*
+
+* issue の対象は、式が使う名前である。代入先は式の名前ではない。
+* 既存のテスト（`test_assign_temporary` の 301 行と 302 行）が、表にない代入先を `Ok` と固定している。変えるなら、そのテストと、理由を書いたコメント（「A name not in the table is not a variable whose use is checked.」）も変える。テストが固定している振る舞いを、頼まれていないのに変えない。
+* 直した後は、そのコメントと、式の検査の新しいコメントが、逆のことを言う。下書きは、その食い違いを、揃える理由として書いた。
+
+=== 判断 4: `docs/walkthrough.md`
+
+*線形性の検査の規則 1 の行（151 行）の末尾に、「式が使う変数が表になければ、コンパイラの内部エラーである（issue #247）。」を足す。*
+
+* 規則 1 は、表に入れる束縛の一覧である。束縛を足す人が読む所で、入れ忘れの結果を言う。
+* 行を足さず、既にある行の末尾に足す。事前調査の JSON が、walkthrough を行番号で引いているからである。
+
+=== 判断 5: ファイルの分け方
+
+*`get_state_row_or_fail` は、`lib/LinearityCheck.ml` の、`get_entry_or_fail` の直前に置く。ファイルは分けない。*
+
+* `AGENTS.md` は、1ファイルに1関数、200 行以内を原則にしている。`lib/LinearityCheck.ml` は、前から、ずっと長い。この修正が足すのは、表を引く関数の組の1つである。#191 の計画も、ファイルを分けることを範囲外にした。
+* 名前は、型 `state_row` と、隣の `get_entry_or_fail` に合わせた。何を返し、なければどうなるかが、名前で分かる。
+
+=== 誰が決めたか
+
+判断の 1 から 5 は、エージェントが選んだ。issue は提案で、所有者の判断を名指しで求めていない。`README.md` も、#247 を所有者の判断が要るものとして並べていない。issue の「変えること」は、判断 1 と判断 2 のとおりである。判断 3 から判断 5 は、issue が書いていないことを、エージェントが決めた。
+
+== 変わること、PR、依存
+
+利用者に見える振る舞いは、変わらない。断られるようになるプログラムはなく、名前も変わらない。リポジトリのスイート、`examples/`、`standard/`、コマンドラインのテストで、影響を受けるものはない（観察 2、観察 3）。
+
+コンパイラの中で変わるのは、表にない名前を式が使ったときである。いまは飛ばし、直した後は `+++variable `x` not in state table+++` の内部エラーになる。
+
+変えるファイルは、次のとおりである。
+
+* `lib/LinearityCheck.ml`: `get_state_row_or_fail` を足し、`get_entry_or_fail` と `check_variables_consumed_by_expression` と、そのコメントを直す。
+* `test/UnexecutedCheckerTest.ml`: テストを1件足し、`suite` に登録する。
+* `docs/walkthrough.md`: 規則 1 の行の末尾。
+* `tools/refactoring/expected/metrics.tsv`: `lib/LinearityCheck.ml` の行数。
+* `docs/issues/20261215/issue-247/`: この計画、観察、別の issue の下書き。
+
+`README.md` の「いまの進み具合と、次にやること」節と、`totals.txt` は、この PR では書かない。調整役が、統合のときに書く。
+
+PR は1つで、`Closes #247` を付ける。ブランチは `pipe-20261215/issue-247` で、base は master の `d19e4bc1` である。依存する PR はない。
+
+同じ実行で、#245（`for` と `case` の束縛の名前の衝突）と #250（無名の借用が作る参照の名前）が、束縛と名前の作りに触れる。どちらかが、表に入れない名前を式に出す形にすると、この変更の内部エラーで見つかる。観察 6 のとおり、スイートのほぼ全件が落ちるので、統合したときの検査で分かる。
+
+=== CI の検査への影響
+
+`tools/refactoring/run-every-ci-check-locally.sh` の 14 個と、CI の base との比較である。観察 2 から観察 5 で確かめた。
+
+[cols="3,6"]
+|===
+| 検査 | 影響
+
+| `make`、`make-test`
+| 単位 1 のテストが増える。単位 1 のコミットでは落ち、単位 2 で通る。
+
+| `end-to-end`、`command-line`、`examples`、`stdlib-build`、`stdlib-test`
+| 変わらない（観察 2）。
+
+| `metrics-equal-the-record`
+| `lib/LinearityCheck.ml` の行数が変わる。単位 2 で `measure.sh --record` する。`test/` は測らないので、単位 1 では変わらない。
+
+| `no-unused-exports`
+| 変わらない。`get_state_row_or_fail` は `lib/LinearityCheck.mli` で公開しない。
+
+| `every-message-has-a-test`、`every-wording-is-shown`
+| 変わらない。内部エラーは、利用者向けのエラーの文面（`lib/*Errors.ml`）の検査の対象外である。文面も増えない。
+
+| `no-error-escapes-a-stage`
+| 変わらない。内部エラーは、`check_module_linearity` の `Outcome.catch` が受ける。
+
+| `only-environment-makes-ids`
+| 変わらない。
+
+| `every-line-is-executed`
+| 通る。内部エラーの行は既存のテストが、`List.map` の行はどのプログラムも実行する（観察 4）。記録 `tools/refactoring/expected/unexecuted-lines.tsv` は空のままである。
+
+| base との比較（CI の equivalence）
+| 差がない（観察 3）。
+|===
+
+== 単位 1: 落ちるテストを足す
+
+* [ ] `test/UnexecutedCheckerTest.ml` の `test_name_not_declared` の後ろに、`test_expression_uses_variable_missing_from_state_table` を足す。引数 `x` だけの表で、本体の文を `TDiscarding (sp, TLocalVar (i "y", int32))` にして検査に渡す。`test_name_not_declared` と同じ文面の内部エラー（`+++variable `y` not in state table. Table contents: …+++`）を、`the_error` で確かめる。テストの上のコメントに、どの段がこの木を作らないかと、#191 の経緯を書く。
+* [ ] `suite` に、`"an expression that uses a variable missing from the state table"` の名前で登録する。
+* [ ] 検査。`make test` で、このテストだけが `the stage did not fail` で落ちる（観察 1 と同じ）。
+* [ ] テストだけをコミットする。落ちるテストが、修正より先に履歴に入る。
+
+新しいファイルは作らない。テストは、同じ形のテストが並ぶ `test/UnexecutedCheckerTest.ml` の、線形性の検査の節に置く。
+
+== 単位 2: 式の検査を、失敗する引きに揃える
+
+* [ ] `lib/LinearityCheck.ml` に、`get_state_row_or_fail (place) (tbl) (name): state_row` を足す。表を `IdentifierMap.find_opt` で引き、なければ、いまの `get_entry_or_fail` の内部エラーを、コメントと一緒に、そのまま出す。
+* [ ] `get_entry_or_fail` を、`get_state_row_or_fail` の行から型と状態を返す形に作り直す。
+* [ ] `check_variables_consumed_by_expression` の `List.filter_map` を、`List.map` で `get_state_row_or_fail` を呼ぶ形にする。並べ方は変えない。
+* [ ] その上のコメントの最後の文を、表にない名前は最初の使用で内部エラーになる、という事実に書き直す。宣言した文が表に入れなかった、という意味を添える。
+* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。変わるのは `lib/LinearityCheck.ml` の行数だけのはずである（観察 2）。ほかが変われば、止まって理由を調べる。
+* [ ] 検査。単位 1 のテストが通る。`make test` の全件が通る。
+* [ ] 検査。`tools/refactoring/coverage.sh --unexecuted --check` が通る。
+
+試作のパッチ（`the-expression-check-finds-each-row-with-the-lookup-that-fails-shared-with-get-entry-or-fail.patch`）は、この単位の形である。コメントの文は、実装で書き直す。
+
+== 単位 3: walkthrough を直す
+
+* [ ] `docs/walkthrough.md` の線形性の検査の規則 1 の行（151 行）の末尾に、判断 4 の1文を足す。行は足さない。
+* [ ] 検査。`git diff --stat` で、`docs/walkthrough.md` の変更が1行の置き換えである。
+
+== 単位 4: 検査と記録
+
+* [ ] 検査。コミットした後の、変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [ ] 検査。`tools/refactoring/check.sh FETCH_HEAD --quick`（base は `d19e4bc1`）で、プログラムの差がない。ほかの段も `ok` である。
+* [ ] 検査。入れ忘れの変異（`a-mutation-that-forgets-to-add-the-variable-of-a-for-loop-to-the-table-as-before-issue-191.patch`）を、このブランチの木に当てた写しで、`ReadsTheVariableOfAForLoop` が内部エラーになる（観察 6 の「試作に変異を重ねた木」と同じ）。このブランチの木は変えない。
+
+観察の記録は、実装の後に取り直さない。観察は、base の木にパッチを当てた木で行うので、このブランチのコミットに左右されない。実装した形が試作と同じに振る舞うことは、この単位の3つの検査が確かめる。
+
+== 別の issue にするもの
+
+* `TAssignTmp` の代入先が状態の表になくても、黙って通す。下書きは `issues-to-file/the-linearity-check-lets-an-assignment-to-a-temporary-missing-from-the-state-table-pass.md` である。判断 3 のとおり、この PR では変えない。提案である。同じ内容の issue は、`gh api` で開いているものと閉じたものを見て、なかった。
+
+== 採らなかった案
+
+式の検査に、内部エラーを1つ足す（観察 5 の形）。::
+`None` の枝で、同じ文面の内部エラーを直接出す形である。働き方は判断 1 と同じだが、内部エラーを出す行と文面の組み立てが、2か所になる。計測値の `raise` と `internal` が増え、行の検査のために、新しいテストが行の実行役も兼ねることになる（観察 5）。判断 1 の形なら、どれも要らない。
+
+`get_entry_or_fail` を消して、呼び出し元5か所を、行を使う形に変える。::
+引く関数が1つ減る。それでも採らない。5か所は、型と状態しか使わず、`row_last_change` は要らない。変える行が増え、issue の変更と関係のない所に差分が出る。`get_entry_or_fail` は、2行の本体に作り直せば残せる。
+
+内部エラーではなく、利用者向けのエラー（`LinearityErrors`）にする。::
+表にない名前は、プログラムの誤りではなく、コンパイラの誤りである。借用、代入、更新、削除で表にない名前も、内部エラーにしている。同じ状態を、同じ種類のエラーにする。
+
+飛ばす作りを残し、コメントだけを直す。::
+issue の困りごと（入れ忘れが、借用まで見えない）が残る。観察 6 のとおり、変えれば、入れ忘れは何をコンパイルしても見える。
+
+`TAssignTmp` の代入先も、同じ PR で内部エラーにする。::
+判断 3 のとおりである。別の issue の下書きにした。
+
+`lib/LinearityCheck.ml` を、表の操作、式の検査、文の検査に分ける。::
+判断 5 のとおりである。この修正の大きさに見合わない。
+
+== 範囲外
+
+* `lib/LinearityCheck.ml` を分けるリファクタリング。判断 5。
+* `README.md` の「いまの進み具合と、次にやること」節と、`totals.txt`。調整役が、統合のときに書く。
+* 同じファイルのほかの `None` の枝。`tables_are_consistent`（316 行から 318 行）と `check_loop_body`（633 行から 640 行）の `None` は、枝や本体で宣言した変数が片方の表にしかない、という正当な場合である。`initializers_of_temporaries_named_in`（426 行）と `check_later_expression_consumes_no_variable_borrowed_for_earlier_one`（444 行）の `find_opt` は、状態の表の行ではなく、一時変数の初期化の記録と、出現を引いている。
+* 上流 Austral への報告。
+
+== 確かめていないこと
+
+* どのプログラムでも、式が使う名前が表にあることは、証明していない。確かめたのは、リポジトリのプログラム（観察 2、観察 3）と、「式が使う名前の出所」の表のコードの読みだけである。
+* C コンパイラは、nix の gcc だけで試した。この変更は生成する C を変えない（観察 3）ので、clang では試していない。
+* #245 と #250 の変更と重ねた木は、試していない。どちらも、まだ作業中である。
+* `TAssignTmp` の代入先がいまのプログラムで表にあることは、コードを読んだだけである。`None` の枝を内部エラーにしたコンパイラでは、試していない。
+* 上流の Austral の issue と PR は、このセッションから読めなかった（事前調査の `sources_consulted`）。
+* 観察のスクリプトが、期待と違う終了コードを `NG` と出すことは、期待をわざと変えて確かめていない。コードを読んだだけである。
+
+== レビュー
+
+（計画の敵対的な検証と、2回のレビューの後に書く。）
+
+== 実行の記録
+
+（実装の後に書く。）
+
+== セルフレビュー
+
+（実装の後に書く。）
