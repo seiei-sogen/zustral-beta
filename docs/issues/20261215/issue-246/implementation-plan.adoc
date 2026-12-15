@@ -394,4 +394,39 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 === セルフレビュー
 
-段8 で埋める。
+2026-12-15 に、段8 で、実装したエージェントとは別のエージェントが、`+git diff d19e4bc1..HEAD+` とこの計画を初めて読んで行った。
+
+==== 1回目（書いたことが、実物と合っているか）
+
+確かめて、合っていたこと。
+
+* `lib/Stages.ml` の `TCast` のコメントと `lib/TypeCheckExpr.mli` の `check_annotated` の説明は、「判断」の引用と同じである。`lib/Stages.ml` の差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` の差分と、足した行も消した行も同じである。
+* `TCast` を作るのは `lib/TypeCheckExpr.ml` の 957 行と 978 行で、どちらも `check_annotated` の中である。呼ぶ所は、`infer_before_place_types_literal` の `Typecast` の枝、`augment_let_tmp`（`lib/TypingPass.ml` の 207 行）、`augment_initial_assign`（371 行）である。`augment_let_loop_bound` は `infer_with_expected` を使い、`ForBoundNotIndex` で断る。`augment_let_tmp` のコメントの引用も、実物と同じである。
+* 経緯。`gh api` の `commits/<sha>/pulls` で、`fb0dac4a` は PR #136、`a47266b8` は PR #170 のコミットである。PR #170 の `merge_commit_sha` は `cc47cbd0` である。`a47266b8` のメッセージは #124 を挙げ、範囲のキャストを消したことを書く。`test-programs/suites/030-type-errors/115-for-initial-bound-not-index/README.md` も #124 を挙げる。
+* `docs/refactoring-plan.md`。805 行と 870 行の書き足し、13 行、405 行と 541 行の「その後」、#124 を引く 383 行、389 行、405 行、#170 と #30 を引く行がないこと、`docs/refactoring-log.tsv` の 70 行と、23 行だけが「その後」を含むこと。`docs/check-plan.py` の `CLOSED_ON_PURPOSE` と `FIXED`。CI が `check.sh FETCH_HEAD --quick` を実行すること。
+* 単位 1 と単位 2 の、直した後の検査（`grep`、`+git diff --numstat+`、引く番号）を、この木で実行し直した。実行の記録のとおりの出力だった。
+* 観察の記録のスクリプトを、コミット `002fec0e` の変更のない木で再実行した。9 段とも、期待した終了コードで終わった。記録との違いは、見出しのコミット、一時ディレクトリの名前、`measure.sh` の差分の見出しの時刻だけだった。表の一致、場所ごとの数、比べたプログラムの数と違いのなさは、記録と同じだった。記録は、コミット `78541ede` で取ったもののままにした。
+
+見つけたことと、直したこと。
+
+* 観察の記録のスクリプトの説明が、木を「3つ取り出して」と書いていた。実物は、`variant-a` を含めて4つ取り出し、コンパイラは3つで作る。説明を直し、`variant-a` の行を足した。
+* 同じ説明が「全部で 20 分ほどかかる」と書いていた。再実行は、それよりずっと短く終わった。かかる時間は、ビルドのキャッシュによる。数を消し、コンパイラを3回ビルドするので長くかかる、と書いた。
+
+==== 2回目（スクリプトとテストの作り）
+
+`/deslop` に従って、観察のスクリプト3つと、差分のコメントを読んだ。
+
+* 表の検査の `GENERATED_NAME` が、`decl_` と `meth_` の番号も `N` にしていた。6本のプログラムの `main` の本体の、数のリテラルを含む行に、この2つの名前はない（コミット `002fec0e` のコンパイラで C にして、検査と同じ取り出し方で見た）。使われない分岐なので除いた。除いた後、変更のない木（コミット `3bc26862`）で、この木のコンパイラと、段6 で作った探りのコンパイラ（実行の記録の単位 3）に渡して、表のどの行も一致した。
+* そのほかに、要らない検査や分岐は見つからなかった。表の検査の、セルの数と、表とプログラムのファイルの対応を見る2つの検査は、手で書く表の崩れを捕まえる。表の検査が食い違いを見つけることは、実行の記録の単位 3 が、記録を一時的に変えて確かめている。
+* テストは足していない。コメントだけの変更で、それを確かめるテストは、わざとした変更でしか落ちない（単位 1）。
+* 名前は、どれも何をするかを言う。スクリプトは、どれも 200 行に収まる。関数を複数持つ観察のスクリプトは、前例（`docs/issues/20261208/issue-191/observations/check-the-table-of-observations-of-the-plan.py` など）と同じ作りである。
+
+==== 3回目（読み手として、頭から読む）
+
+`+git diff --stat d19e4bc1..HEAD+` のファイルを、すべて読んだ。どれも、計画の「変えるファイル」か、この issue の成果物である。試作の残り、一時ファイルはない。`git status --short --ignored` に出る `__pycache__` などは、`.gitignore` が外している。
+
+issue #246 が求めることは、`TCast` のコメントから「or the `Index` that `LiftControlPass` puts around the bounds of a `for`」の句を消し、コメントがいまの作りを言うことである。差分は、その句を消し、`TCast` を作る型注釈を3つとも挙げる。`for` の範囲の句の代わりに書いた代入の左辺の型と、`check_annotated` の説明と、`docs/refactoring-plan.md` の2行は、「判断」が、エージェントが選んだこととして理由とともに書いている。
+
+計画の本文に、直すことは見つからなかった。範囲を超える変更も、別の issue にするものも、見つからなかった。
+
+所有者の判断が要ることは、見つからなかった。
