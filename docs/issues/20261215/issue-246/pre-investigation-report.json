@@ -1,0 +1,531 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #246: `lib/Stages.ml` の `TCast` のコメントが、`LiftControlPass` が `for` の範囲のまわりに `Index` を置くと書いている（いまは置かない）",
+    "generated_at": "2026-12-15T00:00:00Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-246",
+    "git_ref": "pipe-20261215/issue-246 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe。master の d19e4bc1 と同じ木である。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "`TCast` を作るのはどこか。`for` の範囲は、どの段でどう型が付くか。コメントを直すと、どのファイルと CI の検査に届くか。対象がコメント1つで、読む所が lib/ の数ファイルなので、サブエージェントに渡さず自分で読んだ（エージェントが選んだ）。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "コメントの句は、いつ誰が書いたか。`for` の範囲のキャストは、いつ誰がなぜ消したか。直そうとしている句が、所有者がわざと選んだものかを確かめるために選んだ。"
+      }
+    ],
+    "omitted": "`TCast` を読むだけの枝（lib/LinearityCheck.ml、lib/LiteralTyping.ml、lib/TastUtil.ml、lib/EvaluationOrderDependence.ml、lib/Monomorphize.ml）は、related_files に入れなかった。コメントの変更は、どれの振る舞いも変えない。"
+  },
+  "problem": {
+    "summary": "`lib/Stages.ml` の `Tast.TCast` のドキュメントコメントの最後の句が、`LiftControlPass` が `for` の範囲を `Index` へのキャストで包むと書いている。PR #170 の後の `LiftControlPass` は、範囲を `LetLoopBound` の一時変数へ移すだけで、キャストを作らない。",
+    "scope": "対象は、lib/Stages.ml:577-582 のコメントと、同じ誤りを持つ文書である。コンパイラの振る舞いは変えない。同じコメントの残りの句（型注釈の出どころの一覧）が、代入の左辺の型による注釈を挙げていないことも、隣の誤りとして記録した。`TCast` を読む側の段は、範囲の外である。"
+  },
+  "related_files": [
+    {
+      "path": "lib/Stages.ml",
+      "relevance": "high",
+      "role": "直すコメントがある。`Tast.texpr` の構成子 `TCast` の説明である。",
+      "key_symbols": [
+        {
+          "name": "Tast.TCast",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:577",
+          "note": "`TCast of texpr * ty`。コメントは lib/Stages.ml:578-582。古い句は lib/Stages.ml:581-582。"
+        },
+        {
+          "name": "Tast.TImplicitCast",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:583",
+          "note": "型検査が足すキャスト。コメントの書きぶりの前例である。"
+        },
+        {
+          "name": "AstLC.LetLoopBound",
+          "kind": "constructor",
+          "location": "lib/Stages.ml:192",
+          "note": "`for` の範囲を持つ一時変数の文。コメントは lib/Stages.ml:191。後の段にも同じ構成子がある（lib/Stages.ml:279、lib/Stages.ml:362）。"
+        }
+      ]
+    },
+    {
+      "path": "lib/LiftControlPass.ml",
+      "relevance": "medium",
+      "role": "`for` の範囲を一時変数へ移す。キャストを作らないことの出典である。",
+      "key_symbols": [
+        {
+          "name": "lift の Ast.AFor の枝",
+          "kind": "function branch",
+          "location": "lib/LiftControlPass.ml:111",
+          "note": "下限と上限を `LetLoopBound` の文（lib/LiftControlPass.ml:119、lib/LiftControlPass.ml:124）に移し、`AFor` には `Temporary` を渡す。`Typecast` を作らない。"
+        },
+        {
+          "name": "transform の Ast.Typecast の枝",
+          "kind": "function branch",
+          "location": "lib/LiftControlPass.ml:188",
+          "note": "利用者が書いた `e : T` を、そのまま次の段へ渡すだけである。"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "medium",
+      "role": "`for` の範囲に `Index` の型を付ける。代入の右辺を、左辺の型で注釈する。",
+      "key_symbols": [
+        {
+          "name": "augment_let_loop_bound",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:216",
+          "note": "範囲を `Index` を期待して推論し、合わなければ `ForBoundNotIndex`（lib/TypingPass.ml:223）。`TCast` は作らない。"
+        },
+        {
+          "name": "augment_let_tmp",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:198",
+          "note": "代入の右辺の一時変数が、左辺の型で宣言済みなら、その型で `check_annotated_expr` を呼ぶ（lib/TypingPass.ml:207）。コメント（lib/TypingPass.ml:202-206）が、`let` の型と同じ注釈だと言う（#30）。"
+        },
+        {
+          "name": "declare_assigned_temporary",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:121",
+          "note": "代入の右辺の一時変数を、左辺の型で宣言する。呼ぶのは lib/TypingPass.ml:312 と lib/TypingPass.ml:357。"
+        },
+        {
+          "name": "augment_initial_assign",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:364",
+          "note": "`let` の型で値を注釈する（lib/TypingPass.ml:371）。"
+        },
+        {
+          "name": "check_annotated_expr",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:56",
+          "note": "`TypeCheckExpr.check_annotated` を呼ぶだけの入口。"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml",
+      "relevance": "medium",
+      "role": "`TCast` を新しく作る唯一の関数がある。",
+      "key_symbols": [
+        {
+          "name": "check_annotated",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:941",
+          "note": "リテラルに型を与えるとき（lib/TypeCheckExpr.ml:957）と、書き込みの参照を読み取りの参照に変えるとき（lib/TypeCheckExpr.ml:978）に `TCast` を作る。"
+        },
+        {
+          "name": "infer の Typecast の枝",
+          "kind": "function branch",
+          "location": "lib/TypeCheckExpr.ml:575",
+          "note": "利用者が書いた `e : T` を `check_annotated` に渡す。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv",
+      "relevance": "medium",
+      "role": "lib/Stages.ml の行数（`wc -l`）を記録している。コメントの行数が変われば、記録し直す。",
+      "key_symbols": [
+        {
+          "name": "lib/Stages.ml の行",
+          "kind": "record",
+          "location": "tools/refactoring/expected/metrics.tsv:92",
+          "note": "2列目が行数。数えるのは tools/refactoring/measure.sh:173 の `wc -l`。"
+        }
+      ]
+    },
+    {
+      "path": "docs/refactoring-plan.md",
+      "relevance": "low",
+      "role": "R26 の「結果」が、`TCast` は `for` の両端も表し、`LiftControlPass` がキャストの節で包んでいる、と書いている（docs/refactoring-plan.md:870）。R26 の時点の記録である。",
+      "key_symbols": []
+    },
+    {
+      "path": "test/TypeCheckExprTest.ml",
+      "relevance": "low",
+      "role": "`check_annotated` と `e : T` が、リテラルに `TCast` を付けることを確かめる（test/TypeCheckExprTest.ml:134-135）。コメントの主張のうち、残る句の一部の出典である。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/030-type-errors/115-for-initial-bound-not-index/zustral-stderr.txt",
+      "relevance": "low",
+      "role": "下限が `Index` でないときのエラーを固定する。上限は 117-for-final-bound-not-index。範囲の型を、キャストではなく `augment_let_loop_bound` が検査することに頼るテストである。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "LiftControlPass",
+      "path": "lib/LiftControlPass.ml",
+      "responsibility": "制御の文の式を一時変数へ移す。`for` の範囲は `LetLoopBound`、代入の右辺は `LetTmp` に移す。型は付けない。",
+      "collaborators": [
+        "lib/DesugarPaths.ml",
+        "lib/TypingPass.ml"
+      ]
+    },
+    {
+      "component": "TypingPass",
+      "path": "lib/TypingPass.ml",
+      "responsibility": "文ごとの型付け。`LetLoopBound` に `Index` の型を付け、代入の右辺と `let` の値を型注釈として `check_annotated` に渡す。",
+      "collaborators": [
+        "lib/TypeCheckExpr.ml"
+      ]
+    },
+    {
+      "component": "TypeCheckExpr.check_annotated",
+      "path": "lib/TypeCheckExpr.ml",
+      "responsibility": "型注釈の3つの働き（リテラルに型を与える、書き込みの参照を読み取りの参照に変える、型が期待される位置として推論する）を行い、前の2つのときだけ `TCast` を作る。",
+      "collaborators": [
+        "lib/LiteralTyping.ml",
+        "lib/TypingPass.ml"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "`TCast` は、型注釈が式を変えたことを表す型付きの木の節である。作るのは `TypeCheckExpr.check_annotated` だけである。`check_annotated` に型注釈を渡すのは、利用者の `e : T`（lib/TypeCheckExpr.ml:576）、`let` の型（lib/TypingPass.ml:371）、代入の左辺の型（lib/TypingPass.ml:207）の3か所である。`for` の範囲は、`LetLoopBound` の一時変数になり、`augment_let_loop_bound` が `Index` の型を付ける。キャストの節は通らない。",
+    "key_concepts": [
+      {
+        "name": "TCast",
+        "meaning": "型注釈が、リテラルに型を与えたか、書き込みの参照を読み取りの参照に変えたことを表す節。C ではキャストになる（lib/Monomorphize.ml:249 で `MCast` になる）。",
+        "evidence": "lib/Stages.ml:577"
+      },
+      {
+        "name": "LetLoopBound",
+        "meaning": "`for` の下限か上限を持つ一時変数の文。型検査で `Index` の `TLetTmp` になる。",
+        "evidence": "lib/Stages.ml:192"
+      },
+      {
+        "name": "代入の右辺の注釈",
+        "meaning": "代入の右辺は `LetTmp` の一時変数に移され、その一時変数は左辺の型で宣言される。右辺は、その型を型注釈として検査される（#30）。",
+        "evidence": "lib/TypingPass.ml:202"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "`for i from a to b do ... end for;` を含むソース",
+        "steps": [
+          {
+            "location": "lib/LiftControlPass.ml:111",
+            "symbol": "lift（Ast.AFor）",
+            "action": "a と b を、`LetLoopBound (tmp, InitialLoopBound, a)` と `LetLoopBound (tmp, FinalLoopBound, b)` に移す。`AFor` の範囲は `Temporary`。キャストは作らない。"
+          },
+          {
+            "location": "lib/DesugarPaths.ml:117",
+            "symbol": "transform_stmt（LetLoopBound）",
+            "action": "式だけを変換して、`LetLoopBound` のまま渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:157",
+            "symbol": "augment_stmt の LetLoopBound の枝",
+            "action": "`augment_let_loop_bound` を呼ぶ。"
+          },
+          {
+            "location": "lib/TypingPass.ml:219",
+            "symbol": "augment_let_loop_bound",
+            "action": "`Index` を期待して推論する。リテラルが `Index` に合うか、型が `Index` なら `TLetTmp (tmp, Index, value)`（lib/TypingPass.ml:221-222）。そうでなければ `ForBoundNotIndex`（lib/TypingPass.ml:223）。"
+          }
+        ],
+        "result": "`for` の範囲は `Index` の型の一時変数になる。`TCast` は現れない。"
+      },
+      {
+        "trigger": "`TCast` が作られる経路",
+        "steps": [
+          {
+            "location": "lib/TypeCheckExpr.ml:575",
+            "symbol": "infer（Typecast）",
+            "action": "利用者が書いた `e : T` を、型を解析して `check_annotated` に渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:371",
+            "symbol": "augment_initial_assign",
+            "action": "`let` の型で、値を `check_annotated_expr` に渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:207",
+            "symbol": "augment_let_tmp",
+            "action": "左辺の型で宣言済みの一時変数（代入の右辺）なら、その型で `check_annotated_expr` に渡す。"
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:956",
+            "symbol": "check_annotated",
+            "action": "注釈がリテラルに型を与えるなら `TCast (expr', target_type)`（lib/TypeCheckExpr.ml:957）。書き込みの参照を同じ型と領域の読み取りの参照にするなら `TCast`（lib/TypeCheckExpr.ml:978）。ほかは式をそのまま返すか、型のエラー。"
+          }
+        ],
+        "result": "`TCast` の出どころは、`e : T`、`let` の型、代入の左辺の型の3つである。lib/TypeReplace.ml:65 と lib/EvaluationOrderOfExpression.ml:61 は、既にある `TCast` を組み直すだけである。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "issue の「期待する動き」は、古い句を消すことだけを言う。消した後の文は、注釈の出どころを `e : T` と `let` の型の2つだけ挙げる。代入の左辺の型による注釈（#30）も `TCast` を作りうるので、文は、なお出どころを言い尽くさない。句を消すだけにするか、代入を足すかは、段3が選ぶ。",
+        "evidence": [
+          "lib/Stages.ml:580",
+          "lib/TypingPass.ml:202",
+          "lib/TypingPass.ml:207"
+        ]
+      },
+      {
+        "description": "lib/Stages.ml の行数が変わると、tools/refactoring/expected/metrics.tsv の行数の列が合わなくなり、`measure.sh` の検査が落ちる。コメントの行数を変えない書き方にするか、`measure.sh --record` で記録し直す。",
+        "evidence": [
+          "tools/refactoring/expected/metrics.tsv:92",
+          "tools/refactoring/measure.sh:173"
+        ]
+      },
+      {
+        "description": "lib/Stages.ml の行を引く前の事前調査（docs/issues/20261208/issue-191/pre-investigation-report.json:772 など）は、`meta.git_ref` の木で行を読むので、行がずれても検査は壊れない。",
+        "evidence": [
+          "docs/issues/20261208/issue-191/check-that-cited-paths-and-lines-exist.py:11"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "古い句「or the `Index` that `LiftControlPass` puts around the bounds of a `for`」は、PR #136 のコミット fb0dac4a（R26 の 5/6、`let` の型注釈をキャストの節ではなく検査する型として運ぶ）で書かれた。",
+        "rationale": "その時点の `LiftControlPass` は、範囲を `Typecast (transform initial, idx)` で包んでいた。句は、当時は正しかった。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/commit/fb0dac4a1f17a60070b2ad01b9805209c3a2fd2e",
+            "supports": "lib/Stages.ml の差分が、コメントの4行を足している。コミットメッセージは R26 の 5/6 で、`check_annotated` を置いた作業である。"
+          },
+          {
+            "source": "docs/refactoring-plan.md:870",
+            "supports": "R26 の結果が、`TCast` は利用者が書いた型注釈と `for` の両端を表し、両端を型として運ぶには型の付いた一時変数の節が要るが「行っていない」と書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-2",
+        "decision": "`for` の範囲のキャストは、PR #170 のコミット a47266b8 で消え、`LetLoopBound` に置き換わった。コメントは直されなかった。",
+        "rationale": "キャストが範囲の型の検査より先に「Cannot cast to Index from Bool」で止まり、範囲のエラー（位置と、どちらの端か）に届かなかったからである。直し方として、端を `LetLoopBound` の一時変数にし、`Index` を期待して型を付け、ほかの型なら `ForBoundNotIndex` にした。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/commit/a47266b8e37dc07331355c1331db56891a963a76",
+            "supports": "コミットメッセージの「原因」と「直し方」が、キャストを消して `LetLoopBound` にした理由を書いている（#144 #31 #93 #163 #124）。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/commit/cc47cbd082c9dc4e4595d9c42af098dc55c5327e",
+            "supports": "PR #170 のスカッシュの差分で、lib/LiftControlPass.ml の `Typecast (transform initial, idx)` が消え、lib/Stages.ml の `TCast` のコメントは変わっていない。"
+          },
+          {
+            "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:409",
+            "supports": "#170 の記録の Y10 の行が、`for i from true to 10` のエラーが位置のないキャストのエラーだったのを、端のエラーにしたと書いている。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "コメントの古い句も、キャストを消したことも、所有者がわざと選んだものではない。",
+        "rationale": "句を書いたのも、キャストを消したのも、作業役のエージェントのコミットである（コミットは所有者のアカウントで記録されている）。PR #136 と #170 の本文とコメントに、`for` の範囲のキャストや `TCast` のコメントに触れた所有者の発言はない。issue #246 は、#191 の作業でエージェントが見つけて立てた文書の不具合で、案は1つ（句を消す）である。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/246",
+            "supports": "本文の「経緯」が、#191 の作業で見つけたと書く。末尾が「Generated by Claude Code」。コメントはない。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:350",
+            "supports": "#191 の計画が、#246 を「文書の不具合」として別の issue にしたと書く。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "本文、会話のコメントに、`LetLoopBound`、`TCast`、範囲のキャストを含む行はない。レビューのコメントは 0 件。"
+          }
+        ],
+        "reasoning": "所有者の判断の記録を探した範囲（PR #136、#170 の本文とコメント、issue #246、README）に、この句やキャストについての発言がない。記録がないことからの推論なので supported とした。",
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "代入の右辺を、左辺の型で型注釈として検査する（`TCast` を作りうる3つ目の出どころ）。",
+        "rationale": "issue #30（代入では、書き込みの参照を読み取りの参照に変換しない。closed）を直すために、代入の右辺も `let` の値と同じく注釈として扱う。コメント lib/TypingPass.ml:202-206 が、そう書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "lib/TypingPass.ml:202",
+            "supports": "右辺の一時変数は左辺の型で宣言され、その型が `let` の型と同じく右辺を注釈する、書き込みの参照はここでも読み取りの参照になる（#30）、と書く。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/30",
+            "supports": "題が「代入では、書き込みの参照を読み取りの参照に変換しない」で、closed である。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git blame、git log -S（この木は aa0783e3 で浅く切れている）と、gh api の commits",
+        "status": "searched",
+        "scope": "`git blame -L 577,582 lib/Stages.ml`、`git log -S'puts around the bounds'`、`git log -S'LetLoopBound' -- lib/LiftControlPass.ml`。浅い境界より前は、PR #136 と #170 のコミットの差分を gh api で1つずつ見た。共有の .git を書き換えないよう、`git fetch --unshallow` はしなかった（エージェントが選んだ）。",
+        "result_or_reason": "句を足したのは fb0dac4a（PR #136）。キャストを消して `LetLoopBound` を足したのは a47266b8（PR #170）。cc47cbd0 の差分で、コメントは変わっていない。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "issue #246 の本文とコメント、issue #30 と #144 の題と状態、PR #136 と #170 の本文、会話のコメント、レビューのコメント。",
+        "result_or_reason": "issue #246 にコメントはない。PR の本文とコメントに、範囲のキャストや `TCast` のコメントに触れた行はない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、AGENTS.md、docs/refactoring-plan.md、docs/llm/plan-fix-all-open-bug-issues-20261117.md、docs/issues/20261201/issue-192/fix-plan.adoc、docs/issues/20261208/issue-191/。検索語は `TCast`、`LetLoopBound`、`puts around`、`Index`、キャスト。",
+        "result_or_reason": "docs/refactoring-plan.md:870 が、R26 の時点の作り（範囲をキャストで包む）を書いている。#191 の記録が、#246 を立てた経緯を書いている。README.md:123 が、#246 を「次にやること」に挙げている。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "このリポジトリの作業に、チャットの記録はない。このセッションからも読めない。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "直すのはソースのコメントで、実行時の振る舞いは変わらない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "コンパイラは手元で動く道具で、エラーを集める仕組みがない。コメントの変更はエラーを変えない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測はなく、コメントの変更に関係しない。"
+      }
+    ],
+    "confidence_summary": "句がいつ書かれ、いつ古くなったか（why-1、why-2）は、コミットの差分とメッセージで確かである。所有者が選んでいないこと（why-3）は、記録に発言がないことからの判断である。代入の注釈も `TCast` を作りうること（why-4）はコードとコメントで確かだが、実際に `TCast` が出る入力は実行して確かめていない。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "lib/Stages.ml のコードコメントは英語で書かれている。直す句も英語で書く。文書、コミットメッセージは日本語で書く。",
+      "evidence": "lib/Stages.ml:578"
+    },
+    {
+      "type": "convention",
+      "description": "lib/Stages.ml の行数が変わるコミットでは、`tools/refactoring/measure.sh --record` で記録し直す。",
+      "evidence": "tools/refactoring/expected/metrics.tsv:92"
+    },
+    {
+      "type": "convention",
+      "description": "文書とコミットメッセージは日本語で書く。この実行の決まりで、コミットメッセージの1行目は `#246 何をどうするか` にし、モデルの名前を書かない。",
+      "evidence": "AGENTS.md:67"
+    },
+    {
+      "type": "convention",
+      "description": "行番号で引かれている文書に行を足さない。docs/refactoring-plan.md は、ほかの文書から行番号で引かれうる。",
+      "evidence": "docs/refactoring-plan.md:870"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "構成子のドキュメントコメント",
+      "description": "`Tast` の構成子の説明は、構成子の直後の `(** ... *)` に、何を表すかと、誰が作るかを英語の平叙文で書く。",
+      "examples": [
+        "lib/Stages.ml:584",
+        "lib/Stages.ml:575"
+      ],
+      "applies_to": "`TCast` のコメントの書き直し。"
+    },
+    {
+      "name": "代入を注釈として説明するコメント",
+      "description": "代入の右辺を `let` の値と同じ注釈として説明する前例がある。",
+      "examples": [
+        "lib/TypingPass.ml:202",
+        "lib/TypingPass.ml:366"
+      ],
+      "applies_to": "注釈の出どころに代入を足す場合の言い回し。"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "lib/Stages.ml:581-582 の「or the `Index` that `LiftControlPass` puts around the bounds of a `for`」を消す。",
+      "basis": [
+        "why-2",
+        "lib/LiftControlPass.ml:111",
+        "lib/TypingPass.ml:216"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "残す文の注釈の出どころに、代入の左辺の型（右辺を注釈する）を足すことを検討する。足せば、コメントが `TCast` の出どころを言い尽くす。足さなければ、issue の「期待する動き」どおりの最小の変更になる。段3が選ぶ。",
+      "basis": [
+        "why-4",
+        "lib/TypingPass.ml:207"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "preserve",
+      "description": "コメントの最初の文（リテラルに型を与えたか、書き込みの参照を読み取りの参照に変えた）は、`check_annotated` の2つの `TCast`（lib/TypeCheckExpr.ml:957、lib/TypeCheckExpr.ml:978）と合っている。残す。",
+      "basis": [
+        "lib/TypeCheckExpr.ml:957",
+        "lib/TypeCheckExpr.ml:978"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "avoid",
+      "description": "docs/refactoring-plan.md:870 は R26 の時点の結果の記録である。書き直さない。触るなら、既にある行の末尾に、#170 で `LetLoopBound` が入って範囲のキャストがなくなったことを足すだけにする。",
+      "basis": [
+        "why-1",
+        "docs/refactoring-plan.md:870"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "コメントの行数が変わると、`measure.sh` の検査（CI）が metrics.tsv の lib/Stages.ml の行で落ちる。",
+      "basis": [
+        "tools/refactoring/expected/metrics.tsv:92",
+        "tools/refactoring/measure.sh:173"
+      ],
+      "confidence": "direct"
+    }
+  ],
+  "open_questions": [
+    "代入の右辺がリテラルのとき（例 `x := 300;`、`x: Nat16`）、型付きの木に `TCast` が出て、C に `((au_nat16_t) 300)` のようなキャストが出るか。影響: 出るなら、コメントの出どころの一覧に代入を足す理由が実物で示せる。出ないなら、`LiteralTyping.annotation_types_literal` の条件が代入では成り立たないことになり、書く文が変わる。調べた範囲: コードを読んだだけである（lib/TypingPass.ml:207 が `check_annotated_expr` を呼ぶ）。次の確認先: 段2 で `nix-shell --command 'make'` の後、`let x: Nat16 := 0; x := 300;` を含むプログラムを `./zustral` でコンパイルし、出た C を見る。",
+    "コメントの行数を変えずに書けるか、`measure.sh --record` が要るか。影響: 要るなら、コミットに tools/refactoring/expected/metrics.tsv の変更が入る。調べた範囲: 行数の列が `wc -l` であること（tools/refactoring/measure.sh:173）。次の確認先: 段6 で直した後に `nix-shell --command 'tools/refactoring/measure.sh'` を実行する。",
+    "docs/refactoring-plan.md:870 の「行っていない」に、#170 で済んだことを書き足すか。影響: 書き足さなければ、R26 の記録を読む人が、いまも範囲がキャストで包まれていると読む。調べた範囲: 行の内容と、書いたコミット（浅い境界の aa0783e3。もとは R26 の作業）。次の確認先: 段3 が、ほかの文書がこの行を行番号で引いているかを `grep -rn 'refactoring-plan' docs README.md` で見てから決める。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "lib/Stages.ml:577",
+      "reason": "直すコメントそのものである。"
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml:941",
+      "reason": "`TCast` を作る唯一の関数で、コメントの主張を確かめる出典である。"
+    },
+    {
+      "path": "lib/TypingPass.ml:198",
+      "reason": "代入の右辺の注釈。コメントに足すかを決める所である。"
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv:92",
+      "reason": "行数が変われば記録し直す所である。"
+    }
+  ]
+}
