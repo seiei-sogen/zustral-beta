@@ -229,9 +229,9 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 === 単位 3: 全体の検査
 
-* [ ] コミットした後の、変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
-* [ ] 同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` を実行して、違うプログラムがない。CI は、直前に `git fetch` をして、`FETCH_HEAD` を渡す。`FETCH_HEAD` は作業ツリーごとにあり、この作業ツリーにはないので、手元では base のコミットを渡す。
-* [ ] 計画を asciidoctor で変換して、警告がない。
+* [x] コミットした後の、変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [x] 同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` を実行して、違うプログラムがない。CI は、直前に `git fetch` をして、`FETCH_HEAD` を渡す。`FETCH_HEAD` は作業ツリーごとにあり、この作業ツリーにはないので、手元では base のコミットを渡す。
+* [x] 計画を asciidoctor で変換して、警告がない。
 
 == 別の issue にするもの
 
@@ -372,7 +372,25 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 === 実行の記録
 
-段6（実装）で埋める。
+2026-12-15 に、段6（実装）で実行した。計画と実物の食い違いは、なかった。計測値は変わらず、`measure.sh --record` は実行していない。
+
+単位 1（コミット `02ee42d0`）。::
+* 直す前（`d19e4bc1` の木と同じ `lib/`）に、`grep -n 'LiftControlPass' lib/Stages.ml` が 581 行を出し、`grep -c 'right-hand side of an assignment' lib/TypeCheckExpr.mli` が 0 を出した。
+* `the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` を `git apply` で当て、`lib/TypeCheckExpr.mli` の2行を「判断」の3行にした。直した後、1つ目の `grep` は何も出さず、2つ目は 1 を出した。
+* `nix-shell --command 'make'` が通り、`tools/refactoring/measure.sh` は `match metrics.tsv` で終わった。`+git diff d19e4bc1 --stat -- lib cli bin+` は、`lib/Stages.ml` と `lib/TypeCheckExpr.mli` の2つだけを出した。
+* コミットした後の変更のない木（`02ee42d0`）で、`run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。
+
+単位 2（コミット `0f08eed5`）。::
+* 直す前に、`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらにも「その後、#124 を直したときに」はなかった。
+* 2行の末尾に「判断」の文を足した。同じ `grep` は、同じ2行を出し、2行とも「その後、#124 を直したときに」を含んだ。`+git diff --numstat d19e4bc1 -- docs/refactoring-plan.md+` は `2 2` を出した。`+git diff -U0 d19e4bc1 -- docs/refactoring-plan.md | grep -o '#[0-9]*' | sort -u+` は `#124` だけを出し、`+git show d19e4bc1:docs/refactoring-plan.md | grep -c '#124'+` は 1 以上だった。
+
+単位 3（コミット `0f08eed5` の変更のない木）。::
+* `run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。
+* `tools/refactoring/check.sh d19e4bc1 --quick` は、終了コード 0 で終わった。`equivalence with d19e4bc1` の段は、違うプログラムを出さなかった。ほかの段も `ok` だった。
+* 観察の表のスクリプトを、この木のコンパイラ（`--compiler ./zustral`）と、この木に探りのパッチを当てて一時ディレクトリで作ったコンパイラ（`--probe-compiler`）で実行した。どの行も一致し、終了コード 0 で終わった。
+* スクリプトが見つけられることを確かめた。表の `LetTypeAnnotatesLiteral` の探りの記録を、一時的に `no TCast` に変えて実行すると、その1つを `NG` と出して、終了コード 1 で終わった。変更は `git checkout` で戻した。
+
+この記録を書いた後に、計画を asciidoctor で変換して、警告がないことを確かめた。
 
 === セルフレビュー
 
