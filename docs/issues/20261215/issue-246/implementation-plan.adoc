@@ -20,7 +20,7 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 
 == 終わりの条件
 
-. `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。`TypeCheckExpr.check_annotated` の説明（`lib/TypeCheckExpr.mli`）も、同じ型注釈を挙げる。
+. `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。`TypeCheckExpr.check_annotated` の説明（`lib/TypeCheckExpr.mli`）も、同じ型注釈を挙げる。同じファイルの `TypeCheckExpr.check` の説明は、代入を挙げない。
 . `docs/refactoring-plan.md` の、範囲をキャストで包むと書いた2行が、その後に変わったことを言う。行は増やさない。足す文は、このファイルがまだ引いていない issue の番号を引かない（`docs/check-plan.py` の指摘を増やさない）。
 . コンパイラの振る舞いが変わらない。base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）で、違うプログラムがない。
 . `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。計測値の記録は、書き直さずに通る。
@@ -146,8 +146,9 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 * `TCast` のコメントを直すと、2つの説明が、`TCast` を作る型注釈を違う数だけ挙げることになる。同じ事実なので、同じ PR でそろえる。
 * `.mli` の行は、計測値（`tools/refactoring/expected/metrics.tsv`）に入らない。1行増えても、記録は変わらない。
 * 書き方は、新しい `TCast` のコメントと `augment_let_tmp` のコメントに合わせた。
+* 同じファイルの `check` の説明（37 行から）は、`check` が型を検査する位置に、代入を挙げていた。代入の右辺は、上のとおり `check_annotated` を通り、`check` を通らない（`check` を呼ぶのは、`return` の値と定数だけ）。2つの説明が代入について食い違うので、`check` の説明から「of an assignment,」を除く。行の数は変えない。
 
-誰が決めたか。エージェントが選んだ（計画の2回目のレビューで足した）。issue は、この説明に触れていない。
+誰が決めたか。エージェントが選んだ（`check_annotated` の説明は計画の2回目のレビューで、`check` の説明は実装の敵対的な検証で足した）。issue は、この2つの説明に触れていない。
 
 === `docs/refactoring-plan.md`
 
@@ -179,7 +180,7 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 変えるファイルは、次のとおりである。
 
 * `lib/Stages.ml`: `TCast` のコメントの2行。
-* `lib/TypeCheckExpr.mli`: `check_annotated` の説明の最初の文（2行が3行になる）。
+* `lib/TypeCheckExpr.mli`: `check_annotated` の説明の最初の文（2行が3行になる）と、`check` の説明の2行目（行の数は変わらない）。
 * `docs/refactoring-plan.md`: 805 行と 870 行の末尾。
 * `docs/issues/20261215/issue-246/`: この計画と、観察と、その記録。
 
@@ -218,8 +219,9 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 * [x] 最初の検査。`grep -n 'LiftControlPass' lib/Stages.ml` が、`TCast` のコメントの行を出す。直した後は、何も出ない。テストは足さない。コメントは振る舞いでなく、それを確かめるテストは、わざとした変更でしか落ちない。代入の左辺の型が `TCast` を作ることは、観察 1 と 2 が実物で示している。
 * [x] 最初の検査（説明）。`grep -c 'right-hand side of an assignment' lib/TypeCheckExpr.mli` が 0 を出す。直した後は 1 を出す。
+* [x] 最初の検査（`check` の説明。実装の敵対的な検証で足した）。`+sed -n '37,41p' lib/TypeCheckExpr.mli | grep -c 'of an assignment'+` が 1 を出す。直した後は 0 を出す。
 * [x] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。`lib/TypeCheckExpr.mli` の `check_annotated` の説明の最初の2行（51 行と 52 行。`(** Type check an expression` で始まる行と、その次の行）を、「判断」の最初の3行にする。その後の行は変えない。新しく作るファイルはない。
-* [x] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`+git diff d19e4bc1 -- lib cli bin+` が、この2つのコメントだけである（`lib/Stages.ml` の2行と、`lib/TypeCheckExpr.mli` の2行を3行にしたもの）。
+* [x] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`+git diff d19e4bc1 -- lib cli bin+` が、この2つのコメントだけである（`lib/Stages.ml` の2行と、`lib/TypeCheckExpr.mli` の2行を3行にしたもの）。実装の敵対的な検証の後は、`check` の説明の1行が加わる。
 
 === 単位 2: `docs/refactoring-plan.md` の2行に書き足す
 

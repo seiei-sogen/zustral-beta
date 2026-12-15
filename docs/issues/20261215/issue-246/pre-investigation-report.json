@@ -80,8 +80,8 @@
         {
           "name": "augment_let_tmp",
           "kind": "function",
-          "location": "lib/TypingPass.ml:198",
-          "note": "代入の右辺の一時変数が、左辺の型で宣言済みなら、その型で `check_annotated_expr` を呼ぶ（lib/TypingPass.ml:207）。コメント（lib/TypingPass.ml:202-206）が、`let` の型と同じ注釈だと言う（#30）。"
+          "location": "lib/TypingPass.ml:199",
+          "note": "代入の右辺の一時変数が、左辺の型で宣言済みなら、その型で `check_annotated_expr` を呼ぶ（lib/TypingPass.ml:207）。コメント（lib/TypingPass.ml:203-206）が、`let` の型と同じ注釈だと言う（#30）。"
         },
         {
           "name": "declare_assigned_temporary",
@@ -198,7 +198,7 @@
       {
         "name": "代入の右辺の注釈",
         "meaning": "代入の右辺は `LetTmp` の一時変数に移され、その一時変数は左辺の型で宣言される。右辺は、その型を型注釈として検査される（#30）。",
-        "evidence": "lib/TypingPass.ml:202"
+        "evidence": "lib/TypingPass.ml:203"
       }
     ],
     "flows": [
@@ -260,7 +260,7 @@
         "description": "issue の「期待する動き」は、古い句を消すことだけを言う。消した後の文は、注釈の出どころを `e : T` と `let` の型の2つだけ挙げる。代入の左辺の型による注釈（#30）も `TCast` を作りうるので、文は、なお出どころを言い尽くさない。句を消すだけにするか、代入を足すかは、段3が選ぶ。",
         "evidence": [
           "lib/Stages.ml:580",
-          "lib/TypingPass.ml:202",
+          "lib/TypingPass.ml:203",
           "lib/TypingPass.ml:207"
         ]
       },
@@ -346,11 +346,11 @@
       {
         "id": "why-4",
         "decision": "代入の右辺を、左辺の型で型注釈として検査する（`TCast` を作りうる3つ目の出どころ）。",
-        "rationale": "issue #30（代入では、書き込みの参照を読み取りの参照に変換しない。closed）を直すために、代入の右辺も `let` の値と同じく注釈として扱う。コメント lib/TypingPass.ml:202-206 が、そう書いている。",
+        "rationale": "issue #30（代入では、書き込みの参照を読み取りの参照に変換しない。closed）を直すために、代入の右辺も `let` の値と同じく注釈として扱う。コメント lib/TypingPass.ml:203-206 が、そう書いている。",
         "confidence": "direct",
         "evidence": [
           {
-            "source": "lib/TypingPass.ml:202",
+            "source": "lib/TypingPass.ml:203",
             "supports": "右辺の一時変数は左辺の型で宣言され、その型が `let` の型と同じく右辺を注釈する、書き込みの参照はここでも読み取りの参照になる（#30）、と書く。"
           },
           {
@@ -451,7 +451,7 @@
       "name": "代入を注釈として説明するコメント",
       "description": "代入の右辺を `let` の値と同じ注釈として説明する前例がある。",
       "examples": [
-        "lib/TypingPass.ml:202",
+        "lib/TypingPass.ml:203",
         "lib/TypingPass.ml:366"
       ],
       "applies_to": "注釈の出どころに代入を足す場合の言い回し。"
@@ -520,7 +520,7 @@
       "reason": "`TCast` を作る唯一の関数で、コメントの主張を確かめる出典である。"
     },
     {
-      "path": "lib/TypingPass.ml:198",
+      "path": "lib/TypingPass.ml:199",
       "reason": "代入の右辺の注釈。コメントに足すかを決める所である。"
     },
     {

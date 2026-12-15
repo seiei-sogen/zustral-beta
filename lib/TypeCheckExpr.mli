@@ -35,7 +35,7 @@ val make_constant_value_ctx : module_name -> env -> Error.place -> identifier li
 val infer : expr_ctx -> aexpr -> texpr
 
 (** Type check an expression that stands where a type is expected: the value
-    of a `return`, of an assignment, of a constant. The expected type fixes
+    of a `return`, of a constant. The expected type fixes
     the type variables that the expression leaves open, and the type of the
     result has to match it. An integer literal has to fit it instead, and
     stays a literal. *)
