@@ -4,17 +4,17 @@
 #   measure.sh            compare with expected/
 #   measure.sh --record   rewrite expected/ from the current tree
 #   measure.sh --self-test
-#                         check the patterns of the columns io, names and state against
-#                         the sample lines in samples/ (every other mode does
-#                         this first, and stops if a sample disagrees)
+#                         check the patterns of the columns raise, io, names, state and
+#                         planstate against the sample lines in samples/ (every other mode
+#                         does this first, and stops if a sample disagrees)
 #   measure.sh --tree DIR print the totals of the tree at DIR; nothing is compared
 #                         or recorded (--tree . prints the totals of this checkout)
 #
 # The numbers of the time the plan was made (baseline/totals.txt) are counted
 # with --tree, on the tree of commit b3aa759. That tree has no cli/: the edge
-# was lib/Cli*.ml, so move those files to cli/ first, for coreio to mean the same.
+# was lib/Cli*.ml, so move those files and their interfaces to cli/ first, for coreio to mean the same.
 #   git archive b3aa759 lib bin | tar -x -C "$D"
-#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D/cli/"
+#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D"/lib/Cli*.mli "$D/cli/"
 #   measure.sh --tree "$D"
 # Fragile matches (a catch-all arm over a variant type) are not counted here any
 # more: they are an error of the build (warning 4 in lib/dune and cli/dune). The
@@ -61,6 +61,13 @@ count_type_strings() { # file
     END { print n + 0 }
   ' "$ROOT/$1"
 }
+
+# Places that raise: raise_error, the helper of each category in lib/Error.mli (type_error,
+# c_compiler_error, ...), internal_err, ok_or_raise (the error of a result), failwith, raise,
+# assert false. The name of a helper or of raise ends at a space, a parenthesis or the end of
+# the line: the arguments of a call can start on the next line.
+RAISE_PATTERN='raise_error|ok_or_raise|internal_err|failwith|assert false'
+RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint|generic|c_compiler)_error|raise)( |$|\()'
 
 # Input, output and process control. Printing into a string or a buffer
 # (Printf.sprintf, Format.asprintf, Printf.bprintf) is neither, and a printer
@@ -133,10 +140,11 @@ PLAN_STATE_PATTERN+='|^let [a-z_]+ *(: *[A-Za-z_.]+ *)?= *Buffer\.create'
 # column must give it: count or skip.
 self_test() {
   local column verdict line got bad=0 n=0
-  for column in io names state planstate; do
+  for column in raise io names state planstate; do
     while IFS=$'\t' read -r verdict line; do
       [[ -z $verdict || $verdict == \#* ]] && continue
       case $column in
+        raise) got=$(grep -cE -- "$RAISE_PATTERN" <<< "$line") ;;
         io) got=$(grep -cE -- "$IO_PATTERN" <<< "$line") ;;
         names) got=$(name_lines <<< "$line" | wc -l) ;;
         state) got=$(grep -cE -- "$STATE_PATTERN" <<< "$line") ;;
@@ -152,8 +160,7 @@ self_test() {
 }
 
 # One row per file. Columns:
-#   raise     places that raise: raise_error, type_error and the other helpers of a category, internal_err,
-#             ok_or_raise (the error of a result), failwith, raise, assert false
+#   raise     places that raise (RAISE_PATTERN above)
 #   internal  a state the code believes cannot happen: internal_err, or the same error built as a
 #             value, Error (Internal ...)
 #   adhoc     errors with no name: err with a bare string. R11 removed err, so this stays at 0
@@ -171,7 +178,7 @@ metrics() {
   sources | while read -r f; do
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$f" \
       "$(wc -l < "$ROOT/$f")" \
-      "$(count 'raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false' "$f")" \
+      "$(count "$RAISE_PATTERN" "$f")" \
       "$(count '(^|[^_a-zA-Z])try($|[^_a-zA-Z])|adorn_error_with_[a-z_]+|with_errors' "$f")" \
       "$(count "$STATE_PATTERN" "$f")" \
       "$(count "$IO_PATTERN" "$f")" \

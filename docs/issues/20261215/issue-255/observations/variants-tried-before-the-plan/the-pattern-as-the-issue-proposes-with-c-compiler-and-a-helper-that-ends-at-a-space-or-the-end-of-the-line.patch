@@ -1,0 +1,98 @@
+diff --git a/tools/refactoring/measure.sh b/tools/refactoring/measure.sh
+index 4d385f8..c9fd8ba 100755
+--- a/tools/refactoring/measure.sh
++++ b/tools/refactoring/measure.sh
+@@ -4,17 +4,17 @@
+ #   measure.sh            compare with expected/
+ #   measure.sh --record   rewrite expected/ from the current tree
+ #   measure.sh --self-test
+-#                         check the patterns of the columns io, names and state against
+-#                         the sample lines in samples/ (every other mode does
+-#                         this first, and stops if a sample disagrees)
++#                         check the patterns of the columns raise, io, names, state and
++#                         planstate against the sample lines in samples/ (every other mode
++#                         does this first, and stops if a sample disagrees)
+ #   measure.sh --tree DIR print the totals of the tree at DIR; nothing is compared
+ #                         or recorded (--tree . prints the totals of this checkout)
+ #
+ # The numbers of the time the plan was made (baseline/totals.txt) are counted
+ # with --tree, on the tree of commit b3aa759. That tree has no cli/: the edge
+-# was lib/Cli*.ml, so move those files to cli/ first, for coreio to mean the same.
++# was lib/Cli*.ml, so move those files and their interfaces to cli/ first, for coreio to mean the same.
+ #   git archive b3aa759 lib bin | tar -x -C "$D"
+-#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D/cli/"
++#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D"/lib/Cli*.mli "$D/cli/"
+ #   measure.sh --tree "$D"
+ # Fragile matches (a catch-all arm over a variant type) are not counted here any
+ # more: they are an error of the build (warning 4 in lib/dune and cli/dune). The
+@@ -62,6 +62,12 @@ count_type_strings() { # file
+   ' "$ROOT/$1"
+ }
+ 
++# Places that raise: raise_error, the helper of each category in lib/Error.mli (type_error,
++# c_compiler_error, ...), internal_err, ok_or_raise (the error of a result), failwith, raise,
++# assert false. The name of a helper or of raise ends at a space, a parenthesis or the end of
++# the line: the arguments of a call can start on the next line.
++RAISE_PATTERN='raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic|c_compiler)_error(_at)?( |$)|internal_err|failwith|(^|[^_a-zA-Z])raise |assert false'
++
+ # Input, output and process control. Printing into a string or a buffer
+ # (Printf.sprintf, Format.asprintf, Printf.bprintf) is neither, and a printer
+ # that writes to the formatter it is given (Format.fprintf) does what its
+@@ -133,10 +139,11 @@ PLAN_STATE_PATTERN+='|^let [a-z_]+ *(: *[A-Za-z_.]+ *)?= *Buffer\.create'
+ # column must give it: count or skip.
+ self_test() {
+   local column verdict line got bad=0 n=0
+-  for column in io names state planstate; do
++  for column in raise io names state planstate; do
+     while IFS=$'\t' read -r verdict line; do
+       [[ -z $verdict || $verdict == \#* ]] && continue
+       case $column in
++        raise) got=$(grep -cE -- "$RAISE_PATTERN" <<< "$line") ;;
+         io) got=$(grep -cE -- "$IO_PATTERN" <<< "$line") ;;
+         names) got=$(name_lines <<< "$line" | wc -l) ;;
+         state) got=$(grep -cE -- "$STATE_PATTERN" <<< "$line") ;;
+@@ -152,8 +159,7 @@ self_test() {
+ }
+ 
+ # One row per file. Columns:
+-#   raise     places that raise: raise_error, type_error and the other helpers of a category, internal_err,
+-#             ok_or_raise (the error of a result), failwith, raise, assert false
++#   raise     places that raise (RAISE_PATTERN above)
+ #   internal  a state the code believes cannot happen: internal_err, or the same error built as a
+ #             value, Error (Internal ...)
+ #   adhoc     errors with no name: err with a bare string. R11 removed err, so this stays at 0
+@@ -171,7 +177,7 @@ metrics() {
+   sources | while read -r f; do
+     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$f" \
+       "$(wc -l < "$ROOT/$f")" \
+-      "$(count 'raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false' "$f")" \
++      "$(count "$RAISE_PATTERN" "$f")" \
+       "$(count '(^|[^_a-zA-Z])try($|[^_a-zA-Z])|adorn_error_with_[a-z_]+|with_errors' "$f")" \
+       "$(count "$STATE_PATTERN" "$f")" \
+       "$(count "$IO_PATTERN" "$f")" \
+diff --git a/tools/refactoring/samples/raise.tsv b/tools/refactoring/samples/raise.tsv
+new file mode 100644
+index 0000000..a7bd0bb
+--- /dev/null
++++ b/tools/refactoring/samples/raise.tsv
+@@ -0,0 +1,20 @@
++# One line of OCaml per row, after the verdict the pattern of the column raise must give it.
++# count: the line raises, or starts a call that raises. skip: it does not.
++count	  raise (Zustral_error (make_error place error))
++count	let parse_error (place: place) (e: ParseErrors.t): 'a = raise_error place (Parse e)
++count	  ok_or_raise place (try_merge_bindings a b)
++count	     internal_err place "A record or a union is already registered under this reserved ID."
++count	  failwith "unreachable"
++count	  | _ -> assert false
++count	     type_error place (ReferenceRegionNotARegion ty)
++count	    cli_error NoSpan (ReadError { path; reason = reason_without_path path reason })
++count	    c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })
++count	          parse_error
++count	    linearity_error(ConsumedTwice name)
++count	      raise
++count	  raise(Zustral_error e)
++skip	exception Zustral_error of zustral_error
++skip	let render_error_to_plain (error: zustral_error): string =
++skip	  let type_errors = List.map check_declaration decls in
++skip	(* This can still raise. gen_foreign_type makes the C type of the pointee of a
++skip	  Error (Internal "the table has no such name")

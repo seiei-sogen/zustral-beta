@@ -1,0 +1,20 @@
+# One line of OCaml per row, after the verdict the pattern of the column raise must give it.
+# count: the line raises, or starts a call that raises. skip: it does not.
+count	  raise (Zustral_error (make_error place error))
+count	let parse_error (place: place) (e: ParseErrors.t): 'a = raise_error place (Parse e)
+count	  ok_or_raise place (try_merge_bindings a b)
+count	     internal_err place "A record or a union is already registered under this reserved ID."
+count	  failwith "unreachable"
+count	  | _ -> assert false
+count	     type_error place (ReferenceRegionNotARegion ty)
+count	    cli_error NoSpan (ReadError { path; reason = reason_without_path path reason })
+count	    c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })
+count	          parse_error
+count	    linearity_error(ConsumedTwice name)
+count	      raise
+count	  raise(Zustral_error e)
+skip	exception Zustral_error of zustral_error
+skip	let render_error_to_plain (error: zustral_error): string =
+skip	  let type_errors = List.map check_declaration decls in
+skip	(* This can still raise. gen_foreign_type makes the C type of the pointee of a
+skip	  Error (Internal "the table has no such name")
