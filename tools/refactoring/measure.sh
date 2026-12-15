@@ -12,9 +12,9 @@
 #
 # The numbers of the time the plan was made (baseline/totals.txt) are counted
 # with --tree, on the tree of commit b3aa759. That tree has no cli/: the edge
-# was lib/Cli*.ml, so move those files to cli/ first, for coreio to mean the same.
+# was lib/Cli*.ml, so move those files and their interfaces to cli/ first, for coreio to mean the same.
 #   git archive b3aa759 lib bin | tar -x -C "$D"
-#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D/cli/"
+#   mkdir "$D/cli" && mv "$D"/lib/Cli*.ml "$D"/lib/Cli*.mli "$D/cli/"
 #   measure.sh --tree "$D"
 # Fragile matches (a catch-all arm over a variant type) are not counted here any
 # more: they are an error of the build (warning 4 in lib/dune and cli/dune). The

@@ -210,15 +210,15 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 
 == 単位 3: 計画の時点の木の数え直しと、文書
 
-* [ ] `measure.sh` の冒頭の手順の `mv` に、`"$D"/lib/Cli*.mli` を足す。説明の文に、インターフェースも動かすことを足す。
-* [ ] 検査。直した手順で計画の時点の木を作り、`measure.sh --tree` で数える。`baseline/totals.txt` と違うのが `raise` の行だけで、`raise` が 106 である。
-* [ ] `docs/refactoring-plan.md` の 263 行の文を、次のように直す。行は足さない。
+* [x] `measure.sh` の冒頭の手順の `mv` に、`"$D"/lib/Cli*.mli` を足す。説明の文に、インターフェースも動かすことを足す。
+* [x] 検査。直した手順で計画の時点の木を作り、`measure.sh --tree` で数える。`baseline/totals.txt` と違うのが `raise` の行だけで、`raise` が 106 である。
+* [x] `docs/refactoring-plan.md` の 263 行の文を、次のように直す。行は足さない。
 +
 [source,markdown]
 ----
 今の数え方は、昔の書き方（`err "..."`、`austral_raise`、`Errors.x`）を、`Errors.c_compiler_error` の呼び出しとその定義の行のほかは数えないので、計画の時点の木に当てると 106 と出る。
 ----
-* [ ] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を、リポジトリのルートで、一時ディレクトリを引数にして実行する（`python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py 一時ディレクトリ`）。どの行も `ok` で、終了コード 0 で終わる。実装した後の木では、このスクリプトは、次の3つも確かめる。この木の `RAISE_PATTERN` が、計画の案と同じ文字列であること。この木の `samples/raise.tsv` の見本が、計画の案のパッチの見本と同じ行であること（見本が1行もなくても `--self-test` は通るので）。`docs/refactoring-plan.md` の 263 行の数が、計画の案で数えた計画の時点の木の数であること。
+* [x] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を、リポジトリのルートで、一時ディレクトリを引数にして実行する（`python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py 一時ディレクトリ`）。どの行も `ok` で、終了コード 0 で終わる。実装した後の木では、このスクリプトは、次の3つも確かめる。この木の `RAISE_PATTERN` が、計画の案と同じ文字列であること。この木の `samples/raise.tsv` の見本が、計画の案のパッチの見本と同じ行であること（見本が1行もなくても `--self-test` は通るので）。`docs/refactoring-plan.md` の 263 行の数が、計画の案で数えた計画の時点の木の数であること。
 
 結果。計画の時点の木の数が、今の数え方の数になる。手順のとおりに作った木で、`raise` のほかの行が `baseline/totals.txt` と合う。
 
