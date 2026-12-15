@@ -1,6 +1,6 @@
-#### 2026-12-15、コミット 8fe663e0、直す前の木 d19e4bc1、Linux x86_64、gcc (GCC) 12.2.0
+#### 2026-12-15、コミット 809abd50、直す前の木 d19e4bc1、Linux x86_64、gcc (GCC) 12.2.0
 
-#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-none/zustral --column いまのコンパイラ
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-none/zustral --column いまのコンパイラ
 ok    A01ForVariableNamedLikeFunction  出力 0 1 2
 ok    A02ForVariableCallsTheFunctionOfItsName  Type Error（8 行目）: The type Index is neither a function, method or function pointer, and cannot be called.
 ok    A03ForVariableNamedLikeConstant  出力 0 1 50
@@ -35,7 +35,7 @@ ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 �
 31 件のうち、一致 31 件、不一致 0 件（列: いまのコンパイラ）
 #### 終了コード 0
 
-#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case/zustral --column 直した後
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case/zustral --column 直した後
 ok    A01ForVariableNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
 ok    A02ForVariableCallsTheFunctionOfItsName  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
 ok    A03ForVariableNamedLikeConstant  Generic Error（5 行目）: The variable limit collides with the name of a declaration.
@@ -70,7 +70,7 @@ ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 �
 31 件のうち、一致 31 件、不一致 0 件（列: 直した後）
 #### 終了コード 0
 
-#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-check-of-the-bindings-at-the-head-of-augment-when/zustral --column when の頭に置く形 --other-rows-as 直した後
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-check-of-the-bindings-at-the-head-of-augment-when/zustral --column when の頭に置く形 --other-rows-as 直した後
 ok    A09CaseBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
 ok    A11CaseBindingRenamedLikeConstant  Generic Error（6 行目）: The variable limit collides with the name of a declaration.
 ok    A12CaseBindingRenamedLikeRecord  Generic Error（9 行目）: The variable Pair collides with the name of a declaration.
@@ -105,7 +105,7 @@ ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 �
 31 件のうち、一致 31 件、不一致 0 件（列: when の頭に置く形）
 #### 終了コード 0
 
-#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-check-of-the-bindings-just-before-push-vars-in-augment-when/zustral --column push_vars の直前に置く形 --other-rows-as 直した後
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-check-of-the-bindings-just-before-push-vars-in-augment-when/zustral --column push_vars の直前に置く形 --other-rows-as 直した後
 ok    A09CaseBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
 ok    A11CaseBindingRenamedLikeConstant  Generic Error（6 行目）: The variable limit collides with the name of a declaration.
 ok    A12CaseBindingRenamedLikeRecord  Generic Error（9 行目）: The variable Pair collides with the name of a declaration.
@@ -140,7 +140,7 @@ ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 �
 31 件のうち、一致 31 件、不一致 0 件（列: push_vars の直前に置く形）
 #### 終了コード 0
 
-#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding/zustral --column slot の名前を検査する形 --other-rows-as 直した後
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding/zustral --column slot の名前を検査する形 --other-rows-as 直した後
 ok    A09CaseBindingRenamedLikeFunction  出力 3
 ok    A11CaseBindingRenamedLikeConstant  出力 3 50
 ok    A12CaseBindingRenamedLikeRecord  出力 3
@@ -181,60 +181,60 @@ DIFFERS suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-
 DIFFERS typecheck/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit stderr
 #### 終了コード 0
 
-#### make -C /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case test
-make: Entering directory '/tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
+#### make -C /tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case test
+make: Entering directory '/tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
 dune runtest --root .
 .
-Ran: 1 tests in: 0.02 seconds.
+Ran: 1 tests in: 0.10 seconds.
 OK
 .
-Ran: 1 tests in: 0.12 seconds.
+Ran: 1 tests in: 0.11 seconds.
 OK
 .
-Ran: 1 tests in: 0.12 seconds.
+Ran: 1 tests in: 0.11 seconds.
 OK
 ....
-Ran: 4 tests in: 0.15 seconds.
+Ran: 4 tests in: 0.11 seconds.
 OK
 ...
 Ran: 3 tests in: 0.11 seconds.
 OK
 ...
-Ran: 3 tests in: 0.12 seconds.
+Ran: 3 tests in: 0.13 seconds.
 OK
 ...
-Ran: 3 tests in: 0.14 seconds.
+Ran: 3 tests in: 0.12 seconds.
 OK
 .
-Ran: 1 tests in: 0.13 seconds.
-OK
-.......
-Ran: 7 tests in: 0.23 seconds.
+Ran: 1 tests in: 0.11 seconds.
 OK
 ....
-Ran: 4 tests in: 0.24 seconds.
+Ran: 4 tests in: 0.19 seconds.
 OK
 ....
-Ran: 4 tests in: 0.48 seconds.
-OK
-.....................
-Ran: 21 tests in: 0.36 seconds.
+Ran: 4 tests in: 0.12 seconds.
 OK
 .......
-Ran: 7 tests in: 0.22 seconds.
+Ran: 7 tests in: 0.14 seconds.
 OK
 ............................
-Ran: 28 tests in: 0.46 seconds.
-OK
-............
-Ran: 12 tests in: 0.26 seconds.
+Ran: 28 tests in: 0.13 seconds.
 OK
 .......
-Ran: 7 tests in: 0.62 seconds.
+Ran: 7 tests in: 0.15 seconds.
+OK
+.....................
+Ran: 21 tests in: 0.16 seconds.
+OK
+............
+Ran: 12 tests in: 0.14 seconds.
+OK
+.......
+Ran: 7 tests in: 0.28 seconds.
 OK
 ..
-Ran: 2 tests in: 5.88 seconds.
+Ran: 2 tests in: 3.43 seconds.
 OK
-make: Leaving directory '/tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
+make: Leaving directory '/tmp/nix-shell-13264-2924294965/tmp.oVfLpPNgvv/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
 #### 終了コード 0
 
