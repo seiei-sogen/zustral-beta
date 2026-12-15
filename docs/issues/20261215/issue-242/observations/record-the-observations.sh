@@ -46,5 +46,5 @@ run() { # run <期待する終了コード> <コマンド...>
 } > "$record"
 
 grep -c '^ok ' "$record" | sed 's/^/ok の行: /'
-grep '^NG \|期待' "$record"
+grep '^NG \|^#### 終了コード' "$record"
 exit "$failed"
