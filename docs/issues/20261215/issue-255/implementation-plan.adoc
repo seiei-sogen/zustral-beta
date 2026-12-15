@@ -195,16 +195,16 @@ CI の「base との比較」（`tools/refactoring/check.sh`）は、2つのコ�
 
 == 単位 2: 正規表現を直し、記録を取り直す
 
-* [ ] `RAISE_PATTERN` を、計画の案にする。説明のコメントに、名前の後の区切りと、その理由（引数が次の行から始まることがある）を書く。
+* [x] `RAISE_PATTERN` を、計画の案にする。説明のコメントに、名前の後の区切りと、その理由（引数が次の行から始まることがある）を書く。
 +
 [source,bash]
 ----
 RAISE_PATTERN='raise_error|ok_or_raise|internal_err|failwith|assert false'
 RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint|generic|c_compiler)_error|raise)( |$|\()'
 ----
-* [ ] 検査。`measure.sh --self-test` が通る。
-* [ ] 検査。`measure.sh` が `MISMATCH metrics.tsv` を出す。違いは、`cli/Os.ml` の行の `raise` だけである。
-* [ ] `measure.sh --record` で、記録し直す。`measure.sh` が `match metrics.tsv` を出す。
+* [x] 検査。`measure.sh --self-test` が通る。
+* [x] 検査。`measure.sh` が `MISMATCH metrics.tsv` を出す。違いは、`cli/Os.ml` の行の `raise` だけである。
+* [x] `measure.sh --record` で、記録し直す。`measure.sh` が `match metrics.tsv` を出す。
 
 結果。`cli/Os.ml` の `c_compiler_error` の2か所が、数えられる。行の終わりと括弧の形は、見本が確かめる。
 

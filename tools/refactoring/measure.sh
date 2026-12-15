@@ -62,7 +62,12 @@ count_type_strings() { # file
   ' "$ROOT/$1"
 }
 
-RAISE_PATTERN='raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false'
+# Places that raise: raise_error, the helper of each category in lib/Error.mli (type_error,
+# c_compiler_error, ...), internal_err, ok_or_raise (the error of a result), failwith, raise,
+# assert false. The name of a helper or of raise ends at a space, a parenthesis or the end of
+# the line: the arguments of a call can start on the next line.
+RAISE_PATTERN='raise_error|ok_or_raise|internal_err|failwith|assert false'
+RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint|generic|c_compiler)_error|raise)( |$|\()'
 
 # Input, output and process control. Printing into a string or a buffer
 # (Printf.sprintf, Format.asprintf, Printf.bprintf) is neither, and a printer
