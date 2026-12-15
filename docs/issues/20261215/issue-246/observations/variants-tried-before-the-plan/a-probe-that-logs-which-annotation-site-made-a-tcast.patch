@@ -1,0 +1,80 @@
+diff --git a/lib/TypeCheckExpr.ml b/lib/TypeCheckExpr.ml
+index d624864..5079142 100644
+--- a/lib/TypeCheckExpr.ml
++++ b/lib/TypeCheckExpr.ml
+@@ -30,6 +30,22 @@ open SignatureTypeAtUse
+ open Error
+ open Util
+ 
++(* A probe for issue #246, not for the repository: it appends, to the file that
++   ZUSTRAL_PROBE_TCAST_LOG names, which annotation site gave an expression and
++   whether that expression is a TCast. *)
++let[@warning "-4"] probe_tcast (site: string) (place: place) (e: texpr): texpr =
++  (match Sys.getenv_opt "ZUSTRAL_PROBE_TCAST_LOG" with
++   | Some log ->
++      let where = match place with
++        | AtSpan (Span.Span { filename; startp = Span.Position { line; _ }; _ }) -> Printf.sprintf "%s:%d" filename line
++        | NoSpan -> "nowhere" in
++      let result = match e with TCast _ -> "TCast" | _ -> "no TCast" in
++      let channel = open_out_gen [Open_append; Open_creat] 0o644 log in
++      Printf.fprintf channel "%s\t%s\t%s\n" site where result;
++      close_out channel
++   | None -> ());
++  e
++
+ (* Expression Context *)
+ 
+ type expr_ctx =
+@@ -573,7 +589,7 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
+   | Deref expr ->
+      augment_deref ctx expr
+   | Typecast (expr, ty) ->
+-     check_annotated ctx expr (parse_typespec ctx ty)
++     probe_tcast "e : T" (ctx_place ctx) (check_annotated ctx expr (parse_typespec ctx ty))
+   | SizeOf ty ->
+      TSizeOf (parse_typespec ctx ty)
+   | SlotAccessor (expr, slot_name) ->
+diff --git a/lib/TypeCheckExpr.mli b/lib/TypeCheckExpr.mli
+index 00e6640..754d9a7 100644
+--- a/lib/TypeCheckExpr.mli
++++ b/lib/TypeCheckExpr.mli
+@@ -19,6 +19,8 @@ open TypeBindings
+ (** The type checking context. *)
+ type expr_ctx
+ 
++val probe_tcast : string -> Error.place -> texpr -> texpr
++
+ val make_ctx : Error.place -> module_name -> env -> region_map -> typarams -> lexenv -> expr_ctx
+ 
+ (** The context of the value of a constant of the module, at the place of the
+diff --git a/lib/TypingPass.ml b/lib/TypingPass.ml
+index d1e49b6..b5502a0 100644
+--- a/lib/TypingPass.ml
++++ b/lib/TypingPass.ml
+@@ -204,7 +204,7 @@ and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: i
+          has declared it with the type of its lvalue. That type annotates the
+          right-hand side, as the type of a `let` does its value: a write
+          reference becomes a read reference here too (#30). *)
+-      let value = check_annotated_expr place module_name env rm typarams lexenv value ty in
++      let value = TypeCheckExpr.probe_tcast "assignment" place (check_annotated_expr place module_name env rm typarams lexenv value ty) in
+       (TLetTmp (name, ty, value), lexenv, supply)
+    | None ->
+       let value = infer_expr place module_name env rm typarams lexenv value in
+@@ -216,7 +216,7 @@ and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: i
+ and augment_let_loop_bound (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: identifier) (bound: loop_bound) (value: aexpr): tstmt * lexenv * Supply.t =
+   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
+   let expr_ctx: TypeCheckExpr.expr_ctx = TypeCheckExpr.make_ctx place module_name env rm typarams lexenv in
+-  let value = TypeCheckExpr.infer_with_expected expr_ctx value index_type in
++  let value = TypeCheckExpr.probe_tcast "for bound" place (TypeCheckExpr.infer_with_expected expr_ctx value index_type) in
+   if LiteralTyping.literal_matches place index_type value || equal_ty (get_type place value) index_type then
+     (TLetTmp (name, index_type, value), push_var place lexenv name index_type (VarLocal Mutable), supply)
+   else
+@@ -368,7 +368,7 @@ and augment_initial_assign (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (
+   (* The `let` declared its variable without a value, so the initial value
+      does not see the variable, and neither does an anonymous borrow around
+      this statement. The statements after this one see it. *)
+-  let rvalue: texpr = check_annotated_expr place module_name env rm typarams lexenv rvalue ty in
++  let rvalue: texpr = TypeCheckExpr.probe_tcast "let" place (check_annotated_expr place module_name env rm typarams lexenv rvalue ty) in
+   (TInitialAssign (name, rvalue), mark_var_initialized lexenv (local_name name), supply)
+ 
+ and augment_if (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (c: aexpr) (t: astmt) (f: astmt): tstmt * lexenv * Supply.t =

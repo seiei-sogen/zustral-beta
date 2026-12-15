@@ -1,0 +1,12 @@
+module body C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst is
+    function main(): ExitCode is
+        let option: Option[Int32] := Some(value => 3);
+        case option of
+            when Some(value: Int32) do
+                let first: Int32 := true;
+            when None do
+                let second: Int32 := false;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

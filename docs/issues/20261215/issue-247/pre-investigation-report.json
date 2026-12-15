@@ -1,0 +1,744 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #247: 線形性の検査は、式が使う名前が状態の表になくても、黙って飛ばす",
+    "generated_at": "2026-12-15T11:42:31Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-247",
+    "git_ref": "pipe-20261215/issue-247 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe（master の d19e4bc1 と同じ木）",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "式の検査は、式が使う名前をどう表から引き、表にない名前をどこで飛ばすか。式が使う名前はどこから来て、どの文が表に入れるか。直すとき、どの呼び出し元、テスト、CI の検査、記録、文書に変更が届くか。直す場所と固定するテストを決めるために選んだ。読む範囲が lib/LinearityCheck.ml とその単体テストにほぼ収まるので、サブエージェントに渡さず、この段のエージェントが自分で読んだ（エージェントが選んだ）。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "表にない名前を飛ばす作りは、誰がいつ決めたか。わざと選ばれた振る舞いか、上流 Austral の作りを引き継いだだけか。所有者の判断の記録はあるか。needs_owner_decision を決めるために選んだ。"
+      }
+    ],
+    "omitted": "related_files は 12 件。TypingPass.ml の束縛の場所と LexEnv.ml は、how.flows から辿れる行だけを引いた。#228 と #227 で変わった lib/ のファイル（Env.ml、TypeMatch.ml など）は、線形性の検査に名前を渡さないので外した。"
+  },
+  "problem": {
+    "summary": "lib/LinearityCheck.ml の check_variables_consumed_by_expression は、式が使う名前のうち状態の表にないものを IdentifierMap.find_opt と List.filter_map で黙って捨てる。そのため束縛を表に入れ忘れても、読むだけの使用は通り、借用などの別の経路で初めて内部エラーになる（#191）。issue は、表にない名前を内部エラーにすることを提案している。",
+    "scope": "含めたもの: 式の検査の飛ばしの場所と、その呼び出し元、式が使う名前の出所（型検査の lexenv）と表に入れる文の対応、単体テスト test/UnexecutedCheckerTest.ml、CI の検査（coverage.sh --unexecuted --check、measure.sh、equivalence）、記録 tools/refactoring/expected/、文書（コメント、docs/walkthrough.md、README）、履歴（上流、#177、#191）。外したもの: 同じファイルにある、ほかの find_opt / get_entry の None の枝のうち、式の名前でないもの（TAssignTmp の代入先など）は、gotchas と open_questions に挙げるだけにした。ビルドとテストの実行は、この段ではしていない。"
+  },
+  "related_files": [
+    {
+      "path": "lib/LinearityCheck.ml",
+      "relevance": "high",
+      "role": "直す場所。式の検査、表の引き方、内部エラーの文面がある。",
+      "key_symbols": [
+        {
+          "name": "check_variables_consumed_by_expression",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:411",
+          "note": "(place) (tbl) (consumed: appearances_by_variable): state_tbl。415 行で表にない名前を捨てる。コメントは 407-410 行で、410 行が「A variable missing from the table is skipped (issue #247).」と書く。"
+        },
+        {
+          "name": "check_expr",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:420",
+          "note": "式の出現を数えて check_variables_consumed_by_expression に渡す。check_stmt の各枝が呼ぶ。"
+        },
+        {
+          "name": "get_entry_or_fail",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:163",
+          "note": "表にない名前で internal_err（170-173 行、文面は「variable `x` not in state table. Table contents: ...」）。update_tbl、remove_entry、get_state、TAssignVar、check_later_expression_consumes_no_variable_borrowed_for_earlier_one が使う。"
+        },
+        {
+          "name": "get_entry",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:160",
+          "note": "表を option で引く。add_entry、TAssignTmp、tables_are_consistent、check_loop_body が使う。"
+        },
+        {
+          "name": "state_row / state_tbl",
+          "kind": "type",
+          "location": "lib/LinearityCheck.ml:111",
+          "note": "行は型、状態、最後に変えた番号を持つ。式の検査は row_last_change で並べ替えるので、行そのもの（state_row）が要る。"
+        },
+        {
+          "name": "count_appearances_of_variables",
+          "kind": "function",
+          "location": "lib/LinearityCheck.ml:223",
+          "note": "式が使う名前を数える。TParamVar、TLocalVar、TTemporary（239-244 行）と TFptrCall の関数ポインタの変数（253-255 行）だけが名前を出す。TConstVar と TFunVar は出さない。"
+        },
+        {
+          "name": "TLetTmp の枝",
+          "kind": "match arm",
+          "location": "lib/LinearityCheck.ml:462",
+          "note": "check_expr を通らず、470 行で check_variables_consumed_by_expression を直接呼ぶ。"
+        }
+      ]
+    },
+    {
+      "path": "test/UnexecutedCheckerTest.ml",
+      "relevance": "high",
+      "role": "新しい内部エラーを実行する単体テストを足す場所。プログラムからは届かない状態を、型付きの木を直接渡して確かめる。",
+      "key_symbols": [
+        {
+          "name": "check_linearity",
+          "kind": "function",
+          "location": "test/UnexecutedCheckerTest.ml:257",
+          "note": "引数と本体の文から関数1つのモジュールを作り、LinearityCheck.check_module_linearity に渡す。"
+        },
+        {
+          "name": "test_name_not_declared",
+          "kind": "test",
+          "location": "test/UnexecutedCheckerTest.ml:271",
+          "note": "宣言のない y への代入（TAssignVar）で、get_entry_or_fail の内部エラーの文面を確かめる。issue が挙げる前例。"
+        },
+        {
+          "name": "test_assign_temporary",
+          "kind": "test",
+          "location": "test/UnexecutedCheckerTest.ml:294",
+          "note": "301-302 行が、代入先が表にない TAssignTmp を Ok と固定している。右辺は TNilConstant なので、式の名前の変更では変わらない。"
+        },
+        {
+          "name": "suite",
+          "kind": "test list",
+          "location": "test/UnexecutedCheckerTest.ml:527",
+          "note": "テストを名前付きで並べる。新しいテストはここに登録する。"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml",
+      "relevance": "medium",
+      "role": "式が使う名前の出所。TParamVar と TLocalVar は lexenv の変数からだけ作られ、TTemporary も lexenv から型を引く。",
+      "key_symbols": [
+        {
+          "name": "変数の式の組み立て",
+          "kind": "function arm",
+          "location": "lib/TypeCheckExpr.ml:665",
+          "note": "get_variable が VarLexical VarParam なら TParamVar、VarLocal なら TLocalVar を作る（673-676 行）。"
+        },
+        {
+          "name": "augment_temporary",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:680",
+          "note": "TTemporary を作る。"
+        },
+        {
+          "name": "augment_call",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:224",
+          "note": "呼ぶ名前が lexenv の変数なら augment_fptr_call で TFptrCall を作る（271 行）。定数の関数ポインタは TFptrCall にならない。"
+        }
+      ]
+    },
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "medium",
+      "role": "lexenv に変数を入れる場所。それぞれに、線形性の検査で表に入れる文が対応しているかが、新しい内部エラーが働かない根拠になる。",
+      "key_symbols": [
+        {
+          "name": "push_var / push_vars の呼び出し",
+          "kind": "call sites",
+          "location": "lib/TypingPass.ml:124",
+          "note": "124（代入の右辺の一時変数）、212（TLetTmp）、221（ループの上下限の TLetTmp）、276（TDestructure）、411（TFor のループの変数）、509（TBorrow の rename）、713（case の when の束縛）、794（引数）。195 行は let の push_var_awaiting_initial_value。"
+        }
+      ]
+    },
+    {
+      "path": "lib/LexEnv.ml",
+      "relevance": "low",
+      "role": "lexenv の作り。get_var が式から名前を引く。",
+      "key_symbols": [
+        {
+          "name": "get_var",
+          "kind": "function",
+          "location": "lib/LexEnv.ml:37",
+          "note": "初期値を待つ let の変数は返さない。"
+        }
+      ]
+    },
+    {
+      "path": "lib/Error.ml",
+      "relevance": "low",
+      "role": "internal_err の定義。",
+      "key_symbols": [
+        {
+          "name": "internal_err",
+          "kind": "function",
+          "location": "lib/Error.ml:106",
+          "note": "raise_error place (Internal message)。lib/Error.mli:111 で公開。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv",
+      "relevance": "high",
+      "role": "計測値の記録。LinearityCheck.ml の行が 70 行目にある。行数、raise、internal の列が変わりうる。",
+      "key_symbols": [
+        {
+          "name": "LinearityCheck.ml の行",
+          "kind": "record row",
+          "location": "tools/refactoring/expected/metrics.tsv:70",
+          "note": "measure.sh が数える。変わるなら measure.sh --record で記録し直す（AGENTS.md:23）。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/measure.sh",
+      "relevance": "medium",
+      "role": "raise と internal の数え方を決める。internal_err の呼び出しは、raise と internal の両方に数えられる。",
+      "key_symbols": [
+        {
+          "name": "列の説明",
+          "kind": "comment",
+          "location": "tools/refactoring/measure.sh:155-158",
+          "note": "raise は internal_err を含む。internal は internal_err か Error (Internal ...)。数える正規表現は 174 行と 180 行。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/coverage.sh",
+      "relevance": "medium",
+      "role": "CI の「every line is executed by a test」（--unexecuted --check）。新しい行が単体テストかプログラムで実行されないと落ちる。",
+      "key_symbols": [
+        {
+          "name": "--unexecuted --check",
+          "kind": "mode",
+          "location": "tools/refactoring/coverage.sh:14-17",
+          "note": "記録 tools/refactoring/expected/unexecuted-lines.tsv は空で、どの行もテストが要る（その 3 行目）。"
+        }
+      ]
+    },
+    {
+      "path": "docs/walkthrough.md",
+      "relevance": "medium",
+      "role": "線形性の検査の規則の説明。規則 1（151 行）が表に入れる束縛を、規則 2（152 行）が式の検査を書く。表にない名前の扱いは書いていない。",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/issues/20261208/issue-191/observations/variants-tried-before-the-plan/the-fix-plus-a-probe-that-fails-when-an-expression-names-a-variable-missing-from-the-table.patch",
+      "relevance": "medium",
+      "role": "#191 の作業で、飛ばしの代わりに internal_err にした試作の仕掛け。最初の hunk が式の検査、2つ目の hunk は #191 の修正そのもので、いまの木には入っている。",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/issues/20261208/issue-191/implementation-plan.adoc",
+      "relevance": "low",
+      "role": "#247 の出所。観察 3（221-222 行）、別の issue にするもの（348 行）、採らなかった案（367-368 行）、実装の検証の記録（531-532 行）。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "線形性の検査の式の検査",
+      "path": "lib/LinearityCheck.ml:411",
+      "responsibility": "式が使う名前ごとに、表の行を引き、最後に変わった順に並べて、出現の数と状態から消費とエラーを決める。いまは表にない名前を捨てる。",
+      "collaborators": [
+        "lib/LinearityCheck.ml:223",
+        "lib/LinearityCheck.ml:340",
+        "lib/LinearityCheck.ml:420"
+      ]
+    },
+    {
+      "component": "線形性の検査の表の操作",
+      "path": "lib/LinearityCheck.ml:156",
+      "responsibility": "行の追加（add_entry）、状態の更新（update_tbl）、削除（remove_entry）、失敗する引き（get_entry_or_fail）。表にない名前は、更新、削除、借用、代入の対象では内部エラーになる。",
+      "collaborators": [
+        "lib/LinearityCheck.ml:163",
+        "lib/LinearityCheck.ml:175",
+        "lib/LinearityCheck.ml:200",
+        "lib/LinearityCheck.ml:204"
+      ]
+    },
+    {
+      "component": "型検査の lexenv",
+      "path": "lib/TypingPass.ml:124",
+      "responsibility": "スコープの変数を持つ。式の変数の名前は、ここにある名前だけになる。",
+      "collaborators": [
+        "lib/LexEnv.ml:37",
+        "lib/TypeCheckExpr.ml:665"
+      ]
+    },
+    {
+      "component": "単体テスト（検査が受けない形）",
+      "path": "test/UnexecutedCheckerTest.ml",
+      "responsibility": "前の段が作らない形の木を検査に渡し、内部エラーや受け入れを確かめる。プログラムから届かない行を CI の行の検査で実行させる。",
+      "collaborators": [
+        "test/UnexecutedCheckerTest.ml:257",
+        "test/UnexecutedCheckerTest.ml:271"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "線形性の検査は、関数とメソッドの本体を実行の順にたどり、変数ごとの状態の表を持つ。式を調べるときは、式を1回たどって名前ごとの出現を数え（#177）、その名前の行を表から引いて状態を進める。表にない名前は、415 行の filter_map で黙って捨てられる。表にない名前を借用、代入、更新、削除しようとすると、get_entry_or_fail が内部エラーにする。issue の変更は、式の検査の引きを、失敗する引きに揃えることである。",
+    "key_concepts": [
+      {
+        "name": "状態の表（state_tbl）",
+        "meaning": "名前で引く行の表。行は型、状態（Unconsumed、BorrowedRead、BorrowedWrite、Consumed）、最後に変えた番号を持つ。宇宙を問わず、すべての変数が入る。",
+        "evidence": "lib/LinearityCheck.ml:117"
+      },
+      {
+        "name": "出現（appearances_by_variable）",
+        "meaning": "式が使う名前ごとの出現の数。式が使わない名前は入らない。",
+        "evidence": "lib/LinearityCheck.ml:97"
+      },
+      {
+        "name": "表に入れる文",
+        "meaning": "引数（init_tbl）、TLet、TLetTmp、TDestructure、TFor（#191 から）、TBorrow の rename、case の when の束縛。",
+        "evidence": "lib/LinearityCheck.ml:673"
+      },
+      {
+        "name": "内部エラー（internal_err）",
+        "meaning": "コードが起きないと信じる状態。利用者向けのエラーの検査（unpinned-messages.py、unexecuted-errors.py）からは外れるが、行の実行の検査には入る。",
+        "evidence": "tools/refactoring/unexecuted-errors.py:18"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "関数かメソッドの本体の、式を持つ文（TLet の本体の中の TDiscarding、TReturn、TIf の条件など）。",
+        "steps": [
+          {
+            "location": "lib/LinearityCheck.ml:692",
+            "symbol": "check_module_linearity",
+            "action": "宣言ごとに Outcome.catch で包んで check_decl_linearity を呼ぶ。internal_err の例外は、ここで Outcome のエラーになる（単体テストの the_error がこれを受ける）。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:679",
+            "symbol": "linearity_check",
+            "action": "空の表に引数を入れ（init_tbl、673-677 行）、本体を check_stmt に渡す。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:450",
+            "symbol": "check_stmt",
+            "action": "文の種類で分かれる。束縛の文は add_entry で表に入れ、本体をたどり、remove_entry で消す。式を持つ文は check_expr を呼ぶ。TLetTmp だけは 470 行で check_variables_consumed_by_expression を直接呼ぶ。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:420",
+            "symbol": "check_expr",
+            "action": "count_appearances_of_variables で名前ごとの出現を数えて渡す。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:415",
+            "symbol": "check_variables_consumed_by_expression",
+            "action": "名前ごとに IdentifierMap.find_opt で行を引き、None の名前を filter_map で捨てる。ここが issue の場所。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:416",
+            "symbol": "check_variables_consumed_by_expression",
+            "action": "残った行を row_last_change の大きい順に並べる。エラーが名指す変数の順を、表をたどっていた頃と同じに保つため（#177）。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:418",
+            "symbol": "check_var_in_expr",
+            "action": "行ごとに状態を進める。中の get_state（291 行）は get_entry_or_fail で引き直す。"
+          }
+        ],
+        "result": "状態を進めた表を返す。エラーは linearity_error か internal_err の例外で、check_module_linearity の Outcome.catch が受ける。"
+      },
+      {
+        "trigger": "#191 の不具合の形。表にない変数を、式で読み、借用する。",
+        "steps": [
+          {
+            "location": "lib/LinearityCheck.ml:415",
+            "symbol": "check_variables_consumed_by_expression",
+            "action": "printLn(i) の i は表になく、捨てられて通る。"
+          },
+          {
+            "location": "lib/LinearityCheck.ml:576",
+            "symbol": "TBorrow の枝",
+            "action": "get_state が get_entry_or_fail で i を引き、内部エラー「variable `i` not in state table」で止まる。"
+          }
+        ],
+        "result": "入れ忘れが、最初の読みではなく、借用で初めて見える。#191 は TFor の枝で add_entry するように直した（571 行）。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "式の検査は行（state_row）の row_last_change で並べ替えるので、get_entry_or_fail の (ty * var_state) では足りない。失敗する引きを行を返す形にするか、None の枝で internal_err を呼ぶ形にするかで、新しい行の数と measure.sh の raise と internal の列が変わる。get_entry_or_fail を、行を返す関数の上に作り直せば、internal_err は 170 行の1つのままで、その行は test_name_not_declared が既に実行している（推論。段3が選ぶ）。",
+        "evidence": [
+          "lib/LinearityCheck.ml:111",
+          "lib/LinearityCheck.ml:163-173",
+          "lib/LinearityCheck.ml:412-417",
+          "tools/refactoring/measure.sh:174",
+          "tools/refactoring/measure.sh:180"
+        ]
+      },
+      {
+        "description": "同じファイルに、表にない名前を黙って通す所がほかにもある。TAssignTmp の代入先（486-487 行）は、単体テストが Ok と固定している（test/UnexecutedCheckerTest.ml:301-302）。issue の対象は式が使う名前だけなので、ここは変えない限り、そのテストは通るまま。tables_are_consistent（316-318 行）と check_loop_body（633-640 行）の None は、枝や本体で宣言した変数が片方の表にしかないという正当な場合である。initializers_of_temporaries_named_in（426 行）と check_later_expression_consumes_no_variable_borrowed_for_earlier_one（444 行）の find_opt は、表の行ではなく、一時変数の初期化の記録と出現を引くので、対象外。",
+        "evidence": [
+          "lib/LinearityCheck.ml:471-488",
+          "test/UnexecutedCheckerTest.ml:301-302",
+          "lib/LinearityCheck.ml:309-319",
+          "lib/LinearityCheck.ml:627-641",
+          "lib/LinearityCheck.ml:424-426",
+          "lib/LinearityCheck.ml:435-446"
+        ]
+      },
+      {
+        "description": "代入の右辺の一時変数は、型検査では代入の後に lexenv に入る（declare_assigned_temporary、checked after the assignment）。型付きの木では TLetTmp が先に並ぶので、線形性の検査では表にある、というのが #191 の仕掛けの結果と合う説明である。ただし、いまの木で実行して確かめたわけではない。",
+        "evidence": [
+          "lib/TypingPass.ml:117-124",
+          "lib/TypingPass.ml:312",
+          "lib/TypingPass.ml:357"
+        ]
+      },
+      {
+        "description": "#191 の仕掛けのパッチは e6e79e31 の LinearityCheck.ml に当たる。2つ目の hunk（TFor の修正）は、いまの木にもう入っているので、当てると衝突する。最初の hunk だけを当てる。いまの木の 410 行のコメントは e6e79e31 と違うが、hunk の文脈の行（412 行から）は同じ。",
+        "evidence": [
+          "lib/LinearityCheck.ml:407-418",
+          "lib/LinearityCheck.ml:562-573"
+        ]
+      },
+      {
+        "description": "コメント 407-410 行の最後の1文（issue #247）は、直した後は事実でなくなる。get_entry_or_fail のコメント（167-169 行）と update_tbl のコメント（197-199 行）は、表にない名前が来ない理由を書いていて、式の検査にも同じ理由が当てはまる。",
+        "evidence": [
+          "lib/LinearityCheck.ml:410",
+          "lib/LinearityCheck.ml:167-169",
+          "lib/LinearityCheck.ml:197-199"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "式の検査が、表にない名前を調べない作り。",
+        "rationale": "上流 Austral から引き継いだ作りの帰結である。上流の check_expr は、式の名前ではなく、表の変数を1つずつたどって、式の中の出現を数えていた。表にない名前は、たどる対象に入らないので、調べようがなかった。飛ばすことを選んだ記録はない。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/blob/5434a7a8/lib/LinearityCheck.ml#L461-L468",
+            "supports": "上流の最後のコミット 5434a7a8（2023-06-18）の check_expr は、tbl_to_list tbl の変数ごとに check_var_in_expr を呼ぶ。式の名前から表を引く処理はない。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/blob/cc47cbd0/lib/LinearityCheck.ml#L399-L406",
+            "supports": "#177 の直前（cc47cbd0）でも、同じく表の変数をたどる形だった。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/blob/5434a7a8/lib/LinearityCheck.ml#L606-L612",
+            "supports": "上流の TFor の枝は、ループの変数を表に入れない。上流でも、表にない変数を式で読むことは起きていた。"
+          }
+        ],
+        "reasoning": "表をたどる作りでは、表にない名前を調べる場所がそもそもない。飛ばしは選択ではなく、作りの副産物と読める。",
+        "alternatives": [
+          {
+            "explanation": "上流の作者が、表にない名前（ループの変数など）を、わざと線形性の対象外にした。",
+            "evidence_for": [
+              "ループの変数は Index で Free の宇宙なので、線形性の誤りを起こさない。"
+            ],
+            "evidence_against_or_missing": [
+              "上流のコメントにも履歴の題にも、そう書いた記録が見つからない。上流のリポジトリ（austral/austral）の issue と PR は、このセッションから読めなかった。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "#177（PR #202）で、式の名前から表を引く形に変え、表にない名前を filter_map で捨てた。",
+        "rationale": "速さのための書き換えで、振る舞いを変えないことが目的だった。表をたどる形と同じ結果にするために、表にない名前を捨てた。当時のコメントは「The variable of a `for` loop is not in the table.」と、捨てる理由を書いていた。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/202",
+            "supports": "コミット aa0783e3 の本文が「受けるプログラムも、エラーの文面も、生成する C も変わらない」と書く。題は「線形性の検査が、変数の数の3乗で遅くならないようにする」。"
+          },
+          {
+            "source": "aa0783e3 lib/LinearityCheck.ml",
+            "supports": "PR #202 の差分で、check_expr のコメントに「The variable of a `for` loop is not in the table.」が入り、IdentifierMap.find_opt と filter_map で表にない名前を捨てる形になった。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "#191（PR #249）で、ループの変数を表に入れ、式の検査の「飛ばす」は直さずに #247 に分けた。",
+        "rationale": "頼まれた範囲の外で、新しい内部エラーの行には、それを実行するテストが要るから。#191 の作業で、仕掛けを入れたコンパイラを、スイートの全件、run-examples.sh、標準ライブラリのビルドとテストに通し、仕掛けは1回も働かなかった。分けたのはエージェントで、#247 は「提案」として立てられた。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:367-368",
+            "supports": "採らなかった案「式の検査の『飛ばす』を、この PR で内部エラーに変える」と、その理由。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:348",
+            "supports": "別の issue にするもの #247。「提案である」。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:221-222",
+            "supports": "観察 3。仕掛けを通した範囲と、働かなかったこと。"
+          },
+          {
+            "source": "64431e51 lib/LinearityCheck.ml",
+            "supports": "実装の敵対的な検証の指摘を受けて、410 行のコメントを「A variable missing from the table is skipped (issue #247).」にした。飛ばしを残す理由ではなく、#247 への道しるべとして書かれた。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/247",
+            "supports": "本文は Claude Code の生成で、変えること（内部エラーにする）、根拠、試していないことを書く。コメントはない。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "直そうとしている振る舞い（飛ばす）を、所有者がわざと選んだか。",
+        "rationale": "選んだ記録はない。所有者の記録として残っているのは、#191 の案A（ループの変数の借用を通す）への「案Aで良い」（2026-12-08）だけで、#247 には触れていない。#247 の issue も、所有者の判断を名指しで求めていない。README は #247 を、所有者の判断が要るもの（#241、#244、#248 など）とは別に、ただの提案として並べている。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:344",
+            "supports": "所有者の答えは「案Aで良い」（2026-12-08）で、#191 の案についてである。"
+          },
+          {
+            "source": "README.md:126",
+            "supports": "#247 の行に「所有者の判断が要る」と書いていない。同じ節の #241 と #244 の行には書いてある。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/247/comments",
+            "supports": "コメントは 0 件。"
+          }
+        ],
+        "reasoning": "所有者の発言の記録が #247 に1つもなく、作りの由来は上流と #177 の等価な書き換えなので、わざと選んだ振る舞いではないと判断した。",
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git（浅いクローン。aa0783e3 が根）",
+        "status": "searched",
+        "scope": "git log -S「issue #247」「A variable missing from the table is skipped」、git log -L407,418:lib/LinearityCheck.ml、git diff e6e79e31 HEAD -- lib/",
+        "result_or_reason": "コメントは 64431e51（#191）、捨てる形は aa0783e3（#177）、TLetTmp の直接の呼び出しは a739c534（#217）。e6e79e31 から後の LinearityCheck.ml の差分は #191 の修正とコメントだけ。"
+      },
+      {
+        "category": "source_control",
+        "source": "gh api repos/seiei-sogen/zustral-beta/commits と contents?ref=",
+        "status": "searched",
+        "scope": "lib/LinearityCheck.ml の全履歴（上流 2023 年分を含む）、5434a7a8 と cc47cbd0 の版",
+        "result_or_reason": "浅いクローンで見えない #177 以前と上流の版を読んだ。why-1 の根拠。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（issues/247、issues/247/comments、pulls/202、pulls/202/files、pulls/249、issues/249/comments）",
+        "status": "searched",
+        "scope": "#247 の本文とコメント、#177 の PR #202、#191 の PR #249",
+        "result_or_reason": "#247 にコメントはない。PR #249 の本文は #247 を別 issue と書く。所有者の発言で #247 に触れたものはない。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "上流 austral/austral の issue と PR",
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "このセッションの GitHub のアクセスに上流のリポジトリがない（HTTP 403）。上流のコードの版は、フォークの履歴から読めた。"
+      },
+      {
+        "category": "documents",
+        "source": "README.md、AGENTS.md、docs/walkthrough.md、docs/issues/20261208/issue-191/",
+        "status": "searched",
+        "scope": "#247、状態の表、式の検査の規則",
+        "result_or_reason": "README:126 が #247 を提案として並べる。walkthrough は表にない名前の扱いを書いていない。#191 の計画が #247 の出所。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人開発のリポジトリで、チャットの記録はこのセッションから読めない。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "コンパイラの内部の検査で、運用の計測はない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "エラー収集の仕組みはない。内部エラーは、テストと CI で見る。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測はない。"
+      }
+    ],
+    "confidence_summary": "作りの由来（上流の表をたどる形、#177 の等価な書き換え、#191 での切り出し）は、コードの版と PR の本文で確か。上流の作者の意図だけは、上流の issue が読めないので推論に留まる。所有者がこの振る舞いを選んだ記録はない。直した後にどのプログラムでも新しい内部エラーが働かないことは、#191 の時点の木の観察だけが根拠で、いまの木では実行していない。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "コンパイラのどの行もテストで実行されること。新しい内部エラーの行は、プログラムから届かないので、test/ の単体テストで実行させる。記録 unexecuted-lines.tsv は空で、行を足して逃げることはしない。",
+      "evidence": "AGENTS.md:25、tools/refactoring/expected/unexecuted-lines.tsv:3、.github/workflows/build-and-test.yml:77"
+    },
+    {
+      "type": "convention",
+      "description": "計測値が変わるコミットでは measure.sh --record で記録し直す。internal_err を1つ足せば、LinearityCheck.ml の raise と internal の列が1つずつ増える。",
+      "evidence": "AGENTS.md:23、tools/refactoring/expected/metrics.tsv:70、tools/refactoring/measure.sh:155-158"
+    },
+    {
+      "type": "convention",
+      "description": "テストは TDD で書く。先に、表にない名前を式で使う木を渡すテストを書き、いまの木で Ok が返って落ちることを見る。",
+      "evidence": "AGENTS.md:73"
+    },
+    {
+      "type": "technical",
+      "description": "利用者に見える振る舞いを変えない。CI は、生成物を base と比べる（equivalence with the base branch）。どのプログラムでも新しい内部エラーが働かないことは、この比較でも確かめられる。",
+      "evidence": ".github/workflows/build-and-test.yml:82、tools/refactoring/equivalence.py:1-25"
+    },
+    {
+      "type": "technical",
+      "description": "internal_err は、利用者向けのエラーの文面の検査（unpinned-messages.py、unexecuted-errors.py）の対象外である。文面を lib/*Errors.ml に足す必要はない。",
+      "evidence": "tools/refactoring/unexecuted-errors.py:18、tools/refactoring/unpinned-messages.py:5-8"
+    },
+    {
+      "type": "convention",
+      "description": "行番号で引かれている文書に行を足さない。足すなら既にある行の末尾に足す。docs/walkthrough.md の規則 2 を直すなら 152 行の末尾に足す。",
+      "evidence": "docs/walkthrough.md:152"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "表にない名前の内部エラー",
+      "description": "get_entry_or_fail が、名前と表の中身を文面に入れて internal_err を呼ぶ。新しい失敗も同じ文面にすれば、既存のテストの形をそのまま使える。",
+      "examples": [
+        "lib/LinearityCheck.ml:163-173"
+      ],
+      "applies_to": "式の検査の None の扱い。"
+    },
+    {
+      "name": "検査が受けない形の単体テスト",
+      "description": "check_linearity に型付きの木を直接渡し、the_error で Internal の文面を assert_equal する。テストの上に、どの段がその形を作らないかをコメントで書き、suite に名前付きで登録する。",
+      "examples": [
+        "test/UnexecutedCheckerTest.ml:263-266",
+        "test/UnexecutedCheckerTest.ml:268-273",
+        "test/UnexecutedCheckerTest.ml:526-527"
+      ],
+      "applies_to": "新しい内部エラーを実行するテスト。"
+    },
+    {
+      "name": "コメントに issue の番号を書く",
+      "description": "作りの理由に、決めた issue の番号を括弧で添える（issue #177、#217 など）。",
+      "examples": [
+        "lib/LinearityCheck.ml:94-97",
+        "lib/LinearityCheck.ml:128-132",
+        "lib/LinearityCheck.ml:410"
+      ],
+      "applies_to": "407-410 行のコメントの書き直し。"
+    },
+    {
+      "name": "1ファイル1関数の例外",
+      "description": "LinearityCheck.ml は 711 行の1ファイルで、#191 と #217 の修正もファイルの中に足した。AGENTS.md の原則は1ファイル1関数だが、この修正で分割するかは段3が決める。",
+      "examples": [
+        "lib/LinearityCheck.ml:435-446",
+        "lib/LinearityCheck.ml:562-573",
+        "AGENTS.md:61"
+      ],
+      "applies_to": "新しい関数を足す場合の置き場所。"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "check_variables_consumed_by_expression の 415 行で、表にない名前を捨てずに内部エラーにする。最小の形は、行を返す失敗する引きを作り、get_entry_or_fail をその上に作り直して、internal_err を 170 行の1か所に保つこと。そうすれば新しい internal_err の行は増えず、measure.sh の raise と internal も変わらない見込みである。別の形は、415 行の None の枝で internal_err を直接呼ぶことで、行と計測値が増える。",
+      "basis": [
+        "why-3",
+        "lib/LinearityCheck.ml:163-173",
+        "lib/LinearityCheck.ml:411-418"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "change",
+      "description": "410 行のコメントの「A variable missing from the table is skipped (issue #247).」を、表にない名前は内部エラーになる、という事実と理由に替える。",
+      "basis": [
+        "lib/LinearityCheck.ml:407-410",
+        "why-3"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "change",
+      "description": "test/UnexecutedCheckerTest.ml に、表にない名前を式で使う文（たとえば引数 x だけの表で TDiscarding (sp, TLocalVar (i \"y\", int32))）を渡し、Internal の文面を確かめるテストを足して、suite に登録する。TLetTmp の経路（470 行）も同じ関数を通るので、1つのテストで式の検査の行は実行される。",
+      "basis": [
+        "test/UnexecutedCheckerTest.ml:268-273",
+        "test/UnexecutedCheckerTest.ml:527",
+        "lib/LinearityCheck.ml:470"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "式の検査の並べ替え（row_last_change の大きい順）を保つ。エラーが名指す変数の順を #177 の前と同じにするためのもので、スイートの期待するエラーの文面が依存している。",
+      "basis": [
+        "why-2",
+        "lib/LinearityCheck.ml:407-409",
+        "lib/LinearityCheck.ml:416"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "preserve",
+      "description": "利用者に見える振る舞い（受けるプログラム、エラーの文面、生成する C）を変えない。",
+      "basis": [
+        "https://github.com/seiei-sogen/zustral-beta/issues/247"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "avoid",
+      "description": "TAssignTmp の代入先（486-487 行）、tables_are_consistent、check_loop_body の None の枝を、同じ PR で内部エラーにしない。前の2つは issue の対象外で、TAssignTmp は単体テストが Ok と固定している。後の2つは正当な場合である。",
+      "basis": [
+        "lib/LinearityCheck.ml:486-487",
+        "test/UnexecutedCheckerTest.ml:301-302",
+        "lib/LinearityCheck.ml:316-318",
+        "lib/LinearityCheck.ml:633-640"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "risk",
+      "description": "#191 の仕掛けは e6e79e31 の後の木で働かなかったが、その後 #227 と #228 が lib/ を変えた。どちらも型検査の束縛や線形性の検査に触れていないので、新しい内部エラーが働くプログラムはないと見込むが、実行で確かめていない。働けば、利用者に内部エラーが見える回帰になる。",
+      "basis": [
+        "why-3",
+        "docs/issues/20261208/issue-191/implementation-plan.adoc:221-222"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "同じ実行で、#245（for と case の束縛の名前の衝突）と #250（無名の借用の参照の名前）が、束縛と名前の作りに触れる。どちらかが、表に入れない名前を式に出す形にすると、この変更の内部エラーで見つかる。統合の順で、片方の木のテストが落ちうる。",
+      "basis": [
+        "docs/issues/20261208/issue-191/implementation-plan.adoc:349",
+        "docs/issues/20261208/issue-191/implementation-plan.adoc:352"
+      ],
+      "confidence": "speculative"
+    }
+  ],
+  "open_questions": [
+    "いまの木（d19e4bc1）で、表にない名前を内部エラーにしたコンパイラを、スイートの全件、コマンドラインのテスト、run-examples.sh、標準ライブラリのビルドとテストに通すと、新しい内部エラーは1回も働かないか。#191 の観察 3 は e6e79e31 に #191 の修正を足した木で、コマンドラインのテストは含んでいない。影響: 働けば、この変更は利用者に見える回帰になり、先に束縛の入れ忘れを直す必要がある。次の確認先: 段2が、the-fix-plus-a-probe-...patch の最初の hunk だけを作業ツリーに当てて make し、python3 test-programs/runner.py、python3 test-programs/cli-runner.py、bash run-examples.sh、make -C standard と ./standard/test_bin を実行する。",
+    "失敗する引きを get_entry_or_fail と共有する形（internal_err は 170 行の1か所）にしたとき、coverage.sh --unexecuted --check と measure.sh の結果はどうなるか。共有すれば新しい行の分岐はなく、計測値の raise と internal は変わらない、というのは推論である。影響: 計測値を記録し直すコミットが要るか、新しいテストが行の検査に要るかが決まる。次の確認先: 段2か段6が、変更後に tools/refactoring/measure.sh と tools/refactoring/coverage.sh --unexecuted --check を実行する。",
+    "TAssignTmp の代入先が表にないとき（lib/LinearityCheck.ml:486-487）も、同じ理由で内部エラーにすべきか。issue は式が使う名前だけを対象にしていて、単体テスト test/UnexecutedCheckerTest.ml:301-302 が、いまの振る舞い（Ok）を固定している。型検査が AssignTmp を作るのは while の条件だけで、その一時変数は TLetTmp で表に入る（テストのコメント 290-293 行）。影響: 範囲を広げるかどうか。広げないなら、別の issue の下書きにするかを段3が決める。次の確認先: 段3が、lib/LiftControlPass.ml:107 と lib/EvaluationOrderOfExpression.ml:101 の TAssignTmp の作り方を読み、表に入らない代入先が作られうるかを確かめる。",
+    "docs/walkthrough.md の線形性の規則（151-152 行）に、表にない名前は内部エラーになることを書き足すか。いまは表にない名前の扱いを書いていない。影響: 文書の変更が PR に入るか。次の確認先: 段3が、walkthrough が内部エラー（get_entry_or_fail など）をほかの所で説明しているかを grep で確かめて決める。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "lib/LinearityCheck.ml:411",
+      "reason": "直す関数。415 行の filter_map が飛ばしの場所。"
+    },
+    {
+      "path": "lib/LinearityCheck.ml:163",
+      "reason": "失敗する引きと内部エラーの文面。共有するならここを作り直す。"
+    },
+    {
+      "path": "test/UnexecutedCheckerTest.ml:271",
+      "reason": "新しいテストの前例。この後ろに足し、527 行の suite に登録する。"
+    },
+    {
+      "path": "docs/issues/20261208/issue-191/observations/variants-tried-before-the-plan/the-fix-plus-a-probe-that-fails-when-an-expression-names-a-variable-missing-from-the-table.patch",
+      "reason": "段2が、最初の hunk だけを当てて全体を通すための仕掛け。"
+    }
+  ]
+}

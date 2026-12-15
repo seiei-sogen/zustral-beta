@@ -1,0 +1,16 @@
+import Zustral.Pervasive (argumentCount as limit);
+
+module body A06BorrowOfAVariableNamedAsAnImportNickname is
+    generic [R: Region]
+    function peek(n: &[Int32, R]): Int32 is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        let limit: Int32 := 3;
+        printLn(peek(&limit));
+        let limit_tmp_ref1: Int32 := 4;
+        printLn(limit_tmp_ref1);
+        return ExitSuccess();
+    end;
+end module body.

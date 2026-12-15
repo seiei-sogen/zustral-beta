@@ -1,0 +1,29 @@
+import Standard.Order (Ordering, LessThan, Equal, GreaterThan, TotalOrder, compare, equal);
+
+module body P04CallsOrderEqualOnAUserTypeWithOnlyTotalOrder is
+    record Cents: Free is
+        amount: Int64;
+    end;
+
+    instance TotalOrder(Cents) is
+        generic [R: Region, S: Region]
+        method compare(a: &[Cents, R], b: &[Cents, S]): Ordering is
+            if a->amount < b->amount then
+                return LessThan();
+            end if;
+            if a->amount = b->amount then
+                return Equal();
+            end if;
+            return GreaterThan();
+        end;
+    end;
+
+    function main(): ExitCode is
+        let price: Cents := Cents(amount => 100);
+        let samePrice: Cents := Cents(amount => 100);
+        let otherPrice: Cents := Cents(amount => 250);
+        printLn(equal(&price, &samePrice));
+        printLn(equal(&price, &otherPrice));
+        return ExitSuccess();
+    end;
+end module body.

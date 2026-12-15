@@ -1,0 +1,405 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #250: 無名の借用が作る参照の名前（`i_tmp_ref1`）は、利用者も書ける名前なので、同じ名前の変数と重なる",
+    "generated_at": "2026-12-15T00:00:00Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-250",
+    "git_ref": "pipe-20261215/issue-250 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe（master と同じ）",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "無名の借用の参照の名前は、どこで作られ、型検査と C の生成でどう使われるか。名前の形を知っている所（テスト、道具、文書）はどこか。直す場所と、変更が届く所を決めるために選んだ。サブエージェントを起こす道具がこの段にないので、自分で読んだ。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "名前が利用者の書ける形で、無名の借用が C でスコープを作らないのは、誰がいつ、なぜ決めたか。直そうとしている振る舞いが、わざと選ばれたものかを確かめるために選んだ。"
+      }
+    ],
+    "omitted": "issue #191 の記録（docs/issues/20261208/issue-191/）にある `i_tmp_ref1` の引用 3 ファイル分は、過去の観察の記録なので、変更が届く所には入れていない。"
+  },
+  "problem": {
+    "summary": "脱糖は、式の中の無名の借用（`&i`、`&!i`、`&~i`）を、`<変数>_tmp_ref<番号>` という名前の参照の変数に置き換える。この名前は字句解析を通る形なので、利用者が同じ名前の変数を宣言すると、C コンパイラのエラー、`push_var` のエラー、宣言との衝突のエラーのどれかになる。",
+    "scope": "含める: 名前を作る所（lib/DesugarBorrows.ml）、名前を使う型検査と C の生成、名前の形を知っているテストと道具と文書。外す: 書いた `borrow` 文の名前（スコープがあり、重ならない）。同じ種類の別の名前（C の変数 `tmp<n>`）は、open_questions に挙げるだけにする。"
+  },
+  "related_files": [
+    {
+      "path": "lib/DesugarBorrows.ml",
+      "relevance": "high",
+      "role": "参照の名前と領域の名前を作る。直す所である。",
+      "key_symbols": [
+        { "name": "make_rename", "kind": "function", "location": "lib/DesugarBorrows.ml:19-27", "note": "Supply.t -> qident -> qident * Supply.t。原名と局所名の両方に `_tmp_ref` と番号を付ける（lib/DesugarBorrows.ml:25-26）。" },
+        { "name": "lift_borrows", "kind": "function", "location": "lib/DesugarBorrows.ml:43-52", "note": "BorrowExpr と Reborrow の枝が make_rename を呼び、式を Variable rename に置き換える。" },
+        { "name": "anonymous_region", "kind": "function", "location": "lib/DesugarBorrows.ml:136-138", "note": "領域の名前 `_tmp_region_<n>`。`_` で始まるので利用者は書けない。前例である。" },
+        { "name": "wrap_stmt_with_borrows_at", "kind": "function", "location": "lib/DesugarBorrows.ml:142-155", "note": "文を ABorrow で包む。rename は local_name（lib/DesugarBorrows.ml:148）、declared_reference は None。" }
+      ]
+    },
+    {
+      "path": "test/CompilerTest.ml",
+      "relevance": "high",
+      "role": "生成する名前の番号を固定する単体テスト。期待する名前の一覧に `box_tmp_ref2` と `box_tmp_ref1` がある。名前の形を変えると書き直す。",
+      "key_symbols": [
+        { "name": "borrow_name", "kind": "function", "location": "test/CompilerTest.ml:123-131", "note": "語のどこかに `_tmp_ref` と数字の並びがあるかを見る。" },
+        { "name": "test_numbers_in_order", "kind": "function", "location": "test/CompilerTest.ml:145-155", "note": "期待する一覧は test/CompilerTest.ml:151。" }
+      ]
+    },
+    {
+      "path": "tools/refactoring/equivalence.py",
+      "relevance": "high",
+      "role": "基点のコンパイラとの比較で、生成する名前を番号だけ振り直す。正規表現が `<stem>_tmp_ref<n>` の形を知っている。",
+      "key_symbols": [
+        { "name": "GENERATED", "kind": "const", "location": "tools/refactoring/equivalence.py:54", "note": "`decl_|mono_|meth_|_t|tmp` の接頭か、`[A-Za-z_][A-Za-z0-9_]*?_tmp_ref` の接尾の後に数字。" },
+        { "name": "normalize_ids", "kind": "function", "location": "tools/refactoring/equivalence.py:57-65", "note": "接尾の形は種類 `_tmp_ref` にまとめて振り直す。" }
+      ]
+    },
+    {
+      "path": "lib/CodeGen.ml",
+      "relevance": "medium",
+      "role": "MBorrow を C にする。無名の借用は波括弧を作らないので、参照の宣言が関数の本体に残る。",
+      "key_symbols": [
+        { "name": "gen_stmt の MBorrow の枝", "kind": "function", "location": "lib/CodeGen.ml:376-418", "note": "参照を CLet (gen_ident rename, ...) で宣言する（lib/CodeGen.ml:388, lib/CodeGen.ml:410）。WrittenBorrow だけ CExplicitBlock（lib/CodeGen.ml:414-416）、AnonymousBorrow は CBlock（lib/CodeGen.ml:417-418）。" },
+        { "name": "gen_ident", "kind": "function", "location": "lib/CodeGen.ml:88-89", "note": "利用者の名前として CIdent.zustral で綴る。予約語の逃がしだけをする。" },
+        { "name": "new_variable", "kind": "function", "location": "lib/CodeGen.ml:74-77", "note": "C だけの変数 `tmp<n>`。これも利用者の書ける形である（open_questions）。" }
+      ]
+    },
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "medium",
+      "role": "ABorrow の型検査。参照の名前を宣言との衝突で調べ、字句環境に入れ、借用の終わりで外す。",
+      "key_symbols": [
+        { "name": "augment_borrow", "kind": "function", "location": "lib/TypingPass.ml:415-523", "note": "check_var_doesnt_collide_with_decl ctx rename（lib/TypingPass.ml:418）、push_var（lib/TypingPass.ml:509）、remove_var（lib/TypingPass.ml:523）。origin は lib/TypingPass.ml:503 と lib/TypingPass.ml:507 で決める。" },
+        { "name": "check_var_doesnt_collide_with_decl", "kind": "function", "location": "lib/TypingPass.ml:70-76", "note": "VarCollidesWithDecl を出す。" }
+      ]
+    },
+    {
+      "path": "lib/LexEnv.ml",
+      "relevance": "medium",
+      "role": "字句環境。同じ名前が既にあれば VariableAlreadyExists を出す。",
+      "key_symbols": [
+        { "name": "push_var", "kind": "function", "location": "lib/LexEnv.ml:54-60", "note": "`push_var: var with the name ... already exists` の元（lib/GenericErrors.ml:158-161）。" }
+      ]
+    },
+    {
+      "path": "lib/Lexer.mll",
+      "relevance": "medium",
+      "role": "識別子の字句。英字で始まる（lib/Lexer.mll:50）。`_` で始まる名前を利用者は書けない、という前提の出典。",
+      "key_symbols": [
+        { "name": "identifier", "kind": "regexp", "location": "lib/Lexer.mll:50", "note": "(alpha) ('_'|alphanum)*。alpha は大文字も含む（lib/Lexer.mll:22）。" }
+      ]
+    },
+    {
+      "path": "lib/Supply.mli",
+      "relevance": "medium",
+      "role": "番号の供給。コメントが名前の形 `[<variable>_tmp_ref<n>]` を書いている。形を変えたら直す。",
+      "key_symbols": [
+        { "name": "next_borrow_rename", "kind": "function", "location": "lib/Supply.mli:46-48", "note": "番号は 0 から（lib/Supply.ml:55-56）。" },
+        { "name": "next_borrow_region", "kind": "function", "location": "lib/Supply.mli:50-51", "note": "`[_tmp_region_<n>]`。" }
+      ]
+    },
+    {
+      "path": "lib/Identifier.ml",
+      "relevance": "low",
+      "role": "一時変数の名前 `_t<n>` を作る（lib/Identifier.ml:60-63）。脱糖が作る Zustral の名前を `_` で始める前例。",
+      "key_symbols": [
+        { "name": "fresh_ident", "kind": "function", "location": "lib/Identifier.ml:60-63", "note": "make_ident (\"_t\" ^ id)。" }
+      ]
+    },
+    {
+      "path": "lib/Stages.ml",
+      "relevance": "low",
+      "role": "borrow_origin の定義と、無名の借用の本体の一時変数が借用の後で読まれるという説明（lib/Stages.ml:505-511）。",
+      "key_symbols": [
+        { "name": "borrow_origin", "kind": "type", "location": "lib/Stages.ml:505-511", "note": "WrittenBorrow | AnonymousBorrow。" }
+      ]
+    },
+    {
+      "path": "lib/CIdent.ml",
+      "relevance": "low",
+      "role": "C の名前の綴り。予約語にだけ `au_ckw_` を付ける（lib/CIdent.ml:40-44）。`_` と大文字で始まる名前（C の予約）は見ない。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/039-numbering-order/001-names-in-nested-statements/README.md",
+      "relevance": "low",
+      "role": "生成する名前（`_tmp_ref` を含む）の番号を、基点との比較と test/CompilerTest.ml で固定していると書く。形を変えたら文の当否を見直す。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/009-names/015-anonymous-borrow-of-a-variable-named-as-an-import-nickname/README.md",
+      "relevance": "low",
+      "role": "過去のエラーの文面として `c_tmp_ref1` と `limit_tmp_ref1` を書く。経緯の文なので、そのままでよいかを見る。新しいテストの置き場の前例（009-names）。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/036-type-checker-paths/045-for-variable-collides/zustral-stderr.txt",
+      "relevance": "low",
+      "role": "`push_var` の文面を固定しているテストの前例。この issue では文面を変えない。",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/walkthrough.md",
+      "relevance": "low",
+      "role": "無名の借用の書き換えを説明する（docs/walkthrough.md:80-82）。名前の形は書いていない。",
+      "key_symbols": []
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv",
+      "relevance": "low",
+      "role": "ファイルごとの計測値（lib/DesugarBorrows.ml の行は tools/refactoring/expected/metrics.tsv:33）。行数が変われば measure.sh --record で記録し直す。",
+      "key_symbols": []
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "「次にやること」に #250 がある（README.md:125）。この行は調整役が書く。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "DesugarBorrows（無名の借用の脱糖）",
+      "path": "lib/DesugarBorrows.ml",
+      "responsibility": "式の中の無名の借用を、参照の変数と、文を包む ABorrow に書き換える。参照と領域の名前を、Supply の番号で作る。",
+      "collaborators": ["lib/Supply.ml", "lib/TypingPass.ml", "lib/LiftControlPass.ml"]
+    },
+    {
+      "component": "TypingPass（型検査）",
+      "path": "lib/TypingPass.ml",
+      "responsibility": "ABorrow の参照の名前を、宣言との衝突で調べ、借用の本体の間だけ字句環境に置く。",
+      "collaborators": ["lib/LexEnv.ml", "lib/GenericErrors.ml"]
+    },
+    {
+      "component": "CodeGen（C の生成）",
+      "path": "lib/CodeGen.ml",
+      "responsibility": "参照を C の局所変数として宣言する。書いた借用だけを波括弧で包む。",
+      "collaborators": ["lib/CIdent.ml", "lib/CRenderer.ml"]
+    },
+    {
+      "component": "生成する名前の検査（テストと道具）",
+      "path": "test/CompilerTest.ml",
+      "responsibility": "名前の番号を固定する単体テストと、基点との比較で名前を振り直す道具。どちらも名前の形を知っている。",
+      "collaborators": ["tools/refactoring/equivalence.py", "tools/refactoring/check.sh"]
+    }
+  ],
+  "how": {
+    "overview": "`&i` は脱糖で Variable i_tmp_ref<n> になり、その文が ABorrow { rename = i_tmp_ref<n>; declared_reference = None } で包まれる。型検査は rename を宣言と照らし、字句環境に入れ、借用の終わりで外す。C では、無名の借用は波括弧を作らないので、参照の宣言が関数の本体に残る。利用者は同じ名前を書けるので、3 通りに壊れる。",
+    "key_concepts": [
+      { "name": "無名の借用の参照の名前", "meaning": "`<借用する変数の局所名>_tmp_ref<番号>`。番号は 1 回のコンパイルで通し。", "evidence": "lib/DesugarBorrows.ml:25-26" },
+      { "name": "利用者が書ける名前", "meaning": "英字で始まり、英数字と `_` が続く名前。`_` で始まる名前は書けない。", "evidence": "lib/Lexer.mll:50" },
+      { "name": "AnonymousBorrow", "meaning": "無名の借用のために作った borrow 文。本体の一時変数が借用の後で読まれるので、C で波括弧に入れない。", "evidence": "lib/Stages.ml:509-511" }
+    ],
+    "flows": [
+      {
+        "trigger": "文の式に `&i` がある（例: `printLn(peek(&i));`）",
+        "steps": [
+          { "location": "lib/DesugarBorrows.ml:43-47", "symbol": "lift_borrows", "action": "make_rename で i_tmp_ref<n> を作り、式を Variable rename に置き換え、acc に積む。" },
+          { "location": "lib/DesugarBorrows.ml:142-155", "symbol": "wrap_stmt_with_borrows_at", "action": "文を ABorrow で包む。領域は _tmp_region_<m>。" },
+          { "location": "lib/TypingPass.ml:418", "symbol": "augment_borrow", "action": "rename がモジュールの宣言と同じ名前なら VarCollidesWithDecl（issue の 3 つ目の形）。" },
+          { "location": "lib/TypingPass.ml:509", "symbol": "augment_borrow", "action": "push_var で rename を字句環境に入れる。同じ名前の変数が既にあれば VariableAlreadyExists（issue の 2 つ目の形）。" },
+          { "location": "lib/TypingPass.ml:523", "symbol": "augment_borrow", "action": "借用の終わりで rename を外す。後の `let i_tmp_ref1` は型検査を通る。" },
+          { "location": "lib/CodeGen.ml:417-418", "symbol": "gen_stmt", "action": "AnonymousBorrow は CBlock なので、参照の C の宣言が関数の本体の並びに入る。後の同じ名前の宣言と C で衝突する（issue の 1 つ目の形）。" }
+        ],
+        "result": "C コンパイラのエラー（位置なし）、Generic Error の push_var、または VarCollidesWithDecl。どれも利用者が書いた名前は 1 回だけである。"
+      }
+    ],
+    "gotchas": [
+      { "description": "C のスコープで直す案（無名の借用も波括弧で包む）は使えない。本体の一時変数（LetTmp）が借用の後で読まれる。前で宣言する形（push_var）と宣言との衝突も、型検査の側なので、スコープでは直らない。", "evidence": ["lib/Stages.ml:509-511", "lib/TypingPass.ml:509"] },
+      { "description": "名前の形を変えると、test/CompilerTest.ml:151 の期待する一覧と、tools/refactoring/equivalence.py:54 の正規表現が、新しい形に合わない。borrow_name（test/CompilerTest.ml:123-131）は `_tmp_ref` を語の途中にも探すので、`_` を前に足すだけなら一致は続く。", "evidence": ["test/CompilerTest.ml:151", "tools/refactoring/equivalence.py:54"] },
+      { "description": "`_` を前に足す形（`_<変数>_tmp_ref<n>`）は、変数が大文字で始まると、C で予約された `_` と大文字で始まる名前になる。識別子は大文字でも始められる。`_tmp_ref<n>_<変数>` のように `_` と小文字で始まる形なら避けられるが、equivalence.py の正規表現は書き直しが要る。", "evidence": ["lib/Lexer.mll:22", "lib/Lexer.mll:50", "lib/CIdent.ml:40-44"] },
+      { "description": "名前の形を変えると、生成する C が変わる。CI の基点との比較（build-and-test.yml の equivalence）は、違いを警告にするだけで、落ちない。", "evidence": [".github/workflows/build-and-test.yml:79-88"] },
+      { "description": "利用者の書いた名前を使う C の名前は、ほかにもある。C だけの変数 `tmp<n>` は、利用者の変数 `tmp1` と重なるかもしれない。この issue の範囲外である。", "evidence": ["lib/CodeGen.ml:74-77"] }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "参照の名前を `<変数>_tmp_ref<番号>` にした。",
+        "rationale": "上流の Austral が、無名の借用の脱糖を入れたときの形である。最初は番号がなく（`_tmp_ref`）、同じ日に番号を足した。利用者の名前と重ならないようにする意図を書いた記録はない。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "7dbb053d7ea91554bca79ccbdc83219626b0e6b3 lib/DesugarBorrows.ml", "supports": "上流（Fernando Borretti、2023-06-03）が `(ident_string c) ^ \"_tmp_ref\"` と `_tmp_region_` を入れた。" },
+          { "source": "9d3af5c3 lib/DesugarBorrows.ml", "supports": "上流（2023-06-03、used desugared borrows）が、大域のカウンタの番号を付けた。" },
+          { "source": "aa0783e3 lib/DesugarBorrows.ml", "supports": "#177（PR #202）が、番号を大域のカウンタから Supply に移した。形は変えていない。" }
+        ],
+        "reasoning": "上流が同じ脱糖で、領域には `_` で始まる名前を使い、参照には使っていない。理由の記録がないので、意図して利用者の名前空間に置いたとは言えない。",
+        "alternatives": [
+          { "explanation": "C の生成で変数の名前が読みやすいように、借用する変数の名前を残した。", "evidence_for": ["名前に元の変数の名前が入っている（lib/DesugarBorrows.ml:25-26）。"], "evidence_against_or_missing": ["それを書いたコメントやコミットの本文はない。"] }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "無名の借用は、C で波括弧のスコープを作らない。",
+        "rationale": "issue #137 の修正で、エージェントが選んだ。本体が借用の後で読む一時変数を宣言するので、波括弧に入れられない、とコミットの本文と型の説明が書いている。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "ccb0010b2bd75681a19349e3ff6b56b451cf6780 lib/CodeGen.ml", "supports": "コミットの本文（作者はエージェント）が「無名の借用の本体は、借用の後で読む一時変数を宣言するので、波括弧に入れない」と書く。" },
+          { "source": "lib/Stages.ml:509-511", "supports": "AnonymousBorrow の説明が、本体の一時変数は借用の後で読まれる、と書く。" },
+          { "source": "docs/llm/plan-fix-all-open-bug-issues-20261117.md:277", "supports": "#137 の直し方の計画にも同じ理由がある。" },
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/137", "supports": "#137 は、書いた借用 2 つの同じ名前が C で衝突する不具合で、閉じている。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "利用者が同じ名前の変数を書けることは、わざと選ばれた振る舞いか。",
+        "rationale": "わざとではない。issue #250 は不具合として立てられ、期待する動きを「重ならない」と書いている。所有者がこの振る舞いを選んだ記録はない。issue は直し方の例（`_` で始める）を挙げるが、所有者の判断を求めてはいない。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/250", "supports": "不具合として、期待する動きと直し方の例を書く。コメントはない。" },
+          { "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:352", "supports": "#191 の実装の検証で見つかり、「不具合である」と分類された。" },
+          { "source": "README.md:125", "supports": "「次にやること」の名前の重なりの項目に入っている。所有者の判断が要る issue の列には入っていない。" }
+        ],
+        "reasoning": "issue を立てたのは、#191 の作業をしたエージェントである。所有者の意見の記録はないが、所有者がこの振る舞いを選んだ記録もない。",
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "脱糖が作る Zustral の名前は `_` で始める、という前例がある。",
+        "rationale": "一時変数 `_t<n>` と領域 `_tmp_region_<n>` は `_` で始まる。字句解析が `_` で始まる識別子を断るので、利用者の名前と重ならない。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "lib/Identifier.ml:60-63", "supports": "fresh_ident が `_t<n>` を作る。" },
+          { "source": "lib/DesugarBorrows.ml:136-138", "supports": "anonymous_region が `_tmp_region_<n>` を作る。" },
+          { "source": "lib/Lexer.mll:50", "supports": "識別子は英字で始まる。" }
+        ],
+        "reasoning": "`_` で始める理由を書いた記録はない。字句の規則との組み合わせから、重ならない仕組みとして働いていると読んだ。",
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log -S、git show、git blame（作業ツリーは浅いクローン。--all の参照に上流の履歴がある）",
+        "status": "searched",
+        "scope": "`-S'_tmp_ref'`、`--all -S'_tmp_ref\" ^'`、`-S'AnonymousBorrow'`、`--all -S'CExplicitBlock [l; body]'`、`-S'_tmp_ref))'`（equivalence.py）、`-S'box_tmp_ref'`（CompilerTest.ml）。git blame は浅い境界の aa0783e3 で止まる。",
+        "result_or_reason": "名前の形は上流の 7dbb053d と 9d3af5c3。番号の供給は aa0783e3。無名の借用にスコープを作らないのは ccb0010b（#137）。正規表現と単体テストは、リファクタリング（b3aa759f、46b46ff2、PR #136）で足された。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "issue #250 の本文とコメント。issue #137、#178、#191 の題と状態、#137 の本文。PR #249 の本文とコメント。題に「tmp」か名前の重なりを含む issue（1 ページ目、100 件）。",
+        "result_or_reason": "#250 にコメントはない。PR #249 の本文が #250 を見つけた経緯として挙げる。PR #249 にコメントはない。同じ内容の issue はほかにない。"
+      },
+      {
+        "category": "documents",
+        "source": "README.md、docs/、test-programs の README、lib のコメント",
+        "status": "searched",
+        "scope": "`_tmp_ref`、`_tmp_region`、「無名の借用」で grep。docs/issues/20261208/issue-191/implementation-plan.adoc、docs/issues/20261124/issue-178/fix-plan.adoc、docs/llm/plan-fix-all-open-bug-issues-20261117.md、docs/walkthrough.md。",
+        "result_or_reason": "名前の形をわざと選んだと書く文書はない。#178 は、名前を局所名で作るように直した（docs/issues/20261124/issue-178/fix-plan.adoc:82）。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人の開発で、チャットの記録はない。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "コンパイラで、運用の監視はない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "エラーを集める仕組みはない。不具合は GitHub Issues にある。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測はない。"
+      }
+    ],
+    "confidence_summary": "名前を作る所、型検査と C の生成での使われ方、スコープを作らない理由は、コードとコミットの本文で確か。名前の形の意図は、上流に記録がなく、推論に留まる。どの形の名前にするかは、所有者が決めた記録がなく、issue も案を選ばずに残しているので、段2〜3 で選ぶ。直した後の振る舞いと、ほかの形（借り直し、clang、取り込んだ名前）は実行していない。"
+  },
+  "constraints": [
+    { "type": "technical", "description": "新しい名前は、利用者が書けない形にする。字句解析の識別子は英字で始まる。", "evidence": "lib/Lexer.mll:50" },
+    { "type": "technical", "description": "新しい名前は C の識別子として正しく、C の予約語でも、C が予約する名前（`_` と大文字、`__`）でもない形にする。CIdent は予約語しか逃がさない。", "evidence": "lib/CIdent.ml:40-44" },
+    { "type": "technical", "description": "無名の借用を C の波括弧で包むことはできない。本体の一時変数が借用の後で読まれる。", "evidence": "lib/Stages.ml:509-511" },
+    { "type": "technical", "description": "番号は 1 回のコンパイルで通しで、組み込みのモジュールが先に使う。番号の順を変えると test/CompilerTest.ml:151 と equivalence の比較が変わる。", "evidence": "lib/Supply.ml:55-56" },
+    { "type": "convention", "description": "名前は説明的にし、1 ファイル 1 関数、テストは TDD、文書とコミットは日本語。", "evidence": "AGENTS.md:61、AGENTS.md:73" },
+    { "type": "convention", "description": "計測値が変わるコミットでは measure.sh --record で記録し直す。", "evidence": "tools/refactoring/expected/metrics.tsv:33" },
+    { "type": "convention", "description": "エラーの文面にはどれもテストがあること、コンパイラのどの行もテストで実行されることを CI が見る。check_var_doesnt_collide_with_decl ctx rename の行（lib/TypingPass.ml:418）は、書いた借用でも実行されるので残る。", "evidence": ".github/workflows/build-and-test.yml:70-76" }
+  ],
+  "existing_patterns": [
+    {
+      "name": "脱糖が作る名前は `_` で始める",
+      "description": "一時変数と無名の借用の領域は、`_` で始まる名前で、利用者の名前と重ならない。",
+      "examples": ["lib/Identifier.ml:62", "lib/DesugarBorrows.ml:138"],
+      "applies_to": "make_rename が作る名前の形。"
+    },
+    {
+      "name": "名前の重なりの end-to-end テスト",
+      "description": "009-names に、名前の重なりの不具合を、Test.zum と期待する出力（program-stdout.txt か zustral-stderr.txt）と README で固定する。",
+      "examples": ["test-programs/suites/009-names/015-anonymous-borrow-of-a-variable-named-as-an-import-nickname/README.md:1"],
+      "applies_to": "`let i_tmp_ref1` を借用の前と後に置き、関数 `i_tmp_ref1` を置いた形が、コンパイルされて動くことを固定するテスト。"
+    },
+    {
+      "name": "生成する名前の番号の単体テスト",
+      "description": "名前の一覧を書いて、現れる順に比べる。名前の形を変えたら、期待する一覧を書き直す。",
+      "examples": ["test/CompilerTest.ml:145-155"],
+      "applies_to": "名前の形の変更。"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "make_rename の名前を、利用者が書けない形にする。直す所は make_rename の 2 行（原名と局所名）だけで足りる見込み。型検査と C の生成は rename を受け渡すだけで、形を見ない。",
+      "basis": ["why-3", "why-4", "lib/DesugarBorrows.ml:25-26"],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "名前の形を知っている所を合わせる。test/CompilerTest.ml:151 の期待する一覧（必要なら borrow_name とコメント）、tools/refactoring/equivalence.py:54 の GENERATED、lib/Supply.mli:47 のコメント。",
+      "basis": ["test/CompilerTest.ml:123-131", "tools/refactoring/equivalence.py:54", "lib/Supply.mli:46-48"],
+      "confidence": "direct"
+    },
+    {
+      "action": "avoid",
+      "description": "C で無名の借用を波括弧に入れて直す案は採らない。本体の一時変数が借用の後で読まれるうえ、前で宣言する形と宣言との衝突は型検査の側で起きるので、直らない。",
+      "basis": ["why-2", "lib/TypingPass.ml:418", "lib/TypingPass.ml:509"],
+      "confidence": "direct"
+    },
+    {
+      "action": "risk",
+      "description": "`_` を前に足すだけの形は、大文字で始まる変数で C の予約名になる。`_tmp_ref<n>_<変数>` などの `_` と小文字で始まる形と比べて選ぶ。",
+      "basis": ["lib/Lexer.mll:22", "lib/CIdent.ml:40-44"],
+      "confidence": "inferred"
+    },
+    {
+      "action": "preserve",
+      "description": "番号の振り方（Supply の順）は変えない。変えると、名前の形の変更と番号の変更が同じ差分に混ざる。",
+      "basis": ["lib/Supply.ml:55-56", "test/CompilerTest.ml:151"],
+      "confidence": "inferred"
+    },
+    {
+      "action": "preserve",
+      "description": "過去の記録（docs/issues/20261208/issue-191/、docs/issues/20261124/issue-178/、009-names/015 の README の経緯の文）にある旧い名前は書き換えない。そのときの事実である。",
+      "basis": ["docs/issues/20261208/issue-191/implementation-plan.adoc:231", "test-programs/suites/009-names/015-anonymous-borrow-of-a-variable-named-as-an-import-nickname/README.md:1"],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "issue の 3 つの形（後で `let`、前で `let`、同じ名前の関数）と書き込みの借用の形が、いまの木（d19e4bc1）でも同じエラーになるか。issue は e6e79e31 で試した。段2 が、issue の Test.zum をビルドしたコンパイラで実行して確かめる。",
+    "名前をどの形にするか（`_<変数>_tmp_ref<n>`、`_tmp_ref<n>_<変数>`、ほか）。所有者の判断の記録はなく、issue は例を挙げるだけである。段2 が候補を実装して、大文字で始まる変数（`let X: Int32`）を借用したときの C を gcc と clang の -Wall -Wreserved-identifier で見て、equivalence.py の正規表現との合い方と合わせて選ぶ。",
+    "借り直し（`&~i`）と、取り込んだ名前の借用（009-names/015 の形）でも、同じ重なりが起きるか、直した後に消えるか。issue は試していない。段2 が実行して確かめる。",
+    "名前を変えた後、equivalence.py の GENERATED が新しい名前を振り直すか。振り直さないと、--normalize-ids の比較で違いが出る。段2 が tools/refactoring/check.sh の比較か、正規表現を新しい名前に当てる小さなスクリプトで確かめる。",
+    "名前を変えると、どのテスト（test/ と test-programs の期待するファイル）が落ちるか。grep では test/CompilerTest.ml:151 だけが名前を書いている。段2 が make test と runner.py を実行して確かめる。",
+    "C だけの変数 `tmp<n>`（lib/CodeGen.ml:74-77）も、利用者の変数 `tmp1` と C で重なるか。同じ種類の別の不具合かもしれない。段2 が、レコードの分解か case と `let tmp1` を同じ関数に置いて実行し、起きれば issues-to-file に下書きする。",
+    "計測値（tools/refactoring/expected/metrics.tsv）が変わるか。行数が変わらない直し方なら変わらない。段3 以降が measure.sh で確かめる。"
+  ],
+  "suggested_entry_points": [
+    { "path": "lib/DesugarBorrows.ml:19-27", "reason": "名前を作る唯一の所。直すのはここ。" },
+    { "path": "test/CompilerTest.ml:145-155", "reason": "名前の形を固定している単体テスト。形を変えると最初に落ちる。" },
+    { "path": "tools/refactoring/equivalence.py:54", "reason": "名前の形を知っている道具。" },
+    { "path": "test-programs/suites/009-names/015-anonymous-borrow-of-a-variable-named-as-an-import-nickname/README.md:1", "reason": "新しい end-to-end テストの置き場と書き方の前例。" }
+  ]
+}

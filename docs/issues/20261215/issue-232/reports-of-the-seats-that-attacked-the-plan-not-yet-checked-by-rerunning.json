@@ -1,0 +1,112 @@
+{
+ "what_this_is": "計画の敵対的な検証（工程の段4）で、席が返した報告である。席は、指摘を自分で実行して確かめたと報告している。調整役もほかのエージェントも、まだ再実行して確かめていない。工程の段5（1回目のレビュー）は、この報告の指摘を1つずつ再実行して確かめる所から始める。",
+ "issue": 232,
+ "plan": "implementation-plan.adoc",
+ "seats": [
+  {
+   "seat": 1,
+   "findings": [
+    {
+     "title": "単位 2 の検査 `git grep -n 'function equal' standard/` は、直した後も2行を出す（`function equalityTestSuite` に当たる）",
+     "severity": "minor",
+     "claim_in_plan": "単位 2: 「検査。`git grep -n 'function equal' standard/` が、何も出さない。」",
+     "command": "自分の木（d19e4bc1 を /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-232/interrogate-plan/seat-1/tree に書き出したもの）で、計画の単位 1 と単位 2 のとおりに生成スクリプトを直して `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard` で書き出した後（結果の `git diff` は、試作のパッチを当てた木の `git diff` と `cmp` で同じ）:\ncd <その木> && git grep -n 'function equal' standard/; echo \"grep-exit=$?\"",
+     "output": "standard/test/Equality.zui:9:    function equalityTestSuite(): Unit;\nstandard/test/Equality.zum:173:    function equalityTestSuite(): Unit is\ngrep-exit=0",
+     "required": "計画の予告は、出力なし（git grep の終了コード 1）である。実際は、`Standard.Test.Equality` の `equalityTestSuite` の2行が残る。計画はこの2つのファイルを変えないと言っているので、この検査は、計画どおりに実装しても通らない。検査の式を、関数 `equal` だけに当たる形（たとえば `git grep -n 'function equal(' standard/`。直す前は `standard/src/Order.zui:48` と `standard/src/Order.zum:10` の2行、直した後は 0 行）に直す必要がある。"
+    }
+   ],
+   "checked_and_correct": [
+    "単位 1 の予告: 生成スクリプトの order_test だけを直して `... standard tests-only` で書き出すと、`git diff --stat` は生成スクリプトと standard/test/Order.zum の2つだけ。`make -C standard` は ``No declaration with the name `compareReturnsEqual` in the module `Standard.Order` `` で止まる（make の終了コード 2）。自分の木で実行して、そのとおりだった。",
+    "単位 2 の予告（上の grep の検査を除く）: 残りを直して書き出すと、単位 1 からの変更は生成スクリプトと standard/src/Order.zui と Order.zum だけ（standard/test は単位 1 と `diff -r` で同じ）。`make -C standard clean && make -C standard` と `./standard/test_bin` は終了コード 0。新しい確かめの文面は、test_bin の出力に 22 回（11 の型 × 2）出た。",
+    "観察 9 と終わりの条件 5: 計画どおりに直した自分の木で `tools/refactoring/run-every-ci-check-locally.sh` を実行して、14 個とも ok（exit=0）。`tools/refactoring/check.sh d19e4bc1 --quick` は `programs 3172, differing 0`（exit=0）で、記録と同じ数だった。",
+    "観察 2 の表: ブランチのクローンで `check-the-table-of-observations-of-the-plan.py` を、base の標準ライブラリ（直す前の列）と、直した標準ライブラリ（直した後の列）で実行して、どちらも 5 件一致。表の1行をわざと変えると、その行を NG と出して終了コード 1 だった。",
+    "単位 3 の記録の取り直し: クローンで計画の変更をコミットしてから `record-the-observations-before-and-after-the-rename.sh` を実行して、終了コード 0、コマンド 17 個。スクリプトは、パッチを当てずに HEAD の木を使った（記録の頭が「after は HEAD … の木」）。生成スクリプトの6つのファイルの再現（1 節）、length の取り込みの衝突（7 節）、clang でのビルドとテスト（8 節）も、期待の終了コードだった。その後の `check-that-numbers-in-the-plan-are-in-the-records.py` も、5 行とも ok。",
+    "観察 3: 木の全ファイル（拡張子を問わない）を `Standard\\.Order` で git grep した。`Standard.Order` から取り込むソースは、standard/test/Order.zum と、スイートの 030-type-errors/126（`equal` は取り込まない）だけ。文書、道具、OCaml のテスト、コマンドラインのテストに、`Standard.Order` の `equal` を使う所はない。examples の Makefile は Order.zui を並べるだけである。",
+    "観察 4: 計画のスクリプトとは別の正規表現で standard/src の 10 個の interface を調べて、2つ以上のモジュールが宣言する名前は equal、getSpan、getSpanMut、length、storeNth、writeByte の6つで、計画と同じだった。String.zum の `length as bufLength` など4つと、IO/Terminal.zum の `writeByte as sbWriteByte` も、実物にある。",
+    "直した後、2つのモジュールの公開する名前を全部（Order の 12 個、Equality の 4 個）1つのモジュールに取り込み、4つの制約を持つ汎用の関数で compareReturnsEqual、equal、partialEq を呼ぶプログラムが、コンパイルできて正しく動いた（`same` だけを出力）。",
+    "原因の説明: lib/ImportResolution.ml の resolve_import（47 行目）は、`get_symbol imports nickname` が Some なら `DoubleImport nickname` で断り、宣言の種類を見ない。名前がなければ `ImportUnresolved`。2つの文面は lib/DeclarationErrors.ml の 467 行目と 491 行目にある。",
+    "CI の説明: run-every-ci-check-locally.sh の検査は 14 個。base との比較は build-and-test.yml で `github.event_name == 'pull_request'` のときだけ。equivalence.py は標準ライブラリとそのテスト（standard/Makefile のモジュールの一覧）を対象に入れ、coverage.sh は同じ対象を使う。measure.sh が数えるのは lib/ と cli/ のソースだけ。build-macos.yml は `cd standard; make` をする。",
+    "引用した実物: スイートの 020-evaluation-order/007（`Free(Printable, TrappingArithmetic)` の2つの制約）、031-declaration-errors/016-double-import、041-generics-over-named-types/011-instance-in-callers-module は、どれもある。issue #128 は closed。issue #232 のコメントは 0 件。README.md の 120 行目の #232 の行に、所有者の判断が要るとは書いていない。",
+    "経緯: `gh api` で、コミット ba4b5c70（2022-08-20T01:47:53Z、Equality.aui）と d389faf4（2022-08-20T02:10:03Z、Order.aui）は、どちらも Fernando Borretti のものだった。d19e4bc1 の PR は、issue #177 の生成スクリプトと、issue #191 の `check-that-cited-paths-and-lines-exist.py` を変えている。",
+    "記録の説明: 7f4b129e から ccfbf47d の差は、計画と recorded-observations.txt の2つだけ。ブランチは、d19e4bc1 から docs/issues/20261215 の外を変えていない。CI の記録が言う bf2aaf85 は、このブランチの事前調査のコミットである。",
+    "別の issue の下書き: すべての issue の題を `gh api --paginate` で見て、標準ライブラリの length、storeNth、getSpan、getSpanMut、writeByte の重なりを扱う issue はなかった。",
+    "柵: /home/user/zustral-issue-worktrees/issue-232 と /home/user/zustral-beta の `git status --short` は、終わった後も 0 行。自分の木とクローンは消した。試作のパッチは base に `git apply --check` で当たる。"
+   ]
+  },
+  {
+   "seat": 2,
+   "findings": [
+    {
+     "title": "単位 2 の検査 `git grep -n 'function equal' standard/` は、正しく直した木でも何かを出すので、『何も出さない』にならない",
+     "severity": "minor",
+     "claim_in_plan": "単位 2: 「検査。`git grep -n 'function equal' standard/` が、何も出さない。」",
+     "command": "cd <d19e4bc1 の自分の木に試作のパッチを当て、生成スクリプトで6つのファイルを書き出した木> && git grep -n 'function equal' standard/; echo exit=$?",
+     "output": "standard/test/Equality.zui:9:    function equalityTestSuite(): Unit;\nstandard/test/Equality.zum:173:    function equalityTestSuite(): Unit is\nexit=0",
+     "required": "正しく直した木では、出力がなく、終了コードが 1 になること。パターンが `equalityTestSuite` にも当たるので、この検査は、計画どおりの実装でも通らない。また、`equal` を残してしまった木と見分けられない。`git grep -nw 'function equal' standard/` か `git grep -n 'function equal(' standard/` にする。"
+    },
+    {
+     "title": "CI が走らせるテストは、Standard.Order が `equal` を残したまま `compareReturnsEqual` を足した実装でも通り、issue のプログラムは衝突したままになる",
+     "severity": "minor",
+     "claim_in_plan": "終わりの条件 1 と「両方を取り込めることのテストの置き場」: standard/test/Order.zum に足すテストが、2つの名前を1つのモジュールに取り込めることを固定する。CI では stdlib-build と stdlib-test が確かめる。",
+     "command": "試作の standard/ を写し、src/Order.zui と src/Order.zum に `generic [T: Type(TotalOrder), R: Region, S: Region] function equal(...)`（compareReturnsEqual を呼ぶもの）を戻す → cd standard && make && ./test_bin; 続けて `zustral compile Equality.zui,Equality.zum Order.zui,Order.zum observations/programs/P01ImportsEqualFromBothModules.zum --entrypoint=P01ImportsEqualFromBothModules:main`",
+     "output": "build=0\ntest=0（'compareReturnsEqual() and equal() agree' の確かめが 22 件とも通る）\nP01: Description: Colliding imports: a declaration with name `equal` has already been imported.",
+     "required": "issue の「期待する動き」（2つのモジュールの公開する名前がぶつからない）が外れた木では、CI のどれかの検査が落ちること。いまの計画で、この形を捕まえるのは、CI の外の記録スクリプト（観察 2 の表の P01 の「直した後」）と、上の誤った grep だけである。issue のプログラム（P01 の形）が通ることを確かめるテスト、たとえば standard/test/Order.zum の取り込みを `import Standard.Order (..., compareReturnsEqual)` に加えて、`Standard.Order` から `equal` を取り込めないことを確かめるスイートのテスト（030-type-errors の 126 と同じく cli.txt で standard/src を渡す形）などがない。"
+    }
+   ],
+   "checked_and_correct": [
+    "観察 1: d19e4bc1 の生成スクリプトは issue-232 のものと同じで、自分の木で実行すると、6つのファイルが木と変わらない（git status が空）。",
+    "単位 1 の再現: 試作のパッチの生成スクリプトを当てて `... standard tests-only` を実行すると、git diff --stat は生成スクリプトと standard/test/Order.zum の2つだけになり、`make -C standard` は終了コード 2 で、`No declaration with the name `compareReturnsEqual` in the module `Standard.Order`` を出して止まる（観察 5、落ちるテスト）。",
+    "単位 2 の再現: 生成スクリプトを `standard` で実行すると、変わるのは Order.zui、Order.zum、test/Order.zum と生成スクリプトだけで、差分は試作のパッチと同じ。`make -C standard clean && make -C standard` と `./standard/test_bin` は終了コード 0（観察 6）。",
+    "観察 2 の表: check-the-table-of-observations-of-the-plan.py を base のコンパイラで実行すると、直す前の列も、直した後（試作）の列も 5/5 一致。",
+    "観察 3: 取り込みの一覧のスクリプトを実行すると、Standard.Order から equal を取り込むのは standard/test/Order.zum だけ。Standard.Equality から equal を取り込むのは standard/test/Equality.zum とスイートの 125 で、126 は compare などだけを取り込む。git grep でも、docs/、test/*.ml、examples/、tools/ に Standard.Order の equal を使う所はない。",
+    "観察 4: 名前の重なりの一覧のスクリプトを実行すると、直す前は equal、getSpan、getSpanMut、length、storeNth、writeByte が出て、試作では equal だけが消える。",
+    "観察 8: 試作の標準ライブラリは、clang 18.1.3 を cc にしてもビルドでき、test_bin が通る。",
+    "観察 9 と「CI の 14 個の検査への影響」: 試作の木（d19e4bc1 にパッチを当てた自分の木を nix-shell でビルド）で run-every-ci-check-locally.sh を実行すると、14 個とも ok、exit=0。",
+    "check-that-numbers-in-the-plan-are-in-the-records.py は 5 項目とも ok。recorded-observations.txt は、コミット 7f4b129e で gcc 12.2.0 で取ったもので、終了コードはどれも期待どおり。",
+    "引用の実在: 031-declaration-errors/016-double-import、041-generics-over-named-types/011-instance-in-callers-module、020-evaluation-order/007（制約2つの `Free(Printable, TrappingArithmetic)`）はある。issue #128 は閉じている。issue-44 の fix-plan.adoc の範囲外（76 行目）に、この名前の重なりが書いてある。issue #232 はコメント 0 件で、本文は計画の引用と合う。issue の題を全 259 件見ても、ほかの名前の重なりの issue はない。",
+    "記録スクリプトは、HEAD の Order.zui に `function equal(` がなければ、パッチを当てずに HEAD の木を使う（単位 3 の記述どおり）。",
+    "スイートの 125 と 126 の期待出力は、テスト自身のファイルの位置しか引用しないので、Order.zui に文書文字列を足して行がずれても変わらない。"
+   ]
+  },
+  {
+   "seat": 3,
+   "findings": [
+    {
+     "title": "単位 2 の検査 `git grep -n 'function equal' standard/` は、直した後も2行を出す（「何も出さない」にならない）",
+     "severity": "minor",
+     "claim_in_plan": "単位 2「検査。`git grep -n 'function equal' standard/` が、何も出さない。」",
+     "command": "cd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-232/interrogate-plan/seat-3/tree && git grep -n 'function equal' standard/ ; echo exit=$?\n（木は、d19e4bc1 に計画の単位 1 と単位 2 を手順どおりに当てたもの。差分は計画の試作パッチと同一で、/tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-232/interrogate-plan/seat-3/my-prototype.diff に残した。木は検証の後に消した。）\n比べるために同じ木で: git grep -n 'function equal(' standard/ ; echo exit=$?",
+     "output": "standard/test/Equality.zui:9:    function equalityTestSuite(): Unit;\nstandard/test/Equality.zum:173:    function equalityTestSuite(): Unit is\nexit=0\n\n`'function equal('` の形では、何も出ず exit=1 だった。",
+     "required": "名前を変えた後の木で、この検査が何も出さないこと。`equalityTestSuite` は計画が変えない `standard/test/Equality.*` にあり、`function equal` に前方一致するので、書いてあるコマンドのままでは通らない。検査を `git grep -n 'function equal(' standard/` にする（計画の記録のスクリプトは、すでに `grep -q 'function equal('` の形を使っている）。"
+    },
+    {
+     "title": "「範囲外」の「型クラスの上位の制約は、いまの Zustral にはない」は、コンパイラの実物と合わない（型クラスの引数の制約は書けて、メソッドの呼び出しで検査される）",
+     "severity": "minor",
+     "claim_in_plan": "範囲外「型クラスの上位の制約（`TotalOrder` が `Equality` を要求する形）。言語の機能で、いまの Zustral にはない。」",
+     "command": "cd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-232/interrogate-plan/seat-3/probes && Z=/home/user/zustral-issue-worktrees/issue-232/zustral && for n in SuperclassConstraint SuperclassEnforced SuperclassInstanceOnly SuperclassUsed SuperclassBothNamed; do $Z compile $n.zum --entrypoint=$n:main --output=$n.bin; echo \"$n rc=$?\"; done; ./SuperclassBothNamed.bin\n（どのプログラムも `typeclass Same(T: Type)` と `typeclass Sorted(T: Type(Same))` を宣言する。実行したのは、同じバイナリの写しである。）",
+     "output": "SuperclassConstraint（宣言だけ）: rc=0\nSuperclassEnforced（`instance Sorted(Int32)` だけを与えて `before(1, 2)` を呼ぶ）: rc=255、Type Error、18 行目: Type constraint not satisfied: the type `Int32` does not implement the typeclass `Same`. This constraint is for the type variable `T`.\nSuperclassInstanceOnly（同じインスタンスで、呼び出しなし）: rc=0\nSuperclassUsed（`generic [T: Free(Sorted)]` の中で `before(a, b) or same(a, b)`）: rc=255、Type Error、25 行目: Type constraint not satisfied: the type `T` does not implement the typeclass `Same`.\nSuperclassBothNamed（`generic [T: Free(Sorted, Same)]`）: rc=0、出力 true",
+     "required": "計画の書いた事実が、実物と合うこと。実物は、`typeclass TotalOrder(T: Type(Equality))` の形を書けて、メソッドを呼ぶ所で、その型が `Equality` を持つかを検査する。ないのは、インスタンスの宣言の時の検査と、`TotalOrder` だけを制約にした汎用の関数で `Equality` のメソッドを呼べることである。「範囲外」の文を、試した結果に合わせて書き直す（範囲外に置くこと自体は、変えなくてよい）。"
+    }
+   ],
+   "checked_and_correct": [
+    "観察 1 と終わりの条件 4: issue #44 の生成スクリプトは、d19e4bc1 の写しでも、直した後の写しでも、6つのファイルを木と同じに書き出した（diff -r が空）。",
+    "観察 2 の表: P01〜P05 を、計画の確かめのスクリプトを使わずに、直す前と直した後の standard/src でコンパイルして実行した。エラーの文面、行、出力は、10 個のセルとも表のとおりだった。",
+    "観察 3: リポジトリ全体（docs/issues と隠しディレクトリを含む）で、Standard.Order から取り込むソースは4つだけで、`equal` を取り込むのは standard/test/Order.zum だけだった。examples は取り込まない。進行中のほかの issue のブランチ（#242、#243、#245、#246、#247、#250、#255）も、標準ライブラリと生成スクリプトに触れていない。",
+    "観察 4: 別に書いた走査でも、2つのモジュールが宣言する名前は、直す前が equal、getSpan、getSpanMut、length、storeNth、writeByte の6つ、直した後が equal を除く5つだった。",
+    "観察 7 の補足: 計画が「試していない」と書いた storeNth、getSpan、getSpanMut、writeByte も、両方から取り込むと Colliding imports で止まった（別の issue の下書きの題のとおり）。",
+    "観察 5 と単位 1: 生成スクリプトの order_test だけを直して tests-only で書き出すと、変わるのは生成スクリプトと standard/test/Order.zum だけで、make -C standard は ``No declaration with the name `compareReturnsEqual` in the module `Standard.Order``` で止まった（終了コード 2）。",
+    "単位 2: 単位 1 と単位 2 を手順どおりに当てた差分は、計画の試作のパッチと同一だった。単位 2 で変わるのは生成スクリプト、Order.zui、Order.zum だけで、make -C standard と test_bin は終了コード 0 だった。",
+    "観察 9 と終わりの条件 5: 自分の試作の木で run-every-ci-check-locally.sh の 14 個がすべて ok（exit=0）、check.sh d19e4bc1 --quick は programs 3172、differing 0（exit=0）だった。",
+    "単位 3: 試作をコミットしたクローンで記録のスクリプトを実行すると、パッチを当てずに HEAD の木を使い、17 個のコマンドが期待どおりで終了コード 0 だった（clang 18.1.3 のビルドとテストを含む）。数を突き合わせるスクリプトも、5 行とも ok だった。",
+    "表を確かめるスクリプト: 計画の写しで表の1行を変えると、直す前の列でも直した後の列でも、その行を NG と出して終了コード 1 で終わった。",
+    "原因: lib/ImportResolution.ml の resolve_import は、呼び名が表にあれば DoubleImport で断り（55 行目）、宣言の種類を見ない。古い名前を断る ImportUnresolved（69 行目）は、前からある。",
+    "経緯: ba4b5c70（2022-08-20T01:47:53Z）と d389faf4（同 02:10:03Z）は上流の作者のコミットである。issue #232 のコメントは 0 件、README の 120 行目に所有者の判断の注記はない。issue #128 は閉じている。d19e4bc1 は issue #177 の生成スクリプトと issue #191 の検査のスクリプトを変えている。ほかの重なる名前の issue は、題の一覧になかった。",
+    "変更の届く所: tools/refactoring が標準ライブラリから読むのは standard/Makefile のモジュールの一覧だけである。確認表（docs/issues/20261202）の `tested stdlib` の証拠（standard/test/Order.zum の boolTest と float64Test）は残る。Order.zui の行番号を検査するスクリプトはない。#232 を名指す文書は README だけである。",
+    "足すテスト: 直した後の標準ライブラリの写しから Equality(Nat16) のインスタンスを抜くと、test/Order.zum の 115 行目の Type Error でビルドが止まった（計画の「型ごとに、コンパイルで確かめる」のとおり）。",
+    "利用者の型: TotalOrder と Equality の両方を利用者のモジュールで与えたレコードを、2つの制約の汎用の関数に渡し、compareReturnsEqual と equal を呼ぶプログラムは、直した後の標準ライブラリで通り、正しい出力だった。",
+    "計画が挙げたスイート（020-evaluation-order/007 の2つの制約、031-declaration-errors/016-double-import、041-generics-over-named-types/011）は、どれも実物にあり、書いてあるとおりの内容だった。",
+    "base に前からあること（計画のせいではない）: 14 個に入っていない coverage.sh の比較は、tools/refactoring/expected/coverage.txt に載っていないコンパイラのファイルがあるので、MISMATCH になる。"
+   ]
+  }
+ ]
+}

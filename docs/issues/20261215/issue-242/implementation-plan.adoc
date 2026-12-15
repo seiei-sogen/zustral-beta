@@ -1,0 +1,499 @@
+= issue #242 の計画: `test-programs/README.md` を、`runner.py` が読むファイルと `cli.txt` の書き方に合わせる
+
+== 目的
+
+issue #242 は、`test-programs/README.md` の先頭の図が、期待ファイルを `output.txt` と `error.txt` と書いている不具合である。`runner.py` が読むのは、`zustral-stderr.txt`、`program-stdout.txt`、`program-stderr.txt` で、図の下の箇条書きはこちらを書いている。issue は、README が `cli.txt` とテストごとの `README.md` を書いていないことも挙げる。
+
+issue の「期待する動き」は、README の図と説明が `runner.py` が読むファイルの名前と一致し、`cli.txt` の書き方が README から分かることである。
+
+この計画は、`test-programs/README.md` を書き直す。コンパイラ、テスト、道具は変えない。issue は所有者の判断を求めていない（事前調査の why-4）。下の判断は、どれもエージェントが選んだ。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. `test-programs/README.md` が書く `.txt` の名前は、どれも `runner.py` が読む名前である。`runner.py` がテストのディレクトリから読む名前は、どれも README にある。`observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` が、終了コード 0 で終わる。
+. README の文のそれぞれが、「現状」の観察か、`runner.py` と `tools/refactoring/equivalence.py` の行に当たる。単位 1 の表で、1文ずつ対応づける。
+. `cli.txt` の書き方（1行で書くこと、語の区切り、最初の語、`$DIR`、`$C_PATH`、`--error-format=json`、テストのディレクトリの外を `$DIR` から指すこと）が、README にある。
+. コンパイラのソース（`lib/`、`cli/`、`bin/`）が、base の `d19e4bc1` と同じである。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が、どれも `ok` である。
+. マージは、所有者が頼んだときだけ行う。
+
+== 現状
+
+この節は、直す前の状態を書いている。木は、`master` の `d19e4bc1` である。
+
+=== 原因
+
+README は、テストのディレクトリに置くファイルの名前を、図と箇条書きの2か所に持っている。上流の Austral が 2022-07-09 に `error.txt` と `output.txt` の名前を変えたとき、箇条書きだけを直し、図を残した（事前調査の why-1）。このリポジトリが入れた変更（拡張子、`zustral-stderr.txt` への改名、`program-stderr.txt` の項目）も、図の2行に触れていない（why-2）。
+
+図と箇条書きは、ほかにも実物と合わない。`Test.zui` を、いちばん簡単なテストの構成のように書いているが、既定のコマンドは `Test.zum` だけを読む（`test-programs/runner.py:402-412`）。`cli.txt` と、テストごとの `README.md` を書いていない。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、作業ツリーでビルドしたコンパイラで試した。コンパイラとスイートは、`d19e4bc1` と同じである。直す前の README と試作は、`d19e4bc1` の README から作るので、記録は、直した後の木で取り直しても同じ比べ方になる。記録は `observations/recorded-observations.txt` にあり、`observations/record-the-observations.sh` が、変更のない木で取り直す。記録の数は、その時の値である。この計画には写さない。
+
+[cols="1,6,6,4"]
+|===
+| 番号 | 試したこと | 結果 | スクリプト
+
+| 1
+| 直す前の README が書く名前と、`runner.py` が読む名前を比べる
+| `runner.py` が読む `cli.txt` が、README にない。README の `output.txt` と `error.txt` は、`runner.py` が読まない。issue のとおりである
+| `compare-…`
+
+| 2
+| スイートで、`output.txt` と `error.txt` という名前のファイルを探す
+| 1つもない
+| `survey-…`
+
+| 3
+| テストのディレクトリのファイルを、名前で分ける
+| どれも、ソース（`.zum`、`.zui`）、`runner.py` が読む4つの制御ファイル、`README.md` のどれかである。例外は、`008-typeclasses/015-foreign-tc-local-type/README copy.md` の1つだけである
+| `survey-…`
+
+| 4
+| `Test.zum` のほかのソースを持つテストを見る
+| どれも `cli.txt` を持ち、そのソースを `$DIR/名前` で名指している。`Test.zui` を持つテストも、どれもそうである
+| `survey-…`
+
+| 5
+| 構文の誤った `Test.zui` を置き、`cli.txt` を置かないテストを、`runner.py` で実行する（試し 1）。同じテストに、`$DIR/Test.zui,$DIR/Test.zum` を名指す `cli.txt` を置く（試し 2）
+| 試し 1 は `PASS` である。`Test.zui` は読まれない。試し 2 は `FAIL` で、エラーの位置は `Test.zui` である
+| `run-probe-…`
+
+| 6
+| スイートの `cli.txt` の形を見る
+| どれも1行で、最初の語が `./zustral` で、`--output=$C_PATH` と `--error-format=json` を含む。パスの語は、どれも `$DIR/` で始まる。テストのディレクトリの外を `$DIR/../` で指すのは、`030-type-errors` の 125 と 126 である
+| `survey-…`
+
+| 7
+| 標準ライブラリを、根からの相対パスで指す `cli.txt`（試し 3）と、`$DIR/../../../../` から指す `cli.txt`（試し 4）を、`runner.py` と `equivalence.py snapshot` の両方で実行する
+| 試し 3 は、`runner.py` で `PASS`、`equivalence.py` で `Command Line Arguments Error: Failed to read file standard/src/Equality.zum` である。試し 4 は、両方で通る
+| `run-probe-…`
+
+| 8
+| スイートの `zustral-stderr.txt` を、JSON として読む
+| どれも読める
+| `survey-…`
+
+| 9
+| 期待ファイルの組み合わせを見る
+| `zustral-stderr.txt` を、`program-stdout.txt` か `program-stderr.txt` と一緒に持つテストはない。`program-stderr.txt` は、単独のテストも、`program-stdout.txt` と一緒のテストもある。期待ファイルを1つも持たないテストもある
+| `survey-…`
+
+| 10
+| 空の `program-stdout.txt` を置いて、`runner.py` を実行する（試し 5）
+| テストを実行する前に、``\`program-stdout.txt` exists, but it is empty.`` で止まる。終了コードは 0 でない
+| `run-probe-…`
+
+| 11
+| テストとスイートの `README.md` があるかを見る
+| `README.md` を持たないテストがある。スイートの直下の `README.md` も、あるスイートとないスイートがある
+| `survey-…`
+
+| 12
+| ディレクトリの名前の番号を見る
+| スイートは、どれも番号で始まる。テストは、`011-bugs` と `012-numbers` に、番号で始まらないものがある
+| `survey-…`
+
+| 13
+| スイートとテストの `README.md` の言語を見る
+| ひらがな、カタカナ、漢字を含むのは、`032-other-errors/038-source-file-that-is-not-utf-8/README.md` の1つだけである。ほかは英語である
+| `survey-…`
+
+| 14
+| `test-template/` の中を見る
+| `README.md` と `Test.zum` だけである。`Test.zui` はない
+| `survey-…`
+
+| 15
+| `test-programs/README` を名指すファイルを、`git grep` で探す
+| `docs/` と、根の `README.md` のほかにない。README を読む道具はない
+| `survey-…`
+
+| 16
+| README の試作（下）で、1 と同じ比べ方をする
+| 両方の向きで一致する
+| `compare-…`
+|===
+
+スクリプトの名前は、`observations/` の次のファイルを縮めて書いた。
+
+* `compare-…`: `compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py`。`runner.py` の `_get_file_contents(test_dir, "…")` と、既定のコマンドの `os.path.join(test.directory, "…")` から、読む名前を取る。README からは、`.txt`、`.zum`、`.zui` で終わる語を取る。
+* `survey-…`: `survey-the-files-in-the-test-directories-of-the-suites.py`。スイートのファイルを読むだけで確かめられる主張を、1行ずつ `ok` か `NG` で出す。
+* `run-probe-…`: `run-probe-tests-with-the-runner-and-the-equivalence-tool.py`。一時ディレクトリに根の写しを作り、試しのテストを `runner.py` と `equivalence.py` で実行する。写しには `./zustral` がないので、試しが通ることは、`runner.py` が最初の語 `./zustral` を環境変数 `ZUSTRAL` に替えたことも示す。
+
+README の試作は、`observations/variants-tried-before-the-plan/the-readme-of-the-test-programs-rewritten-in-japanese-with-the-names-the-runner-reads.patch` にある。`d19e4bc1` の `test-programs/README.md` に当たる。判断 1 と 2 のとおりに、全文を書き直したものである。
+
+試作を当てた木（`git archive` で作った写し）で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。14 個の検査が、どれも `ok` だった。結果は、`observations/ci-checks-on-the-tree-with-the-prototype-readme.txt` にある。
+
+== 判断
+
+=== 判断 1: 名前を1か所に書く
+
+*図からファイルの名前を外し、テストのディレクトリに置くファイルは、表1つに書く。*
+
+* 名前を2か所に持っていたので、改名のときに図だけが古くなった（「原因」）。1か所にすれば、同じずれは起きない。
+* 期待ファイル（`program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt`）の名前は、表の行にだけ書く。表の3つの行は、意味の頭に「期待ファイル。」と書く。表の後の文は、名前を並べ直さずに「期待ファイル」と呼ぶ。
+* 図は、ディレクトリの形を書く。`test-programs/` の直下の `runner.py`、`suites/`、`test-template/`、`cli-runner.py`、`cli/` を並べる。いまの図は `suites/` しか書いていない。
+* 表は、`docs/plan.md:37-39` の期待ファイルの表と、同じ形と言い方にする。そこに `Test.zum`、`cli.txt`、`README.md` の行を足す。
+* `cli.txt` の書き方は、表の下に節を立てて書く。根の外を `$DIR` から指す理由（観察 7）も書く。issue の「経緯」が、テストを足す人がここでつまずいたと書いているからである。
+
+誰が決めたか。エージェントが選んだ。issue は、直し方を指定していない。
+
+=== 判断 2: 日本語で書く
+
+*`test-programs/README.md` を、日本語で書き直す。*
+
+* `AGENTS.md` は、ドキュメントを日本語で書くと決めている。
+* 前例がある。根の `README.md` は、上流の英語から日本語に訳した（issue #145）。
+* 判断 1 で、図も箇条書きも書き直す。英語のまま直しても、元の文で残るのは、冒頭と結びの数文である。
+* 同じファイルの表を持つ `docs/plan.md` は、日本語である。言い方をそろえられる。
+* 一方で、スイートとテストの `README.md` は英語である（観察 13）。それらは1つのテストの説明で、コードのコメントに近い。`test-programs/README.md` は、テストを足す人のための文書である。この差で分ける。
+
+誰が決めたか。エージェントが選んだ。事前調査の open_questions の1つ目である。所有者が英語を望めば、文面を訳し戻すだけで済む。
+
+=== 判断 3: 名前を突き合わせる検査を、CI に足さない
+
+*README の名前と `runner.py` の名前を比べるスクリプトは、この issue の観察と検査に使う。CI には足さない。*
+
+* 判断 1 で、テストのディレクトリに置くファイルの一覧は、README の中で表1つになる。期待ファイルの名前は、表の行にだけ出る（単位 1 の検査）。ずれの原因が、そこでなくなる。
+* 制御ファイルの名前を変えたのは、上流の 2022 年の改名と、このリポジトリの PR #167 だけである（事前調査の why-1、why-2）。めったに変わらない。
+* CI に足すと、`.github/workflows/build-and-test.yml` と `tools/refactoring/run-every-ci-check-locally.sh` に、文書1つのための15個目の検査が入る。issue の期待する動きは、文書の一致だけである。
+* スクリプトは `observations/` に残る。次に名前を変える人は、同じスクリプトを実行できる。
+
+誰が決めたか。エージェントが選んだ。事前調査の open_questions の2つ目と、change_guidance の risk の項である。
+
+== 変わること、PR、依存
+
+コンパイラの振る舞いは、変わらない。断られるようになるものも、名前が変わるものもない。
+
+変わるのは、`test-programs/README.md` を読む人に見える文面である。
+
+* 期待ファイルの名前が、図から消え、表で `zustral-stderr.txt`、`program-stdout.txt`、`program-stderr.txt` と書かれる。
+* `Test.zui` は、`cli.txt` で名指したときだけ読まれる、と書かれる。
+* `cli.txt` とテストの `README.md` が、表に入る。`cli.txt` の書き方の節ができる。
+* 全文が日本語になる。
+
+変えるファイルは、次のとおりである。
+
+* `test-programs/README.md`
+* `docs/issues/20261215/issue-242/`: この計画、事前調査、観察。
+
+`README.md`（根）の「次にやること」と、`totals.txt` は、調整役が統合のときに書く。
+
+影響を受けるものは、ない。README を読む道具はない（観察 15）。スイート、例（`examples/`）、標準ライブラリ（`standard/`）は、README を読まない。コンパイラのソースは変えないので、プログラムの結果も変わらない。
+
+CI の 14 個の検査への影響は、次のとおりである。試作を当てた木で、14 個を実行して確かめた（「現状」の最後）。
+
+* 計測値の記録（`tools/refactoring/expected/`）。変わらない。`measure.sh` は `lib/` と `cli/` だけを数える（`tools/refactoring/measure.sh:43-47`）。`--record` は要らない。
+* エラーメッセージにはどれもテストがあること。変わらない。エラーメッセージを足さない。
+* コンパイラのどの行もテストで実行されること。変わらない。コンパイラのコードを変えない。
+* base との比較（`equivalence with the base branch`、PR のときだけ）。差は出ない。比べる2つのコンパイラは、同じソースから作られる。
+
+PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issue-242` で、`master` の `d19e4bc1` の上に積む。依存する PR はない。
+
+== 単位 1: README を書き直す
+
+* [x] 最初に、落ちる検査を見る。`python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` を、直す前の `test-programs/README.md` で実行する。`NG` が2行出て、終了コード 1 で終わる（観察 1）。
+* [x] `test-programs/README.md` を、試作のパッチで書き直す。リポジトリの根で `git apply docs/issues/20261215/issue-242/observations/variants-tried-before-the-plan/the-readme-of-the-test-programs-rewritten-in-japanese-with-the-names-the-runner-reads.patch` を実行する。直す所があれば、パッチからの違いを「実行の記録」に書く。
+* [x] 検査。同じスクリプトが、`ok` の2行と、終了コード 0 で終わる。
+* [x] 検査。期待ファイルの名前が、表の行（`|` で始まる行）のほかに出ない。`+grep -n -e zustral-stderr.txt -e program-stdout.txt -e program-stderr.txt test-programs/README.md | grep -v '^[0-9]*:|'+` が何も出さない。
+* [x] 検査。下の表の README の文が、どれも根拠に当たる。文を変えたら、表も直す。
+* [x] 検査。`+git diff --stat d19e4bc1 -- lib cli bin+` が空である。
+
+新しく作るファイルは、ない。
+
+[cols="5,5"]
+|===
+| README の文 | 根拠
+
+| リポジトリの根で `python3 test-programs/runner.py` を実行する
+| `test-programs/runner.py:22`（`DIR` は相対パス）
+
+| 図の `suites/`、`XXX-suite/README.md`（runner は読まない。ないスイートもある）、`YYY-test/`
+| `test-programs/runner.py:269-270`、観察 11
+
+| 図の `test-template/`
+| 観察 14
+
+| 図の `cli-runner.py` と `cli/`（書き方は、スクリプトの冒頭にある）
+| `test-programs/cli-runner.py:2-19`
+
+| スイートには番号を付ける。テストにも、ふつうは付ける
+| 観察 12
+
+| runner は、名前の順に結果を出す
+| `test-programs/runner.py:762`
+
+| `Test.zum`。`cli.txt` がなければ、このファイルだけを本体だけのモジュールとしてコンパイルする
+| `test-programs/runner.py:402-412`、観察 5
+
+| `program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt` の意味。この3つが期待ファイルである
+| `test-programs/runner.py:275-353`、`docs/plan.md:37-39`
+
+| `zustral-stderr.txt` の中身は JSON である
+| `test-programs/runner.py:411`、観察 6、8
+
+| `zustral-stderr.txt` を、ほかの期待ファイルと一緒に置かない
+| `test-programs/runner.py:285-288`、観察 9
+
+| 期待ファイルがどれもなければ、何も出力せずに正常に終わるはずのテストである
+| `test-programs/runner.py:327-339`、観察 9
+
+| 表の `README.md`（テストの説明。runner は読まない）
+| `test-programs/runner.py:275-284`（読むのは4つの制御ファイルの名前だけ）、観察 3、11
+
+| 空の期待ファイルは置けない。runner がエラーで止まる
+| `test-programs/runner.py:356-362`、観察 10
+
+| `Test.zui` は、`cli.txt` がなければ読まない。インターフェースや、ほかのモジュールを使うテストは、`cli.txt` でコンパイルするファイルを名指す
+| 観察 4、5
+
+| 既定のコマンド（`./zustral compile $DIR/Test.zum …`）
+| `test-programs/runner.py:402-412`、`tools/refactoring/equivalence.py:76-84`
+
+| 1行で書く。語は空白1つで区切る。引用符は効かない。パスに空白を入れられない
+| `test-programs/runner.py:397`（`split(" ")`）、観察 6
+
+| 最初の語は `./zustral`。runner は `ZUSTRAL` に替える
+| `test-programs/runner.py:398-400`、観察 6、7
+
+| `$DIR` と `$C_PATH` の置き換え
+| `test-programs/runner.py:395-396`、`test-programs/runner.py:78`
+
+| インターフェースと本体の組は、`$DIR/Test.zui,$DIR/Test.zum` のようにカンマでつなぐ
+| `cli/CliEngine.ml:123-125`、観察 4、5
+
+| `--error-format=json` を付ける。コンパイルのエラーの期待ファイルは、JSON で書くからである
+| `test-programs/runner.py:411`、観察 6、8
+
+| 根の外も `$DIR` から指す。`equivalence.py` は `$DIR` を絶対パスにし、別のディレクトリで実行する
+| `tools/refactoring/equivalence.py:85`、`tools/refactoring/equivalence.py:140-151`、観察 7
+|===
+
+== 単位 2: 記録と検査
+
+* [x] 単位 1 をコミットした後の、変更のない木で、`docs/issues/20261215/issue-242/observations/record-the-observations.sh` を実行する。終了コード 0 で終わる。直す前の README と試作は、`d19e4bc1` から読むので、直した後の木でも同じ比べ方になる。`+git diff+` で、記録の差が先頭のコミットの行だけであることを見てから、記録をコミットする。
+* [x] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [x] 検査。`git diff --stat d19e4bc1` に出るのは、`test-programs/README.md` と `docs/issues/20261215/issue-242/` だけである。
+
+== 別の issue にするもの
+
+* `test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md`。上流から残った、ほかのテストの説明の写しである（観察 3）。消すだけだが、#242 の期待する動きに入らない。下書きは `issues-to-file/stray-readme-copy-left-in-a-test-directory-of-the-typeclass-suite.md` にある。同じ内容の issue がないことを、issue の一覧（全件）で確かめた。調整役が、2026-12-15 に、#262 として立てた。
+
+== 採らなかった案
+
+図の2行の名前だけを直す。::
+差分はいちばん小さい。採らないのは、名前の一覧が2か所に残り、次の改名で同じずれが起きるからである。`Test.zui` の誤りと、`cli.txt` の欠けも残る。issue は、`cli.txt` の書き方が分かることも求めている。
+
+表の後の文でも、期待ファイルの名前を並べる。::
+計画の最初の版の試作は、この形だった（コミット `c0bdf43b`）。読む人は、表に戻らずに済む。採らないのは、期待ファイルの名前が表の外にも出て、判断 1 の「1か所」が成り立たないからである。
+
+英語のまま直す。::
+スイートとテストの `README.md` とは、そろう。採らないのは、判断 2 の理由による。
+
+名前を突き合わせる検査を、CI に足す。::
+判断 3 の理由による。
+
+テストの `README.md` を「必ず置く」と書く。::
+いまの木には、`README.md` を持たないテストがある（観察 11）。`runner.py` も読まない。表には「テストの説明。runner は読まない」とだけ書く。
+
+`cli.txt` を持つテストの数を書く。::
+issue が書いた数は、もう変わっている（事前調査の gotchas。いまの数は、観察の記録の先頭の行にある）。README に数を書けば、同じずれが起きる。
+
+== 範囲外
+
+* `runner.py` と `equivalence.py` の振る舞い。`cli.txt` の最初の語を、`runner.py` は `./zustral` のときだけ替え、`equivalence.py` は中身を見ずに落とす。`zustral-stderr.txt` と `program-stderr.txt` を一緒に置くと、`runner.py` は後者を黙って使わない（`test-programs/runner.py:289-300`）。いまのスイートでは、どちらも表に出ない（観察 6、9）。README は、両方で成り立つ書き方だけを書く。
+* `runner.py` の引数（スイートとテストの名前での絞り込み、`--replace-stderr`）の説明。issue が挙げていない。
+* `test-programs/cli/` のテストの書き方。`cli-runner.py` の冒頭にある。README は、そこを指すだけにする。
+* スイートとテストの `README.md` を、日本語にすること。
+* 番号で始まらないテストのディレクトリの名前を、付け直すこと。
+
+== 確かめていないこと
+
+* GitHub が、書き直した README の表をどう表示するかは、見ていない。
+* `runner.py` を、リポジトリの根でない所から実行した場合は、試していない。README は、根で実行すると書くだけである。
+* 空のファイルで止まることは、`program-stdout.txt` だけで試した。ほかの制御ファイルも、同じ関数（`_get_file_contents`）で読む。
+* `equivalence.py` は、試しのスイートだけを持つ根の写しで実行した。リポジトリの全部のプログラムでは、実行していない。
+* `cli.txt` の語に空白を含むパスを書いた場合は、試していない。`split(" ")` のコードを読んだだけである。
+
+== レビュー
+
+=== 敵対的な検証（`/interrogate`）
+
+2026-12-15 に、計画の最初の版（コミット `c0bdf43b`）を検証した。報告は、席 1 の1つである。席 1 は、別の作業用の木で、`d19e4bc1` に試作のパッチを当て、コンパイラをビルドして確かめた。
+
+席 1 の指摘は、1件である。計画に入れる前に、席 1 のコマンドをこの木で実行し直した。報告のとおりだった。
+
+[cols="1,6,6"]
+|===
+| 席 | 指摘 | 分け方と、直したこと
+
+| 1
+| 判断 1 と判断 3 は、名前の一覧が README の中で1か所になる、と書く。判断 3 は、これを、CI に検査を足さない理由の1つ目にしている。ところが試作は、期待ファイルの3つの名前を、表の後の段落でもう一度並べている。`cli.txt` の節の箇条書きも、`zustral-stderr.txt` を名指している。
+| 対応する。試作の表の3つの行に「期待ファイル。」と書き、表の外の段落と箇条書きは、名前を書かずに「期待ファイル」と呼ぶ形にした。判断 1 に、期待ファイルの名前は表の行にだけ書く、と足した。判断 3 の1つ目の理由を、それに合わせて書き直した。単位 1 に、表の外に期待ファイルの名前が出ないことの検査を足した。単位 1 の根拠の表で、期待ファイルの行に、この3つが期待ファイルであることを足した。前の試作の形は、「採らなかった案」に移した。
+|===
+
+却下した指摘、検討のまま残した指摘、記録のみの指摘は、ない。
+
+席 1 は、ほかの主張も確かめて、合っていたと報告している。この段落は、席の報告であり、実行し直していない。
+
+* 単位 1 の落ちる検査が、直す前は `NG` の2行と終了コード 1 で、試作の後は `ok` の2行と終了コード 0 であること。
+* 試作のパッチが、`d19e4bc1` の README に当たり、当てた後もコンパイラのソースが変わらないこと。
+* 試作を当てた git の木で、14 個の検査がどれも `ok` になること。単位 1 をコミットした写しで、`tools/refactoring/check.sh d19e4bc1 --quick` に差が出ないこと。
+* 単位 2 の記録の取り直しが終了コード 0 で終わり、記録の差がコミットの行だけであること。
+* 観察 2、3、4、6、8、9、11 から 15 を取り直して、記録と同じだったこと。
+* README の試作の文を、base のコンパイラと `runner.py` で試したこと。「確かめていないこと」の3つ目（空のファイル）を、ほかの3つの制御ファイルでも試し、5つ目（空白を含むパス）も試して、README の書くとおりだったこと。
+* 計画が引く行番号、原因と経緯のコミット、`cli.txt` の例の行、README を名指すファイル、`README copy.md` の出どころ。
+
+席 1 が試せなかったのは、GitHub の画面での表示だけである。
+
+=== 1回目
+
+2026-12-15。敵対的な検証の指摘を、計画に入れた。レビュアーの事実の主張を、次のとおり確かめた。正しかった。
+
+* 席 1 のコマンドを、`c0bdf43b` の試作のパッチで実行し直した。期待ファイルの3つの名前は、表の行のほかに、表の後の段落に3つとも出る。`zustral-stderr.txt` は、`cli.txt` の節の箇条書きにも出る。
+
+計画に入れた変更は、次のとおりである。
+
+* 試作のパッチ。表の `program-stdout.txt`、`zustral-stderr.txt`、`program-stderr.txt` の行の意味の頭に「期待ファイル。」と書いた。表の後の段落を「表の期待ファイルがどれもなければ」に、`--error-format=json` の箇条書きの理由を「コンパイルのエラーの期待ファイルは、JSON で書くからである」に直した。
+* 判断 1 に、期待ファイルの名前を表の行にだけ書く項目を足した。判断 3 の1つ目の理由を、それに合わせた。
+* 単位 1 に、表の外に期待ファイルの名前が出ないことの検査を足した。根拠の表の1行を直した。
+* 「採らなかった案」に、前の試作の形を足した。
+
+直した後に、次を確かめた。
+
+* 直した試作のパッチは、`d19e4bc1` の `test-programs/README.md` に、`git apply --check` と `git apply --whitespace=error-all --check` で当たる。前のパッチは、`diff -u` で同じ形に作り直せたので、同じ作り方で作った。
+* 単位 1 に足した検査は、直した試作では何も出さない。前の試作では、表の後の段落と箇条書きの2行を出す。
+* `observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` は、直した試作で `ok` の2行と終了コード 0 で終わる。
+* 観察の記録を、コミット `f980351f` の変更のない木で取り直した。終了コードは 0 で、記録の差はコミットの行だけである。
+* `f980351f` の木（`git archive`）に直した試作を当てた写しで、14 個の検査を実行し直した。どれも `ok` だった。結果は `observations/ci-checks-on-the-tree-with-the-prototype-readme.txt` にある。
+
+=== 2回目
+
+2026-12-15。1回目で直した計画（コミット `2ae02d98`）を、issue #242 の本文と照らして、頭から読み直した。数と主張を、次のとおりコマンドで確かめた。
+
+* 観察の記録を、`2ae02d98` の変更のない木で `observations/record-the-observations.sh` により取り直した。終了コードは 0 で、記録との差は先頭のコミットの行だけだった。取り直した記録は捨て、`f980351f` の記録を残した。
+* 計画が引く行を、どれも読んだ。`test-programs/runner.py` の 22、78、269-270、285-288、289-300、327-339、356-362、395-400、402-412、411、762 行、`tools/refactoring/equivalence.py` の 76-85 行と 140-151 行、`tools/refactoring/measure.sh` の 43-47 行、`docs/plan.md` の 37-39 行、`test-programs/cli-runner.py` の 2-19 行である。`equivalence.py` の `$DIR` が絶対パスになることは、42-43 行と 71 行（`SUITES` は `resolve()` した根から作る）で確かめた。
+* `d19e4bc1` の `test-programs/README.md` を一時ディレクトリに取り出し、試作のパッチが `git apply --whitespace=error-all --check` で当たることを見た。当てた後、単位 1 の `grep` の検査は何も出さず、名前を比べるスクリプトは `ok` の2行と終了コード 0 で終わる。直す前の README では、`NG` の2行と終了コード 1 で終わる。
+* `program-stderr.txt` の行の「実行が 0 以外で終わり」を、`test-programs/runner.py` の `_run_program_failure_test` の 647-648 行で確かめた。
+* README の `$DIR/Test.zui,$DIR/Test.zum` の形は、スイートの `cli.txt` にある。
+* issue #145 と PR #167 の題を `gh api` で読み、判断 2 と判断 3 の引き方と合うことを見た。
+* 漏れを探した。`git grep` で `test-programs/README`、`output.txt`、`error.txt`、`cli.txt` を探した。直す前の README のほかに、古い名前を書く文書はない。`test-programs/README` を名指すのは、根の `README.md` の「次にやること」と、過去の作業記録だけである。`cli.txt` を書くのは `docs/plan.md:136` で、仕組みがあると言うだけなので、直さない。
+* issue の求めることの1つ1つ（図の名前、図と箇条書きの食い違い、`error.txt` の説明の誤り、`cli.txt` の `$DIR` と `$C_PATH`、`equivalence.py` の絶対パス、テストの `README.md`）が、試作の README の表か `cli.txt` の節にあり、単位 1 の検査か根拠の表に当たることを見た。
+* 別の issue の下書きの見出しは、`.github/ISSUE_TEMPLATE/proposal-of-change-or-owner-decision.md` に合う。消してよい節（所有者の判断、経緯）の扱いも、テンプレートのとおりである。同じ内容の issue がないことを、issue の一覧（3ページ）で確かめた。
+
+見つけたことと、直したことは、次のとおりである。どれも、計画の判断を変えない。
+
+* 根拠の表の `test-programs/runner.py:275-354` は、354 行が空行だった。`275-353` に直した。
+* 単位 1 の書き直しの手順が `git apply` とだけ書き、パッチのパスを書いていなかった。根で実行するコマンドを、パスごと書いた。
+* 単位 2 は、記録を取り直した後に、記録の差を見ることと、記録をコミットすることを書いていなかった。足した。
+
+== 実行の記録
+
+2026-12-15 に、単位 1 と単位 2 を実行した。計画から変えたことは、ない。試作のパッチは、直さずに当てた。計測値は変わらないので、`tools/refactoring/measure.sh --record` は実行していない。計画の予告（「変わること、PR、依存」）のとおり、`metrics-equal-the-record` は `ok` である。
+
+=== 単位 1: README を書き直す
+
+コミットは、`c9e5405f` である。
+
+* 直す前の README で、`observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py` は、`NG` の2行（`cli.txt` がない。`error.txt` と `output.txt` を runner が読まない）と、終了コード 1 で終わった。
+* リポジトリの根で、計画のとおり `git apply` で試作のパッチを当てた。当てた後の `test-programs/README.md` は、`d19e4bc1` の README に `patch` で試作を当てたものと、`cmp` で同じである。
+* 当てた後、同じスクリプトは `ok` の2行と、終了コード 0 で終わった。表の外に期待ファイルの名前が出ないことの `grep` は、何も出さなかった。`+git diff --stat d19e4bc1 -- lib cli bin+` は空だった。
+* `grep` の検査は初回から通ったので、わざと違いを入れた。README の末尾に、`zustral-stderr.txt` と `error.txt` を書いた1行を足した。`grep` はその行を出し、名前を比べるスクリプトは `NG` の1行（`error.txt` を runner が読まない）と、終了コード 1 で終わった。足した行は、元に戻した。
+* 根拠の表の行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`test-programs/cli-runner.py` で読み直した。README の文は、どれも表の根拠に当たる。この時の表は、README の5つの文に当たる行を持たなかった。実装の敵対的な検証で見つけ、表を直した。
+* コミット `c9e5405f` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。
+
+=== 単位 2: 記録と検査
+
+コミットは、`9236bd78`（記録）である。
+
+* コミット `c9e5405f` の変更のない木で、`observations/record-the-observations.sh` を実行した。終了コードは 0 である。`+git diff+` で見た記録の差は、先頭のコミットの行（`f980351f` から `c9e5405f`）だけだった。
+* `git diff --stat d19e4bc1` に出たのは、`test-programs/README.md` と、`docs/issues/20261215/issue-242/` の下のファイルだけである。
+* コミット `9236bd78` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画と、`0469b66b` が直した `observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py` の説明の1行だけである。
+
+実行していないことは、次のとおりである。
+
+* `tools/refactoring/check.sh d19e4bc1 --quick`（base との比較）。単位の検査にない。コンパイラのソースは base と同じなので、差は出ないはずである。PR の CI が実行する。
+* GitHub の画面での README の表示。
+
+=== セルフレビューの後の検査
+
+* セルフレビューの3回目をコミットした `dfbb16e6` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後、`f99ea8b5` が変えたのは、この計画の「実行の記録」だけである。
+* この計画を asciidoctor で `--failure-level WARN` で変換し、警告なしで通ることを見た。
+
+== セルフレビュー
+
+=== 1回目
+
+2026-12-15。書いたことが実物と合っているかを、コマンドで確かめた。
+
+* コミット `b652ac54` の変更のない木で、`observations/record-the-observations.sh` を実行した。終了コードは 0 で、記録との差は先頭のコミットの行だけだった。取り直した記録は捨て、`c9e5405f` の記録を残した。
+* 書き直した `test-programs/README.md` で、単位 1 の3つの検査を実行し直した。名前を比べるスクリプトは `ok` の2行と終了コード 0、表の外の期待ファイルの名前の `grep` は何も出さず、`+git diff --stat d19e4bc1 -- lib cli bin+` は空だった。
+* 根拠の表と「現状」「範囲外」が引く行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`tools/refactoring/measure.sh`、`docs/plan.md`、`test-programs/cli-runner.py` で読み直した。どれも、引いた中身の行である。`equivalence.py` は、`cli.txt` の最初の語を落とし、`$DIR` を `resolve()` した根からのパスに替え、一時ディレクトリを `cwd` にして実行する。
+* README の例の形（`$DIR/../../../../standard/src/Equality.zum`）は、`030-type-errors/125-…/cli.txt` にある。
+* 別の issue の下書きの事実（`README copy.md` と `README.md` の中身、`b01073aa` の木にあること）を、ファイルと `git ls-tree` で確かめた。
+
+見つけたことと、直したことは、次のとおりである。
+
+* 「現状」の観察の段落が、「このブランチは、`docs/issues/20261215/issue-242/` だけを足している」と書いていた。記録は単位 1 の後のコミット `c9e5405f` で取り直したので、いまのブランチは README も変えている。この文を、記録が直した後の木でも同じ比べ方になる理由に替えた。
+* `observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py` の説明が「試しのテストを4つ作り」と書いていたが、試しは5つある。数を書かない形に直した。説明の文だけの変更で、記録は取り直していない。
+
+=== 2回目
+
+2026-12-15。`observations/` のスクリプトの作りを、deslop の観点（要らないコメント、通常の道で要らない防御、使われない分岐や定数、深い入れ子）と、`AGENTS.md` の命名、1ファイルに1関数、200 行の約束で読んだ。
+
+* 定数と関数は、どれも使われている。`survey-…` の `COMPILE_FLAGS` は、パスの語を選ぶ所で使う。
+* `compare-…` の、runner から名前を1つも取れなければ止まる分岐は、残す。正規表現が `runner.py` の書き方に合わなくなったとき、全部の名前を「読まない」と出すより先に、原因を言うからである。
+* 落ちることを見た検査。`compare-…` は、直す前の README で `NG` と終了コード 1 を出す（記録の3つ目の実行）。単位 1 の `grep` の検査は、実行の記録のとおり、わざと足した行で落ちることを見た。`survey-…` と `run-probe-…` は、テストではなく、計画を書く前の観察の記録である。
+* `survey-…` のいくつかの主張（観察 6 の `$DIR/../` のテスト、観察 13 の日本語の README）は、`ok` の条件が計画の文より弱い（「ある」「多くて1つ」）。計画が名指すテストとファイルは、記録の主張の後ろの値に出ていて、計画の文と合う。条件を名指しに替えると、スイートにテストを足すたびに観察が `NG` になるので、替えない。
+* 1ファイルに1関数。`run-probe-…` は、関数を複数持つ。前例の `docs/issues/20261208/issue-227/observations/` のスクリプトも、1つの観察を1つのスクリプトにし、その中に関数を複数持つ。観察のスクリプトは、この形に合わせた。どのスクリプトも 200 行に収まる。
+* 名前。スクリプトの名前は、どれも動詞と目的語で、何を確かめるかが分かる。
+
+見つけたことは、ない。直したことも、ない。
+
+=== 3回目
+
+2026-12-15。読み手として、書き直した `test-programs/README.md` と、この計画を頭から読んだ。`+git diff --stat d19e4bc1..HEAD+` の一覧も読んだ。
+
+* 差分に出るファイルは、`test-programs/README.md` と、`docs/issues/20261215/issue-242/` の下の事前調査、計画、観察、別の issue の下書きだけである。試作のパッチは、前例（`docs/issues/20261208/issue-191/observations/variants-tried-before-the-plan/`）と同じ場所の記録で、残りではない。一時ファイル、ビルドの出力、ほかの issue の変更は、ない。
+* issue #242 の本文を `gh api` で読み直し、求めることを1つずつ README と照らした。図の古い名前は、図から名前を外し表に移したので、なくなった。図と箇条書きの食い違いは、名前を書く所が表1つになったので、なくなった。`error.txt` の説明の誤りは、`zustral-stderr.txt` の行の「コンパイルが、このエラーで失敗する」に替わった。`cli.txt` とテストの `README.md` は、表の行にある。`$DIR` と `$C_PATH` の意味と、`equivalence.py` が `$DIR` を絶対パスにして別のディレクトリで実行することは、`cli.txt` の節にある。
+* 計画が引く事前調査の項目（why-1 から why-4、open_questions の1つ目と2つ目）が、`pre-investigation-report.json` にあることを見た。
+
+見つけたことと、直したことは、次のとおりである。
+
+* 2回目の記録が、`survey-…` も関数を複数持つと書いていた。`survey-…` の関数は1つである。`run-probe-…` だけに直した。
+
+== 実装の敵対的な検証（`/interrogate`）
+
+2026-12-15 に、差分 `+d19e4bc1..f99ea8b5+` を検証した。報告は、席 1 の1つである。席 1 は、別の作業用の木でビルドし、14 個の検査と観察の記録のスクリプトを実行し、README の文を根の写しで `runner.py` と `equivalence.py` にかけて確かめた。
+
+席 1 の指摘は、2件である。どちらも、計画の記録の文が実物と合わない、という指摘で、README とコンパイラには触れない。直す前に、席 1 のコマンドをこの木で実行し直した。どちらも、報告のとおりだった。
+
+[cols="1,6,6"]
+|===
+| 席 | 指摘 | 分け方と、直したこと
+
+| 1
+| 「実行の記録」の単位 2 は、`9236bd78` の後のコミットが変えたのは計画だけ、と書く。`+git diff --stat 9236bd78..HEAD+` には、`observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py` も出る。`0469b66b` が、説明の1行を直している。
+| 対応する。実行し直して、差に出るのは計画と、このスクリプトの2行目（`試しのテストを4つ作り` から `試しのテストを作り`）だけであることを見た。単位 2 の文を、計画と、このスクリプトの説明の1行を変えた、に直した。同じ形の文が「セルフレビューの後の検査」にもある。`dfbb16e6` の「その後のコミット」は、この節を書くコミットで計画の別の所も変わるので、`f99ea8b5` と名指す形に直した。
+
+| 1
+| 終わりの条件 2 は、README の文を単位 1 の根拠の表に1文ずつ対応づける、と書く。表には、README の次の4つの文の行がない。テストの `README.md` の行、「引用符は効かない。パスに空白を入れられない。」、「`--error-format=json` を付ける。」、「インターフェースと本体の組は…カンマでつなぐ」。
+| 対応する。実行し直して、表の範囲で4つの語がどれも 0 回であることを見た。README を頭から1文ずつ表と照らし、もう1つ、行のない文を見つけた。「インターフェースや、ほかのモジュールを使うテストは、`cli.txt` でコンパイルするファイルを名指す」である。表を直した。新しい行は3つ（テストの `README.md`、カンマ、`--error-format=json`）で、根拠は `test-programs/runner.py:275-284`、`cli/CliEngine.ml:123-125`、`test-programs/runner.py:411` と観察である。引用符と空白の文は「1行で書く」の行に、ほかのモジュールの文は `Test.zui` の行に足した。直した後、同じ語の数え方は、どれも 1 回である。README の文は変えていない。単位 1 の「実行の記録」の、どれも表の根拠に当たる、という文の末尾に、この時の表に5つの文の行がなかったことを足した。
+|===
+
+検討のまま残した指摘、記録のみの指摘、却下した指摘は、ない。
+
+直した後、コミット `03c6b8b7` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この節だけである。計測値は変わらないので、`tools/refactoring/measure.sh --record` は実行していない。
+
+席 1 は、ほかの主張も確かめて、合っていたと報告している。この段落は、席の報告であり、実行し直していない。
+
+* 14 個の検査と、観察の記録の取り直し（記録との差は先頭のコミットの行だけ）。
+* 書き直した README が、試作のパッチを当てたものと同じであること。単位 1 の `grep` の検査と、名前を比べるスクリプトが通り、README を壊せば落ちること。
+* README の文（`cli.txt` の例、既定のコマンド、語の区切り、引用符、1行、`--error-format=json`、テストの `README.md`、`ZUSTRAL` への差し替え、根の外を `$DIR` から指すこと）を、`runner.py` と `equivalence.py` で試して、書くとおりだったこと。
+* 計画が引く行番号、事前調査のコミット、別の issue の下書きの見出し、issue #242 の求めることが README にあること。
+
+席 1 が確かめなかったのは、`tools/refactoring/check.sh d19e4bc1 --quick` と、GitHub の画面での README の表示である。

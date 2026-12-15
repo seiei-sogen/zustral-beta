@@ -1,0 +1,11 @@
+module body D02DestructureOfNonRecordAndBindingRenamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let number: Int32 := 3;
+        let { value as helper: Int32 } := number;
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,24 @@
+#### 変える前のコミット d19e4bc1 に試作を当てた写し。作業ツリーの HEAD cbbe5b6b でビルドしたコンパイラ。2026-12-15T14:05:51Z。
+
+## 観察 11. 2か所のうち1か所だけが gcc を名指す runner.py で、clang の段を走らせる
+620c620
+<     c_compiler_cmd: list[str] = _c_compiler_cmd(test)
+---
+>     c_compiler_cmd: list[str] = ["gcc", *_c_compiler_cmd(test)[1:]]
+program-stderr.txt があって zustral-stderr.txt がないテスト（_run_program_failure_test が走らせる）: 11 件
+clang の段 naming-gcc-in-one-place: 終了コード 0、1行目「clang version 16.0.1」、最後の行「All tests passed」、PASS 1547、FAIL 0、gcc という名前の呼び出し 11 回
+
+## 観察 12. gcc の段が FAILURES.txt を残した後に、clang の段を走らせる
+### gcc の段だけが落ちる（落ちる gcc の段の代わりに、CC=false で 001-trivial を走らせる）
+gcc の段の代わり: 終了コード 255
+FAILURES.txt の C コンパイラ: 17 件が false
+clang の段 after-a-failed-gcc-stage: 終了コード 0、1行目「clang version 16.0.1」、最後の行「All tests passed」、PASS 1547、FAIL 0、gcc という名前の呼び出し 0 回
+FAILURES.txt の C コンパイラ: 17 件が false
+### 両方の段が落ちる（001-trivial/004-for-loop の期待の出力に、プログラムが出さない行を足す）
+gcc の段（001-trivial）: 終了コード 255、FAIL 1
+FAILURES.txt の C コンパイラ: 1 件が gcc
+clang の段 with-a-broken-expectation: 終了コード 255、1行目「clang version 16.0.1」、最後の行「Some tests failed」、PASS 1546、FAIL 1、gcc という名前の呼び出し 0 回
+FAILURES.txt の C コンパイラ: 1 件が /tmp/nix-shell-17170-3803493770/tmp.wxYtFiRhU7/clang（もうない）
+
+## 観察 13. CC に、ない実行ファイルの名前を書く
+終了コード 1、「[Errno 2] No such file or directory」の行 17、最後の行「AssertionError」、PASS 0、FAILURES.txt はない

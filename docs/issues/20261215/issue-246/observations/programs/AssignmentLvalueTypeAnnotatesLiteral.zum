@@ -1,0 +1,8 @@
+module body AssignmentLvalueTypeAnnotatesLiteral is
+    function main(): ExitCode is
+        var x: Nat16 := 0;
+        x := 300;
+        printLn(x);
+        return ExitSuccess();
+    end;
+end module body.

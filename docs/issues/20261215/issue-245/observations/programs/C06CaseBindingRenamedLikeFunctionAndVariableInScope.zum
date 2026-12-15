@@ -1,0 +1,18 @@
+module body C06CaseBindingRenamedLikeFunctionAndVariableInScope is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let option: Option[Int32] := Some(value => 3);
+        for helper from 0 to 0 do
+            case option of
+                when Some(value as helper: Int32) do
+                    skip;
+                when None do
+                    skip;
+            end case;
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,734 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #245: `for` ループの変数と `case` の束縛は、モジュールの宣言と同じ名前でも断られない（`let` の変数は断られる）",
+    "generated_at": "2026-12-15T11:40:00Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-245",
+    "git_ref": "pipe-20261215/issue-245 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe。master の d19e4bc1 と同じ木である。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "利用者が書く局所の名前は、型検査のどこで表に入り、どこで宣言との重なりを検査されるか。`for` と `case` の束縛は、どこでその検査を通らないか。直すと、どのテスト、道具の記録、文書に届くか。検査を足す場所と、断られるようになるプログラムを挙げるために選んだ。この段は1人で読んだ（サブエージェントは起こしていない）。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "`for` と `case` に検査がないのは、わざと選ばれたものか、入れ忘れか。誰が、いつ、どの束縛に検査を入れたか。直そうとしている振る舞いを、所有者が選んだ記録があるかを確かめるために選んだ。"
+      }
+    ],
+    "omitted": "test-programs/suites/007-borrowing の `for` を使うテスト（README に `for` の例を書いているもの）と、docs/walkthrough.md の `for` の例は、宣言と同じ名前を使っていないので挙げない。#250（無名の借用の参照の名前）は、同じ検査を通る名前の別の不具合なので、範囲外として挙げるだけにする。"
+  },
+  "problem": {
+    "summary": "`let`、分解の束縛、`borrow` の参照の名前、関数とインスタンスのメソッドの引数は、モジュールの宣言と同じ名前だと `The variable X collides with the name of a declaration.` で断られる。`for` ループの変数と `case` の `when` の束縛は、この検査を通らないので、同じ名前でもコンパイルが通り、その名前は宣言を隠す。",
+    "scope": "対象は lib/TypingPass.ml の augment_for と augment_when に検査を足すことと、それで断られるようになるリポジトリのプログラム、テスト、記録、文書である。宣言の種類（型、レコード、型クラスなど）ごとの差、参照で受ける `case`、取り込んだ名前（import）との重なりは、同じ検査の同じ道を通るので、別の対象にしない。#250（無名の借用が作る名前）、コンパイラが作る一時変数の名前、push_var の重なりの検査（VariableAlreadyExists）は外した。"
+  },
+  "related_files": [
+    {
+      "path": "lib/TypingPass.ml",
+      "relevance": "high",
+      "role": "局所の名前を表に入れる所と、宣言との重なりを検査する関数がある。修正はここに入る。",
+      "key_symbols": [
+        {
+          "name": "check_var_doesnt_collide_with_decl",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:70-77",
+          "note": "stmt_ctx -> identifier -> unit。いま検査しているモジュールの宣言を get_decl_by_name で引き、あれば generic_error place (VarCollidesWithDecl name) を投げる。位置は ctx の place である。"
+        },
+        {
+          "name": "augment_let",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:187-197",
+          "note": "stmt_at で文の位置にしてから、最初に検査を呼ぶ（190 行）。型の解釈と push_var より前である。"
+        },
+        {
+          "name": "augment_destructure",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:232-236",
+          "note": "束縛のそれぞれの rename に検査を呼ぶ（236 行）。値の推論より前である。"
+        },
+        {
+          "name": "augment_for",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:405-413",
+          "note": "検査を呼ばない。範囲の2つの一時変数を推論してから、ループの変数を Index 型で push_var する（411 行）。修正の1つ目の場所。"
+        },
+        {
+          "name": "augment_borrow",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:415-418",
+          "note": "参照の名前 rename に検査を呼ぶ（418 行）。"
+        },
+        {
+          "name": "augment_case",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:561-618",
+          "note": "stmt_at で case 文の位置にした ctx を augment_whens に渡す（615 行）。"
+        },
+        {
+          "name": "augment_when",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:672-717",
+          "note": "検査を呼ばない。束縛の名前と slot の名前の集合を比べ、型を比べ、rename を push_vars する（713 行）。修正の2つ目の場所。ctx は case 文の位置のままなので、エラーの位置は case 文の全体になる。"
+        },
+        {
+          "name": "augment_decl (LFunction)",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:746-750",
+          "note": "関数の引数に検査を呼ぶ。"
+        },
+        {
+          "name": "augment_method_def",
+          "kind": "function",
+          "location": "lib/TypingPass.ml:802-811",
+          "note": "インスタンスのメソッドの引数に検査を呼ぶ。"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum",
+      "relevance": "high",
+      "role": "直すと断られるようになる、リポジトリで見つけた唯一のプログラム（静的な走査による。段2が実行して確かめる）。関数 `value`（29 行）と、`when Some(value: Pointer[Int64])` の束縛（17 行）が同じ名前である。",
+      "key_symbols": [
+        {
+          "name": "allocateOrDie",
+          "kind": "function",
+          "location": "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:14-22",
+          "note": "case の束縛 `value` を使って `return value;` する（18 行）。束縛を `value as pointer` のように付け替えれば、出力（program-stdout.txt）は変わらない。"
+        },
+        {
+          "name": "value",
+          "kind": "function",
+          "location": "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:29-32",
+          "note": "テストの README が `value(9)` という名前で引いているので、関数の名前は変えないほうがよい。"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/009-names/005-var-collides-decl/Test.zum",
+      "relevance": "medium",
+      "role": "`let` の変数が定数と重なると断られることを固定するテスト。新しいテストの手本（Test.zum、README.md、zustral-stderr.txt の3つ）。",
+      "key_symbols": [
+        {
+          "name": "zustral-stderr.txt",
+          "kind": "config",
+          "location": "test-programs/suites/009-names/005-var-collides-decl/zustral-stderr.txt:1-24",
+          "note": "kind は Generic Error、位置は let 文（5 行の 8 桁から 29 桁）。"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/009-names/006-param-collides-decl/Test.zum",
+      "relevance": "medium",
+      "role": "関数の引数が定数と重なると断られることを固定するテスト。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/009-names/012-method-parameter-named-like-a-function/Test.zum",
+      "relevance": "medium",
+      "role": "インスタンスのメソッドの引数が関数と重なると断られ、位置がインスタンスであることを固定するテスト（#87）。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/036-type-checker-paths/045-for-variable-collides/Test.zum",
+      "relevance": "medium",
+      "role": "`for` の変数が、有効範囲にある `let` の変数と重なると push_var のエラーになることを固定する。宣言との重なりではないので、修正で変わらないはずである。位置が for 文の全体（4 行から 6 行）であることも分かる。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/036-type-checker-paths/047-case-binding-collides/Test.zum",
+      "relevance": "medium",
+      "role": "`when` の束縛が有効範囲の変数と重なると push_var のエラーになることを固定する。エラーの位置が case 文の全体（5 行から 10 行）であることが、zustral-stderr.txt から分かる。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/036-type-checker-paths/044-names-free-after-their-scope/Test.zum",
+      "relevance": "medium",
+      "role": "`for` と `when` の束縛の名前が、文の後で空くことを固定する。束縛の名前 `a` は、レコード Pair の slot と同じだが、slot は宣言ではないので、修正で変わらないはずである。",
+      "key_symbols": []
+    },
+    {
+      "path": "lib/TypeCheckExpr.ml",
+      "relevance": "medium",
+      "role": "名前の参照を解決する augment_variable のコメントが「A variable cannot have the name of a declaration of the module (check_var_doesnt_collide_with_decl).」と書く。修正の後に、このコメントが成り立つ。",
+      "key_symbols": [
+        {
+          "name": "augment_variable",
+          "kind": "function",
+          "location": "lib/TypeCheckExpr.ml:638-647",
+          "note": "表に変数があれば宣言を見ない。だから、いまは for と case の束縛が、同じ名前の関数や定数を隠す。"
+        }
+      ]
+    },
+    {
+      "path": "lib/GenericErrors.ml",
+      "relevance": "low",
+      "role": "エラー VarCollidesWithDecl の定義と文面。新しいエラーは足さないので、変えない。",
+      "key_symbols": [
+        {
+          "name": "VarCollidesWithDecl",
+          "kind": "type",
+          "location": "lib/GenericErrors.ml:31",
+          "note": "of identifier。"
+        },
+        {
+          "name": "VarCollidesWithDecl の文面",
+          "kind": "function",
+          "location": "lib/GenericErrors.ml:82-87",
+          "note": "The variable `name` collides with the name of a declaration."
+        }
+      ]
+    },
+    {
+      "path": "lib/Env.ml",
+      "relevance": "low",
+      "role": "宣言を名前で引く。検査が見るのは、いまのモジュールの宣言だけである。",
+      "key_symbols": [
+        {
+          "name": "get_decl_by_name",
+          "kind": "function",
+          "location": "lib/Env.ml:248-254",
+          "note": "(モジュールの id, 名前) で by_name を引く。登録される宣言は、定数、レコード、union、union の case、関数、型クラス、型クラスのメソッドである（name_must_be_free のコメント、lib/Env.ml:256-259）。"
+        }
+      ]
+    },
+    {
+      "path": "lib/LexEnv.ml",
+      "relevance": "low",
+      "role": "局所の表。push_var は、既にある変数の名前だけを断る（VariableAlreadyExists）。宣言は見ない。",
+      "key_symbols": [
+        {
+          "name": "push_var",
+          "kind": "function",
+          "location": "lib/LexEnv.ml:54-60",
+          "note": "env もモジュールの名前も受け取らないので、ここでは宣言との重なりを検査できない。"
+        },
+        {
+          "name": "push_vars",
+          "kind": "function",
+          "location": "lib/LexEnv.ml:70-75",
+          "note": "augment_when が使う。"
+        }
+      ]
+    },
+    {
+      "path": "lib/LiftControlPass.ml",
+      "relevance": "low",
+      "role": "`for` を、範囲の2つの一時変数の LetLoopBound と AFor に書き換える。ループの変数の名前はそのまま通す。",
+      "key_symbols": [
+        {
+          "name": "lift (AFor の腕)",
+          "kind": "function",
+          "location": "lib/LiftControlPass.ml:111-137",
+          "note": "名前 name を変えずに AstLC.AFor に渡す。"
+        }
+      ]
+    },
+    {
+      "path": "lib/AbstractionPass.ml",
+      "relevance": "low",
+      "role": "CFor と ConcreteWhen を AFor と AbstractWhen にする。ループの変数と束縛の rename は、修飾せずに通す。",
+      "key_symbols": [
+        {
+          "name": "abs_stmt (CFor の腕)",
+          "kind": "function",
+          "location": "lib/AbstractionPass.ml:43-50",
+          "note": "name = n をそのまま使う。"
+        },
+        {
+          "name": "abs_when",
+          "kind": "function",
+          "location": "lib/AbstractionPass.ml:106-109",
+          "note": "QBinding の rename をそのまま使う。"
+        }
+      ]
+    },
+    {
+      "path": "test/UnexecutedCheckerTest.ml",
+      "relevance": "low",
+      "role": "TypingPass.augment_module を直接呼ぶ単体テスト。AFor の変数 `k` を作る（405 行）。テスト用のモジュールに `k` という宣言がなければ、修正で変わらない。",
+      "key_symbols": [
+        {
+          "name": "test_block_order",
+          "kind": "function",
+          "location": "test/UnexecutedCheckerTest.ml:398-411",
+          "note": "2つ目の文のどれでも、1つ目の文のエラーが先に出ることを確かめる。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv",
+      "relevance": "high",
+      "role": "lib/TypingPass.ml の行数などの記録（112 行）。修正で行数が変わるので、measure.sh --record で記録し直す（AGENTS.md と CI の「metrics equal the record」）。",
+      "key_symbols": []
+    },
+    {
+      "path": "tools/refactoring/expected/coverage.txt",
+      "relevance": "low",
+      "role": "lib/TypingPass.ml の実行された行の割合の記録（88 行）。coverage.sh を引数なしで実行する形は CI になく、記録が古いことは #248 である。この issue では記録し直さないのが前例（#191 の計画）である。",
+      "key_symbols": []
+    },
+    {
+      "path": "lib/LinearityCheck.ml",
+      "relevance": "low",
+      "role": "コメントが TypingPass.augment_for を名で引く（569-570 行）。関数の名前を変えなければ、変えなくてよい。",
+      "key_symbols": []
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "「次にやること」の 1 番に #245 がある（125 行）。書き換えるのは調整役である。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "TypingPass の文の検査",
+      "path": "lib/TypingPass.ml",
+      "responsibility": "文ごとに型を付け、利用者が書いた局所の名前を表に入れる。名前を入れる前に、宣言との重なりを check_var_doesnt_collide_with_decl で断る。いまは、それを for と when が呼ばない。",
+      "collaborators": [
+        "lib/LexEnv.ml",
+        "lib/Env.ml",
+        "lib/GenericErrors.ml",
+        "lib/TypeCheckExpr.ml"
+      ]
+    },
+    {
+      "component": "LexEnv",
+      "path": "lib/LexEnv.ml",
+      "responsibility": "局所の変数の表。同じ名前の変数が2つ入ることだけを断る。宣言のことは知らない。",
+      "collaborators": [
+        "lib/TypingPass.ml"
+      ]
+    },
+    {
+      "component": "Env の名前の表",
+      "path": "lib/Env.ml",
+      "responsibility": "モジュールごとの宣言を名前で引く。宣言どうしの重なりは name_must_be_free が断る。",
+      "collaborators": [
+        "lib/TypingPass.ml",
+        "lib/TypeCheckExpr.ml"
+      ]
+    },
+    {
+      "component": "TypeCheckExpr の名前の解決",
+      "path": "lib/TypeCheckExpr.ml",
+      "responsibility": "式の中の名前を、局所の変数、宣言の順に引く。局所の変数が宣言を隠す。",
+      "collaborators": [
+        "lib/LexEnv.ml",
+        "lib/Env.ml"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "局所の名前は、型検査の段（TypingPass）で、文ごとに LexEnv の表へ入る。宣言との重なりの検査は、名前を入れる所ごとに、check_var_doesnt_collide_with_decl を呼ぶ形で置かれている。利用者が書く名前を入れる所は7つあり（let、分解、for、borrow、when、関数の引数、メソッドの引数）、for と when の2つだけが呼ばない。残りの push_var の呼び出し（lib/TypingPass.ml:124、212、221）は、コンパイラが作る一時変数である。",
+    "key_concepts": [
+      {
+        "name": "stmt_ctx の place",
+        "meaning": "エラーの位置。stmt_at で文の span に移る。for の検査は for 文の位置、when の検査は case 文の位置になる（AbstractWhen は span を持たない）。",
+        "evidence": "lib/TypingPass.ml:40"
+      },
+      {
+        "name": "宣言",
+        "meaning": "get_decl_by_name が引けるもの。定数、レコード、union、union の case、関数、型クラス、型クラスのメソッド。インスタンスのメソッドと、レコードの slot は入らない。取り込んだ名前は、いまのモジュールの宣言ではないので入らない。",
+        "evidence": "lib/Env.ml:256-259"
+      },
+      {
+        "name": "QBinding の rename",
+        "meaning": "`when Some(value as helper: Int32)` の helper。`as` がなければ slot の名前と同じ。表に入るのは rename である。",
+        "evidence": "lib/TypingPass.ml:705"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "`for helper from 0 to 2 do ... end for;`",
+        "steps": [
+          {
+            "location": "lib/AbstractionPass.ml:43-50",
+            "symbol": "abs_stmt",
+            "action": "CFor を AFor にする。名前はそのまま。"
+          },
+          {
+            "location": "lib/LiftControlPass.ml:111-137",
+            "symbol": "lift",
+            "action": "範囲を LetLoopBound の一時変数にし、AFor を ABlock の中に置く。"
+          },
+          {
+            "location": "lib/TypingPass.ml:176-177",
+            "symbol": "augment_stmt",
+            "action": "AFor を augment_for に渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:405-413",
+            "symbol": "augment_for",
+            "action": "範囲を推論し、名前を Index 型で push_var する。宣言との重なりを検査しないので、helper は関数を隠す。"
+          },
+          {
+            "location": "lib/TypeCheckExpr.ml:638-647",
+            "symbol": "augment_variable",
+            "action": "本体の helper は、表にあるので変数として引かれる。"
+          }
+        ],
+        "result": "コンパイルが通る。ループの中で helper() と呼ぶと、Index は呼べないという型エラーになる（issue 本文。段2で確かめる）。"
+      },
+      {
+        "trigger": "`case option of when Some(value as helper: Int32) do ... end case;`",
+        "steps": [
+          {
+            "location": "lib/AbstractionPass.ml:106-109",
+            "symbol": "abs_when",
+            "action": "束縛を QBinding { name; ty; rename } にする。"
+          },
+          {
+            "location": "lib/TypingPass.ml:561-618",
+            "symbol": "augment_case",
+            "action": "値が union かその参照かを見て、when と case の対応を確かめ、augment_whens に渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:663-670",
+            "symbol": "augment_whens",
+            "action": "when を1つずつ augment_when に渡す。"
+          },
+          {
+            "location": "lib/TypingPass.ml:672-717",
+            "symbol": "augment_when",
+            "action": "束縛と slot の名前の集合を比べ（違えば CaseWrongSlots）、型を比べ（違えば SlotWrongType）、rename を push_vars する。宣言との重なりは検査しない。"
+          }
+        ],
+        "result": "コンパイルが通り、helper は束縛を指す。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "直すと、リポジトリのテスト 020-evaluation-order/029 が断られるようになる。関数 value と、when の束縛 value（`as` なし）が重なっている。束縛を付け替えて直す。静的な走査では、ほかに見つからなかった（段2が、コンパイラで確かめる）。",
+        "evidence": [
+          "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:17",
+          "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:29"
+        ]
+      },
+      {
+        "description": "検査を置く順で、出るエラーが変わる。let と分解と borrow は、文の最初（型の解釈、値の推論、push_var より前）に検査する。for で範囲の推論より後に置くと、範囲のエラーが先に出る。when で集合の比較より前に置くと、CaseWrongSlots より先に出る。束縛が有効範囲の変数と宣言の両方に重なるときは、push_var より前に置けば宣言の重なりが出る（let と同じ）。",
+        "evidence": [
+          "lib/TypingPass.ml:190",
+          "lib/TypingPass.ml:409-411",
+          "lib/TypingPass.ml:679-713"
+        ]
+      },
+      {
+        "description": "when のエラーの位置は case 文の全体になる。when ごとの span がないからである。既にある when のエラー（047 の push_var、SlotWrongType）も同じ位置である。",
+        "evidence": [
+          "test-programs/suites/036-type-checker-paths/047-case-binding-collides/zustral-stderr.txt:11-14",
+          "lib/TypingPass.ml:673"
+        ]
+      },
+      {
+        "description": "lib/TypingPass.ml は 836 行で、AGENTS.md の 200 行の目安を既に超えている。2行足すだけなら、ファイルを分けるかは計画で決める。前例の #191 は、TypingPass に手を入れても分けていない。",
+        "evidence": [
+          "tools/refactoring/expected/metrics.tsv:112",
+          "AGENTS.md:62"
+        ]
+      },
+      {
+        "description": "CI の「equivalence with the base branch」は、出力が変わったプログラムを警告として出すだけで、落ちない。直した後の差は、029 と新しいテストだけのはずである。",
+        "evidence": [
+          ".github/workflows/build-and-test.yml:79-88"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "局所の変数と関数の引数は、モジュールの宣言と同じ名前にできない。",
+        "rationale": "上流の Austral の作者が、2023-05-10 に、局所の変数（let、分解、borrow）と関数とメソッドの引数に検査を足し、同じ日にテストを足した。コミットメッセージは「Ensure local variables don't collide with declarations」で、対象を局所の変数一般として書いている。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "b8f040cd0a776300a47fd4e33d8ae3dde385f080 lib/TypingPass.ml（上流、Fernando Borretti、2023-05-10）",
+            "supports": "check_var_doesnt_collide_with_decl を作り、ALet、ADestructure、ABorrow の腕で呼ぶ。AFor と ACase の腕には足していない。"
+          },
+          {
+            "source": "4a768eee52e9199da6717fe2502e034ce0b1fbd3 lib/TypingPass.ml（上流、同じ日）",
+            "supports": "関数とインスタンスのメソッドの引数に検査を足す。"
+          },
+          {
+            "source": "a53cbc65（上流、同じ日、Add tests that variable names don't collide with declarations）",
+            "supports": "var-collides-decl と param-collides-decl のテストを足す。いまの test-programs/suites/009-names/005-var-collides-decl と 006-param-collides-decl である。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-2",
+        "decision": "for の変数と when の束縛には、検査がない。",
+        "rationale": "わざと外した記録は見つからない。入れ忘れと読むのが自然である。上流は、検査を足した後も、フォークの元の最後のコミット（725b4d11、2023-07-09）まで、for と when に足していない。Zustral では、PR #170 が検査の関数と呼び出しの文脈を直したが、呼ぶ所は増やしていない。issue #191 の作業でエージェントが見つけ、「不具合である」として issue にした。所有者は README の「次にやること」で、#245 を「残っている不具合」の項に置いている。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "b8f040cd0a776300a47fd4e33d8ae3dde385f080 のコミットメッセージ",
+            "supports": "for と case を外す理由を書いていない。"
+          },
+          {
+            "source": "725b4d11 lib/TypingPass.ml（上流の最後のコミット）",
+            "supports": "検査を呼ぶのは let、分解、borrow、関数の引数、メソッドの引数だけである。"
+          },
+          {
+            "source": "cc47cbd0（PR #170、2026-11-18）lib/TypingPass.ml",
+            "supports": "check_var_doesnt_collide_with_decl の呼び出し元の文脈（place、borrow の名前の引き方）を変えたが、呼ぶ所は増やしていない。augment_variable のコメント「A variable cannot have the name of a declaration of the module」もこの PR で書かれた。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-191/implementation-plan.adoc:349",
+            "supports": "#191 の計画が、#245 を「#191 より前からあり、この修正とは関係がない。不具合である」と書く。エージェントの分類である。"
+          },
+          {
+            "source": "README.md:125",
+            "supports": "「残っている不具合を直し、残っている判断を決める」の項の「名前の重なり」に #245 がある。#245 には「所有者の判断が要る」と書いていない（同じ項の #241、#244 などには書いてある）。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/245",
+            "supports": "ラベルは bug。期待する動きを「let の変数と同じエラーで断られる」と書く。コメントはない。"
+          }
+        ],
+        "reasoning": "上流のコミットが、局所の変数一般を対象と書きながら、for と case の腕にだけ足していないこと、上流でも Zustral でも外す理由を書いた記録がないこと、augment_variable のコメントが全部の変数に成り立つ前提で書かれていることから、入れ忘れと判断した。上流の作者の意図を直接書いた記録はない。",
+        "alternatives": [
+          {
+            "explanation": "for の変数と when の束縛は、宣言を隠してよい、とわざと外した。",
+            "evidence_for": [
+              "for の変数は Index 型で、本体の外に出ない。"
+            ],
+            "evidence_against_or_missing": [
+              "そう書いた記録が、上流のコミット、Zustral の PR、issue、docs にない。",
+              "let の変数も本体の外に出ないのに断られる。",
+              "augment_variable のコメントが、すべての変数に重なりがないことを前提にしている。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-3",
+        "decision": "この振る舞いを、所有者が選んだ記録はない。",
+        "rationale": "所有者が for と case の束縛の名前について何かを決めた記録は、issue、PR、docs、README のどれにもない。issue #245 も、所有者の判断を名指しで求めていない。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/245",
+            "supports": "案を並べず、期待する動きを1つだけ書く。"
+          },
+          {
+            "source": "README.md:125",
+            "supports": "#245 に「所有者の判断が要る」と書いていない。"
+          }
+        ],
+        "reasoning": "所有者の判断が要る issue には README がそう書く流儀があり、#245 にはない。",
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log、git show、git blame（master は浅いクローンなので、全履歴を持つ origin/claude/loop-and-ci-check-skill で引いた）",
+        "status": "searched",
+        "scope": "-S check_var_doesnt_collide_with_decl（lib）、-G AFor（lib/TypingPass.ml）、-S 'A variable cannot have the name of a'（lib）、collides-decl のテストの追加（--diff-filter=A）、上流の最後のコミット 725b4d11 の lib/TypingPass.ml。",
+        "result_or_reason": "検査は上流の b8f040cd と 4a768eee（2023-05-10）で入り、テストは a53cbc65 で入った。Zustral では PR #170（cc47cbd0）が呼び出しの文脈を変えただけである。for と when に検査を足したコミットも、外した理由を書いたコミットもない。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（issues/245 とコメント、issues の一覧、pulls/249、issues/191）",
+        "status": "searched",
+        "scope": "issue #245 の本文とコメント。issue の題を「名前」「collide」「宣言と同じ」で絞った一覧。#191 と PR #249 の状態。",
+        "result_or_reason": "#245 にコメントはない。重なる issue はない。近いものは #250（無名の借用の名前）で、別の不具合である。#191 は閉じ、PR #249 は 2026-12-08 にマージされた。"
+      },
+      {
+        "category": "documents",
+        "source": "README.md、docs/issues/20261208/issue-191/、docs/llm、docs/plan.md、docs/research",
+        "status": "searched",
+        "scope": "collide、VarCollides、宣言と同じ名前、for と case の束縛の名前の規則。",
+        "result_or_reason": "README.md:125 が #245 を不具合の項に置く。#191 の計画が #245 を不具合として切り出した。docs/research/functional-domain-refactoring/inventory-c7af9a6.md:69 が検査の get_decl_by_name を「None が成功」と記録するだけである。名前の規則を for と case について決めた文書はない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人の開発で、チャットの情報源はこのセッションから使えない。決定は issue に残す決まりである（AGENTS.md）。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "コンパイラの型検査の規則の問題で、運用の監視の対象ではない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "エラーを集める仕組みはない。不具合は GitHub Issues で扱う。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測はない。"
+      }
+    ],
+    "confidence_summary": "let などの検査が上流の作者の決定であることは、コミットで確か（direct）。for と when に検査がないのが入れ忘れであることは、記録の不在と、コメントとコミットメッセージの書きぶりからの判断（supported）。所有者が今の振る舞いを選んだ記録はない。リポジトリで断られるようになるプログラムが 029 だけであることは、静的な走査による推測で、段2がコンパイラで確かめる。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "テストは TDD で書く。新しいテストは、直す前のコンパイラで落ちる（コンパイルが通ってしまう）ことを先に見る。",
+      "evidence": "AGENTS.md:73"
+    },
+    {
+      "type": "convention",
+      "description": "値が変わるコミットでは measure.sh --record で記録し直す。lib/TypingPass.ml の行数が変わる。",
+      "evidence": ".github/workflows/build-and-test.yml:46-50"
+    },
+    {
+      "type": "technical",
+      "description": "コンパイラのどの行もテストで実行される（coverage.sh --unexecuted --check）。足した検査の呼び出しは、新しいテストで実行される必要がある。",
+      "evidence": ".github/workflows/build-and-test.yml:73-77"
+    },
+    {
+      "type": "technical",
+      "description": "エラーの文面のどの行も、プログラムで出る（coverage.sh --messages）。文面は既に 005 などが出すので、新しい文面を足さなければ影響はない。",
+      "evidence": ".github/workflows/build-and-test.yml:66-71"
+    },
+    {
+      "type": "convention",
+      "description": "1ファイルは原則 200 行以内、1ファイルに1関数。lib/TypingPass.ml は既に超えている。",
+      "evidence": "AGENTS.md:61-62"
+    },
+    {
+      "type": "business",
+      "description": "所有者は #245 を不具合として「次にやること」に置いている。期待する動きは issue が1つだけ書く（let と同じエラーで断る）。",
+      "evidence": "README.md:125"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "名前を表に入れる前に検査を呼ぶ",
+      "description": "stmt_at で文の位置にした ctx で、型の解釈、値の推論、push_var より前に check_var_doesnt_collide_with_decl を呼ぶ。複数の名前は List.map で呼ぶ。",
+      "examples": [
+        "lib/TypingPass.ml:190",
+        "lib/TypingPass.ml:236",
+        "lib/TypingPass.ml:418",
+        "lib/TypingPass.ml:750"
+      ],
+      "applies_to": "augment_for と augment_when に足す呼び出し。"
+    },
+    {
+      "name": "名前の規則のテストは 009-names に置く",
+      "description": "Test.zum、1行の英語の README.md、zustral-stderr.txt の3つ。ディレクトリの名前は何を確かめるかを言う。番号は続きの 016 から。",
+      "examples": [
+        "test-programs/suites/009-names/005-var-collides-decl/README.md:1",
+        "test-programs/suites/009-names/012-method-parameter-named-like-a-function/README.md:1"
+      ],
+      "applies_to": "for の変数と when の束縛が宣言と重なるテスト。"
+    },
+    {
+      "name": "テストの README は対象のコードを名で引く",
+      "description": "036 などのテストの README は、確かめる関数を「(lib/TypingPass.ml, augment_when)」の形で書く。",
+      "examples": [
+        "test-programs/suites/036-type-checker-paths/047-case-binding-collides/README.md:1",
+        "test-programs/suites/036-type-checker-paths/045-for-variable-collides/README.md:1"
+      ],
+      "applies_to": "新しいテストの README。"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "augment_for と augment_when で、名前を表に入れる前に check_var_doesnt_collide_with_decl を呼ぶ。augment_when では束縛の rename のそれぞれに呼ぶ。",
+      "basis": [
+        "why-1",
+        "why-2",
+        "lib/TypingPass.ml:405-413",
+        "lib/TypingPass.ml:672-717"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "test-programs/suites/020-evaluation-order/029 の when の束縛を `value as pointer` のように付け替える。関数 value は README が名で引くので、変えない。",
+      "basis": [
+        "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:17",
+        "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/README.md:1"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "009-names に、for の変数が関数と重なるテストと、when の束縛が関数と重なるテストを足す。issue の再現をそのまま使える。tools/refactoring/measure.sh --record で記録し直す。",
+      "basis": [
+        "test-programs/suites/009-names/005-var-collides-decl/Test.zum:1-8",
+        "tools/refactoring/expected/metrics.tsv:112"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "エラーの種類と文面は let と同じにする（新しいエラーを足さない）。issue の期待する動きがそう書く。",
+      "basis": [
+        "why-3",
+        "lib/GenericErrors.ml:82-87"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "preserve",
+      "description": "取り込んだ名前（import）との重なりは、今まで通り断らない。let の変数も断られず、変数が取り込んだ関数を隠す（009-names/007）。",
+      "basis": [
+        "lib/TypeCheckExpr.ml:640-642",
+        "test-programs/suites/009-names/007-let-variable-named-as-import-nickname/README.md:1"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "risk",
+      "description": "利用者のプログラムで、for の変数や when の束縛を宣言と同じ名前にしているものは、断られるようになる。リポジトリの外のプログラムは数えられない。",
+      "basis": [
+        "why-2"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "avoid",
+      "description": "push_var（LexEnv）に宣言の検査を移すことは避ける。push_var は env もモジュールの名前も持たず、コンパイラの一時変数も通る。",
+      "basis": [
+        "lib/LexEnv.ml:54-60",
+        "lib/TypingPass.ml:124"
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "直した後、リポジトリで断られるようになるプログラムは 029 だけか。静的な走査（/tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/scan_for_and_case_names_colliding_with_declarations.py、正規表現で、同じモジュールの宣言の名前と、for の変数と when の束縛の名前を突き合わせる。インスタンスのメソッドも宣言に数える過大な近似）は、standard、lib/builtin、examples、test-programs、docs の .zum と .zui で、029 の1件だけを挙げた。影響：テストと例を直す範囲が決まる。確認先：段2で、検査を足したコンパイラを作り、tools/refactoring/check.sh（または equivalence.py snapshot と compare）で、base のコンパイラと出力が違うプログラムを全部挙げる。run-tests.sh の標準ライブラリと例も通す。",
+    "issue 本文の観察（ForNamedLikeFunction が 0、1、2 を出す、ループの中で helper() が呼べない型エラーになる、CaseBindingNamedLikeFunction が 3 を出す、定数と同じ名前でも通る、LetNamedLikeFunction が 7 行の let で断られる）は、e6e79e31 で試したもので、d19e4bc1 では試していない。影響：テストの期待ファイル。確認先：段2で、d19e4bc1 のコンパイラで issue の3つのプログラムを実行する。",
+    "検査をどこに置くか（for では範囲の推論の前か後か、when では CaseWrongSlots や SlotWrongType の前か後か、case 文の全体の when を見てから一度に検査するか）。影響：2つのエラーが同時に当てはまるときに出るエラーと、test/UnexecutedCheckerTest.ml の順の検査。let に合わせれば、名前を入れる前の最初に置く。確認先：段3の計画で選ぶ。段2で、両方に当てはまるプログラムを1つ実行して、置き場所ごとの出力を見てもよい。",
+    "参照で受ける case（`case &x of`）と、型、レコード、型クラス、union の case、定数と同じ名前の束縛が、同じエラーで断られるか。issue は試していないと書く。コードの上では、mode は型だけを変え、get_decl_by_name はどの種類の宣言も引くので、同じ道を通るはずである（推論）。確認先：段2で実行して確かめる。テストに足すのは、関数と重なる for と when の2つで足りるかを段3で決める。",
+    "test/UnexecutedCheckerTest.ml の単体テストのモジュールに、`k` などの宣言がないか。影響：単体テストが落ちるかどうか。確認先：段2で make test を通す。",
+    "coverage.txt（lib/TypingPass.ml の行）を記録し直すか。#248 が、記録が PR #170 から古いことを扱っている。#191 は記録し直していない。確認先：段3で、#191 の前例（docs/issues/20261208/issue-191/implementation-plan.adoc の「別の issue にするもの」）に合わせて決める。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "lib/TypingPass.ml:405",
+      "reason": "augment_for。検査を足す1つ目の場所。"
+    },
+    {
+      "path": "lib/TypingPass.ml:672",
+      "reason": "augment_when。検査を足す2つ目の場所。"
+    },
+    {
+      "path": "test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum:17",
+      "reason": "直すと断られるようになるテスト。"
+    },
+    {
+      "path": "test-programs/suites/009-names/005-var-collides-decl/Test.zum:1",
+      "reason": "新しいテストの手本。"
+    }
+  ]
+}

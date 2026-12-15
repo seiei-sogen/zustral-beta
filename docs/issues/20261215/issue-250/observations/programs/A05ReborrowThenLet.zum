@@ -1,0 +1,21 @@
+module body A05ReborrowThenLet is
+    generic [R: Region]
+    function readThroughWriteReference(n: &![Int32, R]): Int32 is
+        return !n;
+    end;
+
+    generic [R: Region]
+    function readThroughReborrow(r: &![Int32, R]): Int32 is
+        let first: Int32 := readThroughWriteReference(&~r);
+        let r_tmp_ref1: Int32 := 10;
+        return first + r_tmp_ref1;
+    end;
+
+    function main(): ExitCode is
+        var i: Int32 := 3;
+        borrow r: &![Int32, R] := &!i do
+            printLn(readThroughReborrow(r));
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.

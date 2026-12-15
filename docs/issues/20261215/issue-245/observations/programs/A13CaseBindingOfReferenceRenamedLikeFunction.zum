@@ -1,0 +1,18 @@
+module body A13CaseBindingOfReferenceRenamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let option: Option[Int32] := Some(value => 3);
+        borrow ref: &[Option[Int32], R] := &option do
+            case ref of
+                when Some(value as helper: &[Int32, R]) do
+                    printLn(!helper);
+                when None do
+                    skip;
+            end case;
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.

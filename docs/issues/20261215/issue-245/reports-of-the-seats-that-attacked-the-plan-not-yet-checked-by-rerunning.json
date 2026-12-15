@@ -1,0 +1,115 @@
+{
+ "what_this_is": "計画の敵対的な検証（工程の段4）で、席が返した報告である。席は、指摘を自分で実行して確かめたと報告している。調整役もほかのエージェントも、まだ再実行して確かめていない。工程の段5（1回目のレビュー）は、この報告の指摘を1つずつ再実行して確かめる所から始める。",
+ "issue": 245,
+ "plan": "implementation-plan.adoc",
+ "seats": [
+  {
+   "seat": 1,
+   "findings": [
+    {
+     "title": "単位 4 の最初の検査は、書いたとおりには合わない。実装の後に記録のスクリプトを実行し直すと、base との比較は 029 でなく 016 と 017 になり、観察 3 の証拠の記録が上書きされる",
+     "severity": "minor",
+     "claim_in_plan": "単位 4:「`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。」 観察 3:「差が出たのは、`020-evaluation-order/029-...` だけである」（記録は `recorded-observations.txt` の `programs 3172, differing 2` と 029 の2行）。",
+     "command": "スクリプトの `compare_every_program` は、ブランチの木の `tools/refactoring/equivalence.py`（ROOT はブランチの木）を使うので、比べるプログラムは、単位 1 から 3 の後の木のものになる。同じ比べ方を、自分の木（d19e4bc1 に、計画のテストのパッチ the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch を当てた木）で実行した。\ncd <seat-1>/tree && nix-shell --command \"python3 tools/refactoring/equivalence.py snapshot /home/user/zustral-issue-worktrees/issue-245/zustral $S/snap-before > /dev/null && python3 tools/refactoring/equivalence.py snapshot $S/fixed-zustral $S/snap-after > /dev/null; python3 tools/refactoring/equivalence.py compare $S/snap-before $S/snap-after | grep -v '^[-+@ ]'\"\n（fixed-zustral は、計画の直し方のパッチでビルドしたコンパイラ。比べるために、テストのパッチを当てない d19e4bc1 の木でも同じコマンドを実行した。）",
+     "output": "テストのパッチを当てた木（単位 1 から 3 の後の形）:\nprograms 3176, differing 4\nDIFFERS suites/009-names/016-for-variable-named-like-a-function: exit out.c stderr\nDIFFERS suites/009-names/017-case-binding-named-like-a-function: exit out.c stderr\nDIFFERS typecheck/009-names/016-for-variable-named-like-a-function: exit stderr\nDIFFERS typecheck/009-names/017-case-binding-named-like-a-function: exit stderr\n\nテストのパッチを当てない d19e4bc1 の木（いまの記録と同じ）:\nprograms 3172, differing 2\nDIFFERS suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit out.c stderr\nDIFFERS typecheck/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit stderr",
+     "required": "単位 4 の予告が、実際に出る結果と合うこと。実装の後の木で実行し直すと、スクリプトは `recorded-observations.txt` を `programs 3176, differing 4`（016、017）に書き換え、029 の行は消える。計画は、単位 4 で「base との比較は、016 と 017 だけになる（029 は付け替えたので出ない）」と予告するか、スクリプトの比較を `git archive d19e4bc1` の木のプログラムで行う形にして、観察 3 の記録（029 だけ）を保つ必要がある。コンパイラ、CI、利用者には影響しない。"
+    },
+    {
+     "title": "「足すのは2行」と、単位 3 に書いたコードの行数が合わない。書いたとおりに入れると 4 行増え、計測値は 838 でなく 840 になる",
+     "severity": "minor",
+     "claim_in_plan": "「パッチは、どれも、`augment_for` に1行と、束縛の検査に1行を足す」「`lib/TypingPass.ml`: `augment_for` と `augment_case` に1行ずつ」「この修正が足すのは、2行である」。観察 6 の記録は `lib/TypingPass.ml 836 → 838`。一方、単位 3 の `augment_case` のコードは、`List.iter (fun (AbstractWhen ...) ->` / `List.iter (fun (Stages.Ast.QBinding ...) bindings)` / `whens;` の3行である。",
+     "command": "自分の木（d19e4bc1）の lib/TypingPass.ml に、単位 3 の2つのコードを、書いてあるとおりの改行で入れた。\ncd <seat-1>/tree && git diff --stat -- lib && nix-shell --command \"make; python3 test-programs/runner.py 009-names | tail -4; python3 test-programs/runner.py 020-evaluation-order 029 | tail -2; tools/refactoring/measure.sh | grep '^[+-]'\"",
+     "output": " lib/TypingPass.ml | 4 ++++\n 1 file changed, 4 insertions(+)\n009-names   016-for-variable-named-like-a-function   PASS\n009-names   017-case-binding-named-like-a-function   PASS\nAll tests passed\nAll tests passed\n-lib/TypingPass.ml\t836\t36\t0\t0\t0\t1\t0\t0\t0\t0\t0\n+lib/TypingPass.ml\t840\t36\t0\t0\t0\t1\t0\t0\t0\t0\t0",
+     "required": "計画の数が、計画のコードと合うこと。単位 3 のコードのとおりなら、増えるのは 4 行（記録は 840）、パッチの形（`let _ = ... in` の1行）なら 2 行（記録は 838）である。どちらの形でも、ビルドは通り、変わる列は `lines` だけで、016、017、029 は通る。計画は、行数を「書き方による（2 行か 4 行）」とするか、コードをパッチの1行の形に合わせればよい。"
+    }
+   ],
+   "checked_and_correct": [
+    "観察 1 と 2 の表（31 本）: 計画のスクリプト check-the-tables-of-observations-of-the-plan.py を、base のコンパイラ（列「いまのコンパイラ」）と、計画の直し方のパッチでビルドした自分のコンパイラ（列「直した後」）で実行し、どちらも 31 件のうち一致 31 件、不一致 0 件。",
+    "観察 3: d19e4bc1 の木のすべてのプログラムを equivalence.py で base と直した後のコンパイラで比べ、`programs 3172, differing 2`、差は 020-evaluation-order/029 の2行（suites と typecheck）だけ。記録と同じ。",
+    "観察 6 と終わりの条件 6: 計画の直し方とテストのパッチを当てた自分の木で run-every-ci-check-locally.sh を実行し、14 個のうち落ちたのは metrics-equal-the-record だけ。差は `lib/TypingPass.ml` の行の `lines` の列だけ（836 → 838）。end-to-end、command-line、every-message-has-a-test、every-wording-is-shown、every-line-is-executed、examples、stdlib-build、stdlib-test、make test は ok。",
+    "新しいテストが直す前に落ちること: 016 と 017 の Test.zum は、base のコンパイラで終了コード 0（通る）、直した後は 255。期待するエラーの位置は、016 が 7 行目 8 桁から 9 行目 16 桁、017 が 8 行目から 13 行目で、計画のとおり。",
+    "単位 3 の3つの予告: slot の名前を検査する誤った形では 017 と付け替えた 029 が FAIL（016 は PASS）、`augment_for` の行を外すと 016 だけが FAIL、`augment_case` の行を外すと 017 だけが FAIL。3つともビルドして確かめた。",
+    "単位 3 のコードは、書いてあるとおりの形（`List.iter ...;`）でも、警告なしでビルドでき、016、017、029 が通る。",
+    "原因の記述: `check_var_doesnt_collide_with_decl` を呼ぶ所は5つ（lib/TypingPass.ml の 190、236、418、750、811 行目）で、`augment_for` と `augment_when` は呼ばない。lib/TypeCheckExpr.ml の 640 から 642 行目のコメントは、引用のとおり。",
+    "コンパイラが作る `for` と `case` はない: lib/ の中で `AFor` と `ACase` と `AbstractWhen` を作るのは、AbstractionPass（利用者の文から）と、それを写す LiftControlPass、DesugarPaths、DesugarBorrows だけ。足す検査が、コンパイラの作った名前に当たることはない。",
+    "宣言の種類は7つ: `decl` の構成子は Constant、Record、Union、UnionCase、Function、TypeClass、TypeClassMethod（`get_union_type_definition` の網羅する match で確かめた）。",
+    "計画が「確かめていない」と書いた形を実行した: 汎用の関数の本体の `for`（関数と同じ名前）と、インスタンスのメソッドの本体の `case` の束縛（メソッドと同じ名前）は、直した後、同じ Generic Error で断られる。別名なしで取り込んだ関数と定数の名前は、`for` の変数と `when` の束縛に、直した後も使える（出力は base と同じ 0 1 3 100）。`Pervasive` の `ExitSuccess` と `None` の名前も、使える。",
+    "書いた順に最初に重なった束縛のエラーが出る: union が Circle、Square の順に宣言し、`when Square(side as first)` を先に、`when Circle(radius as second)` を後に書いたプログラムで、エラーは `first`。",
+    "リポジトリのほかのプログラム: 追跡されている .zum のうち、docs/ と test-programs/cli と test-template の 166 本を、型検査だけの形で base と直した後のコンパイラにかけ、結果は 166 本とも同じ。すべての .zum を正規表現で走査しても、`for` の変数か `when` の束縛が同じファイルの宣言と重なるのは、計画の観察のプログラムのほかは 029 だけ。",
+    "経緯の引用: b8f040cd、4a768eee、a53cbc65 は 2023-05-10 のコミットで、題と変えたファイルは計画のとおり。725b4d11 の lib/TypingPass.ml も、`for` と `case` では検査を呼ばない。master は、いまも d19e4bc1。",
+    "そのほかの引用: 009-names は 015 まで。テスト 036-type-checker-paths/047 のエラーの位置は `case` 文の全体（5 行目から 10 行目）。test/UnexecutedCheckerTest.ml の `test_block_order` は `for` の変数 `k` を渡す。`coverage.txt` を比べるのは引数なしの coverage.sh だけで、CI は `--messages` と `--unexecuted --check` だけを実行する。equivalence の CI の段は、差があっても警告だけ。check.sh は `--quick` を受ける。runner.py は `ZUSTRAL` でコンパイラを受ける。029 の README は `sp[at(1)] := value(9);` と書き、issue #244 は 029 を引いている。#248 と #244 は開いている。",
+    "同じ実行の #250 の計画も 009-names の 016 と 017 を使うが、スイートには同じ番号のテストが既にあり（016-spans/004 が2件など）、runner.py はディレクトリの名前で集めるので、番号の重なりで落ちない。",
+    "後始末: 自分の木は `git worktree remove --force` で消した。/home/user/zustral-issue-worktrees/issue-245 と /home/user/zustral-beta の `git status --short` は、どちらも 0 行。"
+   ]
+  },
+  {
+   "seat": 2,
+   "findings": [
+    {
+     "title": "case: an error in the value after `case` is still reported before the binding collision, so the plan's claim that the collision comes first and in the same order as let/destructure does not hold",
+     "severity": "minor",
+     "claim_in_plan": "判断 and 観察 2 say: 計画の直し方は、`case` の束縛の重なりを、`case` 文のほかの検査より先に出す, and エラーの順が、`let` と分解にそろう... 分解の値がレコードでないとき（D02）と、`case` の値が union でないとき（C05）が、同じ順になる. The plan notes the for-bound exception (C01, LiftControlPass) but gives no matching exception for case.",
+     "command": "cd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-2/probes && for c in base fixed; do ../zustral-$c compile P1ScrutineeErrorAndBindingNamedLikeFunction.zum --entrypoint=P1ScrutineeErrorAndBindingNamedLikeFunction:main --target-type=c --output=p1.c 2>&1 | grep -A1 Description; ../zustral-$c compile P2DestructureValueErrorAndBindingNamedLikeFunction.zum --entrypoint=P2DestructureValueErrorAndBindingNamedLikeFunction:main --target-type=c --output=p2.c 2>&1 | grep -A1 Description; done   (P1: `case undefinedOption of when Some(value as helper: Int32)` with `function helper`. P2: `let { value as helper: Int32 } := undefinedPair;` with `function helper`. zustral-fixed was built from d19e4bc1 plus the-fix-as-planned...patch.)",
+     "output": "P1 with the fixed compiler: I can't find a variable named `undefinedOption`.  P2 with the fixed compiler: The variable `helper` collides with the name of a declaration.",
+     "required": "Either the plan says that, as with the for bounds (C01), LiftControlPass moves the case value into a LetTmp before ACase (lib/LiftControlPass.ml:75-90). That means any error inside the case value expression is reported before the collision, so case does not follow the same order as destructure. Or the plan drops the claim that the collision comes before all other checks of the case statement. Behaviour is not affected: both errors still stop compilation."
+    }
+   ],
+   "checked_and_correct": [
+    "There are 5 call sites of check_var_doesnt_collide_with_decl (lib/TypingPass.ml:190,236,418,750,811). augment_for and augment_when do not call it. The augment_variable comment quoted from lib/TypeCheckExpr.ml:640-642 is exact.",
+    "The upstream commits b8f040cd, 4a768eee and a53cbc65 (2023-05-10), the last fork commit 725b4d11, and PR #170 cc47cbd0 exist with the stated subjects and dates.",
+    "No compiler pass builds an AFor or ACase with generated names. AbstractionPass, LiftControlPass, DesugarPaths and DesugarBorrows only pass the user's name and bindings through, so the new check cannot fire on compiler temporaries.",
+    "The plan's patch with its tests (016, 017, renamed 029) passed 13 of the 14 checks in run-every-ci-check-locally.sh in my own tree. Only metrics-equal-the-record failed, and its diff is one row: lib/TypingPass.ml lines 836 -> 838.",
+    "equivalence.py snapshot/compare of base d19e4bc1 against the fixed compiler over 3176 programs (my tree with the planned tests): only 016 and 017 differ, in both their suite and typecheck forms. The renamed 029 does not differ.",
+    "The original 029 is refused by the fixed compiler with `The variable `value` collides with the name of a declaration.` (exit 255). The renamed 029 PASSes with both the base and the fixed compiler.",
+    "016 and 017 FAIL with the base compiler and PASS with the fixed compiler. With the wrong slot-name patch, 016 PASSes and 017 and 029 FAIL. Removing only the augment_case line makes only 017 fail. Removing only the augment_for line makes only 016 fail.",
+    "check-the-tables-of-observations-of-the-plan.py, run on a copy of the plan dir: 31/31 rows match the column 直した後 with the fixed compiler and the column いまのコンパイラ with the base compiler.",
+    "Untested claims, now probed: a for in a generic function body and a case in an instance method body are refused by the fixed compiler and accepted by the base compiler. A for variable and a case binding named like a function imported without a nickname (`import Lib (bar);`) are still accepted.",
+    "The 029 README and issue #244 refer to the function `value(9)`, as the plan says. 036-type-checker-paths/045, 046 and 047 exist. tools/refactoring/expected/unexecuted-lines.tsv has no TypingPass rows. observations/__pycache__ is gitignored."
+   ]
+  },
+  {
+   "seat": 3,
+   "findings": [
+    {
+     "title": "単位 4 の最初の検査は「記録と合う」と予告するが、単位 1〜3 の後の木では base との比較の節が 029 から 016・017 に変わり、観察 3 の根拠の記録が上書きされる",
+     "severity": "major",
+     "claim_in_plan": "単位 4:「`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。」観察 3 と終わりの条件 5 は、この記録（recorded-observations.txt の「programs 3172, differing 2」と 029 の2行）を根拠に「差が出たのは 029 だけ」と言う。",
+     "command": "スクリプトの compare_every_program は、リポジトリのルート（ブランチの木）のプログラムを、base のコンパイラと計画の直し方のコンパイラで比べ、結果を `> \"$record\"` で上書きする。単位 1〜3 の後の木と同じ中身（d19e4bc1 を git archive で取り出し、計画のテストのパッチ the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch を当てた木）で、同じ比較を実行した。\n\ncd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/v1-snippet && nix-shell --command \"python3 -B tools/refactoring/equivalence.py snapshot /home/user/zustral-issue-worktrees/issue-245/zustral $S/snapshot-base-on-final-tree > /dev/null && python3 -B tools/refactoring/equivalence.py snapshot $S/tree/zustral $S/snapshot-fix-on-final-tree > /dev/null; python3 -B tools/refactoring/equivalence.py compare $S/snapshot-base-on-final-tree $S/snapshot-fix-on-final-tree | grep -v '^[-+@ ]'\"\n（$S は上の seat-3 のディレクトリ。$S/tree/zustral は、d19e4bc1 に計画の直し方のパッチを当ててビルドしたコンパイラ。）\n\n比べる相手の記録: grep -n -A3 '^#### compare_every_program' /home/user/zustral-issue-worktrees/issue-245/docs/issues/20261215/issue-245/observations/recorded-observations.txt",
+     "output": "単位 1〜3 の後の木での比較（/tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/compare-on-final-tree.txt）:\nprograms 3176, differing 4\nDIFFERS suites/009-names/016-for-variable-named-like-a-function: exit out.c stderr\nDIFFERS suites/009-names/017-case-binding-named-like-a-function: exit out.c stderr\nDIFFERS typecheck/009-names/016-for-variable-named-like-a-function: exit stderr\nDIFFERS typecheck/009-names/017-case-binding-named-like-a-function: exit stderr\n\nいまの記録（recorded-observations.txt の 178〜181 行）:\n#### compare_every_program\nprograms 3172, differing 2\nDIFFERS suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit out.c stderr\nDIFFERS typecheck/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit stderr",
+     "required": "単位 4 の予告が、実物と合うこと。いまの書き方では、base との比較の節は記録と合わず、取り直した記録から 029 の行が消えるので、観察 3 と終わりの条件 5 が引く記録が、ブランチの先頭に残らない。直し方は、どちらかである。(a) 単位 4 に、比較の節は 029 の2行から 016・017 の4行に変わると書き、観察 3 の記録（コミット 809abd50 のもの）を別の名前のファイルに残すか、コミットを引く。(b) スクリプトの比較を、base の木（git archive d19e4bc1）のプログラムに対して行う形にして、取り直しても 029 だけが出るようにする。"
+    },
+    {
+     "title": "計画は「足すのは2行」「836 → 838」と言うが、単位 3 のコード片をそのまま入れると4行増えて 840 になる",
+     "severity": "minor",
+     "claim_in_plan": "「変えないもの」と「範囲外」:「この修正が足すのは、2行である。」「変えるファイル」:「`lib/TypingPass.ml`: `augment_for` と `augment_case` に1行ずつ。」観察 6: `lib/TypingPass.ml` の lines は 836 から 838。一方、単位 3 は `augment_case` に3行の `List.iter (fun (AbstractWhen (_, bindings, _)) -> … whens;` を置くと書く。",
+     "command": "d19e4bc1 を git archive で取り出した木（/tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/v1-snippet）に、単位 3 の2つのコード片を、書いてあるとおりに入れてビルドした。\n\ncd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/v1-snippet && diff <(git -C /home/user/zustral-beta show d19e4bc1:lib/TypingPass.ml) lib/TypingPass.ml; nix-shell --command 'tools/refactoring/measure.sh' | grep '^[-+]lib\\|MISMATCH'",
+     "output": "407a408\n>   let _ = check_var_doesnt_collide_with_decl ctx name in\n570a572,574\n>   List.iter (fun (AbstractWhen (_, bindings, _)) ->\n>       List.iter (fun (Stages.Ast.QBinding { rename; _ }) -> check_var_doesnt_collide_with_decl ctx rename) bindings)\n>     whens;\n-lib/TypingPass.ml\t836\t36\t0\t0\t0\t1\t0\t0\t0\t0\t0\n+lib/TypingPass.ml\t840\t36\t0\t0\t0\t1\t0\t0\t0\t0\t0\nMISMATCH metrics.tsv\n\n（1行ずつの形のパッチ the-fix-as-planned-…patch を当てた木では、同じ行が 838 になる。`augment_case` の1行は、約 190 文字である。）",
+     "required": "計画の数と、単位 3 のコード片が、同じ行数を言うこと。3行の形で入れるなら「4行、836 → 840」、パッチの1行の形で入れるなら単位 3 のコード片をその形にする。どちらの形でも、ビルドは通り、観察の表の列「直した後」は 31 件とも一致した。CI への影響はない（`measure.sh --record` で記録し直すので）。"
+    },
+    {
+     "title": "別の issue の下書きは `when` の検査の順を「不具合」と言うが、同じ現象が `if` にあり、コードのコメントが「so it stays」と残すことを書いている",
+     "severity": "minor",
+     "claim_in_plan": "「別の issue にするもの」:「`case` の `when` は、書いた順でなく、union が case を宣言した順に検査されるので、後に書いた `when` のエラーが先に出る（観察 2 の C09）。…不具合である。」下書き（issues-to-file/case-checks-its-whens-in-the-order-the-union-declares-its-cases.md）の「期待する動き」は、書いた順に1つ目の `when` のエラーが出ること。同じ計画の「テストの形」は、「重なりの検査が先か後かは、エラーが2つあるプログラムでどちらを出すかであり、約束ではない」と言う。",
+     "command": "then の枝（5 行目）と else の枝（7 行目）の両方に同じ型の誤りがある `if` を、base のコンパイラでコンパイルした。プログラムは /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/probes/IfOrder.zum（`if flag then let first: Int32 := true; else let second: Int32 := false; end if;`）。\n\ncd /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/probes && nix-shell /home/user/zustral-beta/shell.nix --command \"/home/user/zustral-issue-worktrees/issue-245/zustral compile IfOrder.zum --entrypoint=IfOrder:main --output=iforder.bin --error-format=json\" | grep 'kind\\|startp\\|content'\nsed -n 131,135p /home/user/zustral-issue-worktrees/issue-245/lib/TypingPass.ml\ngit -C /home/user/zustral-issue-worktrees/issue-245 log --format='%h %ad %s' --date=short -S'so it stays' -- lib/TypingPass.ml",
+     "output": "  \"kind\": \"Type Error\",\n    { \"type\": \"text\", \"content\": \"Cannot cast to \" },\n    { \"type\": \"type\", \"content\": \"Int32\" },\n    { \"type\": \"text\", \"content\": \" from \" },\n    { \"type\": \"type\", \"content\": \"Bool\" }\n    \"startp\": { \"line\": 7, \"column\": 12 },\n（後に書いた else の枝のエラーが出る。先に書いた then の枝の 5 行目のエラーは出ない。）\n\nlib/TypingPass.ml 131〜135 行:\n(* The supply numbers the regions of the borrow statements, in the order the\n   statements are checked. That order is not the order of the source: the\n   `else` branch of an `if` is checked before the `then` branch, and an\n   assignment before the statement that computes its value. Which of two\n   errors is reported depends on the order, so it stays.\n\naa0783e3 2026-11-25 #177 線形性の検査が、変数の数の3乗で遅くならないようにする (#202)",
+     "required": "下書きが、いまの木の実物と合うこと。検査の順が書いた順と違うのは `when` だけでなく `if` にもあり、コードは、どちらのエラーが出るかが順で決まるので順を残す、と書いている。下書きは、この前例を引いたうえで、「不具合」でなく「提案・判断」の issue にするか、立てないかを決める。計画の中でも、「約束ではない」と「不具合である」が食い違わないようにする。#245 の修正そのものには、影響しない。"
+    }
+   ],
+   "checked_and_correct": [
+    "観察 1 の表の 31 行: base のコンパイラ（/home/user/zustral-issue-worktrees/issue-245/zustral）で列「いまのコンパイラ」が 31 件とも一致。d19e4bc1 に計画の直し方のパッチを当てて自分でビルドしたコンパイラで、列「直した後」が 31 件とも一致。",
+    "単位 3 のコード片を書いてあるとおりに入れた形（3行の `List.iter … whens;`）も、ビルドでき、列「直した後」が 31 件とも一致する。",
+    "計画のテスト: base のコンパイラで 016 と 017 が FAIL（理由は「Zustral compiler succeeded, but was expected to fail.」）、直した後のコンパイラで 2 件とも PASS。束縛を付け替えた 029 は、どちらのコンパイラでも PASS。016 と 017 の期待するエラーの位置（7〜9 行目、8〜13 行目）も、出力と合う。",
+    "検査を片方だけ外した形: `augment_for` の行なしでは 016 だけ、`augment_case` の行なしでは 017 だけが FAIL（009-names の 17 件と 029 で確かめた）。slot の名前を検査する誤った形では、016 が PASS、017 と 029 が FAIL。",
+    "CI の検査は 14 個。計画の直し方と計画のテストを入れた木で `tools/refactoring/run-every-ci-check-locally.sh` を実行し、13 個が ok、`metrics-equal-the-record` だけが FAIL（`lib/TypingPass.ml` の lines が 836 → 838）。`measure.sh --record` の差分は `metrics.tsv` のその1行だけ。記録し直した後の `tools/refactoring/check.sh d19e4bc1 --quick` は、equivalence の差が 016 と 017 の4行だけで、metrics、unused exports、error messages、escape、IDs の5つは ok（記録は /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-245/interrogate-plan/seat-3/ci-summary.txt と check-quick.txt）。",
+    "リポジトリの `.zum`、`.zui` の全 1918 ファイル（equivalence.py が見ない docs/research、docs/issues も含む）を、自分の静的な走査（seat-3/tools/scan.py）で調べた。`for` の変数か `when` の束縛が、同じモジュールの宣言と同じ名前なのは、テスト 029 と、この計画の観察のプログラムだけである。プログラムを書き出すスクリプト（issue-177 の生成器など）にも、重なる名前はない。",
+    "計画が「試していない」「読んだだけ」とした形を試した。別名なしで取り込んだ関数と同じ名前の `for` の変数と `when` の束縛は、base でも直した後でも通る（出力 0 1 3）。汎用の関数の本体の `for`、インスタンスのメソッドの本体の `case`、インターフェースのファイルで宣言した関数と同じ名前の `for` は、直した後で、同じ `Generic Error` になる。",
+    "「原因」の事実: `check_var_doesnt_collide_with_decl` を呼ぶ所は5つ（lib/TypingPass.ml の 190、236、418、750、811 行）で、文の3つは `stmt_at` の直後に呼ぶ。`augment_for` と `augment_when` は呼ばない。宣言の種類は7つ（628〜647 行の、catch-all のない match）。`lib/TypeCheckExpr.ml` の 640〜642 行のコメントは、計画の引用のとおり。",
+    "「経緯」のコミット: b8f040cd（2023-05-10）が `let`、分解、`borrow` の3つ、4a768eee が引数の2つを足し、a53cbc65（同じ日）が 005 と 006 のテストを足した。725b4d11 の `lib/TypingPass.ml` でも、`AFor` と `ACase` の枝に検査はない。master は、いまも d19e4bc1 である。",
+    "C09 と下書きの事実: base のコンパイラは、先に書いた `when Some` の本体（6 行目）でなく、`when None` の本体（8 行目）のエラーを出す。`Option` は `None` を先に宣言している（lib/builtin/Pervasive.zui の 10、11 行）。",
+    "029 の `README.md` と issue #244 の本文は、関数の名前で `sp[at(1)] := value(9);` と引いている。#248 は、`coverage.txt` の記録が古いことの issue で、開いている。CI の equivalence の段は、差があっても警告だけである（.github/workflows/build-and-test.yml の 87〜89 行）。029 のソースの文面に頼る記録は、ほかにない。",
+    "#250 の計画は `lib/DesugarBorrows.ml` を変え、`lib/TypingPass.ml` は変えない（計画の「依存する PR はない」のとおり）。ただし、#250 の計画も `009-names` に 016、017、018 を足すので、2つの PR の番号が重なる。スイートには同じ番号の前例があり（001-trivial の 012 など）、runner は名前の全体で動くので、検査は落ちない。統合のときに番号を決めればよい。",
+    "確かめなかったこと: `record-the-observations-…sh` そのものは実行していない（変更のないブランチの木でしか動かず、記録を上書きするため）。検査を外した形のコンパイラでは、スイートの全件でなく 009-names と 029 だけを実行した。base の木のプログラムでの比較（029 だけが違う）は、自分では取り直さず、計画の記録と、自分の静的な走査と、単位 1〜3 の後の木での比較（016 と 017 のほかの 3172 件は同じ）で確かめた。C コンパイラは nix の gcc だけである。"
+   ]
+  }
+ ]
+}

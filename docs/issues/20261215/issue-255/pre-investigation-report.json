@@ -1,0 +1,741 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #255: `tools/refactoring/measure.sh` の `raise` の列が、`c_compiler_error` の呼び出しと、ヘルパーの名前で行が終わる呼び出しを数えない",
+    "generated_at": "2026-12-15T00:00:00Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-255",
+    "git_ref": "pipe-20261215/issue-255 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe。master の d19e4bc1 と同じ木である。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "`raise` の列は、どの正規表現で、どのファイルの、どの行を数えるか。正規表現を変えると、どの記録、見本、道具、文書に変更が届くか。この段には読み取り専用のサブエージェントを起こす道具がなかったので、自分で読んだ。対象が1つのスクリプトの1行で小さいので、委譲しなくても足りると判断した。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "ヘルパーの一覧に `c_compiler` がないこと、名前の後に空白を求めることは、わざと選ばれたものか。誰がいつ一覧を書き、`c_compiler_error` はいつ入ったか。直すことが所有者の判断を要するかを決めるために選んだ。記録は自分で読んだ。"
+      }
+    ],
+    "omitted": "`lib/` と `cli/` で、ヘルパーを呼ぶ 38 ファイルの個々の行は載せない。`c_compiler_error` を含む行と、行の終わりでヘルパーの名前が切れる行（いまの木では 0 行）だけを載せた。"
+  },
+  "problem": {
+    "summary": "`tools/refactoring/measure.sh` の `raise` の列の正規表現は、分類ごとのヘルパーの一覧に `c_compiler` を持たず、名前の後に空白を求める。そのため、`c_compiler_error` の呼び出しと、ヘルパーの名前の直後で改行した呼び出しが、エラーを上げる所として数えられず、CI の「計測値が記録と一致すること」がそれらの追加に気づかない。",
+    "scope": "含めたもの: `measure.sh` の `raise` の正規表現、`--self-test` と `samples/`、記録 `expected/metrics.tsv`、同じ正規表現の写しを持つ `tools/refactoring/` のほかのスクリプト、計測を説明する文書。外したもの: コンパイラのコード（変えない）、`raise` 以外の列の数え方、`coverage.sh` の記録（#248 の範囲）。"
+  },
+  "related_files": [
+    {
+      "path": "tools/refactoring/measure.sh",
+      "relevance": "high",
+      "role": "直す本体。`raise` の列の正規表現が、metrics の中に直に書かれている。`--self-test` は、変数に置いた正規表現だけを見本で確かめる。",
+      "key_symbols": [
+        {
+          "name": "metrics の raise の列",
+          "kind": "regex",
+          "location": "tools/refactoring/measure.sh:174",
+          "note": "`raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false` を count に直に渡す。一覧に c_compiler がなく、名前の後が空白1つに限られる。"
+        },
+        {
+          "name": "count",
+          "kind": "function",
+          "location": "tools/refactoring/measure.sh:49-51",
+          "note": "`grep -cE`。合う行の数を返すので、1行に2つ呼び出しがあっても 1 と数える。"
+        },
+        {
+          "name": "self_test",
+          "kind": "function",
+          "location": "tools/refactoring/measure.sh:134-152",
+          "note": "列 io、names、state、planstate の4つについて、samples/<列>.tsv の各行に count か skip の判定を当てる。列の一覧は 136 行、列ごとの照合は 140-143 行の case にある。"
+        },
+        {
+          "name": "IO_PATTERN / STATE_PATTERN / PLAN_STATE_PATTERN",
+          "kind": "const",
+          "location": "tools/refactoring/measure.sh:69",
+          "note": "ほかの列は、正規表現を変数に置き、self_test と metrics の両方から使う。raise もこの形にすると、見本で確かめられる。STATE_PATTERN は 121 行、PLAN_STATE_PATTERN は 129 行。"
+        },
+        {
+          "name": "冒頭の使い方の説明",
+          "kind": "comment",
+          "location": "tools/refactoring/measure.sh:6-9",
+          "note": "`--self-test` が確かめる列を「io, names and state」と書く。planstate がすでに抜けている。raise を足すなら、ここも直す。"
+        },
+        {
+          "name": "列の説明",
+          "kind": "comment",
+          "location": "tools/refactoring/measure.sh:154-156",
+          "note": "raise の列を「raise_error, type_error and the other helpers of a category, internal_err, ok_or_raise, failwith, raise, assert false」と説明する。c_compiler_error は「helpers of a category」に含まれる読み方ができ、説明は変えなくても成り立つ。"
+        },
+        {
+          "name": "毎回の self_test",
+          "kind": "control flow",
+          "location": "tools/refactoring/measure.sh:203-205",
+          "note": "どのモードも、先に self_test を走らせ、見本と合わなければ止まる。raise.tsv を足すと、CI の measure.sh の実行でも見本が確かめられる。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv",
+      "relevance": "high",
+      "role": "CI が比べる記録。正規表現を変えると、変わった行を measure.sh --record で記録し直す。",
+      "key_symbols": [
+        {
+          "name": "cli/Os.ml の行",
+          "kind": "record row",
+          "location": "tools/refactoring/expected/metrics.tsv:10",
+          "note": "raise の列（3つ目）が 3。cli_error の 3 行だけを数えている。"
+        },
+        {
+          "name": "lib/Error.ml の行",
+          "kind": "record row",
+          "location": "tools/refactoring/expected/metrics.tsv:42",
+          "note": "c_compiler_error の定義の行は、同じ行の raise_error ですでに数えられている。変わらない見込み。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/samples/io.tsv",
+      "relevance": "high",
+      "role": "見本の形の前例。1行目と2行目が、列と判定の意味を書くコメントで、その後に `判定<TAB>OCaml の1行` が続く。新しい samples/raise.tsv はこの形に従う。",
+      "key_symbols": [
+        {
+          "name": "見本の頭のコメント",
+          "kind": "comment",
+          "location": "tools/refactoring/samples/io.tsv:1-2",
+          "note": "`# One line of OCaml per row, after the verdict the pattern of the column io must give it.` と、count と skip の意味。"
+        }
+      ]
+    },
+    {
+      "path": "cli/Os.ml",
+      "relevance": "medium",
+      "role": "いまの木で c_compiler_error を呼ぶ唯一のファイル。変えないが、記録の数が変わる。",
+      "key_symbols": [
+        {
+          "name": "c_compiler_error PathVariableNotSet",
+          "kind": "call",
+          "location": "cli/Os.ml:81",
+          "note": "match の枝 `| None -> c_compiler_error NoSpan PathVariableNotSet`。いまは数えられない。"
+        },
+        {
+          "name": "c_compiler_error CCompilerFailed",
+          "kind": "call",
+          "location": "cli/Os.ml:110",
+          "note": "C コンパイラが失敗したときの呼び出し。いまは数えられない。"
+        },
+        {
+          "name": "cli_error の3か所",
+          "kind": "call",
+          "location": "cli/Os.ml:54",
+          "note": "54、65、72 行の cli_error が、いま数えられている 3 である。"
+        }
+      ]
+    },
+    {
+      "path": "lib/Error.ml",
+      "relevance": "medium",
+      "role": "ヘルパーの定義。一覧に足す名前の出典。",
+      "key_symbols": [
+        {
+          "name": "c_compiler_error",
+          "kind": "function",
+          "location": "lib/Error.ml:104",
+          "note": "place -> CCompilerErrors.t -> 'a。raise_error place (CCompiler e)。"
+        },
+        {
+          "name": "Zustral_error",
+          "kind": "exception",
+          "location": "lib/Error.ml:41",
+          "note": "`exception Zustral_error of zustral_error`。行が `_error` で終わる唯一の行だが、一覧の名前ではないので、( |$) にしても数えない。"
+        }
+      ]
+    },
+    {
+      "path": "lib/Error.mli",
+      "relevance": "low",
+      "role": "ヘルパーの一覧の正本（`val c_compiler_error`）。measure.sh は、.ml のある .mli を数えないので、記録には効かない。",
+      "key_symbols": [
+        {
+          "name": "val c_compiler_error",
+          "kind": "val",
+          "location": "lib/Error.mli:108",
+          "note": "place -> CCompilerErrors.t -> 'a。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/raising-functions.py",
+      "relevance": "medium",
+      "role": "measure.sh の raise の正規表現の、文字どおりの写しを持つ。CI からは呼ばれない、計画のための見積もりの道具。",
+      "key_symbols": [
+        {
+          "name": "RAISE",
+          "kind": "const",
+          "location": "tools/refactoring/raising-functions.py:16",
+          "note": "tools/refactoring/measure.sh:174 と同じ正規表現。re.M なので `$` は行の終わりに合う。c_compiler がない。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/unexecuted-errors.py",
+      "relevance": "low",
+      "role": "coverage.sh --errors と --messages が使う。ヘルパーの一覧の別の写しを持ち、こちらも c_compiler がない。`\\b` で終わるので、行の終わりの形は数えられる。",
+      "key_symbols": [
+        {
+          "name": "PLACE",
+          "kind": "const",
+          "location": "tools/refactoring/unexecuted-errors.py:70",
+          "note": "(?:parse|cli|type|linearity|declaration|entrypoint|generic)_error(?:_at)?。docstring（tools/refactoring/unexecuted-errors.py:14-18）は、一覧を lib/Error.mli に委ねている。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/unexecuted-lines.py",
+      "relevance": "low",
+      "role": "ヘルパーの一覧のもう1つの写し。こちらは c_compiler_error を持つ前例である。",
+      "key_symbols": [
+        {
+          "name": "NEVER_RETURNS",
+          "kind": "const",
+          "location": "tools/refactoring/unexecuted-lines.py:48-53",
+          "note": "c_compiler_error を含む。c_compiler_error は PR #170 で足された（PR の差分）。浅いクローンの blame は 52 行を PR #208 に付けるが、#208 は同じ行から report_and_exit を消しただけである。"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/build-and-test.yml",
+      "relevance": "low",
+      "role": "CI の「metrics equal the record」の段。measure.sh を引数なしで走らせる。変えない。",
+      "key_symbols": [
+        {
+          "name": "metrics equal the record",
+          "kind": "CI step",
+          "location": ".github/workflows/build-and-test.yml:45-50",
+          "note": "記録が遅れると新しいものが見えずに入る、とコメントが言う。"
+        }
+      ]
+    },
+    {
+      "path": "docs/refactoring-plan.md",
+      "relevance": "medium",
+      "role": "数え方を直したときの決まりを持つ。",
+      "key_symbols": [
+        {
+          "name": "数え方を直したときの決まり",
+          "kind": "doc",
+          "location": "docs/refactoring-plan.md:261",
+          "note": "「数え方を直したときは、計画の時点の木も同じ数え方で数え直す（measure.sh --tree）」。baseline/totals.txt を数え直す必要があるかを、段2が確かめる。"
+        },
+        {
+          "name": "R11 の結果",
+          "kind": "doc",
+          "location": "docs/refactoring-plan.md:499",
+          "note": "「指標 raise の数え方を、新しい書き方に合わせた」。いまのヘルパーの一覧ができた時の記録。"
+        }
+      ]
+    },
+    {
+      "path": "tools/refactoring/baseline/totals.txt",
+      "relevance": "low",
+      "role": "計画の時点の木（b3aa759）の合計。raise は 3 行目。",
+      "key_symbols": [
+        {
+          "name": "raise",
+          "kind": "record row",
+          "location": "tools/refactoring/baseline/totals.txt:3",
+          "note": "計画の時点の数。"
+        }
+      ]
+    },
+    {
+      "path": "docs/issues/20261208/issue-227/implementation-plan.adoc",
+      "relevance": "low",
+      "role": "#255 を見つけた記録。",
+      "key_symbols": [
+        {
+          "name": "セルフレビューの記録",
+          "kind": "doc",
+          "location": "docs/issues/20261208/issue-227/implementation-plan.adoc:776",
+          "note": "cli/ReadSourceFileThatMustBeUtf8.ml の parse_error の後で改行していたため、raise が 0 と記録されていた。1行に書き直した。"
+        },
+        {
+          "name": "#255 の要約",
+          "kind": "doc",
+          "location": "docs/issues/20261208/issue-227/implementation-plan.adoc:538",
+          "note": "提案であり、所有者の判断は要らない、と書く。"
+        }
+      ]
+    },
+    {
+      "path": "docs/research/functional-domain-refactoring/README.md",
+      "relevance": "low",
+      "role": "計画の時点の数え方の説明。raise の列を、いまはない名前（austral_raise、err、Errors.x）で説明している。計画の時点の記録なので、変えない見込み。",
+      "key_symbols": [
+        {
+          "name": "raise の列の説明",
+          "kind": "doc",
+          "location": "docs/research/functional-domain-refactoring/README.md:77",
+          "note": "計画の時点の数 476 と、そのときの数える対象。"
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "「次にやること」に #255 が載っている。この節は調整役が書く。",
+      "key_symbols": [
+        {
+          "name": "次にやること の #255",
+          "kind": "doc",
+          "location": "README.md:127",
+          "note": "計測の記録の項目に、#248 と並んで載る。"
+        }
+      ]
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "measure.sh の metrics",
+      "path": "tools/refactoring/measure.sh:169-185",
+      "responsibility": "lib/ と cli/ のソースごとに、列ごとの正規表現に合う行の数を1行に出す。raise の列は 174 行の正規表現である。",
+      "collaborators": [
+        "tools/refactoring/measure.sh:47",
+        "tools/refactoring/expected/metrics.tsv"
+      ]
+    },
+    {
+      "component": "measure.sh の self_test",
+      "path": "tools/refactoring/measure.sh:134-152",
+      "responsibility": "列の正規表現が、見本の行に count と skip を正しく付けるかを確かめる。どのモードでも先に走る。",
+      "collaborators": [
+        "tools/refactoring/samples/io.tsv",
+        "tools/refactoring/measure.sh:203-205"
+      ]
+    },
+    {
+      "component": "measure.sh の check",
+      "path": "tools/refactoring/measure.sh:193-201",
+      "responsibility": "metrics の出力を expected/metrics.tsv と diff で比べる。--record なら上書きする。合計は記録しない（PR #212）。",
+      "collaborators": [
+        "tools/refactoring/expected/metrics.tsv",
+        ".github/workflows/build-and-test.yml:45-50"
+      ]
+    },
+    {
+      "component": "lib/Error.ml のヘルパー",
+      "path": "lib/Error.ml:104",
+      "responsibility": "分類ごとのエラーを上げる関数。数える側の一覧の出典。",
+      "collaborators": [
+        "lib/Error.mli:108",
+        "cli/Os.ml:81"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "measure.sh は、ソースの1行ずつに grep -cE を当てて、列ごとに合う行を数える。raise の列は、metrics の中に直に書いた1つの正規表現で、分類ごとのヘルパーを `(^|[^_a-zA-Z])(parse|...|generic)_error(_at)? ` と、後ろに空白1つを求めて探す。c_compiler がないことと、空白を求めることの2つが、issue の言う取りこぼしである。",
+    "key_concepts": [
+      {
+        "name": "raise の列",
+        "meaning": "エラーを上げる所の行の数。1行に複数あっても 1 である。",
+        "evidence": "tools/refactoring/measure.sh:154-156"
+      },
+      {
+        "name": "見本（samples/<列>.tsv）",
+        "meaning": "列の正規表現が数えるべき行と数えてはいけない行の一覧。self_test が毎回確かめる。raise の列にはまだない。",
+        "evidence": "tools/refactoring/measure.sh:132-136"
+      },
+      {
+        "name": "記録（expected/metrics.tsv）",
+        "meaning": "ファイルごとの列の値。CI がいまの木の値と比べ、違えば落ちる。",
+        "evidence": "tools/refactoring/measure.sh:193-201"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "CI の段 metrics equal the record、または手元の tools/refactoring/measure.sh",
+        "steps": [
+          {
+            "location": "tools/refactoring/measure.sh:205",
+            "symbol": "self_test",
+            "action": "見本と合わなければ、ログを出して終了コード 1 で止まる。いまは raise の列を確かめない。"
+          },
+          {
+            "location": "tools/refactoring/measure.sh:47",
+            "symbol": "sources",
+            "action": "lib/*.ml、lib/*.mll、lib/*.mly、cli/*.ml と、実装のない lib/*.mli を並べる。lib/BuiltInModules.ml は除く。"
+          },
+          {
+            "location": "tools/refactoring/measure.sh:174",
+            "symbol": "metrics の raise の列",
+            "action": "count に raise の正規表現を渡し、合う行の数を得る。cli/Os.ml:81 と cli/Os.ml:110 は合わない。"
+          },
+          {
+            "location": "tools/refactoring/measure.sh:212",
+            "symbol": "check metrics.tsv",
+            "action": "expected/metrics.tsv と diff で比べる。"
+          }
+        ],
+        "result": "一致すれば match、違えば差分を出して MISMATCH、終了コード 1。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "issue は「変わるのは cli/Os.ml の1行だけ」と書くが、これは metrics.tsv の行（ファイル）が1つという意味で、ソースの行は 2 行（81 と 110）である。いまの木を静的に grep した限り、c_compiler_error を含む行は lib/Error.ml:104 と cli/Os.ml の2行だけで、lib/Error.ml:104 はすでに raise_error で数えられている。",
+        "evidence": [
+          "cli/Os.ml:81",
+          "cli/Os.ml:110",
+          "lib/Error.ml:104",
+          "tools/refactoring/expected/metrics.tsv:10"
+        ]
+      },
+      {
+        "description": "いまの木で、lib/ と cli/ に、ヘルパーの名前で行が終わる行はない（`_error(_at)?$` で探すと lib/Error.ml:41 の Zustral_error だけで、これは一覧の名前ではない）。ヘルパーの名前の後に空白でも行の終わりでもない文字が続く行もない。したがって `( |$)` の変更は、いまの記録を変えない見込みである。",
+        "evidence": [
+          "lib/Error.ml:41"
+        ]
+      },
+      {
+        "description": "raising-functions.py の RAISE は measure.sh の raise の正規表現の写しである。片方だけ直すと食い違う。CI からは呼ばれないので、どちらにしても CI は落ちない。",
+        "evidence": [
+          "tools/refactoring/raising-functions.py:16",
+          "tools/refactoring/measure.sh:174"
+        ]
+      },
+      {
+        "description": "unexecuted-errors.py の PLACE も c_compiler を持たない。こちらは coverage.sh --errors（CI にない）の「実行されないエラーの場所」の一覧に効く。CI が走らせる --messages も PLACE を、文面の行を除く判定に使うが、読むのは lib/*Errors.ml だけで、そこに c_compiler_error の呼び出しはない（tools/refactoring/unexecuted-errors.py:205-216）。#255 の範囲外だが、同じ取りこぼしである。",
+        "evidence": [
+          "tools/refactoring/unexecuted-errors.py:70",
+          "tools/refactoring/unexecuted-errors.py:205-216"
+        ]
+      },
+      {
+        "description": "measure.sh の冒頭の説明は、--self-test が確かめる列を io, names and state と書き、planstate が抜けている。raise を足すときに直す所である。",
+        "evidence": [
+          "tools/refactoring/measure.sh:6-9",
+          "tools/refactoring/measure.sh:136"
+        ]
+      },
+      {
+        "description": "Error.mli の val c_compiler_error の行は、( |$) にすると合う形だが、lib/Error.ml があるので measure.sh は Error.mli を数えない。",
+        "evidence": [
+          "lib/Error.mli:108",
+          "tools/refactoring/measure.sh:46"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "ヘルパーの一覧に c_compiler がない。",
+        "rationale": "一覧は、c_compiler_error ができる前に書かれ、後で足すのが漏れた。わざと外した記録はない。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://api.github.com/repos/seiei-sogen/zustral-beta/contents/lib/Error.ml?ref=7aafadda",
+            "supports": "PR #167 の時点の lib/Error.ml には c_compiler_error がない。同じ時点の measure.sh には、いまと同じ一覧がある。"
+          },
+          {
+            "source": "https://api.github.com/repos/seiei-sogen/zustral-beta/contents/lib/Error.ml?ref=cc47cbd0",
+            "supports": "PR #170（開いている不具合 43 件を直す）の時点で、c_compiler_error と CCompiler が入っている。measure.sh の一覧は変わっていない。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/170",
+            "supports": "本文に、measure.sh、raise、c_compiler の語はない。一覧を変えない理由は書かれていない。"
+          },
+          {
+            "source": "https://api.github.com/repos/seiei-sogen/zustral-beta/pulls/170/files",
+            "supports": "PR #170 で、別の写し（tools/refactoring/unexecuted-lines.py の NEVER_RETURNS）には c_compiler_error を足した。measure.sh、raising-functions.py、unexecuted-errors.py の写しは変えなかった。PR #208（pulls/208/files）は、同じ行から report_and_exit を消しただけである。計画の敵対的な検証で、席 1 が指摘して直した。"
+          }
+        ],
+        "reasoning": "c_compiler_error を入れた PR #170 は、一覧の写しの1つ（NEVER_RETURNS）には足し、measure.sh の一覧には足さず、足さない理由も書いていない。docstring（tools/refactoring/unexecuted-errors.py:14-18）が一覧を lib/Error.mli に委ねていることからも、一覧は Error.mli のヘルパー全部を指すつもりで書かれたと読める。",
+        "alternatives": [
+          {
+            "explanation": "C コンパイラの失敗は、コンパイラの外の失敗なので、作り直しの計画が減らしたい「エラーを上げる所」から、わざと外した。",
+            "evidence_for": [
+              "c_compiler_error は cli/ からだけ呼ばれ、利用者のプログラムの誤りではない。"
+            ],
+            "evidence_against_or_missing": [
+              "cli_error も cli/ の外の失敗（ファイルの読み書き）を数えている（cli/Os.ml:54）。",
+              "外したと書く記録が、PR #170、#208、docs/refactoring-plan.md のどこにもない。"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "ヘルパーの名前の後に空白1つを求める。",
+        "rationale": "名前の後の空白は、`type_errors` や `cli_error_message` のような長い名前を数えないための区切りと読める。行の終わりを外す理由は書かれていない。改行の形を意識した記録はない。",
+        "confidence": "inferred",
+        "evidence": [
+          {
+            "source": "docs/refactoring-plan.md:499",
+            "supports": "R11 で「指標 raise の数え方を、新しい書き方に合わせた」。いまの一覧と空白の形は、このとき（PR #136 の中）に書かれた。理由の詳細はない。"
+          },
+          {
+            "source": "tools/refactoring/unexecuted-errors.py:70",
+            "supports": "同じ作り直しで書かれた写しは、空白ではなく `\\b` で終わる。行の終わりの形も数える。空白にこだわる理由は、同じ作者の別の道具にもない。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-227/implementation-plan.adoc:776",
+            "supports": "PR #254 のセルフレビューで、改行した parse_error が数えられないことに当たり、コードの側を1行に書き直して避けた。"
+          }
+        ],
+        "reasoning": "コードと前後の道具から読んだ解釈である。空白を求めた理由を明記した記録は見つからない。",
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "#255 は所有者の判断を要しない提案として立てられた。",
+        "rationale": "issue の本文が「所有者の判断が要ること: なし。エージェントの提案である」と書く。直し方（( |$) と c_compiler の追加、raise を変数に置き、samples/raise.tsv を足し、記録し直す）も本文が示している。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/255",
+            "supports": "「所有者の判断が要ること: なし」「利用者に見える振る舞いは、変わらない。変わるのは、記録の数である」。コメントは 0 件。"
+          },
+          {
+            "source": "docs/issues/20261208/issue-227/implementation-plan.adoc:538",
+            "supports": "立てたエージェントの記録も「提案である。所有者の判断は、要らない」と書く。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "数え方を変えたら、記録を取り直し、計画の時点の数も同じ数え方で数え直す。",
+        "rationale": "計画の文書が、数え方を直したときは計画の時点の木を --tree で数え直す、と決めている。AGENTS.md は、値が変わるコミットで --record を求める。合計は記録しない（PR #212）ので、合計は PR ごとの totals.txt に置く。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/refactoring-plan.md:261",
+            "supports": "数え方を直したときの決まり。"
+          },
+          {
+            "source": "AGENTS.md:23",
+            "supports": "値が変わるコミットでは measure.sh --record で記録し直す。"
+          },
+          {
+            "source": "tools/refactoring/measure.sh:209-211",
+            "supports": "合計は記録せず、docs/issues/<日付>/issue-<番号>/totals.txt に置く。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git log、git blame（作業ツリーは浅いクローンで、aa0783e3 より前がない）",
+        "status": "searched",
+        "scope": "`-S'entrypoint|generic)_error'`（tools/refactoring）、`-S'c_compiler_error'`、`-S'\"c_compiler_error\"'`、tools/refactoring/measure.sh:174、tools/refactoring/raising-functions.py:16、tools/refactoring/unexecuted-errors.py:70、tools/refactoring/unexecuted-lines.py:49-53 の blame",
+        "result_or_reason": "正規表現の3つの写しはどれも浅い境界の aa0783e3 から来ていて、ローカルでは書かれた時を遡れない。blame は unexecuted-lines.py の c_compiler_error の行を 14453ce4（PR #208）に付けるが、PR の差分（pulls/170/files、pulls/208/files）では、c_compiler_error を足したのは PR #170 で、#208 は同じ行から report_and_exit を消した。統合用の木の .git に書かないため、--unshallow はしなかった。"
+      },
+      {
+        "category": "source_control",
+        "source": "gh api の commits と contents（GitHub の履歴）",
+        "status": "searched",
+        "scope": "commits?path=tools/refactoring/measure.sh、lib/Error.ml、cli/Os.ml、tools/refactoring/unexecuted-errors.py。contents の lib/Error.ml と measure.sh を f1e4032f、7aafadda、cc47cbd0 で比べた。",
+        "result_or_reason": "measure.sh は f1e4032f（PR #136）で入り、5e1012b4（PR #212）で合計の記録をやめた。正規表現は #136 からいまと同じ。c_compiler_error は 7aafadda と cc47cbd0 の間、PR #170 で入った。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api の issues と pulls",
+        "status": "searched",
+        "scope": "issue #255 と、そのコメント。issue #98（R5）。PR #136、#170、#208、#254 の本文とコメント。issues?state=all の全ページを measure.sh、c_compiler、raising-functions、unexecuted-errors で検索。",
+        "result_or_reason": "#255 にコメントはない。同じ内容の issue はほかにない。PR #254 のセルフレビューに「ソースを断る所が、計測値（raise）で数えられていなかった」とある。#170 と #208 の本文は一覧に触れない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、AGENTS.md、docs/refactoring-plan.md（R5、R11、6 節）、docs/research/functional-domain-refactoring/README.md、docs/issues/20261208/issue-227/implementation-plan.adoc",
+        "result_or_reason": "数え方を直したときの決まり（docs/refactoring-plan.md:261）と、R11 で raise の数え方を合わせた記録（499 行）がある。一覧から c_compiler を外す、または空白を求める理由を書いた文書はない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "このリポジトリは個人の開発で、チャットの記録に触れる道具がこの段にない。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "対象は CI の計測のスクリプトで、運用の監視の対象ではない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "対象は CI の計測のスクリプトで、利用者の環境のエラーは関係しない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の統計は、計測の正規表現の判断に関係しない。"
+      }
+    ],
+    "confidence_summary": "所有者の判断が要らないこと（why-3）と、記録し直す決まり（why-4）は、一次資料で確か。c_compiler の欠けが漏れであること（why-1）は、入った時期と各 PR の本文が一致する間接証拠で支えられる。空白を求めた理由（why-2）は解釈に留まる。数の変化（cli/Os.ml の raise が 2 増える、ほかは変わらない）は静的な grep の結果で、measure.sh の実行ではまだ確かめていない。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "値が変わるコミットでは、measure.sh --record で記録し直す。",
+      "evidence": "AGENTS.md:23"
+    },
+    {
+      "type": "convention",
+      "description": "数え方を直したときは、計画の時点の木も同じ数え方で数え直す。",
+      "evidence": "docs/refactoring-plan.md:261"
+    },
+    {
+      "type": "technical",
+      "description": "count は grep -cE で行を数える。正規表現は POSIX の ERE で、`\\b` は使えない形で書かれている（ほかの列も `(^|[^_a-zA-Z])` と `( |$|\\()` で区切る）。",
+      "evidence": "tools/refactoring/measure.sh:49-51"
+    },
+    {
+      "type": "technical",
+      "description": "どのモードも self_test を先に走らせ、見本と合わなければ止まる。samples/raise.tsv の判定が1つでも違えば、CI の measure.sh が落ちる。",
+      "evidence": "tools/refactoring/measure.sh:203-205"
+    },
+    {
+      "type": "convention",
+      "description": "合計は記録しない。PR ごとの totals.txt は、調整役が書く。",
+      "evidence": "tools/refactoring/measure.sh:209-211"
+    },
+    {
+      "type": "convention",
+      "description": "名前は説明的に付ける。1ファイルに1関数。テストは TDD。",
+      "evidence": "AGENTS.md:45、AGENTS.md:61、AGENTS.md:73"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "列の正規表現を変数に置く",
+      "description": "IO_PATTERN、STATE_PATTERN、PLAN_STATE_PATTERN は、変数に置き、`+=` で行を分けて足し、上のコメントで数えるものと数えないものを説明する。self_test と metrics の両方が同じ変数を使う。",
+      "examples": [
+        "tools/refactoring/measure.sh:65-74",
+        "tools/refactoring/measure.sh:114-123",
+        "tools/refactoring/measure.sh:125-130"
+      ],
+      "applies_to": "raise の正規表現を RAISE_PATTERN（など）に置く所。"
+    },
+    {
+      "name": "列の見本",
+      "description": "samples/<列>.tsv は、頭に `#` のコメントで列と判定の意味を書き、`count<TAB>行` か `skip<TAB>行` を並べる。self_test の列の一覧（136 行）と case（140-143 行）に列を足す。",
+      "examples": [
+        "tools/refactoring/samples/io.tsv:1-2",
+        "tools/refactoring/samples/planstate.tsv:1-3",
+        "tools/refactoring/measure.sh:136-143"
+      ],
+      "applies_to": "samples/raise.tsv を足し、self_test に raise を足す所。"
+    },
+    {
+      "name": "行の終わりを区切りに含める",
+      "description": "IO_PATTERN と STATE_PATTERN は、名前の後を `( |$|\\()` で区切る。raise の `( |$)` はこの書き方に合う。",
+      "examples": [
+        "tools/refactoring/measure.sh:72",
+        "tools/refactoring/measure.sh:122"
+      ],
+      "applies_to": "raise の正規表現のヘルパーの後ろの区切り。"
+    },
+    {
+      "name": "数え方を直した PR の記録",
+      "description": "数え方を直したときは、変わる数を計画の文書に書き、--tree で計画の時点の木を数え直す。",
+      "examples": [
+        "docs/refactoring-plan.md:261",
+        "docs/refactoring-plan.md:499"
+      ],
+      "applies_to": "計画の「判断」と「確かめていないこと」。"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "tools/refactoring/measure.sh:174 の raise の正規表現で、一覧に c_compiler を足し、名前の後の空白を `( |$)` にする。正規表現を変数に置いて、self_test と metrics から使う。",
+      "basis": [
+        "why-1",
+        "why-2",
+        "why-3",
+        "tools/refactoring/measure.sh:174"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "samples/raise.tsv を足す。最低限、c_compiler_error の行（count）、ヘルパーの名前で終わる行（count）、空白の後に引数が続く行（count）、`type_errors` のように長い名前の行（skip）、`Zustral_error` の行（skip）を入れる。self_test の列の一覧と冒頭の説明（tools/refactoring/measure.sh:6-9）にも raise を足す。",
+      "basis": [
+        "tools/refactoring/measure.sh:134-152",
+        "tools/refactoring/measure.sh:6-9"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "measure.sh --record で expected/metrics.tsv を記録し直す。静的な grep では、変わるのは cli/Os.ml の行の raise だけの見込みである。",
+      "basis": [
+        "why-4",
+        "tools/refactoring/expected/metrics.tsv:10"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "tools/refactoring/raising-functions.py:16 は同じ正規表現の写しである。直さなければ2つが食い違う。CI にない見積もりの道具で、その数（docs/refactoring-plan.md:511）は計画の時点の記録なので、直しても記録は変わらない。直すか、写しであることをコメントで結ぶかは、段3が選ぶ。",
+      "basis": [
+        "tools/refactoring/raising-functions.py:16"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "avoid",
+      "description": "unexecuted-errors.py の PLACE に c_compiler を足すことは、#255 に入れない。coverage.sh --errors の一覧が変わりうる。#255 の言う範囲（measure.sh）を超える。要るなら issues-to-file に下書きする。",
+      "basis": [
+        "tools/refactoring/unexecuted-errors.py:70",
+        "tools/refactoring/unexecuted-errors.py:205-216"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "preserve",
+      "description": "docs/research/functional-domain-refactoring/README.md の raise の説明と、baseline/totals.txt の数は、計画の時点の記録である。--tree で数え直して変わらなければ、そのままにする。",
+      "basis": [
+        "why-4",
+        "docs/research/functional-domain-refactoring/README.md:77",
+        "tools/refactoring/baseline/totals.txt:3"
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "新しい正規表現で measure.sh を走らせたとき、記録との違いは cli/Os.ml の raise の 3 から 5 だけか。静的な grep ではそう見えるが、実行していない。段2が、正規表現を変えた measure.sh を作業ツリーで走らせ、diff を観察として残して確かめる。",
+    "計画の時点の木（b3aa759。このクローンにある）を新しい数え方で数えると、baseline/totals.txt の raise（3 行目）は変わるか。docs/refactoring-plan.md:261 の決まりが数え直しを求める。段2が、--tree の手順（tools/refactoring/measure.sh:13-18）で、古い正規表現と新しい正規表現の両方で数えて比べる。",
+    "issue の printf の例（`parse_error` の後で改行した2行）を、新しい正規表現が count と判定するか。段2が grep -cE で実行して確かめ、samples/raise.tsv の候補にする。",
+    "tools/refactoring/raising-functions.py:16 の写しも直すか。直すと、その出力（最上位の関数のうち例外を投げうる数）が変わるかを、段2が直す前と後で1回ずつ実行して比べる。変わっても CI と記録には効かない。段3が、直すか、写しであることを結ぶコメントにするかを選ぶ。",
+    "tools/refactoring/unexecuted-errors.py:70 の PLACE が c_compiler を持たないことを、別の issue にするか。同じ内容の issue はない（issues?state=all を検索済み）。段3が、coverage.sh --errors の出力が変わるかを見てから、issues-to-file に下書きするかを決める。CI が走らせる coverage.sh --messages は lib/*Errors.ml だけを読むので効かない見込みだが、--errors の出力が変わるかはカバレッジのビルドが要る。段2が実行するか、範囲外として記録する。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "tools/refactoring/measure.sh:174",
+      "reason": "直す正規表現そのもの。"
+    },
+    {
+      "path": "tools/refactoring/measure.sh:134-152",
+      "reason": "raise の列を見本で確かめるために、列を足す所。"
+    },
+    {
+      "path": "tools/refactoring/samples/io.tsv:1-2",
+      "reason": "新しい samples/raise.tsv の書き方の前例。"
+    },
+    {
+      "path": "tools/refactoring/expected/metrics.tsv:10",
+      "reason": "記録し直すと変わる見込みの行。"
+    }
+  ]
+}

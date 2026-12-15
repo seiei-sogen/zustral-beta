@@ -1,0 +1,7 @@
+module body C02VariableNamedLikeACFunctionItCalls is
+    function main(): ExitCode is
+        let mono_14: Int32 := 4;
+        printLn(mono_14);
+        return ExitSuccess();
+    end;
+end module body.

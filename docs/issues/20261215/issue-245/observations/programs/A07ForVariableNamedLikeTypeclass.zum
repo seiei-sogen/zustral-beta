@@ -1,0 +1,12 @@
+module body A07ForVariableNamedLikeTypeclass is
+    typeclass Shape(T: Free) is
+        method area(x: T): Int32;
+    end;
+
+    function main(): ExitCode is
+        for Shape from 0 to 1 do
+            printLn(Shape);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #242: `test-programs/README.md` の図が、期待ファイルの名前を、`runner.py` が読む名前と違う名前で書いている",
+    "generated_at": "2026-12-15T12:00:00Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-242",
+    "git_ref": "pipe-20261215/issue-242 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe。master の d19e4bc1 と同じ木である。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "`runner.py` はテストのディレクトリから、どのファイルを、どの名前で読み、どう組み合わせてテストの種類を決めるか。`cli.txt` の `$DIR` と `$C_PATH` は、`runner.py` と `tools/refactoring/equivalence.py` で、それぞれ何に置き換わるか。README を直すとき、どの事実に合わせるかを決めるために選んだ。対象が README 1つとスクリプト2つと小さいので、サブエージェントに渡さず、自分で読んだ。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "図の `output.txt` と `error.txt` は、誰がいつ書き、なぜ箇条書きと食い違ったか。食い違いは、わざと残したものか。直そうとしている文面が、所有者の選んだものかを確かめるために選んだ。記録は自分で読んだ。"
+      }
+    ],
+    "omitted": "テストごとの `README.md` の中身は、`001-trivial/001-null-program` と `030-type-errors/125-...` の2つだけを読んだ。`test-programs/cli-runner.py` と `test-programs/cli/` の中身は、#242 の範囲外として読んでいない（open_questions を参照）。"
+  },
+  "problem": {
+    "summary": "`test-programs/README.md` の先頭の図が、期待ファイルを `output.txt` と `error.txt` と書いている。`runner.py` が読むのは `zustral-stderr.txt`、`program-stdout.txt`、`program-stderr.txt` で、図の下の箇条書きはこちらを書いている。図と箇条書きは、さらに `cli.txt` とテストごとの `README.md` を書かず、`Test.zui` を既定の構成のように書いている。",
+    "scope": "含めたもの。`test-programs/README.md` の全文、それが説明する `test-programs/runner.py` の読み方（`collect_tests`、`_get_file_contents`、`_test_cmd`）、`cli.txt` を別のディレクトリで実行する `tools/refactoring/equivalence.py` の `suite_commands` と `run_one`、スイートにいま置かれているファイルの名前と数、`test-programs/test-template/`。外したもの。`runner.py` と `equivalence.py` の振る舞いを変えること（issue の期待する動きは文書の一致だけである）。`test-programs/cli/` と `cli-runner.py` の文書。スイートの中の迷子のファイル（gotchas に記録だけした）。"
+  },
+  "related_files": [
+    {
+      "path": "test-programs/README.md",
+      "relevance": "high",
+      "role": "直す対象。図（7〜16 行）と、制御ファイルの箇条書き（20〜28 行）がある。",
+      "key_symbols": [
+        { "name": "図の `output.txt` の行", "kind": "doc", "location": "test-programs/README.md:14", "note": "`runner.py` が読まない名前。いまの名前は `program-stdout.txt`。" },
+        { "name": "図の `error.txt` の行", "kind": "doc", "location": "test-programs/README.md:15", "note": "`runner.py` が読まない名前。いまの名前は `zustral-stderr.txt`。説明の「if the program is meant to compile」は、失敗するはずの場合の誤り。" },
+        { "name": "図の `Test.zui` の行", "kind": "doc", "location": "test-programs/README.md:12", "note": "既定のコマンドは `Test.zui` を読まない。`Test.zui` を持つテストは、どれも `cli.txt` で名指している。" },
+        { "name": "制御ファイルの箇条書き", "kind": "doc", "location": "test-programs/README.md:20-28", "note": "名前は正しい。`cli.txt` と `README.md` を挙げていない。20 行は「in the simplest cases, `Test.zui` and `Test.zum`」と書く。" }
+      ]
+    },
+    {
+      "path": "test-programs/runner.py",
+      "relevance": "medium",
+      "role": "README が説明する相手。どのファイルを読むかの正本である。変えない。",
+      "key_symbols": [
+        { "name": "DIR", "kind": "const", "location": "test-programs/runner.py:22", "note": "`\"test-programs/\"`。相対パスなので、runner はリポジトリの根から実行する前提である。`$DIR` は相対パスに置き換わる。" },
+        { "name": "Test.__init__", "kind": "function", "location": "test-programs/runner.py:72-78", "note": "`c_path` を、実行ごとの一時ディレクトリの `<suite>_<test>.c` にする。`$C_PATH` の置き換え先。" },
+        { "name": "collect_tests", "kind": "function", "location": "test-programs/runner.py:255", "note": "スイートの中の `README.md` を飛ばし（269〜271 行）、テストごとに `zustral-stderr.txt`、`program-stdout.txt`、`program-stderr.txt`、`cli.txt` を読む（275〜284 行）。組み合わせでテストの種類を決める。" },
+        { "name": "_get_file_contents", "kind": "function", "location": "test-programs/runner.py:356-362", "note": "中身を strip して返す。空のファイルは ValueError で断る。" },
+        { "name": "_test_cmd", "kind": "function", "location": "test-programs/runner.py:392-412", "note": "`cli.txt` があれば `$DIR` と `$C_PATH` を置き換えて空白1つで分割する。最初の語が `./zustral` なら環境変数 `ZUSTRAL` で差し替える。なければ `Test.zum` だけを `--entrypoint=Test:main --target-type=c --error-format=json` でコンパイルする。" }
+      ]
+    },
+    {
+      "path": "tools/refactoring/equivalence.py",
+      "relevance": "medium",
+      "role": "`cli.txt` を runner と違う形で読む2つ目の道具。CI の `equivalence with the base branch` が実行する。README に書く `cli.txt` の約束は、こちらでも成り立つ必要がある。変えない。",
+      "key_symbols": [
+        { "name": "suite_commands", "kind": "function", "location": "tools/refactoring/equivalence.py:69", "note": "`cli.txt` の最初の語を、中身を見ずに落とす（75 行）。`$DIR` を絶対パスに置き換える（85 行）。`cli.txt` のないテストには、runner と同じ既定のコマンドを組む。" },
+        { "name": "run_one", "kind": "function", "location": "tools/refactoring/equivalence.py:140-151", "note": "`$C_PATH` を一時ディレクトリの `out.c` に置き換え（140〜141 行）、その一時ディレクトリを cwd にして実行する（151 行）。リポジトリの根からの相対パスは、ここでは解決できない。" }
+      ]
+    },
+    {
+      "path": ".github/workflows/build-and-test.yml",
+      "relevance": "low",
+      "role": "PR のときだけ `equivalence.py` を実行するジョブ（82 行）がある。`cli.txt` の約束が CI で効く場所。変えない。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/README.md",
+      "relevance": "low",
+      "role": "`cli.txt` は `$DIR` を通して根の外を指す、という約束を、テストの README が既に書いている前例。issue の「経緯」が挙げるテスト。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/test-template/README.md",
+      "relevance": "low",
+      "role": "テストのひな形。ディレクトリは `README.md` と `Test.zum` の2つだけを持つ。いちばん簡単なテストの構成が `Test.zui` を含まないことの、リポジトリの中の証拠。どこからも参照されていない。",
+      "key_symbols": []
+    },
+    {
+      "path": "cli/CliEngine.ml",
+      "relevance": "low",
+      "role": "コマンドラインのモジュールの引数の形（`file.zui,file.zum` か `file.zum`）の説明。`cli.txt` の書き方を README に書くとき、言い方を合わせる相手。",
+      "key_symbols": [
+        { "name": "help の Positional arguments", "kind": "doc", "location": "cli/CliEngine.ml:123-125", "note": "`module` は `file.zui,file.zum` か `file.zum` の形。" }
+      ]
+    },
+    {
+      "path": "docs/plan.md",
+      "relevance": "low",
+      "role": "期待ファイルの3つの名前と意味の表（37〜39 行）を日本語で持つ。README と食い違わないことを確かめる相手。変えない。",
+      "key_symbols": []
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "「次にやること」に #242 の行（123 行）がある。この行は調整役が統合のときに書く。段2〜3 は書かない。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "end-to-end テストの説明",
+      "path": "test-programs/README.md",
+      "responsibility": "スイートとテストのディレクトリの形と、テストのディレクトリに置くファイルの意味を、テストを足す人に伝える。",
+      "collaborators": ["test-programs/runner.py", "tools/refactoring/equivalence.py", "test-programs/test-template/"]
+    },
+    {
+      "component": "end-to-end テストの実行",
+      "path": "test-programs/runner.py",
+      "responsibility": "テストのディレクトリの制御ファイルから、テストの種類とコンパイルのコマンドを決め、結果を期待ファイルと比べる。",
+      "collaborators": ["test-programs/suites/"]
+    },
+    {
+      "component": "コンパイラの2つのビルドの突き合わせ",
+      "path": "tools/refactoring/equivalence.py",
+      "responsibility": "スイートの全テストを、テストと同じコマンドで、別の一時ディレクトリから実行し、出力を記録して比べる。`cli.txt` の `$DIR` と `$C_PATH` を、runner と違う値に置き換える。",
+      "collaborators": [".github/workflows/build-and-test.yml", "test-programs/suites/"]
+    }
+  ],
+  "how": {
+    "overview": "README の図だけが古い。箇条書きの名前は runner と一致している。runner がテストのディレクトリで意味を持たせるファイルは、ソース（既定では `Test.zum` だけ）、3つの期待ファイル、`cli.txt` である。テストごとの `README.md` は、runner も `equivalence.py` も読まない。",
+    "key_concepts": [
+      { "name": "期待ファイル", "meaning": "`zustral-stderr.txt`（コンパイラのエラー。`--error-format=json` の JSON）、`program-stdout.txt`（プログラムの stdout）、`program-stderr.txt`（0 以外で終わるプログラムの stderr）。中身は前後の空白を落として比べ、空のファイルは断られる。", "evidence": "test-programs/runner.py:275-284" },
+      { "name": "cli.txt", "meaning": "既定のコンパイルのコマンドを差し替える1行。空白1つで語に分ける（引用符は効かない）。`$DIR` はテストのディレクトリ、`$C_PATH` は出力の C のパスに置き換わる。", "evidence": "test-programs/runner.py:392-401" },
+      { "name": "既定のコマンド", "meaning": "`cli.txt` がなければ、`Test.zum` を本体だけのモジュールとしてコンパイルする。`Test.zui` は読まない。", "evidence": "test-programs/runner.py:402-412" },
+      { "name": "`$DIR` の値の違い", "meaning": "runner では `test-programs/suites/<suite>/<test>`（根からの相対パス）、`equivalence.py` では絶対パスである。`equivalence.py` は一時ディレクトリを cwd にするので、根からの相対パスで書いた語は解決できない。", "evidence": "tools/refactoring/equivalence.py:85" }
+    ],
+    "flows": [
+      {
+        "trigger": "`python test-programs/runner.py` をリポジトリの根で実行する",
+        "steps": [
+          { "location": "test-programs/runner.py:269-271", "symbol": "collect_tests", "action": "スイートのディレクトリの項目から `README.md` を除き、残りをテストのディレクトリとして並べる。" },
+          { "location": "test-programs/runner.py:275-284", "symbol": "collect_tests", "action": "4つの制御ファイルを `_get_file_contents` で読む。" },
+          { "location": "test-programs/runner.py:285-288", "symbol": "collect_tests", "action": "`zustral-stderr.txt` と `program-stdout.txt` が両方あれば ValueError。それ以外は組み合わせで TestFailure、TestProgramFailure、TestSuccess のどれかにする。" },
+          { "location": "test-programs/runner.py:392-412", "symbol": "_test_cmd", "action": "`cli.txt` があれば置き換えて分割し、なければ `Test.zum` だけの既定のコマンドを組む。" }
+        ],
+        "result": "テストごとの合否。期待ファイルと違えば失敗として報告する。"
+      },
+      {
+        "trigger": "CI の `equivalence with the base branch`（PR のときだけ）",
+        "steps": [
+          { "location": "tools/refactoring/equivalence.py:72-85", "symbol": "suite_commands", "action": "`cli.txt` の最初の語を落とし、`$DIR` を絶対パスにする。同じ語から、`--target-type=tc` の型検査だけのコマンドも作る。" },
+          { "location": "tools/refactoring/equivalence.py:140-151", "symbol": "run_one", "action": "`$C_PATH` を一時ディレクトリの `out.c` にして、その一時ディレクトリで実行する。" }
+        ],
+        "result": "2つのビルドの出力の違い。"
+      }
+    ],
+    "gotchas": [
+      { "description": "issue は `cli.txt` を「73 件のテストが持つ」と書くが、いまの木では 78 件である（`find test-programs/suites -name cli.txt | wc -l`）。issue の後に足されたテストがある。README に件数を書けば、同じずれが起きる。", "evidence": ["test-programs/runner.py:284"] },
+      { "description": "`output.txt` と `error.txt` という名前のファイルは、スイートに1つもない（`find test-programs/suites -name output.txt -o -name error.txt` が空）。issue の事実どおりである。", "evidence": ["test-programs/README.md:14-15"] },
+      { "description": "`Test.zui` を持つテストは、どれも `cli.txt` を持ち、`cli.txt` で `Test.zui` を名指している（いまの木で 42 件ずつ、一致）。既定のコマンドは `Test.zui` を読まないので、`Test.zui` を置いて `cli.txt` を書かないと、読まれない。図の 12 行と、本文 20 行の「in the simplest cases, `Test.zui` and `Test.zum`」は、この点でも実物と違う。ひな形も `Test.zum` と `README.md` だけである。", "evidence": ["test-programs/README.md:12", "test-programs/README.md:20", "test-programs/runner.py:403", "test-programs/test-template/Test.zum:1"] },
+      { "description": "`cli.txt` の最初の語の扱いが2つの道具で違う。runner は `./zustral` のときだけ `ZUSTRAL` に差し替え、`equivalence.py` は中身を見ずに落とす。いまの `cli.txt` は、すべて `./zustral` で始まる。README に「最初の語は `./zustral`」と書けば、両方で成り立つ。", "evidence": ["test-programs/runner.py:399-400", "tools/refactoring/equivalence.py:75"] },
+      { "description": "`cli.txt` は空白1つで分割される。パスに空白を含められない。複数の行にも分けられない（strip の後に残る改行は語の中に入る）。いまの `cli.txt` はすべて1行である。", "evidence": ["test-programs/runner.py:397", "test-programs/runner.py:359"] },
+      { "description": "`zustral-stderr.txt` は JSON である。既定のコマンドが `--error-format=json` を付けるからで、いまの `cli.txt` もすべて付けている。箇条書きの 22 行は「the compiler's error message」とだけ書く。`cli.txt` で `--error-format=json` を落とすと、期待ファイルの形が変わる。", "evidence": ["test-programs/README.md:22", "test-programs/runner.py:411"] },
+      { "description": "テストごとの `README.md` は、すべてのテストにあるわけではない（いまの木で、テストのディレクトリ 1547 個のうち 1336 個。`020-evaluation-order` に無いテストがある）。runner は、スイートの直下の `README.md` を飛ばすだけで、テストの中の `README.md` は読まない。README に「必ず置く」と書くと、いまの木と食い違う。", "evidence": ["test-programs/runner.py:270"] },
+      { "description": "`test-programs/suites/008-typeclasses/015-foreign-tc-local-type/` に、上流の Austral の 2022-07-09 のコミット b01073aa から残る `README copy.md` がある。`README.md` と中身が違う。#242 の範囲外である。", "evidence": ["test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README.md:1"] }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "図の `output.txt` と `error.txt` は、上流の Austral が名前を変えたときに、図だけ直し忘れたものである。わざと残したものではない。",
+        "rationale": "上流の Fernando Borretti が 2022-06-04 に README を図付きで書き（fb66b955、名前は `output.txt` と `errors.txt`）、同じ日に `errors.txt` を `error.txt` に変えたときは図も直した（e341cc1a）。2022-07-09 に `error.txt` を `austral-stderr.txt` に（544b0970）、`output.txt` を `program-stdout.txt` に（da77e851）変えたときは、本文だけを直し、図を直さなかった。同じ日の 39ce0fa3 で本文を箇条書きにしたときも、図は残った。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "fb66b955 test-programs/README.md", "supports": "図と本文が、同じ名前（`output.txt`、`errors.txt`）で書かれて始まった。`errors.txt` の説明の「if the program is meant to compile」も、この時からある。" },
+          { "source": "e341cc1a test-programs/README.md", "supports": "名前を変えたとき、図と本文を両方直した前例がある。" },
+          { "source": "544b0970 test-programs/README.md", "supports": "`austral-stderr.txt` への改名で、本文の段落だけが変わり、図の行は差分にない。" },
+          { "source": "da77e851 test-programs/README.md", "supports": "`program-stdout.txt` への改名で、本文の段落だけが変わり、図の行は差分にない。" }
+        ],
+        "reasoning": "改名のコミットのメッセージは理由を書いていない。図を残す意図の記録はなく、同じ作者が直前の改名では図も直しているので、直し忘れと読むのが筋である。",
+        "alternatives": [
+          { "explanation": "図は「ディレクトリの形」だけを示す概略で、名前は例にすぎない、とする読み方。", "evidence_for": ["本文が名前を別に箇条書きしている。"], "evidence_against_or_missing": ["図の各行は「Expected program output」と期待ファイルの役割を書いていて、例と断っていない。", "e341cc1a で図の名前も直している。"] }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "このリポジトリ（Zustral）で README に入った変更は、拡張子と名前の機械的な置き換えと、`program-stderr.txt` の項目の追加だけで、図の名前には誰も触れていない。",
+        "rationale": "a54b300d（エージェント、#52）と c7d326a7（PR #159）が `program-stderr.txt` の項目を足した。69446ced（PR #166）が拡張子を `.zui`/`.zum` に、7aafadda（PR #167）が `austral-stderr.txt` を `zustral-stderr.txt` に置き換えた。どれも図の 14〜15 行を変えていない。所有者が図の名前を選んだ記録はない。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "a54b300d test-programs/README.md", "supports": "#52 で箇条書きの 3 項目目（`program-stderr.txt`）を足した。図は変えていない。" },
+          { "source": "69446ced test-programs/README.md", "supports": "図の `Test.aui`/`Test.aum` を `Test.zui`/`Test.zum` に置き換えた。14〜15 行は差分の文脈に残った。" },
+          { "source": "7aafadda test-programs/README.md", "supports": "本文の `austral-stderr.txt` を `zustral-stderr.txt` にした。図は変えていない。" },
+          { "source": "aa0783e3 test-programs/README.md", "supports": "浅いクローンの境目のコミット（PR #202）で、ファイルの全体が足された形で見える。中身は 7aafadda の後と同じである。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "`cli.txt` の仕組みは上流の Austral のもので、根の外を `$DIR` から指す約束は、このリポジトリのテスト（#44 の 125 と 126）を足すときに分かった。",
+        "rationale": "`cli.txt` は上流の 4f243099（2022-06-19、Refactor test runner）で入り、`$C_PATH` は上流の 224da0cc（2023-06-18、#533、並列実行）で入った。最初の語を `ZUSTRAL` で差し替えるのは、エージェントの f9b49c75（#40）である。根の外を `$DIR` から指す約束は、PR #240 の作業で 125 と 126 を足したときに分かった、と issue の「経緯」と PR #240 の計画のレビューの記録が書いている。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "4f243099 test-programs/runner.py", "supports": "`cli.txt` を読む行が入った。" },
+          { "source": "224da0cc test-programs/runner.py", "supports": "`$C_PATH` の置き換えが入った。" },
+          { "source": "f9b49c75 test-programs/runner.py", "supports": "最初の語が `./zustral` なら `ZUSTRAL` で差し替える。" },
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/242", "supports": "`cli.txt` の件は、125 と 126 を足すときに、根からの相対パスでは `equivalence.py` で読めないと分かった、と書く。" },
+          { "source": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/implementation-plan.adoc:604-605", "supports": "125 と 126 がスイートで `standard/src` に依存する最初のテストであり、テストの README に `cli.txt` に足す条件を書いた、というレビューの対応。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "#242 は、所有者の判断を求めていない。issue は文書の不具合として、期待する動き（図と説明が runner と一致し、`cli.txt` の書き方が分かる）を1つだけ書く。",
+        "rationale": "issue の本文は「起きること」「期待する動き」「経緯」で、案の表も所有者への問いもない。PR #240 の計画は、#242 を「文書の不具合」と分類した。README の「次にやること」も、#242 には「所有者の判断が要る」と書かない（#241、#244 などには書く）。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/242", "supports": "本文は「起きること」「期待する動き」「経緯」で、判断を求める節がない。コメントは 0 件。" },
+          { "source": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/implementation-plan.adoc:393", "supports": "「文書の不具合である」と分類した。" },
+          { "source": "README.md:123", "supports": "#242 と #246 を「文書」の項に並べ、所有者の判断が要るとは書かない。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      { "category": "source_control", "source": "git log --all --follow、git log -S、git show、git blame", "status": "searched", "scope": "`test-programs/README.md` の全履歴（上流の fb66b955 から aa0783e3 まで）、`runner.py` の `cli.txt`、`$C_PATH`、`ZUSTRAL`、`README.md` の導入。作業ツリーは 50 コミットの浅いクローンだが、`--all` で上流の Austral の履歴が読めた。", "result_or_reason": "why-1〜why-3 の根拠。図を残す意図の記録はなかった。" },
+      { "category": "issue_tracker", "source": "gh api（issues/242、issues/242/comments、pulls/240、issues 一覧 3 ページ）", "status": "searched", "scope": "#242 の本文とコメント、#242 を立てた PR #240 の本文、題に README、test-programs、runner、cli.txt、template を含む issue。", "result_or_reason": "#242 のコメントは 0 件。PR #240 の本文は #242 を立てたことだけを書く。同じ内容の別の issue はない（#40 は runner の期待値の書き直しで、別件）。" },
+      { "category": "documents", "source": "リポジトリの文書", "status": "searched", "scope": "`docs/plan.md`、`README.md`、`AGENTS.md`、`docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/`、テストの README（2つ）、`test-programs/test-template/`。", "result_or_reason": "`docs/plan.md` の 37〜39 行が、正しい3つの名前を日本語で持つ。PR #240 の計画が #242 を文書の不具合と分類した。" },
+      { "category": "team_chat", "source": null, "status": "unavailable", "scope": null, "result_or_reason": "個人の開発で、チャットの記録はこのセッションから読めない。判断は issue と PR に残す決まりである（AGENTS.md）。" },
+      { "category": "observability", "source": null, "status": "irrelevant", "scope": null, "result_or_reason": "文書の誤りで、実行時の観測は関係しない。" },
+      { "category": "error_tracking", "source": null, "status": "irrelevant", "scope": null, "result_or_reason": "文書の誤りで、エラーの追跡は関係しない。" },
+      { "category": "analytics", "source": null, "status": "irrelevant", "scope": null, "result_or_reason": "利用の計測はこのプロジェクトにない。" }
+    ],
+    "confidence_summary": "図が古いこと、正しい名前、`cli.txt` の置き換えの仕組みは、コードと履歴で直接確かめた。図が直し忘れであることは、改名のコミットの差分からの推論（supported）である。所有者が図の名前を選んだ記録はない。"
+  },
+  "constraints": [
+    { "type": "convention", "description": "AGENTS.md は、文書を日本語で書くと決めている。一方で `test-programs/README.md`、スイートの README、テストの README は英語で、上流からそのままである。README を日本語に書き直すかは、段3 のエージェントが選び、理由を計画に書く。", "evidence": "test-programs/README.md:1" },
+    { "type": "convention", "description": "数を文書に写さない。写すならスクリプトで元と比べる（この実行の共通の決まり）。`cli.txt` を持つテストの数は、issue の時点の 73 から、すでに 78 に変わっている。", "evidence": "test-programs/runner.py:284" },
+    { "type": "technical", "description": "README に書く `cli.txt` の約束は、runner（リポジトリの根から、`$DIR` は相対パス）と `equivalence.py`（一時ディレクトリから、`$DIR` は絶対パス、最初の語は捨てる）の両方で成り立つ必要がある。", "evidence": "tools/refactoring/equivalence.py:75" },
+    { "type": "technical", "description": "README は Markdown で、どの検査も読まない。`measure.sh` は `lib/` と `cli/` だけを数える。文書だけの変更なら、計測値の記録を取り直す必要はない見込みである（段2 が CI と同じ検査で確かめる）。", "evidence": "tools/refactoring/measure.sh:43-46" },
+    { "type": "convention", "description": "README の「いまの進み具合と、次にやること」節（#242 の行を含む）は、調整役が統合のときに書く。段2〜3 は書かない。", "evidence": "README.md:123" }
+  ],
+  "existing_patterns": [
+    { "name": "期待ファイルの番号付きの箇条書き", "description": "制御ファイルを、名前、いつ置くか、中身の順で1項目ずつ書く。`cli.txt` と `README.md` を足すなら、この形に続ける。", "examples": ["test-programs/README.md:22-28"], "applies_to": "README に足す `cli.txt` と `README.md` の説明。" },
+    { "name": "`cli.txt` は `$DIR` から根の外を指す", "description": "標準ライブラリなど、テストのディレクトリの外のファイルは `$DIR/../../../../standard/src/...` と書く。根からの相対パスは使わない。", "examples": ["test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/cli.txt:1", "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/README.md:1"], "applies_to": "README の `cli.txt` の書き方の説明。" },
+    { "name": "インターフェースと本体の組は、カンマでつなぐ", "description": "コマンドラインのモジュールの引数は `file.zui,file.zum` か `file.zum` の形。", "examples": ["cli/CliEngine.ml:123-125"], "applies_to": "`Test.zui` を持つテストの `cli.txt` の説明。" },
+    { "name": "期待ファイルの日本語の表", "description": "`docs/plan.md` が、3つの期待ファイルの意味を表で持つ。README を日本語にするなら、言い方を合わせる。", "examples": ["docs/plan.md:37-39"], "applies_to": "README の文面。" }
+  ],
+  "change_guidance": [
+    { "action": "change", "description": "図の 14〜15 行を、runner が読む名前（`zustral-stderr.txt`、`program-stdout.txt`、`program-stderr.txt`、`cli.txt`、`README.md`）に直す。`error.txt` の説明の「meant to compile」の誤りも、これで消える。", "basis": ["why-1", "test-programs/runner.py:275-284"], "confidence": "direct" },
+    { "action": "change", "description": "`cli.txt` の項目を足す。1行で、最初の語は `./zustral`、空白1つで語に分ける、`$DIR` はテストのディレクトリ、`$C_PATH` は出力の C のパス、根の外は `$DIR` から指す（別のディレクトリで実行する道具が `$DIR` を絶対パスにするから）。", "basis": ["why-3", "test-programs/runner.py:392-401", "tools/refactoring/equivalence.py:85"], "confidence": "direct" },
+    { "action": "change", "description": "図と 20 行の `Test.zui` の扱いを、既定のコマンドは `Test.zum` だけを読み、`Test.zui` や別のモジュールは `cli.txt` で名指す、に合わせる。issue の本文は `Test.zui` を挙げていないが、「図と説明が runner.py が読むファイルの名前と一致している」という期待する動きに入る。", "basis": ["test-programs/runner.py:402-412", "test-programs/test-template/Test.zum:1"], "confidence": "supported" },
+    { "action": "preserve", "description": "`runner.py` と `equivalence.py` の振る舞いは変えない。issue の期待する動きは文書の一致だけで、2つの道具の食い違い（最初の語の扱い）は、いまの `cli.txt` では表に出ない。", "basis": ["why-4", "test-programs/runner.py:399-400", "tools/refactoring/equivalence.py:75"], "confidence": "inferred" },
+    { "action": "avoid", "description": "README に件数（`cli.txt` を持つテストの数など）を書かない。issue の 73 が既に 78 に変わったのと同じく、すぐ古くなる。", "basis": ["test-programs/runner.py:284"], "confidence": "supported" },
+    { "action": "avoid", "description": "テストごとの `README.md` を「必ず置く」と書かない。いまの木では無いテストがあり、runner も読まない。置く慣例があることと、ひな形にあることを書くにとどめる。", "basis": ["test-programs/runner.py:270", "test-programs/test-template/README.md:1"], "confidence": "supported" },
+    { "action": "risk", "description": "README を手で読み合わせて直すだけだと、次の改名でまた図と箇条書きが食い違う。段3 で、README が挙げる名前と runner が読む名前を突き合わせる小さな検査を置くかを決める（置かないなら、その理由を計画に書く）。", "basis": ["why-1"], "confidence": "inferred" }
+  ],
+  "open_questions": [
+    "README を日本語に書き直すか、英語のまま名前だけ直すか。AGENTS.md は文書を日本語でと言い、スイートとテストの README は英語である。判断への影響は、差分の大きさと、テストの README との言語のそろい方。所有者の判断の記録はない。次の確認先は、段3 の計画（エージェントが選び、理由を書く）。",
+    "README が挙げる制御ファイルの名前と、`runner.py` が読む名前を突き合わせる検査を足すか。足すなら、CI の 14 個の検査に入れるかも決まる。次の確認先は、段2 が `tools/refactoring/run-every-ci-check-locally.sh` の検査の一覧を読み、同じ種類の文書の検査が既にあるかを確かめ、段3 の計画が決める。",
+    "`Test.zui` を置いて `cli.txt` を書かないテストで、`Test.zui` が本当に読まれないか。コードの読みでは読まれない（test-programs/runner.py:403）が、実行していない。README の書きぶりを決める。次の確認先は、段2 が自分用の一時ディレクトリに作業ツリーの写しを作り、`Test.zui` だけに誤りのあるテストを1つ置いて `python test-programs/runner.py <suite> <test>` を実行して確かめる（コミットしない）。",
+    "`cli.txt` に根からの相対パスを書くと、runner では通り、`equivalence.py` では読めないこと。issue の「経緯」と PR #240 の記録がそう書くが、この段では実行していない。README に理由として書く文の正しさを決める。次の確認先は、段2 が一時的なテスト1つに根からの相対パスの `cli.txt` を置き、runner と `tools/refactoring/equivalence.py snapshot` の両方で実行して確かめる（コミットしない）。",
+    "`test-programs/cli/`（`cli-runner.py` と `args.txt`、`expected.txt`）の説明が `test-programs/README.md` に無いこと。#242 の範囲外として読んでいない。次の確認先は、段3 が範囲外に記録するか、`issues-to-file/` に下書きするかを決める。",
+    "`test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md`（上流から残る迷子のファイル）を、この PR で消すか、別にするか。#242 の範囲外である。次の確認先は、段3 の計画の範囲外の節。"
+  ],
+  "suggested_entry_points": [
+    { "path": "test-programs/README.md:7-28", "reason": "直す対象のすべて。図と箇条書きを、runner の読み方に合わせて書き直す。" },
+    { "path": "test-programs/runner.py:275-284", "reason": "README が挙げるべき制御ファイルの名前の正本。" },
+    { "path": "test-programs/runner.py:392-412", "reason": "`cli.txt` の置き換えと、既定のコマンドが `Test.zum` だけを読むこと。" },
+    { "path": "tools/refactoring/equivalence.py:69-85", "reason": "`cli.txt` を別のディレクトリで実行する道具。根の外を `$DIR` から指す理由。" }
+  ]
+}
