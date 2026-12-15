@@ -1,0 +1,240 @@
+#### 2026-12-15、コミット 8fe663e0、直す前の木 d19e4bc1、Linux x86_64、gcc (GCC) 12.2.0
+
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-none/zustral --column いまのコンパイラ
+ok    A01ForVariableNamedLikeFunction  出力 0 1 2
+ok    A02ForVariableCallsTheFunctionOfItsName  Type Error（8 行目）: The type Index is neither a function, method or function pointer, and cannot be called.
+ok    A03ForVariableNamedLikeConstant  出力 0 1 50
+ok    A04ForVariableNamedLikeRecord  出力 0 1
+ok    A05ForVariableNamedLikeUnion  出力 0 1
+ok    A06ForVariableNamedLikeUnionCase  出力 0 1
+ok    A07ForVariableNamedLikeTypeclass  出力 0 1
+ok    A08ForVariableNamedLikeTypeclassMethod  出力 0 1
+ok    A09CaseBindingRenamedLikeFunction  出力 3
+ok    A10CaseBindingNamedLikeFunction  出力 3 7
+ok    A11CaseBindingRenamedLikeConstant  出力 3 50
+ok    A12CaseBindingRenamedLikeRecord  出力 3
+ok    A13CaseBindingOfReferenceRenamedLikeFunction  出力 3
+ok    A14CaseBindingRenamedLikeTypeclassMethod  出力 3
+ok    B01LetNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    B02ForVariableNamedLikePervasiveFunction  出力 0 1
+ok    B03CaseBindingRenamedLikeImportNickname  出力 3
+ok    B04ForVariableAndCaseBindingWithFreeNames  出力 0 1 3
+ok    B05CaseBindingRenamedAwayFromSlotNamedLikeFunction  出力 3 7
+ok    C01ForBoundNotIndexAndVariableNamedLikeFunction  Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.
+ok    C02NestedForVariablesNamedLikeFunction  Generic Error（8 行目）: push_var: var with the name helper already exists
+ok    C03CaseBindingWrongSlotAndRenamedLikeFunction  Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).
+ok    C04CaseBindingWrongTypeAndRenamedLikeFunction  Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64
+ok    C05CaseOfNonUnionAndBindingRenamedLikeFunction  Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32
+ok    C06CaseBindingRenamedLikeFunctionAndVariableInScope  Generic Error（9 行目）: push_var: var with the name helper already exists
+ok    C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction  Type Error（10 行目）: Cannot cast to Int32 from Bool
+ok    C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond  Type Error（12 行目）: Cannot cast to Int32 from Bool
+ok    C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst  Type Error（8 行目）: Cannot cast to Int32 from Bool
+ok    D01LetValueOfWrongTypeAndNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    D02DestructureOfNonRecordAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 行目）: The variable helper collides with the name of a declaration.
+31 件のうち、一致 31 件、不一致 0 件（列: いまのコンパイラ）
+#### 終了コード 0
+
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case/zustral --column 直した後
+ok    A01ForVariableNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A02ForVariableCallsTheFunctionOfItsName  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A03ForVariableNamedLikeConstant  Generic Error（5 行目）: The variable limit collides with the name of a declaration.
+ok    A04ForVariableNamedLikeRecord  Generic Error（8 行目）: The variable Pair collides with the name of a declaration.
+ok    A05ForVariableNamedLikeUnion  Generic Error（8 行目）: The variable Color collides with the name of a declaration.
+ok    A06ForVariableNamedLikeUnionCase  Generic Error（8 行目）: The variable Red collides with the name of a declaration.
+ok    A07ForVariableNamedLikeTypeclass  Generic Error（7 行目）: The variable Shape collides with the name of a declaration.
+ok    A08ForVariableNamedLikeTypeclassMethod  Generic Error（7 行目）: The variable area collides with the name of a declaration.
+ok    A09CaseBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    A10CaseBindingNamedLikeFunction  Generic Error（8 行目）: The variable value collides with the name of a declaration.
+ok    A11CaseBindingRenamedLikeConstant  Generic Error（6 行目）: The variable limit collides with the name of a declaration.
+ok    A12CaseBindingRenamedLikeRecord  Generic Error（9 行目）: The variable Pair collides with the name of a declaration.
+ok    A13CaseBindingOfReferenceRenamedLikeFunction  Generic Error（9 行目）: The variable helper collides with the name of a declaration.
+ok    A14CaseBindingRenamedLikeTypeclassMethod  Generic Error（8 行目）: The variable area collides with the name of a declaration.
+ok    B01LetNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    B02ForVariableNamedLikePervasiveFunction  出力 0 1
+ok    B03CaseBindingRenamedLikeImportNickname  出力 3
+ok    B04ForVariableAndCaseBindingWithFreeNames  出力 0 1 3
+ok    B05CaseBindingRenamedAwayFromSlotNamedLikeFunction  出力 3 7
+ok    C01ForBoundNotIndexAndVariableNamedLikeFunction  Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.
+ok    C02NestedForVariablesNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    C03CaseBindingWrongSlotAndRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C04CaseBindingWrongTypeAndRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C05CaseOfNonUnionAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C06CaseBindingRenamedLikeFunctionAndVariableInScope  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst  Type Error（8 行目）: Cannot cast to Int32 from Bool
+ok    D01LetValueOfWrongTypeAndNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    D02DestructureOfNonRecordAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 行目）: The variable helper collides with the name of a declaration.
+31 件のうち、一致 31 件、不一致 0 件（列: 直した後）
+#### 終了コード 0
+
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-check-of-the-bindings-at-the-head-of-augment-when/zustral --column when の頭に置く形 --other-rows-as 直した後
+ok    A09CaseBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    A11CaseBindingRenamedLikeConstant  Generic Error（6 行目）: The variable limit collides with the name of a declaration.
+ok    A12CaseBindingRenamedLikeRecord  Generic Error（9 行目）: The variable Pair collides with the name of a declaration.
+ok    A13CaseBindingOfReferenceRenamedLikeFunction  Generic Error（9 行目）: The variable helper collides with the name of a declaration.
+ok    A14CaseBindingRenamedLikeTypeclassMethod  Generic Error（8 行目）: The variable area collides with the name of a declaration.
+ok    B05CaseBindingRenamedAwayFromSlotNamedLikeFunction  出力 3 7
+ok    C03CaseBindingWrongSlotAndRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C04CaseBindingWrongTypeAndRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C05CaseOfNonUnionAndBindingRenamedLikeFunction  Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32
+ok    C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction  Type Error（10 行目）: Cannot cast to Int32 from Bool
+ok    C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond  Type Error（12 行目）: Cannot cast to Int32 from Bool
+ok    A01ForVariableNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A02ForVariableCallsTheFunctionOfItsName  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A03ForVariableNamedLikeConstant  Generic Error（5 行目）: The variable limit collides with the name of a declaration.
+ok    A04ForVariableNamedLikeRecord  Generic Error（8 行目）: The variable Pair collides with the name of a declaration.
+ok    A05ForVariableNamedLikeUnion  Generic Error（8 行目）: The variable Color collides with the name of a declaration.
+ok    A06ForVariableNamedLikeUnionCase  Generic Error（8 行目）: The variable Red collides with the name of a declaration.
+ok    A07ForVariableNamedLikeTypeclass  Generic Error（7 行目）: The variable Shape collides with the name of a declaration.
+ok    A08ForVariableNamedLikeTypeclassMethod  Generic Error（7 行目）: The variable area collides with the name of a declaration.
+ok    A10CaseBindingNamedLikeFunction  Generic Error（8 行目）: The variable value collides with the name of a declaration.
+ok    B01LetNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    B02ForVariableNamedLikePervasiveFunction  出力 0 1
+ok    B03CaseBindingRenamedLikeImportNickname  出力 3
+ok    B04ForVariableAndCaseBindingWithFreeNames  出力 0 1 3
+ok    C01ForBoundNotIndexAndVariableNamedLikeFunction  Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.
+ok    C02NestedForVariablesNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    C06CaseBindingRenamedLikeFunctionAndVariableInScope  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst  Type Error（8 行目）: Cannot cast to Int32 from Bool
+ok    D01LetValueOfWrongTypeAndNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    D02DestructureOfNonRecordAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 行目）: The variable helper collides with the name of a declaration.
+31 件のうち、一致 31 件、不一致 0 件（列: when の頭に置く形）
+#### 終了コード 0
+
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-check-of-the-bindings-just-before-push-vars-in-augment-when/zustral --column push_vars の直前に置く形 --other-rows-as 直した後
+ok    A09CaseBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    A11CaseBindingRenamedLikeConstant  Generic Error（6 行目）: The variable limit collides with the name of a declaration.
+ok    A12CaseBindingRenamedLikeRecord  Generic Error（9 行目）: The variable Pair collides with the name of a declaration.
+ok    A13CaseBindingOfReferenceRenamedLikeFunction  Generic Error（9 行目）: The variable helper collides with the name of a declaration.
+ok    A14CaseBindingRenamedLikeTypeclassMethod  Generic Error（8 行目）: The variable area collides with the name of a declaration.
+ok    B05CaseBindingRenamedAwayFromSlotNamedLikeFunction  出力 3 7
+ok    C03CaseBindingWrongSlotAndRenamedLikeFunction  Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).
+ok    C04CaseBindingWrongTypeAndRenamedLikeFunction  Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64
+ok    C05CaseOfNonUnionAndBindingRenamedLikeFunction  Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32
+ok    C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction  Type Error（10 行目）: Cannot cast to Int32 from Bool
+ok    C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond  Type Error（12 行目）: Cannot cast to Int32 from Bool
+ok    A01ForVariableNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A02ForVariableCallsTheFunctionOfItsName  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A03ForVariableNamedLikeConstant  Generic Error（5 行目）: The variable limit collides with the name of a declaration.
+ok    A04ForVariableNamedLikeRecord  Generic Error（8 行目）: The variable Pair collides with the name of a declaration.
+ok    A05ForVariableNamedLikeUnion  Generic Error（8 行目）: The variable Color collides with the name of a declaration.
+ok    A06ForVariableNamedLikeUnionCase  Generic Error（8 行目）: The variable Red collides with the name of a declaration.
+ok    A07ForVariableNamedLikeTypeclass  Generic Error（7 行目）: The variable Shape collides with the name of a declaration.
+ok    A08ForVariableNamedLikeTypeclassMethod  Generic Error（7 行目）: The variable area collides with the name of a declaration.
+ok    A10CaseBindingNamedLikeFunction  Generic Error（8 行目）: The variable value collides with the name of a declaration.
+ok    B01LetNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    B02ForVariableNamedLikePervasiveFunction  出力 0 1
+ok    B03CaseBindingRenamedLikeImportNickname  出力 3
+ok    B04ForVariableAndCaseBindingWithFreeNames  出力 0 1 3
+ok    C01ForBoundNotIndexAndVariableNamedLikeFunction  Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.
+ok    C02NestedForVariablesNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    C06CaseBindingRenamedLikeFunctionAndVariableInScope  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst  Type Error（8 行目）: Cannot cast to Int32 from Bool
+ok    D01LetValueOfWrongTypeAndNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    D02DestructureOfNonRecordAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 行目）: The variable helper collides with the name of a declaration.
+31 件のうち、一致 31 件、不一致 0 件（列: push_vars の直前に置く形）
+#### 終了コード 0
+
+#### python3 docs/issues/20261215/issue-245/observations/check-the-tables-of-observations-of-the-plan.py --compiler /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding/zustral --column slot の名前を検査する形 --other-rows-as 直した後
+ok    A09CaseBindingRenamedLikeFunction  出力 3
+ok    A11CaseBindingRenamedLikeConstant  出力 3 50
+ok    A12CaseBindingRenamedLikeRecord  出力 3
+ok    A13CaseBindingOfReferenceRenamedLikeFunction  出力 3
+ok    A14CaseBindingRenamedLikeTypeclassMethod  出力 3
+ok    B05CaseBindingRenamedAwayFromSlotNamedLikeFunction  Generic Error（8 行目）: The variable value collides with the name of a declaration.
+ok    C03CaseBindingWrongSlotAndRenamedLikeFunction  Type Error（8 行目）: The set of slots (valu) in the case statement doesn't match the set of slots in the union definition (value).
+ok    C04CaseBindingWrongTypeAndRenamedLikeFunction  Type Error（8 行目）: The slot helper should have type Int32 but is declared to have type Int64
+ok    C05CaseOfNonUnionAndBindingRenamedLikeFunction  Type Error（8 行目）: The type for the expression in a case statement must be a union or a reference to a union, but I got Int32
+ok    C07ErrorInBodyOfEarlierWhenAndLaterBindingRenamedLikeFunction  Type Error（10 行目）: Cannot cast to Int32 from Bool
+ok    C08BindingRenamedLikeFunctionInFirstWhenAndErrorInBodyOfSecond  Type Error（12 行目）: Cannot cast to Int32 from Bool
+ok    A01ForVariableNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A02ForVariableCallsTheFunctionOfItsName  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    A03ForVariableNamedLikeConstant  Generic Error（5 行目）: The variable limit collides with the name of a declaration.
+ok    A04ForVariableNamedLikeRecord  Generic Error（8 行目）: The variable Pair collides with the name of a declaration.
+ok    A05ForVariableNamedLikeUnion  Generic Error（8 行目）: The variable Color collides with the name of a declaration.
+ok    A06ForVariableNamedLikeUnionCase  Generic Error（8 行目）: The variable Red collides with the name of a declaration.
+ok    A07ForVariableNamedLikeTypeclass  Generic Error（7 行目）: The variable Shape collides with the name of a declaration.
+ok    A08ForVariableNamedLikeTypeclassMethod  Generic Error（7 行目）: The variable area collides with the name of a declaration.
+ok    A10CaseBindingNamedLikeFunction  Generic Error（8 行目）: The variable value collides with the name of a declaration.
+ok    B01LetNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    B02ForVariableNamedLikePervasiveFunction  出力 0 1
+ok    B03CaseBindingRenamedLikeImportNickname  出力 3
+ok    B04ForVariableAndCaseBindingWithFreeNames  出力 0 1 3
+ok    C01ForBoundNotIndexAndVariableNamedLikeFunction  Type Error（7 行目）: The initial bound of a for loop has the type Bool, but it must have the type Index.
+ok    C02NestedForVariablesNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    C06CaseBindingRenamedLikeFunctionAndVariableInScope  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    C09TypeErrorsInTheBodiesOfBothWhensReportTheOneOfTheCaseDeclaredFirst  Type Error（8 行目）: Cannot cast to Int32 from Bool
+ok    D01LetValueOfWrongTypeAndNamedLikeFunction  Generic Error（7 行目）: The variable helper collides with the name of a declaration.
+ok    D02DestructureOfNonRecordAndBindingRenamedLikeFunction  Generic Error（8 行目）: The variable helper collides with the name of a declaration.
+ok    D03DestructureWrongSlotAndBindingRenamedLikeFunction  Generic Error（12 行目）: The variable helper collides with the name of a declaration.
+31 件のうち、一致 31 件、不一致 0 件（列: slot の名前を検査する形）
+#### 終了コード 0
+
+#### compare_every_program
+programs 3172, differing 2
+DIFFERS suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit out.c stderr
+DIFFERS typecheck/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side: exit stderr
+#### 終了コード 0
+
+#### make -C /tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case test
+make: Entering directory '/tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
+dune runtest --root .
+.
+Ran: 1 tests in: 0.02 seconds.
+OK
+.
+Ran: 1 tests in: 0.12 seconds.
+OK
+.
+Ran: 1 tests in: 0.12 seconds.
+OK
+....
+Ran: 4 tests in: 0.15 seconds.
+OK
+...
+Ran: 3 tests in: 0.11 seconds.
+OK
+...
+Ran: 3 tests in: 0.12 seconds.
+OK
+...
+Ran: 3 tests in: 0.14 seconds.
+OK
+.
+Ran: 1 tests in: 0.13 seconds.
+OK
+.......
+Ran: 7 tests in: 0.23 seconds.
+OK
+....
+Ran: 4 tests in: 0.24 seconds.
+OK
+....
+Ran: 4 tests in: 0.48 seconds.
+OK
+.....................
+Ran: 21 tests in: 0.36 seconds.
+OK
+.......
+Ran: 7 tests in: 0.22 seconds.
+OK
+............................
+Ran: 28 tests in: 0.46 seconds.
+OK
+............
+Ran: 12 tests in: 0.26 seconds.
+OK
+.......
+Ran: 7 tests in: 0.62 seconds.
+OK
+..
+Ran: 2 tests in: 5.88 seconds.
+OK
+make: Leaving directory '/tmp/nix-shell-9726-1675459952/tmp.wCaNNfE0EA/tree-the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case'
+#### 終了コード 0
+

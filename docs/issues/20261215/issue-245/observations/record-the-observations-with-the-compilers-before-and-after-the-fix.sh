@@ -30,7 +30,8 @@ columns_and_trees=(
   "slot の名前を検査する形:a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding"
 )
 
-changed=$(git status --short | grep -v " $record\$")
+# The records of the observations may change; nothing else may.
+changed=$(git status --short | grep -v " $here/recorded-[a-z-]*\.txt\$")
 if [ -n "$changed" ]; then
   echo "変更のある木では記録しない:" >&2
   echo "$changed" >&2

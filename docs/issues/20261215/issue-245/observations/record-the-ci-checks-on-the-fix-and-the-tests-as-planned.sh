@@ -23,7 +23,8 @@ patches=(
   "$here/variants-tried-before-the-plan/the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch"
 )
 
-changed=$(git status --short | grep -v " $record\$")
+# The records of the observations may change; nothing else may.
+changed=$(git status --short | grep -v " $here/recorded-[a-z-]*\.txt\$")
 if [ -n "$changed" ]; then
   echo "変更のある木では記録しない:" >&2
   echo "$changed" >&2
