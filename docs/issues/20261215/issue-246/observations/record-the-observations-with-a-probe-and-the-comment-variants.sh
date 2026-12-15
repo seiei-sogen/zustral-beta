@@ -4,13 +4,14 @@
 # 使い方（リポジトリのルートで、nix-shell の外で）:
 #   docs/issues/20261215/issue-246/observations/record-the-observations-with-a-probe-and-the-comment-variants.sh
 #
-# 直す前のコミット（d19e4bc1）の木を、一時ディレクトリに3つ取り出して、コンパイラを作る。
+# 直す前のコミット（d19e4bc1）の木を、一時ディレクトリに4つ取り出す。コンパイラは、variant-a のほかの3つで作る。
 #   base          そのまま。表の「C の行」と、比べる元にする。
 #   probe         探りのパッチを当てる。表の「探りの記録」と、スイートの数え上げに使う。
+#   variant-a     句を消すだけの案（only-the-clause-...）を当てる。計測値を比べるためだけに使う。
 #   variant-b     計画のコメント（the-comment-names-the-assignment-...）を当てる。比べる先にする。
 # base と variant-b のコンパイラで、リポジトリのすべてのプログラムを比べる（equivalence.py）。
 # コメントの2つの案の木で、計測値を記録と比べる（measure.sh）。
-# 全部で 20 分ほどかかる。コミットした後の、変更のない木でだけ実行できる。
+# コンパイラを3回ビルドするので、長くかかる。コミットした後の、変更のない木でだけ実行できる。
 set -uo pipefail
 cd "$(dirname "$0")/../../../../.."
 repository=$(pwd)

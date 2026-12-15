@@ -28,7 +28,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 PLAN = HERE.parent / "implementation-plan.adoc"
 PROGRAMS = HERE / "programs"
 ANCHOR_OF_THE_TABLE = "[#table-of-observations"
-GENERATED_NAME = re.compile(r"\b(_t|mono_|decl_|meth_)\d+\b")
+GENERATED_NAME = re.compile(r"\b(_t|mono_)\d+\b")
 NUMBER_LITERAL = re.compile(r"\b\d+\b")
 
 
