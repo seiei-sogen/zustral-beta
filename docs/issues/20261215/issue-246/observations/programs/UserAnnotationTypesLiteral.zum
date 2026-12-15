@@ -1,0 +1,6 @@
+module body UserAnnotationTypesLiteral is
+    function main(): ExitCode is
+        printLn(300 : Nat16);
+        return ExitSuccess();
+    end;
+end module body.

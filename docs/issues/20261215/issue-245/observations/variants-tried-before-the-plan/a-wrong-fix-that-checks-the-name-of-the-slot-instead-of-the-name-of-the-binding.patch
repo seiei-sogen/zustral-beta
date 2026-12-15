@@ -1,0 +1,20 @@
+diff --git a/lib/TypingPass.ml b/lib/TypingPass.ml
+index d1e49b6..e92b913 100644
+--- a/lib/TypingPass.ml
++++ b/lib/TypingPass.ml
+@@ -405,6 +405,7 @@ and augment_while (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
+ and augment_for (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (name: identifier) (initial: aexpr) (final: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
+   let ctx = stmt_at ctx span in
+   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
++  let _ = check_var_doesnt_collide_with_decl ctx name in
+   (* Both bounds are temporaries of the type Index (augment_let_loop_bound). *)
+   (let i' = infer_expr place module_name env rm typarams lexenv initial
+       and f' = infer_expr place module_name env rm typarams lexenv final in
+@@ -568,6 +569,7 @@ and augment_case (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span
+      3. Ensure the set of case names in the case statement equals the set of cases in the union definition.
+      4. Iterate over the cases, and ensure the bindings are correct.
+    *)
++  let _ = List.iter (fun (AbstractWhen (_, bindings, _)) -> List.iter (fun (Stages.Ast.QBinding { name; _ }) -> check_var_doesnt_collide_with_decl ctx name) bindings) whens in
+   (let expr' = infer_expr place module_name env rm typarams lexenv expr in
+       let ty = get_type place expr' in
+       let ty, mode =

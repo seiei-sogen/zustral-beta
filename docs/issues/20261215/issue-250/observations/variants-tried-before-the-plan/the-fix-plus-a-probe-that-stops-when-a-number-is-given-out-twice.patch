@@ -1,0 +1,27 @@
+--- a/lib/DesugarBorrows.ml
++++ b/lib/DesugarBorrows.ml
+@@ -16,15 +16,17 @@
+ type acc_rec = { original: qident; rename: qident; mode: borrow_stmt_kind }
+ type acc = acc_rec list
+ 
++let numbers_given_out: (int, unit) Hashtbl.t = Hashtbl.create 64
++
++(* The name starts with `_`, which no name the user writes does (issue #250). *)
+ let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
+-  let a = source_module_name original
+-  and b = original_name original
+-  and c = local_name original in
+   let (fresh_id, supply) = Supply.next_borrow_rename supply in
+-  let id = string_of_int fresh_id in
+-  let b = make_ident ((ident_string b) ^ "_tmp_ref" ^ id) in
+-  let c = make_ident ((ident_string c) ^ "_tmp_ref" ^ id) in
+-  (make_qident (a, b, c), supply)
++  (* Probe: a number given out twice in one compilation stops it. *)
++  if Hashtbl.mem numbers_given_out fresh_id then
++    Error.internal_err Error.NoSpan ("probe: the number of an anonymous borrow is given out twice: " ^ string_of_int fresh_id);
++  Hashtbl.add numbers_given_out fresh_id ();
++  let rename = make_ident ("_tmp_ref" ^ string_of_int fresh_id) in
++  (make_qident (source_module_name original, rename, rename), supply)
+ 
+ let make_mode (mode: borrowing_mode): borrow_stmt_kind =
+   match mode with

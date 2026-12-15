@@ -1,0 +1,13 @@
+module body A04ForVariableNamedLikeRecord is
+    record Pair: Free is
+        left: Int32;
+        right: Int32;
+    end;
+
+    function main(): ExitCode is
+        for Pair from 0 to 1 do
+            printLn(Pair);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

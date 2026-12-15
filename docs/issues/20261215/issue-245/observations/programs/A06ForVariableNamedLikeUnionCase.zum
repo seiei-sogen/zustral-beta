@@ -1,0 +1,13 @@
+module body A06ForVariableNamedLikeUnionCase is
+    union Color: Free is
+        case Red;
+        case Blue;
+    end;
+
+    function main(): ExitCode is
+        for Red from 0 to 1 do
+            printLn(Red);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

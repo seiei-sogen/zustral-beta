@@ -1,0 +1,32 @@
+# 2026-12-15、この機械で初めて、試作の shell.nix に --arg withClang16ForChecksThatCompileCWithClang true を付けて nix-shell に入ったときの出力（time を付けた）。一度きりの記録で、再実行すると取得の行は出ない。
+these 9 paths will be fetched (151.6 MiB download, 1.2 GiB unpacked):
+  /nix/store/yhw6xjfl2x44nkhn1628nk2q2bgzhb8x-binutils-wrapper-2.40
+  /nix/store/hd2nbv87wmcq0l0xcvgm18dhdz0d61dg-clang-16.0.1
+  /nix/store/6jyc26mfzpv3k556mwz7ssj6r77zwz05-clang-16.0.1-lib
+  /nix/store/9k6s3zmhj2pvkg8a5s8n7d2sbpffv8hv-clang-wrapper-16.0.1
+  /nix/store/gjaplyizrcjjprhgl9pcfp1inmrdn290-compiler-rt-libc-16.0.1
+  /nix/store/l4mfdpx5d4ybn6ki1gjhlcmz6hv5p6kh-compiler-rt-libc-16.0.1-dev
+  /nix/store/hh1l75s66jqfj96g024qdpv83rzylji4-expand-response-params
+  /nix/store/hx7dy0y08w1kqpm7h85n9m4p67kk28f1-libxml2-2.10.4
+  /nix/store/zrmiih5m9yynr2kf72qw8hzaxr9hyymb-llvm-16.0.1-lib
+copying path '/nix/store/hh1l75s66jqfj96g024qdpv83rzylji4-expand-response-params' from 'https://cache.nixos.org'...
+copying path '/nix/store/hx7dy0y08w1kqpm7h85n9m4p67kk28f1-libxml2-2.10.4' from 'https://cache.nixos.org'...
+copying path '/nix/store/gjaplyizrcjjprhgl9pcfp1inmrdn290-compiler-rt-libc-16.0.1' from 'https://cache.nixos.org'...
+copying path '/nix/store/yhw6xjfl2x44nkhn1628nk2q2bgzhb8x-binutils-wrapper-2.40' from 'https://cache.nixos.org'...
+copying path '/nix/store/zrmiih5m9yynr2kf72qw8hzaxr9hyymb-llvm-16.0.1-lib' from 'https://cache.nixos.org'...
+copying path '/nix/store/l4mfdpx5d4ybn6ki1gjhlcmz6hv5p6kh-compiler-rt-libc-16.0.1-dev' from 'https://cache.nixos.org'...
+copying path '/nix/store/6jyc26mfzpv3k556mwz7ssj6r77zwz05-clang-16.0.1-lib' from 'https://cache.nixos.org'...
+copying path '/nix/store/hd2nbv87wmcq0l0xcvgm18dhdz0d61dg-clang-16.0.1' from 'https://cache.nixos.org'...
+copying path '/nix/store/9k6s3zmhj2pvkg8a5s8n7d2sbpffv8hv-clang-wrapper-16.0.1' from 'https://cache.nixos.org'...
+CC=gcc
+CXX=g++
+/nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/cc
+/nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/gcc
+/nix/store/9k6s3zmhj2pvkg8a5s8n7d2sbpffv8hv-clang-wrapper-16.0.1/bin/clang
+gcc (GCC) 12.2.0
+gcc (GCC) 12.2.0
+clang version 16.0.1
+
+real	0m14.795s
+user	0m10.014s
+sys	0m1.153s

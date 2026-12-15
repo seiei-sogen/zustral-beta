@@ -1,0 +1,16 @@
+diff --git a/lib/LinearityCheck.ml b/lib/LinearityCheck.ml
+index 61070321..ac3b055e 100644
+--- a/lib/LinearityCheck.ml
++++ b/lib/LinearityCheck.ml
+@@ -568,9 +568,8 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
+      let tbl: state_tbl = check_expr place tbl final in
+      (* A `TFor` carries no type for its variable. The type checker gives it
+         the type Index (TypingPass.augment_for). *)
+-     let tbl: state_tbl = add_entry place tbl name index_type in
+-     let tbl: state_tbl = check_loop_body place tbl body in
+-     remove_entry place tbl name
++     ignore (name, index_type, add_entry, remove_entry);
++     check_loop_body place tbl body
+   | TBorrow { original; mode; body; rename; ref_type; span; _ } ->
+      let place: place = place_inside place span in
+      let state_before_borrow: var_state = get_state place tbl original in

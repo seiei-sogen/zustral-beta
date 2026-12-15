@@ -1,0 +1,13 @@
+--- a/lib/DesugarBorrows.ml
++++ b/lib/DesugarBorrows.ml
+@@ -22,8 +22,8 @@
+   and c = local_name original in
+   let (fresh_id, supply) = Supply.next_borrow_rename supply in
+   let id = string_of_int fresh_id in
+-  let b = make_ident ((ident_string b) ^ "_tmp_ref" ^ id) in
+-  let c = make_ident ((ident_string c) ^ "_tmp_ref" ^ id) in
++  let b = make_ident ("_tmp_ref" ^ id ^ "_" ^ (ident_string b)) in
++  let c = make_ident ("_tmp_ref" ^ id ^ "_" ^ (ident_string c)) in
+   (make_qident (a, b, c), supply)
+ 
+ let make_mode (mode: borrowing_mode): borrow_stmt_kind =

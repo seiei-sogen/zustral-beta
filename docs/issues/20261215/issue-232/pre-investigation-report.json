@@ -1,0 +1,723 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #232: Standard.Order の関数 equal と Standard.Equality のメソッド equal は、同じモジュールに取り込めない",
+    "generated_at": "2026-12-15T11:42:53Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-232",
+    "git_ref": "pipe-20261215/issue-232 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe（master の d19e4bc1 と同じ）",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "2つの equal は、どこで宣言され、どこから取り込まれ、どこで使われるか。名前がぶつかると、コンパイラのどこで断るか。直すと変更が届く所（標準ライブラリ、そのテスト、スイート、examples、CI の検査、記録の生成スクリプト、文書）はどこか。直す場所を決めるために選んだ。読み取り専用で、自分で読んだ（この段は1つのエージェントが行った）。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "2つの equal は、誰がいつ入れたか。名前の重なりは、わざと選ばれたものか。どちらの名前を変えるかは、決まっているか。直す名前の選び方が、所有者の判断を要するかを決めるために選んだ。"
+      }
+    ],
+    "omitted": "examples/ の 12 個の Makefile（どれも Equality と Order を STDLIB に入れてコンパイルするが、equal を取り込まない）は、代表として examples/greet/Makefile だけを挙げた。tools/refactoring/ の検査のうち、標準ライブラリを読まない measure.sh、coverage.sh の計測対象以外の細部、id-makers.py などは省いた。"
+  },
+  "problem": {
+    "summary": "Standard.Order は TotalOrder の汎用の関数 equal を、Standard.Equality は型クラス Equality のメソッド equal を公開する。1つのモジュールが両方を同じ名前で取り込むと、取り込みの解決が DoubleImport（Colliding imports）で断る。issue は、2つのモジュールの公開する名前がぶつからないようにすることを求め、どちらの名前を変えるかは決めていない。",
+    "scope": "含めた範囲は、標準ライブラリの Equality と Order（src と test）、取り込みの解決（lib/ImportResolution.ml）とエラーの文面、2つのモジュールをコンパイルするスイート 125 と 126、examples の Makefile、CI の検査（stdlib のビルドとテスト、base との等価性、カバレッジ）、issue #44 の記録と生成スクリプト、README の行である。外した範囲は、取り込みの規則そのものを変える案（同じ名前の取り込みを許す、多重定義）の実装の詳細と、Decimal のインスタンス（docs/decimal.md の範囲）である。"
+  },
+  "related_files": [
+    {
+      "path": "standard/src/Order.zui",
+      "relevance": "high",
+      "role": "関数 equal を公開する。名前を変えるならここが宣言である。",
+      "key_symbols": [
+        {
+          "name": "equal",
+          "kind": "function",
+          "location": "standard/src/Order.zui:47-48",
+          "note": "generic [T: Type(TotalOrder), R: Region, S: Region] function equal(a: &[T, R], b: &[T, S]): Bool"
+        },
+        {
+          "name": "TotalOrder",
+          "kind": "typeclass",
+          "location": "standard/src/Order.zui:42-45",
+          "note": "method compare(a, b): Ordering"
+        }
+      ]
+    },
+    {
+      "path": "standard/src/Order.zum",
+      "relevance": "high",
+      "role": "関数 equal の本体。compare が Equal を返すかを見る。",
+      "key_symbols": [
+        {
+          "name": "equal",
+          "kind": "function",
+          "location": "standard/src/Order.zum:9-19",
+          "note": "case compare(a, b) of when Equal は true、ほかは false"
+        }
+      ]
+    },
+    {
+      "path": "standard/src/Equality.zui",
+      "relevance": "high",
+      "role": "型クラス Equality のメソッド equal を公開する。こちらの名前を変える案では、ここと 12 個のインスタンスが変わる。",
+      "key_symbols": [
+        {
+          "name": "Equality.equal",
+          "kind": "method",
+          "location": "standard/src/Equality.zui:25-28",
+          "note": "typeclass Equality(T: Type) の method equal(a: &[T, R], b: &[T, S]): Bool"
+        },
+        {
+          "name": "instance Equality(...)",
+          "kind": "instance",
+          "location": "standard/src/Equality.zui:48-59",
+          "note": "Unit、Bool、整数型 10 個のインスタンス"
+        }
+      ]
+    },
+    {
+      "path": "standard/src/Equality.zum",
+      "relevance": "medium",
+      "role": "Equality のインスタンスの本体。メソッドの名前を変える案だけで変わる。",
+      "key_symbols": [
+        {
+          "name": "instance Equality(Unit)",
+          "kind": "instance",
+          "location": "standard/src/Equality.zum:93-98",
+          "note": "最初のインスタンス。164 行目まで同じ形が続く"
+        }
+      ]
+    },
+    {
+      "path": "standard/test/Order.zum",
+      "relevance": "high",
+      "role": "Order の equal を取り込み、TotalOrder の型ごとに呼ぶテスト。Equality を取り込んでいない。",
+      "key_symbols": [
+        {
+          "name": "import Standard.Order (... equal)",
+          "kind": "import",
+          "location": "standard/test/Order.zum:8-21",
+          "note": "20 行目で equal を取り込む"
+        },
+        {
+          "name": "assertTotalOrderOfSmallAndLargeValue",
+          "kind": "function",
+          "location": "standard/test/Order.zum:52-60",
+          "note": "57-58 行目で equal を呼ぶ"
+        }
+      ]
+    },
+    {
+      "path": "standard/test/Equality.zum",
+      "relevance": "high",
+      "role": "Equality の equal を取り込んで呼ぶテスト。Order を取り込んでいない。",
+      "key_symbols": [
+        {
+          "name": "import Standard.Equality (... equal)",
+          "kind": "import",
+          "location": "standard/test/Equality.zum:8-13",
+          "note": "12 行目で equal を取り込む"
+        },
+        {
+          "name": "assertEqualityOfTwoDifferentValues",
+          "kind": "function",
+          "location": "standard/test/Equality.zum:37-42",
+          "note": "39-40 行目で equal を呼ぶ。26 行目でも Unit について呼ぶ"
+        }
+      ]
+    },
+    {
+      "path": "lib/ImportResolution.ml",
+      "relevance": "medium",
+      "role": "取り込みの解決。同じ呼び名（nickname）が既に取り込まれていれば DoubleImport で断る。宣言の種類（関数かメソッドか）を区別しない。",
+      "key_symbols": [
+        {
+          "name": "resolve_import",
+          "kind": "function",
+          "location": "lib/ImportResolution.ml:47-69",
+          "note": "55 行目で get_symbol imports nickname が Some なら DoubleImport"
+        }
+      ]
+    },
+    {
+      "path": "lib/DeclarationErrors.ml",
+      "relevance": "low",
+      "role": "DoubleImport の文面。as で別の名前を付けることを勧める。",
+      "key_symbols": [
+        {
+          "name": "DoubleImport",
+          "kind": "error constructor",
+          "location": "lib/DeclarationErrors.ml:465-474",
+          "note": "Colliding imports: a declaration with name ... has already been imported. Consider giving it a different nickname using as."
+        }
+      ]
+    },
+    {
+      "path": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py",
+      "relevance": "high",
+      "role": "issue #44 で、Equality と Order の src と test の6つのファイルを丸ごと書き出したスクリプト。名前を変えると、このスクリプトの出力が木と食い違う。",
+      "key_symbols": [
+        {
+          "name": "order_zui",
+          "kind": "function",
+          "location": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:110",
+          "note": "function equal の宣言を書く"
+        },
+        {
+          "name": "order_zum",
+          "kind": "function",
+          "location": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:122",
+          "note": "function equal の本体を書く"
+        },
+        {
+          "name": "order_test",
+          "kind": "function",
+          "location": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:244",
+          "note": "取り込みの equal。281-282 行目で呼ぶ"
+        },
+        {
+          "name": "equality_test",
+          "kind": "function",
+          "location": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:185",
+          "note": "取り込みの equal。199、212-213 行目で呼ぶ"
+        },
+        {
+          "name": "docstring",
+          "kind": "comment",
+          "location": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:1-3",
+          "note": "6つのファイルを丸ごと置き換える。手で直したら、先にスクリプトへ移すこと、と書いている"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum",
+      "relevance": "medium",
+      "role": "Standard.Equality から equal を取り込む、唯一のスイートのテスト（Float64 が Equality を満たさないことを断る）。Equality のメソッド名を変える案では、取り込みと呼び出しが変わる。",
+      "key_symbols": [
+        {
+          "name": "import Standard.Equality (Equality, equal)",
+          "kind": "import",
+          "location": "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum:1-4",
+          "note": "9 行目で equal を呼ぶ"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/README.md",
+      "relevance": "low",
+      "role": "このテストと隣（126）だけが 030-type-errors で standard/src をコンパイルする、と書いている。同じ組で standard/src をコンパイルするテストを足すと、この文が古くなる。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/Test.zum",
+      "relevance": "low",
+      "role": "Standard.Order から compare などを取り込むスイートのテスト。equal は取り込まないので、Order の equal の名前を変えても変わらない。",
+      "key_symbols": [
+        {
+          "name": "import Standard.Order",
+          "kind": "import",
+          "location": "test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/Test.zum:1-8",
+          "note": "equal を含まない"
+        }
+      ]
+    },
+    {
+      "path": "test-programs/suites/031-declaration-errors/016-double-import/Test.zum",
+      "relevance": "low",
+      "role": "DoubleImport を固定するスイートのテスト（Pervasive の Option を2回取り込む）。取り込みの規則を変えない限り、変わらない。",
+      "key_symbols": []
+    },
+    {
+      "path": "standard/Makefile",
+      "relevance": "low",
+      "role": "標準ライブラリとそのテストを1つのプログラムにコンパイルするモジュールの一覧。CI の stdlib のビルドとテストは、これを使う。",
+      "key_symbols": [
+        {
+          "name": "MODULES",
+          "kind": "config",
+          "location": "standard/Makefile:1-22",
+          "note": "src/Equality と src/Order、test/Equality と test/Order を含む"
+        }
+      ]
+    },
+    {
+      "path": "examples/greet/Makefile",
+      "relevance": "low",
+      "role": "examples の 12 個の Makefile の代表。STDLIB に Equality と Order を入れてコンパイルするが、equal を取り込まない。生成する C が変わるだけである。",
+      "key_symbols": [
+        {
+          "name": "STDLIB",
+          "kind": "config",
+          "location": "examples/greet/Makefile:1-5",
+          "note": "4-5 行目が Equality と Order"
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "relevance": "low",
+      "role": "「次にやること」に #232 の行がある。この行は調整役が統合のときに直す（この実行の決まり）。",
+      "key_symbols": [
+        {
+          "name": "#232 の行",
+          "kind": "doc",
+          "location": "README.md:120",
+          "note": "標準ライブラリ: #232"
+        }
+      ]
+    },
+    {
+      "path": "docs/issues/20261201/issue-44/fix-plan.adoc",
+      "relevance": "low",
+      "role": "issue #44 の計画。名前の重なりを範囲外に置き、issue #232 にしたと書く。",
+      "key_symbols": [
+        {
+          "name": "範囲外",
+          "kind": "doc",
+          "location": "docs/issues/20261201/issue-44/fix-plan.adoc:76",
+          "note": "前からある、と書く"
+        },
+        {
+          "name": "セルフレビュー",
+          "kind": "doc",
+          "location": "docs/issues/20261201/issue-44/fix-plan.adoc:111",
+          "note": "issue #232 にした"
+        }
+      ]
+    },
+    {
+      "path": "docs/decimal.md",
+      "relevance": "low",
+      "role": "Decimal の Equality と Order のインスタンスは、後で決めると書く。Decimal に両方のインスタンスが付けば、同じ重なりに当たる利用者が増える。",
+      "key_symbols": [
+        {
+          "name": "stdlib のインスタンス",
+          "kind": "doc",
+          "location": "docs/decimal.md:545",
+          "note": "Decimal のインスタンスは #61 と一緒に決める"
+        }
+      ]
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "Standard.Order",
+      "path": "standard/src/Order.zui",
+      "responsibility": "Ordering、PartialOrdering、PartialOrder、TotalOrder と、TotalOrder の上の汎用の関数 equal を公開する。組み込みの Bool と整数型に TotalOrder を、浮動小数点型に PartialOrder だけを与える。",
+      "collaborators": [
+        "standard/src/Order.zum",
+        "standard/test/Order.zum"
+      ]
+    },
+    {
+      "component": "Standard.Equality",
+      "path": "standard/src/Equality.zui",
+      "responsibility": "PartialEquality（メソッド partialEq）と Equality（メソッド equal）を公開する。Unit、Bool、整数型に Equality を、浮動小数点型に PartialEquality だけを与える。",
+      "collaborators": [
+        "standard/src/Equality.zum",
+        "standard/test/Equality.zum",
+        "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum"
+      ]
+    },
+    {
+      "component": "取り込みの解決",
+      "path": "lib/ImportResolution.ml",
+      "responsibility": "import の各名前を、呼び名（as の名前、なければ元の名前）で取り込みの表に入れる。同じ呼び名が既にあれば DoubleImport で断る。宣言の種類は見ない。",
+      "collaborators": [
+        "lib/DeclarationErrors.ml",
+        "lib/Imports.ml"
+      ]
+    },
+    {
+      "component": "issue #44 の生成スクリプト",
+      "path": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py",
+      "responsibility": "Equality と Order の src と test の6つのファイルを丸ごと書き出す。issue #44 の記録として docs/issues に置かれ、CI からは呼ばれない。",
+      "collaborators": [
+        "standard/src/Order.zui",
+        "standard/src/Order.zum",
+        "standard/test/Order.zum",
+        "standard/test/Equality.zum"
+      ]
+    }
+  ],
+  "how": {
+    "overview": "2つの equal は、どちらも呼び名 equal で公開される。1つのモジュールが import Standard.Order (equal) と import Standard.Equality (equal) を書くと、2つ目の取り込みで resolve_import が、呼び名 equal が既に表にあることを見て DoubleImport を出す。as で別の呼び名を付ければ通る（issue の本文が、issue #44 のレビューで実行して確かめたと書く。この段では実行していない）。いまの木では、両方を取り込むモジュールは1つもない。standard/test/Order.zum は Order だけ、standard/test/Equality.zum とスイート 125 は Equality だけを取り込む。",
+    "key_concepts": [
+      {
+        "name": "呼び名（nickname）",
+        "meaning": "import の各名前を、取り込んだモジュールの中で呼ぶ名前。as があればその名前、なければ元の名前。取り込みの表は呼び名で引く。",
+        "evidence": "lib/ImportResolution.ml:32-35"
+      },
+      {
+        "name": "DoubleImport",
+        "meaning": "同じ呼び名を2回取り込んだときの宣言のエラー。関数とメソッドの区別をしない。",
+        "evidence": "lib/ImportResolution.ml:55"
+      },
+      {
+        "name": "Order の equal と Equality の equal の意味の違い",
+        "meaning": "Order の equal は TotalOrder を要求する汎用の関数で、compare が Equal を返すかを見る。Equality の equal は型クラス Equality のメソッドで、インスタンスごとに書く。組み込みの型では、TotalOrder を持つ型（Bool と整数型 10 個）と Equality を持つ型（Unit と、Bool と整数型 10 個）が重なる。",
+        "evidence": "standard/src/Order.zum:9-19"
+      }
+    ],
+    "flows": [
+      {
+        "trigger": "利用者のモジュールが import Standard.Order (compare, equal); import Standard.Equality (equal); を書く",
+        "steps": [
+          {
+            "location": "lib/ImportResolution.ml:38-45",
+            "symbol": "flatten_imports",
+            "action": "import の一覧を、ImportDecl（span、モジュール名、名前、呼び名）の並びに平らにする。"
+          },
+          {
+            "location": "lib/ImportResolution.ml:71-76",
+            "symbol": "resolve'",
+            "action": "ImportDecl を順に resolve_import に渡し、取り込みの表を積む。"
+          },
+          {
+            "location": "lib/ImportResolution.ml:51-53",
+            "symbol": "resolve_import",
+            "action": "モジュールの宣言を名前で引き、公開されているかを見る。"
+          },
+          {
+            "location": "lib/ImportResolution.ml:54-55",
+            "symbol": "resolve_import",
+            "action": "呼び名 equal が既に表にあるので、DoubleImport equal を出して止まる。"
+          },
+          {
+            "location": "lib/DeclarationErrors.ml:465-474",
+            "symbol": "DoubleImport",
+            "action": "Colliding imports の文面と、as で別の名前を付ける勧めを出す。"
+          }
+        ],
+        "result": "コンパイルが宣言のエラーで止まる。"
+      }
+    ],
+    "gotchas": [
+      {
+        "description": "issue #44 の生成スクリプトは、6つのファイルを丸ごと置き換える。名前を変えて生成スクリプトを直さないと、後でスクリプトを実行し直した人が、変更を消す。スクリプトを直すか、記録として古いまま残すかを、計画で決める必要がある。",
+        "evidence": [
+          "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:1-3",
+          "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:308-314"
+        ]
+      },
+      {
+        "description": "名前を変えるだけでは、両方を同じモジュールに取り込めることを確かめるテストがない。いまの木で両方を取り込むモジュールはない。テストを足すなら、standard/test のどれかに両方を取り込ませるか、スイートに Equality と Order の両方をコンパイルする cli.txt のテストを足す必要がある。",
+        "evidence": [
+          "standard/test/Order.zum:8-21",
+          "standard/test/Equality.zum:8-13",
+          "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/cli.txt:1"
+        ]
+      },
+      {
+        "description": "スイート 125 の README は、030-type-errors で standard/src をコンパイルするのは 125 と 126 だけだと書く。同じ組にテストを足すと、この文が古くなる。",
+        "evidence": [
+          "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/README.md:1"
+        ]
+      },
+      {
+        "description": "標準ライブラリを変えると、examples と stdlib の生成する C が変わり、CI の base との等価性の検査が差を報告する（警告で、落ちない）。コンパイラは変わらないので、計測値の記録とエラーメッセージの検査は変わらないと見込む。",
+        "evidence": [
+          ".github/workflows/build-and-test.yml:82-89",
+          "docs/issues/20261201/issue-44/fix-plan.adoc:70-71"
+        ]
+      },
+      {
+        "description": "Equality のメソッドの名前を変える案は、宣言1つと、インスタンス 12 個と、それを取り込む3か所（standard/test/Equality.zum、スイート 125、生成スクリプト）に届く。Order の関数の名前を変える案は、宣言と本体と standard/test/Order.zum と生成スクリプトに届く。後者のほうが狭い。",
+        "evidence": [
+          "standard/src/Equality.zum:93-164",
+          "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/Test.zum:3",
+          "standard/test/Order.zum:57-58"
+        ]
+      }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "Standard.Order に TotalOrder の汎用の関数 equal を置き、Standard.Equality に型クラス Equality のメソッド equal を置いた",
+        "rationale": "どちらも、フォーク元の Austral の作者が 2022-08-20 に入れた。Equality の equal が先（ba4b5c70）、Order の equal が約20分後（d389faf4）である。名前の重なりを意図したことを示す記録は見つからない。Austral の master では、いまも両方が同じ名前で残っている。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/commit/ba4b5c70",
+            "supports": "Fernando Borretti が 2022-08-20T01:47:53Z に standard/src/Equality.aui を足した（Add partial and total equivalence typeclasses to the stdlib）。method equal を持つ。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/commit/d389faf4",
+            "supports": "Fernando Borretti が 2022-08-20T02:10:03Z に standard/src/Order.aui と Order.aum を足した（Implement partial and total order typeclasses and tests）。Order.aui の 40 行目に function equal、Order.aum の 3 行目に本体がある。"
+          },
+          {
+            "source": "https://raw.githubusercontent.com/austral/austral/master/standard/src/Order.aui",
+            "supports": "Austral の master の Order.aui の 46 行目に function equal が、Equality.aui の 25 行目に method equal が、いまもある。"
+          }
+        ],
+        "reasoning": "2つのコミットのメッセージは、名前の重なりに触れない。Austral の標準ライブラリでは、2つのモジュールの両方を取り込むモジュールがなかった（組み込みの型にインスタンスもなかった）ので、重なりが表に出なかったと読める。意図した重なりではなく、気付かれなかった重なりと解釈する。",
+        "alternatives": [
+          {
+            "explanation": "Austral の作者が、Order の equal を Equality の代わりに使う関数としてわざと同じ名前にした",
+            "evidence_for": [
+              "2つの equal は同じ形の引数（&[T, R], &[T, S]）と戻り値 Bool を持つ"
+            ],
+            "evidence_against_or_missing": [
+              "コミットのメッセージにも、モジュールの文書文字列にも、その説明がない",
+              "両方を同じモジュールで使えないことに触れた記録がない"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "why-2",
+        "decision": "Zustral の issue #44 は、名前の重なりを直さずに範囲外に置き、issue #232 に分けた",
+        "rationale": "issue #44 の作業（エージェント）が、組み込みの型に Equality と TotalOrder の両方を与えたことで、両方を取り込む汎用のコードが増えると見て、前からある問題として別の issue にした。issue #232 は、どちらの名前を変えるかを決めていない、と書く。",
+        "confidence": "direct",
+        "evidence": [
+          {
+            "source": "docs/issues/20261201/issue-44/fix-plan.adoc:76",
+            "supports": "範囲外に、2つの equal の名前がぶつかること、前からある、と書く。"
+          },
+          {
+            "source": "docs/issues/20261201/issue-44/fix-plan.adoc:111",
+            "supports": "セルフレビューで、範囲外の名前の重なりを issue #232 にした、と書く。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/pull/233",
+            "supports": "PR #233 の本文が、前からあることとして #232 にした、と書く。"
+          },
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/232",
+            "supports": "期待する動きは、2つのモジュールの公開する名前がぶつからないこと。どちらの名前を変えるかは、決めていない。コメントはない。"
+          }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "どちらの名前を変えるか（あるいは取り込みの規則を変えるか）を、所有者が決めた記録はない",
+        "rationale": "issue #232 は所有者のアカウントで立っているが、本文の末尾に Generated by Claude Code とあり、エージェントが書いたものである。issue にコメントはなく、README の行も、所有者の判断が要るとは書いていない（同じ節のほかの issue には、所有者の判断が要る、と書いてある）。",
+        "confidence": "supported",
+        "evidence": [
+          {
+            "source": "https://github.com/seiei-sogen/zustral-beta/issues/232",
+            "supports": "本文の末尾が _Generated by [Claude Code]_。comments は 0 件。"
+          },
+          {
+            "source": "README.md:120",
+            "supports": "#232 の行に、所有者の判断が要る、の注記がない。"
+          },
+          {
+            "source": "README.md:118",
+            "supports": "同じ節の #253 の行には、所有者の判断が要る、と書いてある。"
+          }
+        ],
+        "reasoning": "所有者の決定が書かれる場所（issue のコメント、README の注記、計画への写し）のどれにも記録がないので、選択は段2〜3 のエージェントに委ねられていると読む。",
+        "alternatives": []
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git（作業ツリー、深さ 50 の浅いクローン）",
+        "status": "searched",
+        "scope": "git log -S'function equal' -- standard/、git log --follow standard/src/Order.zui と Equality.zui、git blame standard/src/Order.zui:47-48 と README.md:120、git log -S'#232'",
+        "result_or_reason": "浅いクローンのため、Order と Equality の最古のコミットは境界の aa0783e3 に見える。issue #44 の c57257c4（PR #233）がインスタンスを足した。README の #232 の行は fe70987f（PR #222）が足した。"
+      },
+      {
+        "category": "source_control",
+        "source": "GitHub REST（gh api repos/seiei-sogen/zustral-beta/commits と contents）",
+        "status": "searched",
+        "scope": "commits?path=standard/src/Order.aui、Order.zui、Equality.aui。contents?ref=d389faf4、ba4b5c70",
+        "result_or_reason": "Order の equal は d389faf4、Equality の equal は ba4b5c70（ともに Fernando Borretti、2022-08-20）が入れた。69446ced（#166、拡張子の変更）と 7aafadda（#167、名前の変更）と c57257c4（#44）が後で触れた。"
+      },
+      {
+        "category": "source_control",
+        "source": "上流 Austral（raw.githubusercontent.com の austral/austral master）",
+        "status": "searched",
+        "scope": "standard/src/Order.aui と Equality.aui",
+        "result_or_reason": "上流の master にも、2つの equal が同じ名前で残っている。上流の GitHub API はこのセッションで使えなかった（アクセスが有効でない）。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "GitHub REST（seiei-sogen/zustral-beta）",
+        "status": "searched",
+        "scope": "issue #232 の本文とコメント、issue #44、PR #233 の本文と issue コメントとレビューのコメント",
+        "result_or_reason": "#232 にコメントはない。PR #233 の本文が、#232 に分けたと書く。#44 と PR #233 のコメントに、equal の名前を論じたものはない。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "上流 Austral の issue は、このセッションで GitHub API のアクセスがなく、読んでいない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、docs/（issues を含む）で Standard.Order、Standard.Equality、#232、equal を grep。docs/issues/20261201/issue-44/ の計画、事前調査、生成スクリプト",
+        "result_or_reason": "README.md:120、docs/decimal.md:545、docs/refactoring-plan.md:816、issue #44 の記録に触れる。名前の選び方を決めた文書はない。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "個人の開発で、チャットの情報源はこのセッションから使えない。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "コンパイラと標準ライブラリの名前の問題で、運用の観測データはない。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "エラー追跡の仕組みを持たないコンパイラのリポジトリである。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の分析データを持たない。"
+      }
+    ],
+    "confidence_summary": "2つの equal が上流の作者から来たこと、Zustral で範囲外として #232 に分けたこと、所有者がどちらかを選んだ記録がないことは、記録で確かである。上流の作者が重なりを意図しなかったことは、解釈（inferred に近い supported）である。直し方は決まっておらず、段2〜3 のエージェントが選ぶ。"
+  },
+  "constraints": [
+    {
+      "type": "convention",
+      "description": "名前は説明的にする。動詞・目的語などの形にし、そっけない名前を付けない。新しい名前もこれに従う。",
+      "evidence": "AGENTS.md:45-49"
+    },
+    {
+      "type": "convention",
+      "description": "標準ライブラリの公開する名前を変えると、取り込む側（standard/test、スイート、生成スクリプト）を同じ変更で直す必要がある。古い名前を残す互換の層は、AGENTS.md と poteto-mode の方針から見て置かない。",
+      "evidence": "standard/test/Order.zum:20"
+    },
+    {
+      "type": "technical",
+      "description": "取り込みの表は呼び名だけで引き、関数とメソッドを区別しない。コンパイラを変えずに直すなら、どちらかの公開する名前を変えるしかない。",
+      "evidence": "lib/ImportResolution.ml:54-55"
+    },
+    {
+      "type": "technical",
+      "description": "CI は stdlib のビルドとテストを走らせる。名前の変更が standard/test まで届いていないと、ここで落ちる。",
+      "evidence": ".github/workflows/build-and-test.yml:94-98"
+    },
+    {
+      "type": "convention",
+      "description": "README の「次にやること」の行と totals.txt は、調整役が統合のときに書く。この issue の作業では書かない。",
+      "evidence": "README.md:120"
+    }
+  ],
+  "existing_patterns": [
+    {
+      "name": "標準ライブラリを使うスイートのテスト",
+      "description": "スイートのテストが標準ライブラリを要るときは、cli.txt に $DIR から standard/src のファイルを並べ、--error-format=json で期待の出力を固定する。README に issue 番号とテストの狙いを英語で書く。",
+      "examples": [
+        "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/cli.txt:1",
+        "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/README.md:1"
+      ],
+      "applies_to": "両方を取り込めることを固定するテストを、スイートに足す場合"
+    },
+    {
+      "name": "標準ライブラリのテスト",
+      "description": "standard/test/<モジュール>.zum が、対象のモジュールから名前を取り込み、assertTrue と assertFalse で型ごとに確かめる。Main.zum がスイートを呼ぶ。",
+      "examples": [
+        "standard/test/Order.zum:52-60",
+        "standard/test/Main.zum:10-11"
+      ],
+      "applies_to": "名前を変えた関数を呼ぶテストと、両方を取り込むテスト"
+    },
+    {
+      "name": "DoubleImport を固定するテスト",
+      "description": "宣言のエラーは 031-declaration-errors のテストが、Test.zum と zustral-stderr.txt で固定する。",
+      "examples": [
+        "test-programs/suites/031-declaration-errors/016-double-import/Test.zum:1"
+      ],
+      "applies_to": "取り込みの規則を変えない限り、変えない"
+    }
+  ],
+  "change_guidance": [
+    {
+      "action": "change",
+      "description": "コンパイラを変えずに、Standard.Order の関数 equal を、意味を言う名前に変える案が、届く所が最も狭い（宣言、本体、standard/test/Order.zum、生成スクリプト）。Equality のメソッドを変える案は、インスタンス 12 個とスイート 125 にも届く。どちらにするかは、段3 でエージェントが選んで理由を書く。",
+      "basis": [
+        "why-3",
+        "standard/src/Order.zui:47-48",
+        "standard/src/Equality.zum:93-164"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "preserve",
+      "description": "Equality と TotalOrder のインスタンスの集まり（どの型が持つか）と、Float32、Float64 が Equality と TotalOrder を持たないこと（スイート 125、126 が固定する）は変えない。",
+      "basis": [
+        "test-programs/suites/030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality/zustral-stderr.txt:1",
+        "test-programs/suites/030-type-errors/126-float64-given-for-a-type-parameter-that-requires-standard-total-order/zustral-stderr.txt:1"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "avoid",
+      "description": "取り込みの規則（DoubleImport）を緩めて同じ呼び名を許す案は、言語の規則の変更で、016-double-import などの既存の振る舞いを変える。issue は名前の重なりをなくすことを求めており、規則の変更は求めていない。",
+      "basis": [
+        "why-2",
+        "lib/ImportResolution.ml:55"
+      ],
+      "confidence": "inferred"
+    },
+    {
+      "action": "risk",
+      "description": "issue #44 の生成スクリプトを直さないと、実行し直したときに変更が消える。直すと、issue #44 の記録が、その時点の木を書き出したものでなくなる。どちらかを計画で選ぶ。",
+      "basis": [
+        "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:1-3"
+      ],
+      "confidence": "direct"
+    },
+    {
+      "action": "risk",
+      "description": "名前の変更だけでは、両方を取り込めることを確かめるテストがない。足さないと、後で再び重なっても気付かない。",
+      "basis": [
+        "standard/test/Order.zum:8-21"
+      ],
+      "confidence": "supported"
+    },
+    {
+      "action": "change",
+      "description": "上流 Austral と名前が分かれる。Zustral は既にモジュール名や拡張子を変えているので、分かれること自体は前例がある。",
+      "basis": [
+        "why-1"
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "open_questions": [
+    "issue の再現（import Standard.Order (compare, equal); import Standard.Equality (equal); が Colliding imports で止まり、equal as eq なら通ること）は、この段では実行していない。後続判断への影響は、直したことを確かめるテストの形が決まること。次の確認先は段2で、作業ツリーで make した ./zustral に、Equality と Order を並べた cli.txt と同じ形のコマンドで2つのプログラムをコンパイルし、出力を observations/ に記録する。",
+    "名前を変えたとき、CI の coverage.sh（--messages と --unexecuted --check）と measure.sh が変わらないかは、実行していない。標準ライブラリだけの変更でコンパイラの行は変わらないが、stdlib のプログラムが実行していたコンパイラの行が他で実行されなくなる可能性は、実行しないと分からない。次の確認先は段2〜段6で、tools/refactoring/run-every-ci-check-locally.sh を ZUSTRAL_CI_CHECK_LOG_DIR を一時ディレクトリにして走らせる。",
+    "Order の関数の新しい名前（例: compare の結果で等しさを言う名前）と、テストの置き場（standard/test/Order.zum に Standard.Equality の equal も取り込ませるか、新しいスイートのテストを足すか）は、決まっていない。影響は、変更が届くファイルの数と、テストが固定する振る舞い。次の確認先は段3の計画で、エージェントが選び、選んだ理由を書く。所有者の判断の記録はない（why-3）。",
+    "issue #44 の生成スクリプトを新しい名前に合わせて直すか、記録として残すかは、決まっていない。影響は、スクリプトを実行し直したときに変更が消えるかどうか。次の確認先は段3の計画。前例として、docs/issues の他の日付のスクリプトが後の変更で直されたことがあるかを、git log -- docs/issues/*/*.py で確かめる。"
+  ],
+  "suggested_entry_points": [
+    {
+      "path": "standard/src/Order.zui:47-48",
+      "reason": "名前を変えるなら、ここが公開する宣言である。"
+    },
+    {
+      "path": "standard/test/Order.zum:8-21",
+      "reason": "取り込みと呼び出しを直し、両方を取り込むテストを足す候補の場所である。"
+    },
+    {
+      "path": "docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py:1-3",
+      "reason": "6つのファイルを丸ごと書き出すので、名前の変更と食い違う。扱いを計画で決める。"
+    },
+    {
+      "path": "lib/ImportResolution.ml:54-55",
+      "reason": "重なりを断る場所。コンパイラを変えない案なら読むだけでよい。"
+    }
+  ]
+}

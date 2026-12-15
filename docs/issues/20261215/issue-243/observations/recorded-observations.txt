@@ -1,0 +1,58 @@
+#### 変える前のコミット d19e4bc1。作業ツリーの HEAD 8c926f33 でビルドしたコンパイラ。2026-12-15T12:42:22Z。
+
+## 観察 1. シェルごとの C コンパイラ
+### 引数なしのシェル（変える前の shell.nix）
+CC=gcc
+cc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/cc: gcc (GCC) 12.2.0
+gcc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/gcc: gcc (GCC) 12.2.0
+clang: /usr/bin/clang: Ubuntu clang version 18.1.3 (1ubuntu1)
+### 引数を入れたシェル（試作の shell.nix、--arg withClang16ForChecksThatCompileCWithClang true）
+CC=gcc
+cc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/cc: gcc (GCC) 12.2.0
+gcc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/gcc: gcc (GCC) 12.2.0
+clang: /nix/store/9k6s3zmhj2pvkg8a5s8n7d2sbpffv8hv-clang-wrapper-16.0.1/bin/clang: clang version 16.0.1
+### 引数の名前を1字間違えたシェル（--arg withClang16ForChecksThatCompileCWithClangx true）
+CC=gcc
+cc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/cc: gcc (GCC) 12.2.0
+gcc: /nix/store/7wkshj58fcsl1f3zyi67qsxgl1p8nki1-gcc-wrapper-12.2.0/bin/gcc: gcc (GCC) 12.2.0
+clang: /usr/bin/clang: Ubuntu clang version 18.1.3 (1ubuntu1)
+nix-shell の終了コード 0
+
+## 観察 2. シェルの導出と、入力の閉包の大きさ
+引数なしの導出は、変える前と試作で同じ: /nix/store/q3gar8hd8fqk4cym372lbm75lmiixn5k-nix-shell.drv
+引数を入れた導出: /nix/store/fpbdhgh4z5hgamx2i57jnai3xbmcdik1-nix-shell.drv
+入力の閉包。引数なし: 1253 MiB。引数を入れる: 2511 MiB
+
+## 観察 3. いまの runner.py で、スイートを C コンパイラごとに走らせる
+before-gcc: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、219 秒
+before-clang-16-of-nix: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、220 秒
+（/usr/bin/clang は Ubuntu clang version 18.1.3 (1ubuntu1)）
+before-clang-of-the-system: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、102 秒
+clang 16 での 020-evaluation-order: PASS 28、FAIL 0
+
+## 観察 4. いまの runner.py は、CC を読まない
+before-cc-false: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、221 秒
+
+## 観察 5. 試作の runner.py は、CC を読み、なければ gcc を呼ぶ
+prototype-cc-of-nix: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、129 秒
+prototype-without-cc: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、91 秒
+prototype-cc-false: 終了コード 255、PASS 1232、FAIL 315、gcc という名前の呼び出し 0 回、12 秒
+CC=false の失敗の理由: 315 Reason: C compilation failed, but was expected to succeed.
+prototype-cc-names-clang-16: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、62 秒
+prototype-cc-with-a-flag: 終了コード 0、PASS 1547、FAIL 0、gcc という名前の呼び出し 315 回、69 秒
+
+## 観察 6. 試作の、clang 16 でスイートを走らせるスクリプト
+prototype-with-clang-16: 終了コード 0、最後の行「All tests passed」、1行目「clang version 16.0.1」、PASS 1547、FAIL 0、TMPDIR に残ったもの 0 個、FAILURES.txt はない
+prototype-without-the-argument: 終了コード 1、最後の行「the clang in PATH is not from nix: /usr/bin/clang」、1行目「the clang in PATH is not from nix: /usr/bin/clang」、PASS 0、FAIL 0、TMPDIR に残ったもの 0 個、FAILURES.txt はない
+prototype-with-a-misspelled-argument: 終了コード 1、最後の行「the clang in PATH is not from nix: /usr/bin/clang」、1行目「the clang in PATH is not from nix: /usr/bin/clang」、PASS 0、FAIL 0、TMPDIR に残ったもの 0 個、FAILURES.txt はない
+runner-before-the-change: 終了コード 1、最後の行「runner.py did not call the C compiler that CC names」、1行目「clang version 16.0.1」、PASS 1547、FAIL 0、TMPDIR に残ったもの 0 個、FAILURES.txt はない
+### 採らなかった見張り（CC=false で 001-trivial を走らせ、失敗することを見る）
+guard-with-cc-false: 終了コード 0、最後の行「All tests passed」、1行目「clang version 16.0.1」、PASS 1547、FAIL 0、TMPDIR に残ったもの 0 個、FAILURES.txt がある
+
+## 観察 7. clang 16 は、runner.py のフラグに何を言うか
+gcc: 終了コード 0、stderr 0 行: 
+clang: 終了コード 0、stderr 28 行: warning: unknown warning option '-Wno-builtin-declaration-mismatch'; did you mean '-Wno-missing-declarations'? [-Wunknown-warning-option]
+
+## 観察 8. コンパイラ自身が呼ぶ cc は、CC に左右されない
+CC=false でも zustral compile は通り、できたものは終了コード 0 で終わる
+exit=0

@@ -1,0 +1,28 @@
+#### 実行 48064389080。master の d19e4bc1。2026-12-08T12:54:00Z。https://github.com/seiei-sogen/zustral-beta/actions/runs/48064389080
+    1 秒  Set up job
+    2 秒  checkout
+    0 秒  install nix
+   15 秒  nix cache
+    0 秒  set up nix shell
+    9 秒  make
+    2 秒  make test
+   47 秒  end-to-end tests
+    1 秒  command-line tests
+    3 秒  metrics equal the record
+    3 秒  no unused exports
+    0 秒  every error message has a test
+    1 秒  no error escapes a stage
+    1 秒  only the environment makes IDs
+   31 秒  every wording of an error message is shown by a program, or is on the record
+   31 秒  every line is executed by a test
+    0 秒  equivalence with the base branch
+    4 秒  examples
+    0 秒  build the stdlib
+    1 秒  test the stdlib
+    1 秒  upload compiler binary
+    1 秒  clean
+    0 秒  assert executable does not exist
+    1 秒  Post nix cache
+    0 秒  Post checkout
+    0 秒  Complete job
+  155 秒  ステップの合計

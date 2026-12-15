@@ -1,0 +1,20 @@
+diff --git a/lib/TypingPass.ml b/lib/TypingPass.ml
+index d1e49b6..dbc5c8f 100644
+--- a/lib/TypingPass.ml
++++ b/lib/TypingPass.ml
+@@ -405,6 +405,7 @@ and augment_while (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
+ and augment_for (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (name: identifier) (initial: aexpr) (final: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
+   let ctx = stmt_at ctx span in
+   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
++  let _ = check_var_doesnt_collide_with_decl ctx name in
+   (* Both bounds are temporaries of the type Index (augment_let_loop_bound). *)
+   (let i' = infer_expr place module_name env rm typarams lexenv initial
+       and f' = infer_expr place module_name env rm typarams lexenv final in
+@@ -710,6 +711,7 @@ and augment_when (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (typebindin
+                             actual = user_ty;
+                           }))
+                     bindings'' in
++    let _ = List.iter (fun (rename, _, _) -> check_var_doesnt_collide_with_decl ctx rename) newvars in
+     let lexenv = push_vars place lexenv newvars in
+     let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
+     (TypedWhen (original_name name, List.map (fun (name, _, ty, rename) -> TypedBinding { name; ty; rename}) bindings'', body'), remove_vars lexenv (List.map (fun (n, _, _) -> n) newvars), supply)

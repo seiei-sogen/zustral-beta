@@ -1,0 +1,7 @@
+module body B03VariableNamedWithAnUnderscoreFirst is
+    function main(): ExitCode is
+        let _tmp_ref1: Int32 := 4;
+        printLn(_tmp_ref1);
+        return ExitSuccess();
+    end;
+end module body.

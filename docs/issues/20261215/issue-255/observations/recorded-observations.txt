@@ -1,0 +1,128 @@
+#### 2026-12-15、コミット 28bb2ac8、Linux x86_64
+
+#### issue の再現: reproduce_the_issue
+0
+grep の終了コード 1
+#### 終了コード 0
+
+#### c_compiler_error を含む行: grep_the_commits c_compiler_error
+d19e4bc1:cli/Os.ml:81:    | None -> c_compiler_error NoSpan PathVariableNotSet
+d19e4bc1:cli/Os.ml:110:    c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })
+d19e4bc1:lib/Error.ml:104:let c_compiler_error (place: place) (e: CCompilerErrors.t): 'a = raise_error place (CCompiler e)
+d19e4bc1:lib/Error.mli:108:val c_compiler_error : place -> CCompilerErrors.t -> 'a
+b3aa759:lib/Util.ml:13:  let c_compiler_error ~command ~exit_code ~stdout ~stderr =
+b3aa759:lib/Util.ml:207:    Errors.c_compiler_error ~command ~exit_code:code ~stdout ~stderr
+（ここまでが、見つかった行）
+#### 終了コード 0
+
+#### _at で終わるヘルパーの名前: grep_the_commits _error_at
+（ここまでが、見つかった行）
+#### 終了コード 0
+
+#### nix-shell の外: python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/tables
+ok    いまの正規表現の案の RAISE_PATTERN: d19e4bc1 の measure.sh の正規表現と同じ文字列
+ok    この木の measure.sh の RAISE_PATTERN: 計画の案と同じ文字列
+ok    この木の samples/raise.tsv の見本: 計画の案と同じ行
+
+見本の行の表
+ok    'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })' が計画の案の見本にある: True
+ok    いまの正規表現      'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })': skip
+ok    issue の案     'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })': count
+ok    計画の案         'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })': count
+ok    名前でない文字で切る案  'c_compiler_error NoSpan (CCompilerFailed { command; exit_code = code; stdout; stderr })': count
+ok    'parse_error' が計画の案の見本にある: True
+ok    いまの正規表現      'parse_error': skip
+ok    issue の案     'parse_error': count
+ok    計画の案         'parse_error': count
+ok    名前でない文字で切る案  'parse_error': count
+ok    'linearity_error(ConsumedTwice name)' が計画の案の見本にある: True
+ok    いまの正規表現      'linearity_error(ConsumedTwice name)': skip
+ok    issue の案     'linearity_error(ConsumedTwice name)': skip
+ok    計画の案         'linearity_error(ConsumedTwice name)': count
+ok    名前でない文字で切る案  'linearity_error(ConsumedTwice name)': count
+ok    'raise' が計画の案の見本にある: True
+ok    いまの正規表現      'raise': skip
+ok    issue の案     'raise': skip
+ok    計画の案         'raise': count
+ok    名前でない文字で切る案  'raise': count
+ok    'raise(Zustral_error e)' が計画の案の見本にある: True
+ok    いまの正規表現      'raise(Zustral_error e)': skip
+ok    issue の案     'raise(Zustral_error e)': skip
+ok    計画の案         'raise(Zustral_error e)': count
+ok    名前でない文字で切る案  'raise(Zustral_error e)': count
+ok    '(* This can still raise. gen_foreign_type makes the C type of the pointee of a' が計画の案の見本にある: True
+ok    いまの正規表現      '(* This can still raise. gen_foreign_type makes the C type of the pointee of a': skip
+ok    issue の案     '(* This can still raise. gen_foreign_type makes the C type of the pointee of a': skip
+ok    計画の案         '(* This can still raise. gen_foreign_type makes the C type of the pointee of a': skip
+ok    名前でない文字で切る案  '(* This can still raise. gen_foreign_type makes the C type of the pointee of a': count
+ok    表にない見本 'raise (Zustral_error (make_error place error))' は、どの案でも同じ判定: count
+ok    表にない見本 "let parse_error (place: place) (e: ParseErrors.t): 'a = raise_error place (Parse e)" は、どの案でも同じ判定: count
+ok    表にない見本 'ok_or_raise place (try_merge_bindings a b)' は、どの案でも同じ判定: count
+ok    表にない見本 'internal_err place "A record or a union is already registered under this reserved ID."' は、どの案でも同じ判定: count
+ok    表にない見本 'failwith "unreachable"' は、どの案でも同じ判定: count
+ok    表にない見本 '| _ -> assert false' は、どの案でも同じ判定: count
+ok    表にない見本 'type_error place (ReferenceRegionNotARegion ty)' は、どの案でも同じ判定: count
+ok    表にない見本 'cli_error NoSpan (ReadError { path; reason = reason_without_path path reason })' は、どの案でも同じ判定: count
+ok    表にない見本 'exception Zustral_error of zustral_error' は、どの案でも同じ判定: skip
+ok    表にない見本 'let render_error_to_plain (error: zustral_error): string =' は、どの案でも同じ判定: skip
+ok    表にない見本 'let type_errors = List.map check_declaration decls in' は、どの案でも同じ判定: skip
+ok    表にない見本 'Error (Internal "the table has no such name")' は、どの案でも同じ判定: skip
+
+数の表
+ok    いまの正規表現 の、記録との比較: match metrics.tsv
+ok    いまの正規表現 の、raise のほかの列とファイルの一覧: 記録と同じ
+ok    いまの正規表現      記録と `raise` が違うファイル: なし
+ok    いまの正規表現      `cli/Os.ml` の `raise`: 3
+ok    いまの正規表現      この木の `raise` の合計: 270
+ok    いまの正規表現      計画の時点の木の `raise` の合計: 104
+ok    issue の案 の、raise のほかの列とファイルの一覧: 記録と同じ
+ok    issue の案     記録と `raise` が違うファイル: `cli/Os.ml`
+ok    issue の案     `cli/Os.ml` の `raise`: 5
+ok    issue の案     この木の `raise` の合計: 272
+ok    issue の案     計画の時点の木の `raise` の合計: 106
+ok    計画の案 の、raise のほかの列とファイルの一覧: 記録と同じ
+ok    計画の案         記録と `raise` が違うファイル: `cli/Os.ml`
+ok    計画の案         `cli/Os.ml` の `raise`: 5
+ok    計画の案         この木の `raise` の合計: 272
+ok    計画の案         計画の時点の木の `raise` の合計: 106
+ok    docs/refactoring-plan.md の、計画の時点の木の raise: 106
+ok    名前でない文字で切る案 の、raise のほかの列とファイルの一覧: 記録と同じ
+ok    名前でない文字で切る案  記録と `raise` が違うファイル: `cli/Os.ml`、`lib/ExportInstantiation.ml`
+ok    名前でない文字で切る案  `cli/Os.ml` の `raise`: 5
+ok    名前でない文字で切る案  この木の `raise` の合計: 273
+ok    名前でない文字で切る案  計画の時点の木の `raise` の合計: 106
+
+計画の時点の木の表
+ok    `lib/Cli*.ml` だけを動かす の、baseline/totals.txt と違う行: `files`、`lines`、`raise`、`strings`
+ok    `lib/Cli*.mli` も動かす の、baseline/totals.txt と違う行: `raise`
+#### 終了コード 0
+
+#### nix-shell の外: docs/issues/20261215/issue-255/observations/compare-the-raising-functions-with-the-pattern-unchanged-and-with-the-pattern-of-the-plan.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/raising-functions
+#### RAISE の行に ok_or_raise がある数: 0
+#### そのままの出力の、最初の3行:
+top-level functions: 897
+with a raise site in the body: 151
+can raise, directly or through a call: 461
+#### 差（< そのまま、> 計画の案の一覧と区切り）:
+2c2
+< with a raise site in the body: 151
+---
+> with a raise site in the body: 153
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command docs/issues/20261215/issue-255/observations/list-the-unexecuted-places-of-errors-with-and-without-c-compiler-in-the-helpers.sh /tmp/claude-0/s/262372146385/scratchpad/pipe-run/issue-255/record-run-implement/coverage
+#### coverage.sh --errors の終了コード 0。出力の最後の行: error places 237, unexecuted 13
+#### --errors、PLACE がそのまま: 終了コード 0、最後の行: error places 237, unexecuted 13
+#### --errors、PLACE に c_compiler を足した: 終了コード 0、最後の行: error places 239, unexecuted 13
+#### --errors の差（< そのまま、> 足した）:
+14c14
+< error places 237, unexecuted 13
+---
+> error places 239, unexecuted 13
+
+#### --messages、PLACE がそのまま: 終了コード 0、最後の行: match unexecuted-message-lines.txt: message lines 1057, unexecuted 18
+#### --messages、PLACE に c_compiler を足した: 終了コード 0、最後の行: match unexecuted-message-lines.txt: message lines 1057, unexecuted 18
+#### --messages の差（< そのまま、> 足した）:
+
+#### 終了コード 0
+
