@@ -11,7 +11,7 @@ issue #255 は、`tools/refactoring/measure.sh` の `raise` の列（エラー�
 
 issue は、「所有者の判断が要ること: なし。エージェントの提案である。」と書く。直し方も示している。正規表現を変え、変数に置き、`--self-test` の見本に `raise.tsv` を足し、記録を取り直す。
 
-この計画は、issue の直し方に従う。名前の後の区切りの形と、計画の時点の木の数え直しは、エージェントが選んだ（「判断」）。
+この計画は、issue の直し方に従う。名前の後の区切りの形、使われていない `(_at)?` を消すこと、計画の時点の木を作る手順の直しは、エージェントが選んだ（「判断」）。計画の時点の木の数え直しは、`docs/refactoring-plan.md` の 261 行の決まりに従う。
 
 事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
 
@@ -427,3 +427,11 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * 表の検査のスクリプトが落ちることを、もう一度見た。計画の数の表の「計画の案」の「この木の `raise` の合計」を 272 から 273 に変えて実行すると、その行が `NG` になり、終了コード 1 で終わった。変えた所は `git checkout` で戻した。
 * `observations/check-the-tables-of-observations-of-the-plan.py` は、関数が 14 個で、docstring とコメントと空行を除いて 158 行である。AGENTS.md の原則は1ファイルに1関数だが、分けない。エージェントが選んだ。観察を再実行するための1回きりのスクリプトで、`tools/` の道具ではなく、前例（`docs/issues/20261208/issue-227/observations/check-the-table-of-observations-of-the-plan.py`、関数 8 個）も1ファイルに置いている。200 行の約束は守っている。
 * 名前（`RAISE_PATTERN`、`samples/raise.tsv`、観察のスクリプトとパッチの名前）は、ほかの列と前例と同じ形で、何をするかが分かる。
+
+=== 3回目: 読み手として、頭から読む
+
+2026-12-15。計画を頭から読み、`git diff --stat d19e4bc1..HEAD` のファイルの一覧と、issue #255 の本文（`gh api`）を読んだ。食い違いを1つ見つけて直した。
+
+* 直した。「目的」の最後の段落は、エージェントが選んだものを「名前の後の区切りの形と、計画の時点の木の数え直し」と書いていた。「判断」の「誰が決めたか」は、区切りの形、`(_at)?` を消すこと、計画の時点の木を作る手順の直しの3つを挙げ、数え直しは `docs/refactoring-plan.md` の 261 行の決まりに従うと書く。「目的」を「判断」に合わせた。
+* ファイルの一覧。入っているのは、`tools/refactoring/` の3つ（`measure.sh`、`samples/raise.tsv`、`expected/metrics.tsv`）、`docs/refactoring-plan.md`、この issue のディレクトリ（事前調査、計画、観察のスクリプトと記録とパッチ、別の issue の下書き）である。どれも「変えるファイル」に挙げたものか、成果物である。一時ファイル、試作の残り、ほかの issue の変更は、ない。`expected/metrics.tsv` の差は `cli/Os.ml` の行の `raise` の1か所、`docs/refactoring-plan.md` の差は 263 行の1行だけである。
+* issue が求めることは、どれも差分にある。ヘルパーの一覧に `c_compiler` を足す。名前の後を、空白か行の終わりで区切る（計画の案は、開き括弧も足し、`raise` にも当てる）。正規表現を変数 `RAISE_PATTERN` に置く。`samples/raise.tsv` を足し、`--self-test` が `raise` の列も確かめる。記録を取り直し、`cli/Os.ml` の `raise` が 3 から 5、合計が 270 から 272 になる（1回目と、表の検査のスクリプトで確かめた）。issue の `printf` の形（行の終わりの `parse_error`）は、見本の1行である。
