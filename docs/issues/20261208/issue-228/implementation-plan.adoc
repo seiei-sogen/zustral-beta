@@ -545,6 +545,8 @@ typeclass-per-type-in-interface	1600: 3,608,265,427	3200: 12,564,109,757	比 3.4
 
 PR は1つである。ブランチは `claude/happy-feynman-jy74x8` で、`Closes #228` を付ける。2026-12-08 に中断したので、いまの PR には付けていない（「実行の記録」の「中断」）。依存する PR はない。`origin/master` の `4c72bb00` の上に積む。実装の途中で、master に #227（`1504c2cc`）が入ったので、マージした（「実行の記録」）。
 
+PR #256 は、2026-12-08 に、master にマージされた（`d19e4bc1`）。2026-12-15 の続きは、ブランチ `claude/beautiful-wozniak-x2b148` に積んだ。変えたのは、`docs/issues/20261208/issue-228/` の下と、`README.md` だけである。コンパイラとテストは、変えていない。所有者の指示で、2つ目の PR にした（「実行の記録」の「所有者の判断」）。
+
 == テストの方針
 
 この変更は、振る舞いを変えない。`superpowers:test-driven-development` の「先に、落ちるテスト」は、次の形で行う。
@@ -718,27 +720,27 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
 
 == 単位 7: 記録、README、検査
 
-* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`1504c2cc`（#227 の入った master）の木でビルドした直す前のコンパイラと、交互に測る。差が、この PR の分だけになるようにするためである。記録を、`measurements/after-the-fix/` に置く。
-* [ ] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
-* [ ] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
-* [ ] 「終わりの条件」の 1 から 5 を、記録で確かめる。
-* [ ] `README.md`。「次にやること」から #228 の行を消す。「終わったこと」に、#228 を足す。立てた issue を足す。
-* [ ] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
-* [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
+* [x] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`1504c2cc`（#227 の入った master）の木でビルドした直す前のコンパイラと、交互に測る。差が、この PR の分だけになるようにするためである。記録を、`measurements/after-the-fix/` に置く。
+* [x] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
+* [x] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
+* [x] 「終わりの条件」の 1 から 5 を、記録で確かめる。
+* [x] `README.md`。「次にやること」から #228 の行を消す。「終わったこと」に、#228 を足す。立てた issue を足す。立てた issue は、2026-12-15 に足した。#228 の行は、所有者が閉じてよいと答えた後（2026-12-16）に、消した。
+* [x] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
+* [x] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。`check.sh` は、2026-12-15 には、やり直していない（「実行の記録」の「最後の検査」）。
 
 == 別の issue にするもの
 
-実装の後で立てて、番号を書く。3件である。
+3件である。2026-12-15 に立てた（「実行の記録」の「立てた issue」）。
 
-* スタックの溢れ。1つの関数に、文が約 15,000 個あると、コンパイラが `Internal compiler error: Stack overflow` で止まる（観察 5）。不具合である。同じ深い再帰が、小さい GC がスタックを見る量を、文の数の2乗と、宣言の数の2乗にする（観察 5、観察 1）。直し方が同じなので、同じ issue に書く。
-* コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
+* #257。スタックの溢れ。1つの関数に、文が約 15,000 個あると、コンパイラが `Internal compiler error: Stack overflow` で止まる（観察 5）。不具合である。同じ深い再帰が、小さい GC がスタックを見る量を、文の数の2乗と、宣言の数の2乗にする（観察 5、観察 1）。直し方が同じなので、同じ issue に書く。
+* #258。コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
 ** インスタンスの解決と、インスタンスの重なりの検査は、1つの型クラスのインスタンスの数の2乗で遅くなる（観察 3）。
 ** 型の名前を引く所は、モジュールの型の数の2乗で遅くなる（観察 3）。
 ** インターフェースの宣言と、本体の定義を、名前で突き合わせる所（`CombiningPass` が呼ぶ `CstUtil.get_concrete_def` と `get_concrete_decl`）は、インターフェースの宣言の数と、本体の定義の数の積で遅くなる（観察 7）。
 ** 線形性の検査の `trim_free` は、分岐とループのたびに、状態の表の全体をたどる。入れ子の形で、2乗になる（観察 4）。
 ** C の名前を書き出す所（`CIdent`）は、利用者のプログラムから来た名前ごとに、C の予約語のリストを `List.mem` でたどる。2乗ではないが、割合が大きい（「範囲外」）。
 ** コンパイラの小さいヒープの大きさ。4 倍にすると、文の多い2つの形で速くなった（観察 5）。既定を変えるかは、ほかのプログラムでも測ってから決める。
-* 書き出す C の字下げは、入れ子の深さの2乗のバイト数になる（観察 4）。字下げをやめるか、上限を置くか、いまのままにするかは、所有者が決める。判断を求める issue である。
+* #259。書き出す C の字下げは、入れ子の深さの2乗のバイト数になる（観察 4）。字下げをやめるか、上限を置くか、いまのままにするかは、所有者が決める。判断を求める issue である。
 
 == 採らなかった案
 
@@ -796,8 +798,18 @@ union-per-type	3200: 3,691,665,314	6400: 7,552,803,107	比 2.05
 * 型の照合が例外を投げる道。単位 2 の実装で、2つ見つかった（`lib/TypeMatch.ml` の `List.fold_left2` と、`lib/Type.ml` の `List.map2`）。どちらも、同じ宣言の型で、型引数の数が違うときだけである。型の構文解析が数を検査する（`lib/TypeParser.ml` の `check_param_arity_matches`）ので、プログラムからは届かない、と読んだ。届くなら、インスタンスを試す順で、先に出る例外が変わる。実行では、確かめていない。
 * 同じインスタンスに、同じ名前のメソッドを2回登録する形（単位 3）。名前で引くと、直す前は古い方が、直した後は新しい方が返る。`ExtractionPass` が、登録の前に断る（`InstanceMethodDefinedTwice`）ので、コンパイラには、この道がない。`Env.register` を直に2回呼ぶ単体テストは、足していない。
 * 予約した ID に、union を2回登録したときの内部エラー（単位 4）。単体テスト（`test_a_reserved_id_registered_twice`）は、レコードの方だけを試す。前からである。利用者のプログラムからは、届かない。テストは、足していない。
-* インターフェースで宣言する2つの形（観察 7）は、試作の命令数だけを数えた。直す前のコンパイラの命令数と、時間は、測っていない。
+* インターフェースで宣言する2つの形（観察 7）は、試作の命令数だけを数えた。直す前のコンパイラの命令数と、時間は、測っていない。直した後のコンパイラの命令数は、2026-12-15 に数えた（「実行の記録」の「単位 7 の命令数の残り」）。
 * 1つの union に case を N 個置く形と、型クラスごとに別のレコードのインスタンスを置く形。計画の検証で、レビュアーが、2乗で伸びる所があると報告した（`TypingPass` が case のリストをたどる所と、`TypeParser` が型の名前を引く所）。この2つの形は、自分では測っていない。`TypeParser` の所は、`instance-per-type` の形で数えた所と同じである（観察 3）。`TypingPass` の所は、この計画の記録にない。
+
+2026-12-15 に足す分は、次のとおりである。
+
+* `instance-per-type` で、時間が命令数より速く伸びる理由。同じ N の組（1600 個から 3200 個）で、時間は 4.89 倍、命令数は 3.27 倍である（「単位 7 の時間」）。
+* 文の多い2つの形の 12,800 個で、コードを変えていないのに、直した後の時間が 1 割ほど小さい理由（「単位 7 の時間」）。
+* if 文を 32,000 個並べた形の型検査が、直した後に遅くなる理由（「if 文を多く並べた形の型検査の時間」）。
+* `instructions` と `instructions-at-larger-sizes` の記録は、`5ad5f5a8` の木でビルドしたコンパイラのものである。今日ビルドしたコンパイラでは、1つの形だけを数え直した。
+* `check.sh` は、2026-12-15 には、やり直していない（「最後の検査」）。
+* 単位 5 と単位 6 のレビュアーは、変異を入れたコンパイラを作っていない。比べたプログラムが、約束を破る変更を見つけるかは、単位 4 のレビューでだけ確かめた。
+* レビュアーは、標準ライブラリを取り込む形と、3つを超えるモジュールの形を、試していない。書き出した C を、C コンパイラに通してもいない（C が同じバイト列であることを見た）。
 
 == レビュー
 
@@ -1078,6 +1090,385 @@ nested-case	400	11697760 バイト	gcc: 通る	clang: 断る（error: bracket ne
 nested-case	800	46334960 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
 ----
 
+=== 再開（2026-12-15）
+
+所有者は、2026-12-15 に、先週の続きを頼んだ。PR #256 は、2026-12-08 に、master にマージされていた（`d19e4bc1`）。マージしても、#228 は開いたままである。続きは、`d19e4bc1` から始めて、ブランチ `claude/beautiful-wozniak-x2b148` に積んだ。
+
+直した後のコンパイラは、`d19e4bc1` の木でビルドした。この木の `lib/`、`cli/`、`bin/`、`standard/`、`test/` は、PR #256 のブランチの先頭（`60abe3b0`）と同じである（`git diff --stat 60abe3b0 d19e4bc1 -- lib cli bin standard test` が、何も出さない）。`60abe3b0` は、`5ad5f5a8` の後に、文書だけを足している。直す前のコンパイラは、`1504c2cc`（#227 の入った master）の木でビルドした。機械は、クラウドの環境の新しいコンテナで、4 コア、メモリ 15 GB、スタックの上限 8 MB である。先週と同じ大きさである。
+
+先週の命令数の記録が、今日ビルドしたコンパイラでも成り立つことを、1つの形で数え直して確かめた。上が先週、下が今日である。差は、0.01% より小さい。
+
+.`measurements/after-the-fix/instruction-counts-of-each-shape.txt` から
+----
+typeclass-per-type	400: 311,163,884	800: 519,147,577	比 1.67
+----
+
+.`measurements/after-the-fix/instruction-counts-of-one-shape-counted-again-on-2026-12-15.txt` から
+----
+typeclass-per-type	400: 311,154,209	800: 519,179,565	比 1.67
+----
+
+=== 単位 7 の時間（2026-12-15）
+
+時間は、利用者 CPU 時間の、5 回の中央値である。`before`（`1504c2cc`）と `after`（`d19e4bc1`）を、1回ごとに交互に実行した。倍は、1つ左の N との比である。測る間は、ほかの重い処理を止めた。測る前の負荷（load average）は 0.46 で、測っている間は 1 前後だった。測定そのものの分である。コンパイラが 0 以外で終わった回は、なかった。
+
+.`measurements/after-the-fix/compile-times-of-each-shape.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | before | 1600、3200、6400 | 0.350 秒 | 0.997 秒（2.85 倍） | 3.013 秒（3.02 倍）
+| `methods-in-one-instance` | after | 1600、3200、6400 | 0.062 秒 | 0.121 秒（1.95 倍） | 0.216 秒（1.79 倍）
+| `union-per-type` | before | 1600、3200、6400 | 0.758 秒 | 2.517 秒（3.32 倍） | 13.073 秒（5.20 倍）
+| `union-per-type` | after | 1600、3200、6400 | 0.256 秒 | 0.510 秒（1.99 倍） | 1.142 秒（2.24 倍）
+| `typeclass-per-type` | before | 400、800、1600 | 0.358 秒 | 1.166 秒（3.25 倍） | 4.528 秒（3.89 倍）
+| `typeclass-per-type` | after | 400、800、1600 | 0.039 秒 | 0.058 秒（1.47 倍） | 0.102 秒（1.76 倍）
+| `instance-per-type` | before | 400、800、1600 | 0.778 秒 | 2.383 秒（3.06 倍） | 9.219 秒（3.87 倍）
+| `instance-per-type` | after | 400、800、1600 | 0.060 秒 | 0.148 秒（2.47 倍） | 0.393 秒（2.65 倍）
+| `nested-if` | before | 400、800、1600 | 0.028 秒 | 0.059 秒（2.06 倍） | 0.141 秒（2.41 倍）
+| `nested-if` | after | 400、800、1600 | 0.019 秒 | 0.045 秒（2.35 倍） | 0.105 秒（2.35 倍）
+| `nested-while` | before | 400、800、1600 | 0.036 秒 | 0.068 秒（1.92 倍） | 0.207 秒（3.02 倍）
+| `nested-while` | after | 400、800、1600 | 0.030 秒 | 0.050 秒（1.64 倍） | 0.110 秒（2.20 倍）
+| `nested-for` | before | 400、800、1600 | 0.049 秒 | 0.148 秒（3.00 倍） | 0.705 秒（4.77 倍）
+| `nested-for` | after | 400、800、1600 | 0.038 秒 | 0.102 秒（2.72 倍） | 0.394 秒（3.85 倍）
+| `nested-case` | before | 400、800、1600 | 0.092 秒 | 0.331 秒（3.61 倍） | 2.084 秒（6.29 倍）
+| `nested-case` | after | 400、800、1600 | 0.050 秒 | 0.126 秒（2.50 倍） | 0.572 秒（4.55 倍）
+| `nested-borrow` | before | 400、800、1600 | 0.026 秒 | 0.048 秒（1.83 倍） | 0.118 秒（2.44 倍）
+| `nested-borrow` | after | 400、800、1600 | 0.026 秒 | 0.036 秒（1.34 倍） | 0.077 秒（2.17 倍）
+| `variables-in-main` | before | 3200、6400、12800 | 1.373 秒 | 3.221 秒（2.35 倍） | 7.900 秒（2.45 倍）
+| `variables-in-main` | after | 3200、6400、12800 | 1.344 秒 | 3.267 秒（2.43 倍） | 7.193 秒（2.20 倍）
+| `function-per-type` | before | 3200、6400、12800 | 1.495 秒 | 3.186 秒（2.13 倍） | 7.489 秒（2.35 倍）
+| `function-per-type` | after | 3200、6400、12800 | 1.560 秒 | 3.276 秒（2.10 倍） | 6.872 秒（2.10 倍）
+|===
+
+読み取れることは、次のとおりである。
+
+* 宣言の多い4つの形は、いちばん大きい N で、時間が 11 分の 1 から 44 分の 1 になった。`methods-in-one-instance` の 6400 個が 3.013 秒から 0.216 秒、`union-per-type` の 6400 個が 13.073 秒から 1.142 秒、`typeclass-per-type` の 1600 個が 4.528 秒から 0.102 秒、`instance-per-type` の 1600 個が 9.219 秒から 0.393 秒である。どれも、2つのコンパイラの 5 回の最小と最大が、重ならない。
+* 入れ子の5つの形は、1600 段で、時間が 0.27 倍から 0.74 倍になった。伸び方は、線形ではない。`nested-for` と `nested-case` は、800 段から 1600 段で、3.85 倍と 4.55 倍に伸びる。残る2乗は、字下げと `trim_free` である（観察 4）。
+* 文の多い2つの形（D）は、コードを変えていない。3200 個と 6400 個では、2つのコンパイラの 5 回の範囲が重なり、中央値の差は 5% より小さい。12,800 個では、直した後の中央値が、1 割ほど小さい。`function-per-type` は、5 回の範囲が重ならない（直す前の最小 7.206 秒、直した後の最大 7.196 秒）。`variables-in-main` は、重なる。この N での命令数は、観察 5 のコンパイラ（`4c72bb00`）と、直した後のコンパイラで、1% も違わない（直した後は下の「単位 7 の命令数の残り」。`variables-in-main` は 0.2% 少なく、`function-per-type` は 0.8% 多い）。時間を比べた直す前のコンパイラ（`1504c2cc`）の命令数は、この N では数えていない。`4c72bb00` との違いは、#227 だけである。時間の差は、命令の数からは来ていない、と見ている。理由は、確かめていない。
+* 66 行のどれでも、最後の列は `same` である。11 の形のどの N でも、2つのコンパイラが書いた C は、バイト単位で同じである（「終わりの条件」の 5）。
+
+標準ライブラリとそのテストを C にするまでの時間も、同じく 5 回、交互に測った。直した後の 5 回は、どれも、直す前の 5 回のどれよりも小さい。中央値は、0.128 秒から 0.080 秒になった。書いた C は、同じである。
+
+.`measurements/after-the-fix/compile-times-of-the-standard-library.txt` から
+----
+standard-library before 0.128 0.162 0.128 0.159 0.116 316793 same
+standard-library after 0.080 0.091 0.091 0.078 0.069 316793 same
+----
+
+N を大きくした時間は、直した後のコンパイラだけを測った。
+
+.`measurements/after-the-fix/compile-times-at-larger-sizes.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | after | 6400、12800、25600 | 0.246 秒 | 0.635 秒（2.58 倍） | 1.174 秒（1.85 倍）
+| `union-per-type` | after | 6400、12800、25600 | 1.244 秒 | 2.332 秒（1.87 倍） | 5.046 秒（2.16 倍）
+| `typeclass-per-type` | after | 6400、12800、25600 | 0.431 秒 | 0.938 秒（2.18 倍） | 2.336 秒（2.49 倍）
+| `instance-per-type` | after | 3200、6400、12800 | 1.921 秒 | 9.711 秒（5.06 倍） | 54.309 秒（5.59 倍）
+|===
+
+A と B の3つの形は、N を2倍にして、時間が 1.85 倍から 2.58 倍になる。どれも、「終わりの条件」の 1 の 3 倍より小さい。`instance-per-type` は、3200 個から 12,800 個で、N を2倍にして、5 倍あまりになる。命令数は、1600 個から 3200 個の比（3.27）までしか数えていない。同じ N の組では、時間は 4.89 倍である（`times` の 1600 個の 0.393 秒と、この表の 3200 個の 1.921 秒。別々の測定の中央値）。命令数の比より大きい。2乗が残っている形である（観察 3）。時間が命令数より速く伸びる理由は、確かめていない。
+
+=== 単位 7 の命令数の残り（2026-12-15）
+
+インターフェースで宣言する2つの形（観察 7）を、直した後のコンパイラで数えた。先週は、試作でだけ数えていた。直した後も、2乗のままである。割合の大きい行は、試作と同じ `lib/CombiningPass.ml` の行である。
+
+.`measurements/after-the-fix/instruction-counts-when-the-declarations-are-in-an-interface.txt` から
+----
+union-per-type-in-interface	1600: 3,506,243,542	3200: 9,974,480,801	比 2.84
+	 31.68%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 29.49%	CombiningPass.ml: match get_concrete_def cmb name with
+typeclass-per-type-in-interface	1600: 3,659,841,980	3200: 12,687,757,981	比 3.47
+	 27.35%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 25.10%	CombiningPass.ml: match get_concrete_def cmb name with
+	 20.91%	CombiningPass.ml: (match get_instance_def cmb name typarams argument with
+	 12.46%	CombiningPass.ml: if has_instance_decl cmi name typarams argument then
+----
+
+スタックが溢れる N を、今日ビルドしたコンパイラで探し直した。`observe-many-statements-in-one-function.sh` の 2 である。出力は、先週の記録（`measurements/after-the-fix/observations-of-many-statements-in-one-function.txt`。単位 6 に引いてある）と、1行も違わなかった。記録は、置き換えていない。
+
+文の多い2つの形（D）の命令数を、スタックが溢れる手前の N まで数えた。直す前（観察 5）と、ほぼ同じである。全体の比は 2.17 で、`caml_oldify_local_roots` は、N を2倍にして 4 倍になり、全体の 1 割に届かない。D のコードは変えていないので、そうなるはずの結果である。
+
+.`measurements/after-the-fix/instruction-counts-of-many-statements-in-one-function.txt` から
+----
+variables-in-main	6400: 20,630,671,869	12800: 44,688,472,041	比 2.17
+	 8.23%	比 4.03	caml_oldify_local_roots
+function-per-type	6400: 21,209,113,683	12800: 46,097,823,317	比 2.17
+	 8.49%	比 4.04	caml_oldify_local_roots
+----
+
+時間が命令数より速く伸びる形として、`typeclass-per-type` を、`times-at-larger-sizes` のいちばん大きい N で数えた。試作（観察 1）と同じく、命令数の比は 2 を少し超え、伸びているのは `caml_oldify_local_roots` である。宣言の並びの深い再帰による（観察 1）。#257 に書いた。
+
+.`measurements/after-the-fix/instruction-counts-at-the-largest-size.txt` から
+----
+typeclass-per-type	12800: 7,338,256,326	25600: 15,741,423,954	比 2.15
+	 7.59%	比 3.99	caml_oldify_local_roots
+----
+
+=== 「終わりの条件」の確認（2026-12-15）
+
+[cols="1,8"]
+|===
+| 条件 | 確かめたこと
+
+| 1
+| 命令数は、中断のときの記録のとおり、3つの形のどちらの N の組でも、比が 2.1 以下である。時間は、`times-at-larger-sizes` の N で、N を2倍にして、1.85 倍から 2.58 倍である。3 倍より小さい。
+
+| 2
+| 中断のときの記録のとおりである。入れ子の5つの形の記録に、`Stdlib.@` は、ない。
+
+| 3
+| 中断のときの記録のとおりである。`instance-per-type` の命令数は、直す前の 10 分の 1 以下である。時間も、1600 個で、9.219 秒から 0.393 秒になった。
+
+| 4
+| D の2つの形は、コードを変えていない。スタックが溢れる N は、今日ビルドしたコンパイラでも、直す前より小さくない。
+
+| 5
+| `times` の 66 行のどれでも、2つのコンパイラが書いた C は、同じである。
+
+| 6
+| 中断のときの記録のとおりである。`check.sh` は、3172 個のプログラムで、差が 0 だった。その後、`lib/` などは、変わっていない。
+
+| 7
+| 下の「最後の検査」に書く。
+
+| 8
+| #257、#258、#259 を立てた。番号を、この計画と `README.md` に書いた。
+
+| 9
+| 「実行の記録」の最後の「所有者の判断」に書く。
+|===
+
+=== 字下げの判断の材料の訂正（2026-12-15）
+
+2026-12-08 の #228 のコメントは、字下げの案 A を推奨する理由に、「clang が既定で受ける深さでは、C は 1 MB に届かない」と書いた。2つの形を 100、200、400、800 段で試した表（「中断」の最後の記録）のうち、clang が通した行（100 段と 200 段）から読んだものである。clang が受けるいちばん深い入れ子を、形ごとに、2分して探した。`nested-case` は、127 段まで通り、そのときの C は 1,286,359 バイトである。1 MB を超える。ほかの4つの形は、0.7 MB より小さい。
+
+.`measurements/after-the-fix/the-deepest-nesting-that-clang-accepts.txt` から
+----
+# Ubuntu clang version 18.1.3 (1ubuntu1)
+nested-if	255 段まで通る	639336 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-while	255 段まで通る	644436 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-for	127 段まで通る	568695 バイト	128 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-case	127 段まで通る	1286359 バイト	128 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-borrow	255 段まで通る	503056 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+----
+
+推奨は、変えていない。clang が既定で受ける深さでは、C は 1.3 MB 以下である。2乗が効くのは、gcc だけが受ける深さである。#259 には、この数を書いた。探すスクリプトは、`measurements/observe-the-deepest-nesting-that-clang-accepts.sh` である。
+
+=== 立てた issue（2026-12-15）
+
+「別の issue にするもの」の3件を立てた。#257（不具合。スタックの溢れ）、#258（提案。コンパイルの時間に残るもの）、#259（判断を求める提案。字下げ）である。立てる前に、書くことを、実物で確かめ直した。
+
+* 同じ内容の issue は、なかった。`Stack overflow`、`字下げ`、`trim_free`、`CombiningPass`、`c_reserved_words` で issue を探して、#228 のほかに、当たるものがなかった。
+* #257 の再現は、今日ビルドしたコンパイラで実行した。`let` が 16,400 個のプログラムは、終了コード 255 で、`Internal compiler error: Stack overflow` と出る。issue が引く命令数は、上の2つの記録である。
+* #258 が引く行は、`measurements/after-the-fix/` の記録にある。インターフェースで宣言する形は、今日数えた。`nested-if` で状態の表が深さに比例して大きくなる理由は、書き出す C を見て推測した。`if` の条件が、段ごとに一時変数（`_t128` など）に持ち上げられる。issue には、推測と書いた。
+* 計画が記録から引いた行は、`check-that-lines-quoted-in-the-plan-are-in-the-records.py` で確かめた。引いた行は 308 件で、記録にない行は、なかった。計画の写しで、時間の表の数を1つと、命令数の行の数を1つ、わざと変えると、その2行を出して、終了コード 1 で終わった。写しは、消した。
+* #257、#258、#259 が挙げるコードの場所（`let_reshape`、`traverse_with_context`、`map_with_context`、`Supply.map`、`trim_free`、`get_type_signature`、`check_instance_locally_unique`、`get_concrete_decl` など、`c_reserved_words`、`indent`、`render_line`）は、`grep` で、いまの木にあることを見た。
+
+=== 最後の検査（2026-12-15）
+
+`tools/refactoring/run-every-ci-check-locally.sh` を、`62feadf` の木で実行した。14 個の検査が、どれも `ok` だった。`62feadf` は、master の `d19e4bc1` の上に、`docs/issues/20261208/issue-228/` の下だけを足している。その後のコミットが変えるのも、`docs/issues/20261208/issue-228/` の下と、`README.md` だけである。
+
+`check.sh` は、やり直していない。直す前と比べる検査で、比べる相手は master である。今日のブランチは、master と `lib/` などが同じなので、比べても、差は出ない。PR #256 の木と、その直前の master との比較は、単位 6 で済んでいる（3172 個のプログラムで、差が 0）。
+
+=== 単位 4 から 6 のレビュー（2026-12-15）
+
+先週に終わらなかったレビューを、やり直した。レビュアーは4つである。単位 4 の振る舞い、単位 5 の振る舞い、単位 6 の振る舞い、単位 6 のコードと計画の突き合わせである。レビュアーは、直す前（`1504c2cc`）と直した後（`d19e4bc1`）のコンパイラで、同じプログラムをコンパイルして、終了コード、標準出力、標準エラー出力、書き出す C を、バイト単位で比べた。指摘は、別の検証役が、同じコマンドでやり直した。脱落は、なかった。
+
+[cols="3,2,8"]
+|===
+| レビュアー | 比べたプログラム | 結果
+
+| 単位 4 の振る舞い
+| 6570 個
+| 差は 0。指摘は、ない。case の順が見えるのは、C のタグと `switch` の腕、case 文の誤りが名指す case、枝ごとの線形性のエラーである。メソッドの順が見えるのは、インスタンスの欠落、不一致、2重定義のエラーだけである。比べ方が違いを見つけることは、変異を入れたコンパイラ2つで確かめた。`get_union_cases` の `List.rev` を外すと、4043 個のうち 1285 個が違った。`get_typeclass_methods` の `List.rev` を外すと、70 個が違った。
+
+| 単位 5 の振る舞い
+| 7515 個
+| 差は 0。指摘は、ない。6種類のエラー（型クラスにないメソッド、2回定義、定義なし、引数の違い、戻り値の違い、型パラメータの違い）のどれにも届いた。型クラスに同じ名前のメソッドが2つある宣言は、同じモジュール、インターフェース、別モジュール、インスタンスを先に書く形のどれでも、`Env.register` が先に断った（単位 5 の記録のとおり）。変異を入れたコンパイラは、作っていない。
+
+| 単位 6 の振る舞い
+| 1245 個
+| 書き出す C、エラーの文面の差は 0。指摘は、1件である。1つの関数の文が非常に多いプログラム（`printLn` が 80,000 個、`let` が 40,000 個）を、直す前はスタックの溢れで断り、直した後は受ける。検証役は、同じコマンドで再現したうえで、約束を破っていない、とした。直す前の出力は、内部エラーである。「終わりの条件」の 4 は、溢れる N が小さくならないことだけを求めている。スタックの溢れで止まる形では、溢れる N が小さくなった形は、なかった。入れ子の形と else if の連なりは、スタックではなく、メモリの上限で止まる。そのしきい値は、ほかのプロセスのメモリで揺れるので、最大の常駐メモリ（差は最大 0.7%）と、C が同じことで比べた。単位 6 だけを戻したビルドは、同じプログラムで、直す前と同じく溢れた。
+
+| 単位 6 のコード
+| 728 個
+| 差は 0。指摘は、ない。`lib/CRenderer.ml` は、計画の単位 6 のとおりである。行のリストを写す所は、`render_program` の `@` と、列挙の腕の `List.concat` だけである。`ConcatWithoutCopyingTheLastList` は、コード、`dune`、`tools`、`README.md` に残っていない。スタックの上限を 512 KB にして、26 の形で溢れる N を比べた。21 の形では、直した後の N は、直す前と同じか、大きい。5 の形では小さいが、差は、探す刻み（N の 64 分の 1）の中である。レビュアーは、同じプログラムでも、実行ごとに通る・溢れるが変わる幅の中だった、と報告した。
+|===
+
+指摘を受けて、変えたことは、ない。単位 6 の振る舞いの指摘は、自分でも、約束を破っていない、と判断した。スタックが溢れる N が上がることは、単位 6 の記録に、すでに書いてある。
+
+レビュアーが見た、単位の外のことは、次の3つである。
+
+* 文が多いプログラムの型検査だけの時間が、直した後に遅い、という報告（単位 6 のコードのレビュアー。負荷のある機械で測った数である）。静かな機械で測り直した。下の「if 文を多く並べた形の型検査の時間」に書く。
+* スタックの上限が 512 KB のとき、溢れる N の近くで、2つのコンパイラとも、ときどき SIGSEGV（終了コード 139、文面なし）で止まる。`Stack overflow` の文面が出ない止まり方である。直す前からである。代入の文が 6,240 個のプログラムで、直した後のコンパイラは、24 回のうち 5 回だった（自分の実行）。直す前のコンパイラは、自分の 24 回では 1 回も出ず、検証役の実行では、24 回のうち 2 回と、42 回のうち 4 回だった。gdb で見ると、OCaml のコードが C の関数を呼んだ先で、スタックが尽きていた（`lib/AbstractionPass.ml` の `let_reshape` の中の `Error.place_inside` と、`lib/CodeGen.ml` の `gen_exp` が呼ぶ Zarith の `ml_z_format`）。どちらも、PR #256 が変えていないファイルである。既定の 8 MB では、2つのコンパイラとも、溢れる N の近くの 20 回ずつで、0 か 255 だけだった。#257 に書き足した。
+* 線形のスロットを持つ union への参照の case 文で、`&[Handle, R]` の束縛が「消費されていない」と断られる（単位 4 のレビュアー）。2つのコンパイラで同じ文面なので、PR #256 とは関係がない。最小のプログラムで再現した。不具合である。読みの参照は `Free` なのに、束縛が、スロットの型（線形）で検査される。`lib/TypingPass.ml` の `augment_when` が、線形性の検査へ渡す束縛の型を、参照で包んでいない。同じ原因で、スロットが `Free` の型のときは、書き込みの参照の束縛が線形として扱われず、同じ束縛を、1つの呼び出しの2つの引数に渡せる。これも実行して確かめた。#260 を立てた。
+
+=== if 文を多く並べた形の型検査の時間（2026-12-15）
+
+単位 6 のコードのレビュアーは、1つの関数に if 文を 32,000 個並べたプログラムの型検査（`--target-type=tc`）が、直した後に遅い、と報告した。負荷のある機械で測った数で、直す前が 40.5 秒と 44.0 秒、直した後が 49.6 秒と 51.6 秒である。機械にほかの重い処理がないときに、測り直した。スクリプトは、`measurements/observe-the-type-check-of-many-if-statements-in-one-function.py` である。形は3つある。`ifs-in-main` は、`main` に変数1つと if 文 N 個を置く。`ifs-in-main-after-other-declarations` は、モジュールに union、レコード、関数を足し、`main` の頭に `let` を 5 個足す。`ifs-in-main-after-other-declarations-without-indentation` は、それと同じで、if 文の行を字下げしない。レビュアーのプログラムと、同じバイト列である。
+
+分かったことは、次のとおりである。
+
+* レビュアーの数は、再現する。レビュアーのプログラムでは、32,000 個で、直した後が 25% から 32% 遅い。
+* 既定のヒープで遅くなるのは、試した中では、そのプログラムの 32,000 個だけである。小さいヒープを 8M ワードにすると、字下げした2つの形の 32,000 個でも、直した後が 3% と 6% 遅い（1 回ずつの実行）。同じプログラムの if 文の行を字下げすると、32,000 個で、直した後が 1 割あまり速い。字下げした2つの形の 8000 個と 16,000 個では、直した後が速いか、ほぼ同じである。
+* PR #256 は、この形で、仕事を増やしていない。8000 個の命令数は、半分になった。割り当てた量（`minor_words`）と、小さい GC の回数は、どの N でも、13 分の 1 から 14 分の 1 になった。
+* 時間の大半は、線形性の検査の `trim_free` にある（#258 に書いた2乗）。32,000 個の実行を、gdb で 0.7 秒ごとに見た。`Map.filter` と、その述語（`LinearityCheck` の関数）にいた回数は、直す前で 74% と 84%、直した後で 93% と 89% である。そこの命令数は、2つのコンパイラで、同じである。
+* 同じ命令数の所が、プログラムの空白しだいで、どちらのコンパイラでも遅くなる理由は、確かめていない。`trim_free` がたどる表の節が、メモリのどこに置かれるかで決まる、と見ている。推測である。小さいヒープを 32 倍にすると、時間が大きく変わる組がある。レビュアーのプログラムでは、直す前が 41 秒台から 58 秒になる（記録の 6 節）。`ifs-in-main-after-other-declarations` の直す前は、52 秒台のままである。8M ワードの実行は、どれも 1 回ずつである。
+
+32,000 個の時間である。上の4行が `ifs-in-main`、次の4行が、字下げした形、最後の4行が、レビュアーのプログラムである。
+
+.`measurements/after-the-fix/type-check-of-many-if-statements-in-one-function.txt` から
+----
+ifs-in-main	32000	before	60.27 秒	minor_collections 11427	minor_words 2992821899	exit=0
+ifs-in-main	32000	after	55.19 秒	minor_collections 822	minor_words 213222750	exit=0
+ifs-in-main	32000	before	61.97 秒	minor_collections 11427	minor_words 2992821899	exit=0
+ifs-in-main	32000	after	57.05 秒	minor_collections 822	minor_words 213222750	exit=0
+ifs-in-main-after-other-declarations	32000	before	53.63 秒	minor_collections 11427	minor_words 2992855665	exit=0
+ifs-in-main-after-other-declarations	32000	after	46.41 秒	minor_collections 822	minor_words 213256006	exit=0
+ifs-in-main-after-other-declarations	32000	before	52.17 秒	minor_collections 11427	minor_words 2992855665	exit=0
+ifs-in-main-after-other-declarations	32000	after	46.40 秒	minor_collections 822	minor_words 213256006	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	before	41.66 秒	minor_collections 11412	minor_words 2989111665	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	after	52.20 秒	minor_collections 808	minor_words 209512006	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	before	41.92 秒	minor_collections 11412	minor_words 2989111665	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	after	55.36 秒	minor_collections 808	minor_words 209512006	exit=0
+----
+
+8000 個と 16,000 個の時間である。
+
+.`measurements/after-the-fix/type-check-of-many-if-statements-in-one-function.txt` から
+----
+ifs-in-main	8000	before	2.97 秒	minor_collections 2869	minor_words 750324373	exit=0
+ifs-in-main	8000	after	1.68 秒	minor_collections 214	minor_words 54573224	exit=0
+ifs-in-main	8000	before	3.60 秒	minor_collections 2869	minor_words 750324373	exit=0
+ifs-in-main	8000	after	1.74 秒	minor_collections 214	minor_words 54573224	exit=0
+ifs-in-main	16000	before	14.46 秒	minor_collections 5721	minor_words 1497515304	exit=0
+ifs-in-main	16000	after	11.53 秒	minor_collections 416	minor_words 107148155	exit=0
+ifs-in-main	16000	before	14.81 秒	minor_collections 5721	minor_words 1497515304	exit=0
+ifs-in-main	16000	after	11.03 秒	minor_collections 416	minor_words 107148155	exit=0
+ifs-in-main-after-other-declarations	8000	before	3.35 秒	minor_collections 2869	minor_words 750358373	exit=0
+ifs-in-main-after-other-declarations	8000	after	1.56 秒	minor_collections 214	minor_words 54606714	exit=0
+ifs-in-main-after-other-declarations	8000	before	3.83 秒	minor_collections 2869	minor_words 750358373	exit=0
+ifs-in-main-after-other-declarations	8000	after	1.75 秒	minor_collections 214	minor_words 54606714	exit=0
+ifs-in-main-after-other-declarations	16000	before	11.76 秒	minor_collections 5721	minor_words 1497548875	exit=0
+ifs-in-main-after-other-declarations	16000	after	11.55 秒	minor_collections 416	minor_words 107181216	exit=0
+ifs-in-main-after-other-declarations	16000	before	12.05 秒	minor_collections 5721	minor_words 1497548875	exit=0
+ifs-in-main-after-other-declarations	16000	after	9.24 秒	minor_collections 416	minor_words 107181216	exit=0
+----
+
+32,000 個の実行で、どの関数にいたかである。
+
+.`measurements/after-the-fix/type-check-of-many-if-statements-in-one-function.txt` から
+----
+ifs-in-main	32000	before	78 回のうち 41 回	camlStdlib__Map__filter_744
+ifs-in-main	32000	before	78 回のうち 17 回	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main	32000	after	74 回のうち 61 回	camlStdlib__Map__filter_744
+ifs-in-main	32000	after	74 回のうち 8 回	camlZustral_core__LinearityCheck__fun_2634
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 52 回	camlStdlib__Map__filter_744
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 12 回	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 46 回	camlStdlib__Map__filter_744
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 11 回	camlZustral_core__LinearityCheck__fun_2634
+----
+
+8000 個の命令数である。
+
+.`measurements/after-the-fix/type-check-of-many-if-statements-in-one-function.txt` から
+----
+ifs-in-main	8000	before	23,174,609,159	100.0%	合計
+ifs-in-main	8000	before	4,736,511,028	20.44%	camlStdlib__Map__filter_744'2
+ifs-in-main	8000	before	2,360,313,501	10.18%	camlStdlib__List__find_opt_668
+ifs-in-main	8000	before	1,792,347,116	7.73%	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main	8000	after	11,496,127,806	100.0%	合計
+ifs-in-main	8000	after	4,736,511,028	41.20%	camlStdlib__Map__filter_744'2
+ifs-in-main	8000	after	1,792,347,116	15.59%	camlZustral_core__LinearityCheck__fun_2634
+----
+
+`trim_free` の2乗は、入れ子にしなくても、if 文を並べるだけで現れる。N を2倍にすると、時間は 3 倍から 7 倍になる（上の2つの記録）。#258 は、入れ子の形だけを挙げていたので、この形を書き足した。直すのは、#258 である。
+
+所有者に伝えること。PR #256 の後、レビュアーのプログラム（if 文が 32,000 個）の型検査は、41 秒台から、52 秒から 55 秒に遅くなった。字下げした2つの形は、既定のヒープでは、遅くなっていない。「単位 7 の時間」の 11 の形にも、直した後の中央値が 5% を超えて大きくなった所はない。
+
+=== 事実の突き合わせ（2026-12-15）
+
+今日の成果物（この計画の「再開」から後、`README.md`、issue #257 から #260、足した記録とスクリプト）の事実を、2つのレビュアーに突き合わせさせた。1つは、数と引用を見る。もう1つは、コードを読み、軽い再現を実行する。コンパイラは、ビルドさせていない。指摘は、別の検証役が、やり直した。見た主張は、約 180 件と 45 件である。指摘は 17 件で、検証役は、16 件を確かめ、1 件を退けた。同じ所を指す指摘をまとめると、直したのは、次の 10 項目である。
+
+[cols="5,7"]
+|===
+| 指摘 | 直したこと
+
+| #260 の本文で、書き込みの参照の型の `!` が、6 か所とも落ちていた。再現の 2 を本文のとおりに写すと、型エラーになる。
+| 投稿の経路が、`!` と `[` が続くと、`!` を消す。試しのコメントで確かめた（消した）。`&!` と `[` の間に空白を入れて書き直した。空白があっても同じ型であることは、コンパイルして確かめた。ほかの issue の本文に、この並びは、ない。
+
+| #257 と #228 のコメントは、直す前のコンパイラでは SIGSEGV が出ない、と書いていた。検証役の実行では、直す前のコンパイラでも出た（24 回のうち 2 回、42 回のうち 4 回）。
+| #257 と #228 のコメントを直した。自分の 24 回で 1 回も出なかったのは、回数が足りなかったからである。計画の「2つのコンパイラとも」は、そのままで合っていた。退けられた 1 件は、計画の方を直せ、という指摘である。
+
+| 単位 6 のコードのレビューの写し。「26 の形で、直した後の N は、同じか、大きい」は、5 の形で成り立たない。
+| 21 の形と、刻みの中で小さい 5 の形に、分けて書いた。
+
+| 単位 6 の振る舞いのレビューの写し。「19 の形のどれにも」と「同じ N で溢れた」は、元の報告にない。
+| スタックの溢れで止まる形に限って書いた。メモリの上限で止まる形の比べ方を足した。「同じプログラムで」に直した。
+
+| `instance-per-type` の「時間は 5 倍あまり、命令数は 3.27 倍」は、違う N の組を比べている。
+| 同じ N の組（4.89 倍と 3.27 倍）で書いた。#258 も直した。
+
+| 「100 段と 200 段だけを試した表」は、誤りである。表は、100、200、400、800 段を試している。
+| この計画、#259、#228 のコメントを直した。
+
+| if 文を並べた形。「遅くなるのは、そのプログラムの 32,000 個だけ」は、既定のヒープに限る。「どの形でも、時間が変わる」は、1つの組で成り立たない。小さい GC の回数は、8000 個では 13.4 分の 1 である。
+| 3 か所を、記録のとおりに書き直した。
+
+| 文の多い形の命令数の「直す前」は、`4c72bb00` のコンパイラで、時間を比べた `1504c2cc` ではない。
+| そう書いた。`1504c2cc` の命令数は、数えていない。
+
+| 「終わりの条件」の 9 が指す「所有者の判断」の節が、ない。
+| 下に足した。
+
+| `README.md` が、#258 の全体を「判断なしで直せるもの」に入れている。#258 は、一部に、決めることがある、と書いている。
+| `README.md` に、その断りを足した。
+|===
+
+レビュアーが見ていないことは、次のとおりである。時間の測り直し。gdb で見た SIGSEGV の場所。clang の深さの、`nested-case` のほかの形。足したスクリプトの `samples` と `instructions` のモード。レビューの表の、比べたプログラムの数（レビュアーの報告の数を、そのまま写している）。
+
+=== 所有者の判断
+
+「終わりの条件」の 9 である。#228 のコメント（2026-12-15）と、この作業の中の問いで、3つを聞いた。所有者は、2026-12-16 の 0 時台（日本時間）に、問いごとの選択肢から選んで答えた。問いと、選んだ答えを、そのまま写す。
+
+. 問い「issue #228（コンパイル時間）を、D（1つの関数に文が多いときの深い再帰）のコードを変えないまま、閉じてよいですか？ issue が挙げた A、B、C は PR #256 で直り、宣言の多い形は 11〜44 分の 1 の時間になりました。D は、スタックの溢れの不具合として #257 に分けてあります。」。答え「閉じる」。
+. 問い「書き出す C の字下げ（issue #259）は、どうしますか？ 字下げが入れ子の1段ごとに増えるので、入れ子の深いプログラムの C が、深さの2乗の大きさになります。clang が既定で受ける深さ（127〜255 段）では、C は 1.3 MB 以下です。」。答え「今日は決めない」。
+. 問い「今日のブランチ claude/beautiful-wozniak-x2b148（計画の記録、測定の記録、README だけ。コンパイラとテストは変えていない）を、master 向けのプルリクエストにしますか？」。答え「PR を立てて、CI が通ったらマージ」。
+
+答えを受けて、次のことをした。#228 を、理由のコメントを書いて、閉じた。`README.md` の「次にやること」から #228 を消し、「終わったこと」に足した。#259 は、判断待ちのまま、開いている。このブランチを、master 向けの PR にした。CI が通ったら、マージする。
+
+=== 引き継ぎ（2026-12-16）
+
+所有者は、2026-12-15 に、作業を 1 時半（日本時間）までに終えること、`README.md` を更新すること、続きがあれば文書で引き継げるようにすることを頼んだ。
+
+終わったこと。単位 7 の測定と記録。単位 4 から 6 のレビュー。残りを分ける issue（#257、#258、#259）。レビューで見つけた不具合の issue（#260）。14 個の検査。事実の突き合わせと、その直し。`README.md`。#228 へのコメント。所有者の判断を受けて、#228 を閉じた。
+
+残っていること。
+
+* #259（字下げ）の判断。所有者は、今日は決めない、と答えた。案 A のときは、#259 に、所有者の言葉を書いて、閉じる。`README.md` から #259 を消す。案 B か案 C のときは、#259 を、実装する issue として残す。
+* このブランチの PR は、#264 である。まだマージされていなければ、CI が通ったことを見て、マージする。このブランチのコミットが変えたのは、`docs/issues/20261208/issue-228/` の下と、`README.md` だけである。PR を立てたあとに、master が進んでいた（PR #261）。`README.md` が重なったので、master をこのブランチにマージして、「次にやること」を、master の組の分け方に合わせて書き直した。マージしたあとの木では、14 個の検査を、手元で実行していない。CI に任せた。
+* #228 から分けた #257、#258 と、レビューで見つけた #260 は、`README.md` の「次にやること」にある。エージェントの見立てでは、先に直すのは #260 である。
+
+続きを始める人が、先に読むもの。`README.md` の「次にやること」。この計画の「再開（2026-12-15）」から後。#228 の 2026-12-15 のコメント。
+
 == セルフレビュー
 
-後で埋める。
+計画そのもののレビューは、「レビュー」の節にある（2026-12-08）。ここには、2026-12-15 に足した分のセルフレビューを書く。
+
+=== 1回目
+
+読み直して、2 か所を直した。
+
+* PR #256 のブランチの先頭のハッシュを、`60abe3b6` と書いていた。正しくは `60abe3b0` である。計画が引くハッシュのどれもが、コミットとして引けることを、`git cat-file -e` で確かめた。引けない 4 つは、先週の「レビュー」の節が挙げる、浅い複製の外のコミットである。
+* 文の多い2つの形で、直した後の時間が 1 割ほど小さい理由を、「C の行を積む書き方を変えた分、と見ている」と書いていた。命令数が 1% も違わないので、この推測は、記録と合わない。消して、確かめていない、と書いた。
+
+=== 2回目
+
+事実の突き合わせの指摘を、直した（「実行の記録」の「事実の突き合わせ」）。自分で書いた文のうち、誤っていたのは、次の種類である。レビュアーの報告を写すときに、限定（どの形で、どの条件で）を落とした。回数の少ない自分の実行から、「出ない」と断定した。違う N の組の数を、並べて比べた。
+
+=== 3回目
+
+所有者の答えを写した後に、今日の分の差分を読み直した。`README.md` の「次にやること」の冒頭の2つの箇条が挙げる番号と、その下の項目の番号が合うことを、数えて確かめた。誤りは、見つからなかった。
