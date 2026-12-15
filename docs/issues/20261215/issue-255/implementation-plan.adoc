@@ -183,13 +183,13 @@ CI の「base との比較」（`tools/refactoring/check.sh`）は、2つのコ�
 
 単位 1 から単位 3 を終えた `tools/refactoring/measure.sh` と `tools/refactoring/samples/raise.tsv` は、計画の案のパッチ（`observations/variants-tried-before-the-plan/the-pattern-as-planned-with-c-compiler-and-a-helper-or-raise-that-ends-at-a-space-a-parenthesis-or-the-end-of-the-line.patch`）と同じ中身になる。コメントの文と見本の行は、このパッチから写す。ただし、単位 1 では、`RAISE_PATTERN` を 174 行の文字列の1行にし、その上の説明のコメントは書かない。説明のコメントは単位 2 で、冒頭の手順の直しは単位 3 で書く。
 
-* [ ] `tools/refactoring/measure.sh`。174 行の正規表現を、文字を変えずに、`IO_PATTERN` の前の `RAISE_PATTERN` に移す。`metrics` は `"$(count "$RAISE_PATTERN" "$f")"` にする。
-* [ ] 検査。`measure.sh` が `match metrics.tsv` を出す。移しても数が変わらないことを、これで見る。
-* [ ] `tools/refactoring/samples/raise.tsv` を足す。計画の案のパッチの見本と同じ行にする。
-* [ ] `self_test` の列の一覧と `case` に、`raise` を足す。
-* [ ] 冒頭の `--self-test` の説明を、5つの列（`raise`、`io`、`names`、`state`、`planstate`）に直す。いまの説明は、`planstate` も抜けている。`metrics` の前の列の説明の `raise` は、`STATE_PATTERN` と同じに「`RAISE_PATTERN` above」と書く。
-* [ ] 検査。`measure.sh --self-test` が、終了コード 1 で、観察 2 の5行を出す。
-* [ ] 見本と、移しただけの変数を、コミットする。落ちる見本が、修正より先に履歴に入る。
+* [x] `tools/refactoring/measure.sh`。174 行の正規表現を、文字を変えずに、`IO_PATTERN` の前の `RAISE_PATTERN` に移す。`metrics` は `"$(count "$RAISE_PATTERN" "$f")"` にする。
+* [x] 検査。`measure.sh` が `match metrics.tsv` を出す。移しても数が変わらないことを、これで見る。
+* [x] `tools/refactoring/samples/raise.tsv` を足す。計画の案のパッチの見本と同じ行にする。
+* [x] `self_test` の列の一覧と `case` に、`raise` を足す。
+* [x] 冒頭の `--self-test` の説明を、5つの列（`raise`、`io`、`names`、`state`、`planstate`）に直す。いまの説明は、`planstate` も抜けている。`metrics` の前の列の説明の `raise` は、`STATE_PATTERN` と同じに「`RAISE_PATTERN` above」と書く。
+* [x] 検査。`measure.sh --self-test` が、終了コード 1 で、観察 2 の5行を出す。
+* [x] 見本と、移しただけの変数を、コミットする。落ちる見本が、修正より先に履歴に入る。
 
 結果。`raise` の列に、見本ができる。数は、まだ変わらない。
 

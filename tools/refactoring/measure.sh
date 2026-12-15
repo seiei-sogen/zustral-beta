@@ -4,9 +4,9 @@
 #   measure.sh            compare with expected/
 #   measure.sh --record   rewrite expected/ from the current tree
 #   measure.sh --self-test
-#                         check the patterns of the columns io, names and state against
-#                         the sample lines in samples/ (every other mode does
-#                         this first, and stops if a sample disagrees)
+#                         check the patterns of the columns raise, io, names, state and
+#                         planstate against the sample lines in samples/ (every other mode
+#                         does this first, and stops if a sample disagrees)
 #   measure.sh --tree DIR print the totals of the tree at DIR; nothing is compared
 #                         or recorded (--tree . prints the totals of this checkout)
 #
@@ -61,6 +61,8 @@ count_type_strings() { # file
     END { print n + 0 }
   ' "$ROOT/$1"
 }
+
+RAISE_PATTERN='raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false'
 
 # Input, output and process control. Printing into a string or a buffer
 # (Printf.sprintf, Format.asprintf, Printf.bprintf) is neither, and a printer
@@ -133,10 +135,11 @@ PLAN_STATE_PATTERN+='|^let [a-z_]+ *(: *[A-Za-z_.]+ *)?= *Buffer\.create'
 # column must give it: count or skip.
 self_test() {
   local column verdict line got bad=0 n=0
-  for column in io names state planstate; do
+  for column in raise io names state planstate; do
     while IFS=$'\t' read -r verdict line; do
       [[ -z $verdict || $verdict == \#* ]] && continue
       case $column in
+        raise) got=$(grep -cE -- "$RAISE_PATTERN" <<< "$line") ;;
         io) got=$(grep -cE -- "$IO_PATTERN" <<< "$line") ;;
         names) got=$(name_lines <<< "$line" | wc -l) ;;
         state) got=$(grep -cE -- "$STATE_PATTERN" <<< "$line") ;;
@@ -152,8 +155,7 @@ self_test() {
 }
 
 # One row per file. Columns:
-#   raise     places that raise: raise_error, type_error and the other helpers of a category, internal_err,
-#             ok_or_raise (the error of a result), failwith, raise, assert false
+#   raise     places that raise (RAISE_PATTERN above)
 #   internal  a state the code believes cannot happen: internal_err, or the same error built as a
 #             value, Error (Internal ...)
 #   adhoc     errors with no name: err with a bare string. R11 removed err, so this stays at 0
@@ -171,7 +173,7 @@ metrics() {
   sources | while read -r f; do
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$f" \
       "$(wc -l < "$ROOT/$f")" \
-      "$(count 'raise_error|ok_or_raise|(^|[^_a-zA-Z])(parse|cli|type|linearity|declaration|entrypoint|generic)_error(_at)? |internal_err|failwith|(^|[^_a-zA-Z])raise |assert false' "$f")" \
+      "$(count "$RAISE_PATTERN" "$f")" \
       "$(count '(^|[^_a-zA-Z])try($|[^_a-zA-Z])|adorn_error_with_[a-z_]+|with_errors' "$f")" \
       "$(count "$STATE_PATTERN" "$f")" \
       "$(count "$IO_PATTERN" "$f")" \
