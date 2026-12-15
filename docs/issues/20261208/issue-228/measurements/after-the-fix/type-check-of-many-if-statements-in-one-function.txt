@@ -1,0 +1,90 @@
+== 1. 時間と GC の数（交互に 2 回）
+# load average 0.44 OCAMLRUNPARAM=v=0x400
+ifs-in-main	8000	before	2.97 秒	minor_collections 2869	minor_words 750324373	exit=0
+ifs-in-main	8000	after	1.68 秒	minor_collections 214	minor_words 54573224	exit=0
+ifs-in-main	8000	before	3.60 秒	minor_collections 2869	minor_words 750324373	exit=0
+ifs-in-main	8000	after	1.74 秒	minor_collections 214	minor_words 54573224	exit=0
+ifs-in-main	16000	before	14.46 秒	minor_collections 5721	minor_words 1497515304	exit=0
+ifs-in-main	16000	after	11.53 秒	minor_collections 416	minor_words 107148155	exit=0
+ifs-in-main	16000	before	14.81 秒	minor_collections 5721	minor_words 1497515304	exit=0
+ifs-in-main	16000	after	11.03 秒	minor_collections 416	minor_words 107148155	exit=0
+ifs-in-main	32000	before	60.27 秒	minor_collections 11427	minor_words 2992821899	exit=0
+ifs-in-main	32000	after	55.19 秒	minor_collections 822	minor_words 213222750	exit=0
+ifs-in-main	32000	before	61.97 秒	minor_collections 11427	minor_words 2992821899	exit=0
+ifs-in-main	32000	after	57.05 秒	minor_collections 822	minor_words 213222750	exit=0
+# load average 1.00 OCAMLRUNPARAM=v=0x400
+ifs-in-main-after-other-declarations	8000	before	3.35 秒	minor_collections 2869	minor_words 750358373	exit=0
+ifs-in-main-after-other-declarations	8000	after	1.56 秒	minor_collections 214	minor_words 54606714	exit=0
+ifs-in-main-after-other-declarations	8000	before	3.83 秒	minor_collections 2869	minor_words 750358373	exit=0
+ifs-in-main-after-other-declarations	8000	after	1.75 秒	minor_collections 214	minor_words 54606714	exit=0
+ifs-in-main-after-other-declarations	16000	before	11.76 秒	minor_collections 5721	minor_words 1497548875	exit=0
+ifs-in-main-after-other-declarations	16000	after	11.55 秒	minor_collections 416	minor_words 107181216	exit=0
+ifs-in-main-after-other-declarations	16000	before	12.05 秒	minor_collections 5721	minor_words 1497548875	exit=0
+ifs-in-main-after-other-declarations	16000	after	9.24 秒	minor_collections 416	minor_words 107181216	exit=0
+ifs-in-main-after-other-declarations	32000	before	53.63 秒	minor_collections 11427	minor_words 2992855665	exit=0
+ifs-in-main-after-other-declarations	32000	after	46.41 秒	minor_collections 822	minor_words 213256006	exit=0
+ifs-in-main-after-other-declarations	32000	before	52.17 秒	minor_collections 11427	minor_words 2992855665	exit=0
+ifs-in-main-after-other-declarations	32000	after	46.40 秒	minor_collections 822	minor_words 213256006	exit=0
+== 2. 小さいヒープを 8M ワードにした時間（既定は 256k ワード）
+# load average 1.04 OCAMLRUNPARAM=v=0x400,s=8M
+ifs-in-main	32000	before	49.15 秒	minor_collections 360	minor_words 2992821900	exit=0
+ifs-in-main	32000	after	52.13 秒	minor_collections 28	minor_words 213222751	exit=0
+# load average 1.00 OCAMLRUNPARAM=v=0x400,s=8M
+ifs-in-main-after-other-declarations	32000	before	52.00 秒	minor_collections 360	minor_words 2992855666	exit=0
+ifs-in-main-after-other-declarations	32000	after	53.47 秒	minor_collections 28	minor_words 213256007	exit=0
+== 3. どの関数にいるか（gdb で 0.7 秒ごと）
+ifs-in-main	32000	before	78 回のうち 41 回	camlStdlib__Map__filter_744
+ifs-in-main	32000	before	78 回のうち 17 回	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main	32000	before	78 回のうち 6 回	caml_apply2
+ifs-in-main	32000	before	78 回のうち 4 回	caml_oldify_local_roots
+ifs-in-main	32000	after	74 回のうち 61 回	camlStdlib__Map__filter_744
+ifs-in-main	32000	after	74 回のうち 8 回	camlZustral_core__LinearityCheck__fun_2634
+ifs-in-main	32000	after	74 回のうち 3 回	camlZustral_core__TypeSystem__type_universe_398
+ifs-in-main	32000	after	74 回のうち 1 回	caml_apply2
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 52 回	camlStdlib__Map__filter_744
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 12 回	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 2 回	camlStdlib__List__find_opt_668
+ifs-in-main-after-other-declarations	32000	before	76 回のうち 2 回	caml_apply2
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 46 回	camlStdlib__Map__filter_744
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 11 回	camlZustral_core__LinearityCheck__fun_2634
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 4 回	camlZustral_core__TypeSystem__type_universe_398
+ifs-in-main-after-other-declarations	32000	after	64 回のうち 1 回	camlStdlib__Map__bal_398
+== 4. 命令数（callgrind）
+ifs-in-main	8000	before	23,174,609,159	100.0%	合計
+ifs-in-main	8000	before	4,736,511,028	20.44%	camlStdlib__Map__filter_744'2
+ifs-in-main	8000	before	2,910,749,012	12.56%	caml_apply2'2
+ifs-in-main	8000	before	2,360,313,501	10.18%	camlStdlib__List__find_opt_668
+ifs-in-main	8000	before	1,968,542,590	8.49%	caml_curry2
+ifs-in-main	8000	before	1,792,347,116	7.73%	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main	8000	before	1,311,620,814	5.66%	caml_curry2_1
+ifs-in-main	8000	after	11,496,127,806	100.0%	合計
+ifs-in-main	8000	after	4,736,511,028	41.20%	camlStdlib__Map__filter_744'2
+ifs-in-main	8000	after	1,792,347,116	15.59%	camlZustral_core__LinearityCheck__fun_2634
+ifs-in-main	8000	after	1,069,487,920	9.30%	caml_apply2'2
+ifs-in-main	8000	after	961,126,964	8.36%	camlZustral_core__TypeSystem__type_universe_398
+ifs-in-main	8000	after	768,148,764	6.68%	camlStdlib__Map__concat_668
+ifs-in-main	8000	after	345,520,701	3.01%	do_some_marking
+ifs-in-main-after-other-declarations	8000	before	23,139,247,287	100.0%	合計
+ifs-in-main-after-other-declarations	8000	before	4,739,471,028	20.48%	camlStdlib__Map__filter_744'2
+ifs-in-main-after-other-declarations	8000	before	2,911,095,082	12.58%	caml_apply2'2
+ifs-in-main-after-other-declarations	8000	before	2,360,360,567	10.20%	camlStdlib__List__find_opt_668
+ifs-in-main-after-other-declarations	8000	before	1,968,544,617	8.51%	caml_curry2
+ifs-in-main-after-other-declarations	8000	before	1,793,467,116	7.75%	camlZustral_core__LinearityCheck__fun_2643
+ifs-in-main-after-other-declarations	8000	before	1,311,622,072	5.67%	caml_curry2_1
+ifs-in-main-after-other-declarations	8000	after	11,497,191,325	100.0%	合計
+ifs-in-main-after-other-declarations	8000	after	4,739,471,028	41.22%	camlStdlib__Map__filter_744'2
+ifs-in-main-after-other-declarations	8000	after	1,793,467,116	15.60%	camlZustral_core__LinearityCheck__fun_2634
+ifs-in-main-after-other-declarations	8000	after	1,069,833,432	9.31%	caml_apply2'2
+ifs-in-main-after-other-declarations	8000	after	961,927,214	8.37%	camlZustral_core__TypeSystem__type_universe_398
+ifs-in-main-after-other-declarations	8000	after	768,628,764	6.69%	camlStdlib__Map__concat_668
+ifs-in-main-after-other-declarations	8000	after	348,144,240	3.03%	do_some_marking
+== 5. レビュアーのプログラムと同じバイト列の形の、時間と GC の数（交互に 2 回）
+# load average 1.35 OCAMLRUNPARAM=v=0x400
+ifs-in-main-after-other-declarations-without-indentation	32000	before	41.66 秒	minor_collections 11412	minor_words 2989111665	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	after	52.20 秒	minor_collections 808	minor_words 209512006	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	before	41.92 秒	minor_collections 11412	minor_words 2989111665	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	after	55.36 秒	minor_collections 808	minor_words 209512006	exit=0
+== 6. 同じ形で、小さいヒープを 8M ワードにした時間
+# load average 1.02 OCAMLRUNPARAM=v=0x400,s=8M
+ifs-in-main-after-other-declarations-without-indentation	32000	before	58.46 秒	minor_collections 360	minor_words 2989111666	exit=0
+ifs-in-main-after-other-declarations-without-indentation	32000	after	66.31 秒	minor_collections 27	minor_words 209512007	exit=0
