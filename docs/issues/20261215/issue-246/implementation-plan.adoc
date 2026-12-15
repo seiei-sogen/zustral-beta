@@ -216,10 +216,10 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 === 単位 1: `TCast` のコメントを直す
 
-* [ ] 最初の検査。`grep -n 'LiftControlPass' lib/Stages.ml` が、`TCast` のコメントの行を出す。直した後は、何も出ない。テストは足さない。コメントは振る舞いでなく、それを確かめるテストは、わざとした変更でしか落ちない。代入の左辺の型が `TCast` を作ることは、観察 1 と 2 が実物で示している。
-* [ ] 最初の検査（説明）。`grep -c 'right-hand side of an assignment' lib/TypeCheckExpr.mli` が 0 を出す。直した後は 1 を出す。
-* [ ] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。`lib/TypeCheckExpr.mli` の `check_annotated` の説明の最初の2行（51 行と 52 行。`(** Type check an expression` で始まる行と、その次の行）を、「判断」の最初の3行にする。その後の行は変えない。新しく作るファイルはない。
-* [ ] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`+git diff d19e4bc1 -- lib cli bin+` が、この2つのコメントだけである（`lib/Stages.ml` の2行と、`lib/TypeCheckExpr.mli` の2行を3行にしたもの）。
+* [x] 最初の検査。`grep -n 'LiftControlPass' lib/Stages.ml` が、`TCast` のコメントの行を出す。直した後は、何も出ない。テストは足さない。コメントは振る舞いでなく、それを確かめるテストは、わざとした変更でしか落ちない。代入の左辺の型が `TCast` を作ることは、観察 1 と 2 が実物で示している。
+* [x] 最初の検査（説明）。`grep -c 'right-hand side of an assignment' lib/TypeCheckExpr.mli` が 0 を出す。直した後は 1 を出す。
+* [x] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。`lib/TypeCheckExpr.mli` の `check_annotated` の説明の最初の2行（51 行と 52 行。`(** Type check an expression` で始まる行と、その次の行）を、「判断」の最初の3行にする。その後の行は変えない。新しく作るファイルはない。
+* [x] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`+git diff d19e4bc1 -- lib cli bin+` が、この2つのコメントだけである（`lib/Stages.ml` の2行と、`lib/TypeCheckExpr.mli` の2行を3行にしたもの）。
 
 === 単位 2: `docs/refactoring-plan.md` の2行に書き足す
 

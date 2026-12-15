@@ -48,8 +48,9 @@ val check : expr_ctx -> aexpr -> ty -> texpr
     when they differ. *)
 val infer_with_expected : expr_ctx -> aexpr -> ty -> texpr
 
-(** Type check an expression under a type annotation: `e : T`, and the value
-    of `let x: T := e`. The annotated type is the expected type of the
+(** Type check an expression under a type annotation: `e : T`, the value of
+    `let x: T := e`, and the right-hand side of an assignment, which the type
+    of its lvalue annotates. The annotated type is the expected type of the
     expression, as in [check], and an annotation does more than a place that
     expects a type:
 

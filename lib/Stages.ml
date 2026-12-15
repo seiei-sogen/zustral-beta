@@ -578,8 +578,8 @@ module Tast = struct
     (** A type annotation that changed the expression: it gave a literal its
         type, or it turned a write reference into a read reference. The
         annotation is one the user wrote (`e : T`, or the type of a `let`,
-        which annotates the value), or the `Index` that `LiftControlPass`
-        puts around the bounds of a `for`. *)
+        which annotates the value), or the type of the lvalue of an
+        assignment, which annotates the right-hand side. *)
     | TImplicitCast of texpr * ty
     (** A cast the type checker adds: around an argument whose parameter has
         an integer type, and around the operands of an arithmetic expression,
