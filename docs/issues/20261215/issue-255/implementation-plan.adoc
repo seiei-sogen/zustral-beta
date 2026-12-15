@@ -401,4 +401,18 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 
 == セルフレビュー
 
-（後で埋める。）
+実装した段とは別のエージェントが、`d19e4bc1..350e11ba` の差分と、この計画を初めて読んで行った。
+
+=== 1回目: 書いたことが、実物と合っているか
+
+2026-12-15。計画、実行の記録、`measure.sh` のコメント、`docs/refactoring-plan.md` の言う事実を、コマンドで確かめた。食い違いは、見つからなかった。直したことはない。
+
+* `d19e4bc1` の `measure.sh` の 174 行の正規表現、`IO_PATTERN` と `STATE_PATTERN` の区切り `+( |$|\()+`、`cli/Os.ml` の 81 行と 110 行、`lib/Error.ml` の 104 行、`lib/Error.mli` の 108 行、`lib/ExportInstantiation.ml` の 25 行、`b3aa759` の `lib/Util.ml` の 13 行と 207 行、`docs/refactoring-plan.md` の 261 行と 263 行と 267 行、`worker-takes-each-assigned-issue-from-investigation-to-merge.md` の 183 行は、計画が引くとおりだった。`_error_at` は、どちらの木にもない。
+* 事前調査の JSON はパースできる。挙げたパス 60 個は、どれも実在する。`パス:行` の形の引用 42 個は、`d19e4bc1` の木で、どれも空でない行を指す。
+* この木で、`measure.sh --self-test` は通り、`measure.sh` は `match metrics.tsv` を出した。
+* `observations/check-the-tables-of-observations-of-the-plan.py` を実行し直した。`NG` は 0 で、終了コード 0 だった。出力は、`observations/recorded-observations.txt` の同じ節と、一時ディレクトリのパスのほかは同じだった。`observations/compare-the-raising-functions-with-the-pattern-unchanged-and-with-the-pattern-of-the-plan.sh` の出力も、記録と同じだった。`coverage.sh` を使う観察 5 の後半は、十数分かかるので、実行し直していない。
+* 単位 1 の主張。この木の `RAISE_PATTERN` を `d19e4bc1` の 174 行の正規表現に戻した写しで、`measure.sh --self-test` が観察 2 の5行を `expected count, got skip` と出し、終了コード 1 で終わった。
+* 単位 3 の主張。`measure.sh` の冒頭のコメントから、計画の時点の木を作る3行を取り出してそのまま実行し、`baseline/totals.txt` と `diff` で比べた。違うのは `raise` の行だけで、476 に対して 106 だった。
+* `docs/refactoring-plan.md` の 263 行の理由の文。計画の時点の木で、直した正規表現だけが数える行は `lib/Util.ml` の 13 行と 207 行の2つで、どちらも `Errors.c_compiler_error` の定義と呼び出しだった。いまの木では、`cli/Os.ml` の 81 行と 110 行と、数えない `lib/Error.mli` の 108 行だった。逆に、直す前の正規表現だけが数える行は、どちらの木にもない。
+* 実行の記録の単位 4 の、観察の記録の違い。`609cfa4c` と `350e11ba` の `recorded-observations.txt` の差は、見出しのコミット、一時ディレクトリのパス、実装した後の木でだけ実行する3つの `ok` の行だけだった。
+* 単位 4 の `check.sh d19e4bc1 --quick` と、単位 2 と単位 4 の 14 個の検査の記録は、実行し直していない。14 個の検査は、セルフレビューの後に、この段で実行し直す（「実行の記録」）。
