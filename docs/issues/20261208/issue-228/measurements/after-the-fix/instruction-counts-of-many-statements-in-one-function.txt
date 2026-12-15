@@ -1,0 +1,28 @@
+variables-in-main	6400: 20,630,671,869	12800: 44,688,472,041	比 2.17
+	15.41%	比 2.10	do_compare_val
+	 9.93%	比 2.10	caml_page_table_lookup
+	 9.45%	比 2.01	do_some_marking
+	 8.23%	比 4.03	caml_oldify_local_roots
+	 5.23%	比 2.08	caml_compare
+	 2.71%	比 2.09	caml_oldify_one
+	 2.65%	比 2.18	Stdlib.Map__find_opt
+	 2.60%	比 2.13	sweep_slice
+	 1.96%	比 2.12	caml_alloc_shr_for_minor_gc
+	 1.94%	比 1.99	caml_alloc_string
+	 1.93%	比 2.14	caml_oldify_mopup
+	 1.80%	比 2.12	__memcmp_avx2_movbe
+
+function-per-type	6400: 21,209,113,683	12800: 46,097,823,317	比 2.17
+	15.72%	比 2.10	do_compare_val
+	10.00%	比 2.13	caml_page_table_lookup
+	 9.47%	比 2.15	do_some_marking
+	 8.49%	比 4.04	caml_oldify_local_roots
+	 5.28%	比 2.09	caml_compare
+	 2.63%	比 2.18	Stdlib.Map__find_opt
+	 2.51%	比 2.05	caml_oldify_one
+	 2.45%	比 2.04	sweep_slice
+	 1.93%	比 1.99	caml_alloc_string
+	 1.90%	比 2.05	caml_alloc_shr_for_minor_gc
+	 1.78%	比 2.06	caml_c_call
+	 1.76%	比 2.08	caml_oldify_mopup
+

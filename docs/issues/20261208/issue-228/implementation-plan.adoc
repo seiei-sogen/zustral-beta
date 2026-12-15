@@ -718,27 +718,27 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
 
 == 単位 7: 記録、README、検査
 
-* [ ] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`1504c2cc`（#227 の入った master）の木でビルドした直す前のコンパイラと、交互に測る。差が、この PR の分だけになるようにするためである。記録を、`measurements/after-the-fix/` に置く。
-* [ ] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
-* [ ] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
-* [ ] 「終わりの条件」の 1 から 5 を、記録で確かめる。
+* [x] コミットした後の、変更のない木のコンパイラで、`measure-every-shape-of-this-plan.sh` の `times`、`standard-library`、`instructions`、`times-at-larger-sizes`、`instructions-at-larger-sizes`、`instructions-at-the-largest-size`、`instructions-of-declarations-in-an-interface` と、`observe-many-statements-in-one-function.sh` の 2 を実行する。`times` と `standard-library` は、`1504c2cc`（#227 の入った master）の木でビルドした直す前のコンパイラと、交互に測る。差が、この PR の分だけになるようにするためである。記録を、`measurements/after-the-fix/` に置く。
+* [x] 時間と命令数を、「実行の記録」に書く。数は、記録から、スクリプトで写す。`measurements/check-that-lines-quoted-in-the-plan-are-in-the-records.py` で、計画の数が記録にあることを確かめる。
+* [x] スクリプトが初回から全部通ったら、計画の数を1つ、わざと変えて、終了コード 1 になることを見る。
+* [x] 「終わりの条件」の 1 から 5 を、記録で確かめる。
 * [ ] `README.md`。「次にやること」から #228 の行を消す。「終わったこと」に、#228 を足す。立てた issue を足す。
-* [ ] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
+* [x] `tools/refactoring/measure.sh --tree .` の合計を、`totals.txt` に置く。
 * [ ] 検査。14 個の検査が `ok` である。`check.sh` で、差が 0 である。
 
 == 別の issue にするもの
 
-実装の後で立てて、番号を書く。3件である。
+3件である。2026-12-15 に立てた（「実行の記録」の「立てた issue」）。
 
-* スタックの溢れ。1つの関数に、文が約 15,000 個あると、コンパイラが `Internal compiler error: Stack overflow` で止まる（観察 5）。不具合である。同じ深い再帰が、小さい GC がスタックを見る量を、文の数の2乗と、宣言の数の2乗にする（観察 5、観察 1）。直し方が同じなので、同じ issue に書く。
-* コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
+* #257。スタックの溢れ。1つの関数に、文が約 15,000 個あると、コンパイラが `Internal compiler error: Stack overflow` で止まる（観察 5）。不具合である。同じ深い再帰が、小さい GC がスタックを見る量を、文の数の2乗と、宣言の数の2乗にする（観察 5、観察 1）。直し方が同じなので、同じ issue に書く。
+* #258。コンパイルの時間に残るもの。#228 が #200 の残りを1件にまとめたのと、同じ形にする。提案である。
 ** インスタンスの解決と、インスタンスの重なりの検査は、1つの型クラスのインスタンスの数の2乗で遅くなる（観察 3）。
 ** 型の名前を引く所は、モジュールの型の数の2乗で遅くなる（観察 3）。
 ** インターフェースの宣言と、本体の定義を、名前で突き合わせる所（`CombiningPass` が呼ぶ `CstUtil.get_concrete_def` と `get_concrete_decl`）は、インターフェースの宣言の数と、本体の定義の数の積で遅くなる（観察 7）。
 ** 線形性の検査の `trim_free` は、分岐とループのたびに、状態の表の全体をたどる。入れ子の形で、2乗になる（観察 4）。
 ** C の名前を書き出す所（`CIdent`）は、利用者のプログラムから来た名前ごとに、C の予約語のリストを `List.mem` でたどる。2乗ではないが、割合が大きい（「範囲外」）。
 ** コンパイラの小さいヒープの大きさ。4 倍にすると、文の多い2つの形で速くなった（観察 5）。既定を変えるかは、ほかのプログラムでも測ってから決める。
-* 書き出す C の字下げは、入れ子の深さの2乗のバイト数になる（観察 4）。字下げをやめるか、上限を置くか、いまのままにするかは、所有者が決める。判断を求める issue である。
+* #259。書き出す C の字下げは、入れ子の深さの2乗のバイト数になる（観察 4）。字下げをやめるか、上限を置くか、いまのままにするかは、所有者が決める。判断を求める issue である。
 
 == 採らなかった案
 
@@ -1176,6 +1176,84 @@ typeclass-per-type-in-interface	1600: 3,659,841,980	3200: 12,687,757,981	比 3.4
 ----
 
 スタックが溢れる N を、今日ビルドしたコンパイラで探し直した。`observe-many-statements-in-one-function.sh` の 2 である。出力は、先週の記録（`measurements/after-the-fix/observations-of-many-statements-in-one-function.txt`。単位 6 に引いてある）と、1行も違わなかった。記録は、置き換えていない。
+
+文の多い2つの形（D）の命令数を、スタックが溢れる手前の N まで数えた。直す前（観察 5）と、ほぼ同じである。全体の比は 2.17 で、`caml_oldify_local_roots` は、N を2倍にして 4 倍になり、全体の 1 割に届かない。D のコードは変えていないので、そうなるはずの結果である。
+
+.`measurements/after-the-fix/instruction-counts-of-many-statements-in-one-function.txt` から
+----
+variables-in-main	6400: 20,630,671,869	12800: 44,688,472,041	比 2.17
+	 8.23%	比 4.03	caml_oldify_local_roots
+function-per-type	6400: 21,209,113,683	12800: 46,097,823,317	比 2.17
+	 8.49%	比 4.04	caml_oldify_local_roots
+----
+
+時間が命令数より速く伸びる形として、`typeclass-per-type` を、`times-at-larger-sizes` のいちばん大きい N で数えた。試作（観察 1）と同じく、命令数の比は 2 を少し超え、伸びているのは `caml_oldify_local_roots` である。宣言の並びの深い再帰による（観察 1）。#257 に書いた。
+
+.`measurements/after-the-fix/instruction-counts-at-the-largest-size.txt` から
+----
+typeclass-per-type	12800: 7,338,256,326	25600: 15,741,423,954	比 2.15
+	 7.59%	比 3.99	caml_oldify_local_roots
+----
+
+=== 「終わりの条件」の確認（2026-12-15）
+
+[cols="1,8"]
+|===
+| 条件 | 確かめたこと
+
+| 1
+| 命令数は、中断のときの記録のとおり、3つの形のどちらの N の組でも、比が 2.1 以下である。時間は、`times-at-larger-sizes` の N で、N を2倍にして、1.85 倍から 2.58 倍である。3 倍より小さい。
+
+| 2
+| 中断のときの記録のとおりである。入れ子の5つの形の記録に、`Stdlib.@` は、ない。
+
+| 3
+| 中断のときの記録のとおりである。`instance-per-type` の命令数は、直す前の 10 分の 1 以下である。時間も、1600 個で、9.219 秒から 0.393 秒になった。
+
+| 4
+| D の2つの形は、コードを変えていない。スタックが溢れる N は、今日ビルドしたコンパイラでも、直す前より小さくない。
+
+| 5
+| `times` の 66 行のどれでも、2つのコンパイラが書いた C は、同じである。
+
+| 6
+| 中断のときの記録のとおりである。`check.sh` は、3172 個のプログラムで、差が 0 だった。その後、`lib/` などは、変わっていない。
+
+| 7
+| 下の「最後の検査」に書く。
+
+| 8
+| #257、#258、#259 を立てた。番号を、この計画と `README.md` に書いた。
+
+| 9
+| 下の「所有者の判断」に書く。
+|===
+
+=== 字下げの判断の材料の訂正（2026-12-15）
+
+2026-12-08 の #228 のコメントは、字下げの案 A を推奨する理由に、「clang が既定で受ける深さでは、C は 1 MB に届かない」と書いた。100 段と 200 段だけを試した表（「中断」の最後の記録）から読んだものである。clang が受けるいちばん深い入れ子を、形ごとに、2分して探した。`nested-case` は、127 段まで通り、そのときの C は 1,286,359 バイトである。1 MB を超える。ほかの4つの形は、0.7 MB より小さい。
+
+.`measurements/after-the-fix/the-deepest-nesting-that-clang-accepts.txt` から
+----
+# Ubuntu clang version 18.1.3 (1ubuntu1)
+nested-if	255 段まで通る	639336 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-while	255 段まで通る	644436 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-for	127 段まで通る	568695 バイト	128 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-case	127 段まで通る	1286359 バイト	128 段は断る（error: bracket nesting level exceeded maximum of 256）
+nested-borrow	255 段まで通る	503056 バイト	256 段は断る（error: bracket nesting level exceeded maximum of 256）
+----
+
+推奨は、変えていない。clang が既定で受ける深さでは、C は 1.3 MB 以下である。2乗が効くのは、gcc だけが受ける深さである。#259 には、この数を書いた。探すスクリプトは、`measurements/observe-the-deepest-nesting-that-clang-accepts.sh` である。
+
+=== 立てた issue（2026-12-15）
+
+「別の issue にするもの」の3件を立てた。#257（不具合。スタックの溢れ）、#258（提案。コンパイルの時間に残るもの）、#259（判断を求める提案。字下げ）である。立てる前に、書くことを、実物で確かめ直した。
+
+* 同じ内容の issue は、なかった。`Stack overflow`、`字下げ`、`trim_free`、`CombiningPass`、`c_reserved_words` で issue を探して、#228 のほかに、当たるものがなかった。
+* #257 の再現は、今日ビルドしたコンパイラで実行した。`let` が 16,400 個のプログラムは、終了コード 255 で、`Internal compiler error: Stack overflow` と出る。issue が引く命令数は、上の2つの記録である。
+* #258 が引く行は、`measurements/after-the-fix/` の記録にある。インターフェースで宣言する形は、今日数えた。`nested-if` で状態の表が深さに比例して大きくなる理由は、書き出す C を見て推測した。`if` の条件が、段ごとに一時変数（`_t128` など）に持ち上げられる。issue には、推測と書いた。
+* 計画が記録から引いた行は、`check-that-lines-quoted-in-the-plan-are-in-the-records.py` で確かめた。引いた行は 308 件で、記録にない行は、なかった。計画の写しで、時間の表の数を1つと、命令数の行の数を1つ、わざと変えると、その2行を出して、終了コード 1 で終わった。写しは、消した。
+* #257、#258、#259 が挙げるコードの場所（`let_reshape`、`traverse_with_context`、`map_with_context`、`Supply.map`、`trim_free`、`get_type_signature`、`check_instance_locally_unique`、`get_concrete_decl` など、`c_reserved_words`、`indent`、`render_line`）は、`grep` で、いまの木にあることを見た。
 
 == セルフレビュー
 
