@@ -1,0 +1,88 @@
+#### 2026-12-15、コミット 23f6feef、base d19e4bc1、Linux x86_64
+
+### 観察 1: 新しい単体テストは、base の木で落ちる
+#### base + テスト: dune runtest（落ちたテストの行だけ）
+Error: Unexecuted checker lines:8:an expression that uses a variable missing from the state table.
+the stage did not fail
+FAILED: Cases: 22 Tried: 22 Errors: 0 Failures: 1 Skip:  0 Todo: 0 Timeouts: 0.
+#### 終了コード 1（期待 nonzero、ok）
+
+### 観察 2: 試作（共有する引き）とテストの木で、計測値と CI の 14 個の検査
+#### 試作 + テスト: measure.sh（記録し直す前。違う行だけ）
+-lib/LinearityCheck.ml	711	17	0	0	0	0	0	2	0	0	0
++lib/LinearityCheck.ml	715	17	0	0	0	0	0	2	0	0	0
+MISMATCH metrics.tsv
+#### 終了コード 1（期待 nonzero、ok）
+
+#### 試作 + テスト: run-every-ci-check-locally.sh（measure.sh --record の後）
+ok    make
+ok    make-test
+ok    end-to-end
+ok    command-line
+ok    metrics-equal-the-record
+ok    no-unused-exports
+ok    every-message-has-a-test
+ok    no-error-escapes-a-stage
+ok    only-environment-makes-ids
+ok    every-wording-is-shown
+ok    every-line-is-executed
+ok    examples
+ok    stdlib-build
+ok    stdlib-test
+#### 終了コード 0（期待 0、ok）
+
+### 観察 3: base と試作で、リポジトリのすべてのプログラムの結果が同じ
+#### equivalence.py: base と、試作 + テストのコンパイラ
+programs 3172, differing 0
+#### 終了コード 0（期待 0、ok）
+
+### 観察 4: 試作（共有する引き）だけの木では、テストを足さなくても、行の検査が通る
+#### 試作だけ: coverage.sh --unexecuted --check
+lines with a point 6148, not executed in full 0 (100.00% executed), with a reason 0, without 0, stale rows 0, rows whose points moved 0
+points 9225, never hit 41, of which 41 follow a call that never returns and are left out
+#### 終了コード 0（期待 0、ok）
+
+### 観察 5: 式の検査に内部エラーを1つ足す形は、計測値の raise と internal を増やし、テストがなければ行の検査で落ちる
+#### 内部エラーを足す形: measure.sh（違う行だけ）
+-lib/LinearityCheck.ml	711	17	0	0	0	0	0	2	0	0	0
++lib/LinearityCheck.ml	713	18	0	0	0	0	0	3	0	0	0
+MISMATCH metrics.tsv
+#### 終了コード 1（期待 nonzero、ok）
+
+#### 内部エラーを足す形: coverage.sh --unexecuted --check
+not executed, and no row says why: lib/LinearityCheck.ml	check_variables_consumed_by_expression	1	| None -> internal_err place ("variable `" ^ (ident_string name) ^ "` not in state table. Table contents: \n\n" ^ (show_state_tbl tbl)))
+lines with a point 6150, not executed in full 1 (99.98% executed), with a reason 0, without 1, stale rows 0, rows whose points moved 0
+points 9226, never hit 44, of which 41 follow a call that never returns and are left out
+#### 終了コード 1（期待 nonzero、ok）
+
+### 観察 6: for の変数を表に入れ忘れると、直す前は借用でだけ、直した後はどの使用でも止まる
+#### forgets-the-loop-variable: ReadsTheVariableOfAForLoop
+ReadsTheVariableOfAForLoop: 出力 0 1 2
+#### 終了コード 0（期待 0、ok）
+
+#### forgets-the-loop-variable: BorrowsTheVariableOfAForLoop
+BorrowsTheVariableOfAForLoop: Internal Error（9 行目）: Internal compiler error: variable i not in state table.
+#### 終了コード 0（期待 0、ok）
+
+#### forgets-the-loop-variable: runner.py（PASS と FAIL の数と、少ない方の一覧）
+PASS 1544、FAIL 3
+007-borrowing 065-read-borrow-of-the-variable-of-a-for-loop-in-an-argument-of-a-call FAIL
+007-borrowing 066-read-borrow-of-the-variable-of-a-for-loop-in-a-bound-of-an-inner-for FAIL
+007-borrowing 067-read-borrow-of-the-variable-of-a-for-loop-in-the-right-side-of-an-assignment-to-a-field FAIL
+#### 終了コード 255（期待 nonzero、ok）
+
+#### forgets-the-loop-variable-with-the-fix: ReadsTheVariableOfAForLoop
+ReadsTheVariableOfAForLoop: Internal Error（lib/builtin/Pervasive.zum の 925 行目）: Internal compiler error: variable i not in state table.
+#### 終了コード 0（期待 0、ok）
+
+#### forgets-the-loop-variable-with-the-fix: BorrowsTheVariableOfAForLoop
+BorrowsTheVariableOfAForLoop: Internal Error（lib/builtin/Pervasive.zum の 925 行目）: Internal compiler error: variable i not in state table.
+#### 終了コード 0（期待 0、ok）
+
+#### forgets-the-loop-variable-with-the-fix: runner.py（PASS と FAIL の数と、少ない方の一覧）
+PASS 3、FAIL 1544
+032-other-errors 038-source-file-that-is-not-utf-8 PASS
+032-other-errors 039-interface-file-that-is-not-utf-8 PASS
+032-other-errors 042-body-file-that-is-not-utf-8-beside-an-interface-file PASS
+#### 終了コード 255（期待 nonzero、ok）
+

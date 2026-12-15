@@ -1,0 +1,27 @@
+diff --git a/test/UnexecutedCheckerTest.ml b/test/UnexecutedCheckerTest.ml
+index d207daf8..abb9d1b4 100644
+--- a/test/UnexecutedCheckerTest.ml
++++ b/test/UnexecutedCheckerTest.ml
+@@ -272,6 +272,14 @@ let test_name_not_declared _ =
+   assert_equal (Internal "variable `y` not in state table. Table contents: \n\nEntries:\nx\tLinearityCheck.Unconsumed")
+     (the_error (check_linearity [ValueParameter (i "x", int32)] (TAssignVar (sp, q "y", TNilConstant))))
+ 
++(* An expression that uses a variable no statement added to the table: the
++   statement that declares a variable adds it. Before issue #247, the check
++   skipped such a variable, and a `for` loop's variable, which was not added
++   (issue #191), stopped the check only where it was borrowed. *)
++let test_expression_uses_variable_missing_from_state_table _ =
++  assert_equal (Internal "variable `y` not in state table. Table contents: \n\nEntries:\nx\tLinearityCheck.Unconsumed")
++    (the_error (check_linearity [ValueParameter (i "x", int32)] (TDiscarding (sp, TLocalVar (i "y", int32)))))
++
+ let t: identifier = i "t"
+ let let_t: tstmt = TLetTmp (t, linear, TNilConstant)
+ let use_t: tstmt = TDiscarding (sp, TTemporary (t, linear))
+@@ -525,6 +533,7 @@ let suite =
+       "an undeclared temporary" >:: test_undeclared_temporary;
+       "a name declared twice" >:: test_name_declared_twice;
+       "a name not declared" >:: test_name_not_declared;
++      "an expression that uses a variable missing from the state table" >:: test_expression_uses_variable_missing_from_state_table;
+       "assigning a temporary" >:: test_assign_temporary;
+       "a case without when clauses" >:: test_case_without_when_clauses;
+       "checked as inferred" >:: test_checked_as_inferred;
