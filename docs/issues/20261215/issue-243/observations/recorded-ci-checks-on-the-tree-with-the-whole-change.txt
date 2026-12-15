@@ -1,0 +1,20 @@
+#### d19e4bc1 に試作を当てた木。2026-12-15T12:42:22Z
+ok    make (0s)
+ok    make-test (7s)
+ok    end-to-end (227s)
+ok    end-to-end-with-clang (225s)
+ok    command-line (3s)
+ok    metrics-equal-the-record (14s)
+ok    no-unused-exports (6s)
+ok    every-message-has-a-test (1s)
+ok    no-error-escapes-a-stage (1s)
+ok    only-environment-makes-ids (1s)
+ok    every-wording-is-shown (178s)
+ok    every-line-is-executed (165s)
+ok    examples (8s)
+ok    stdlib-build (0s)
+ok    stdlib-test (0s)
+end-to-end-with-clang の出力の1行目: clang version 16.0.1
+検査の後に、写しの頭に FAILURES.txt はない。
+#### 終了コード 0。写しは /tmp/tmp.YzCOUE6HIY にある。
+exit=0

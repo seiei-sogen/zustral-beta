@@ -1,0 +1,346 @@
+{
+  "meta": {
+    "schema_version": 2,
+    "subject": "issue #243: スイートを clang でも実行する検査が、CI にない（#68 で clang に対応すると決めた）",
+    "generated_at": "2026-12-15T11:38:23Z",
+    "repo_root": "/home/user/zustral-issue-worktrees/issue-243",
+    "git_ref": "pipe-20261215/issue-243 d19e4bc1593ef2e2e61dfe95b6ad4f7d367a58fe。master の d19e4bc1 と同じ木である。",
+    "investigations": [
+      {
+        "skill": "pstack:how",
+        "question": "end-to-end のスイートは、C コンパイラをどこで、どの名前で呼ぶか。CI と手元の検査は、スイートをどう走らせるか。clang を入れる道（shell.nix）と、変更が届く文書、道具、テストはどれか。変更を入れる場所と、触れる範囲を決めるために選んだ。読む範囲が小さいので、サブエージェントに渡さず、自分で読んだ。"
+      },
+      {
+        "skill": "pstack:why",
+        "question": "runner.py が gcc を名指しで呼ぶのは、誰がいつ決めたか。clang に対応すると決めたのは誰か。CI に clang の段を足すことを、これまで誰が、なぜ採らなかったか。直そうとしている振る舞い（CI が gcc だけでスイートを回す）が、所有者がわざと選んだものかを確かめるために選んだ。"
+      }
+    ],
+    "omitted": "docs/task-requirements/ と docs/llm/ の、gcc や clang を名指す行（Decimal の実装方式の調査と、過去の作業の記録）は、この issue の変更が届かないので省いた。docs/research/ の試作の run.sh も、同じ理由で省いた。"
+  },
+  "problem": {
+    "summary": "#68 で、生成した C は gcc（5 以上）か clang でコンパイルすると決めた。しかし、end-to-end のスイートは C コンパイラとして `gcc` を名指しで呼ぶので、CI はスイートを clang で一度も実行しない。runner.py が C コンパイラの名前を環境変数から読むようにし、CI と手元の検査に、clang でスイートを実行する段を足す。",
+    "scope": "含めた範囲。test-programs/runner.py の C コンパイラの呼び出し、.github/workflows/build-and-test.yml、tools/refactoring/run-every-ci-check-locally.sh、shell.nix、それらを名指す文書（AGENTS.md、README.md、#68 と 20261202 の記録）。外した範囲。コンパイラ自身が呼ぶ `cc`（cli/Os.ml:106。#68 の計画が範囲外にした）と、それを通るコマンドラインのテスト、examples、標準ライブラリのテスト。#73 の箱 A のほかの項目（環境の検査、Decimal の実行時の突き合わせ）。"
+  },
+  "related_files": [
+    {
+      "path": "test-programs/runner.py",
+      "relevance": "high",
+      "role": "end-to-end のスイートを走らせる。コンパイルが通るはずのテスト2種で、C コンパイラを `gcc` という名前で呼ぶ。ここを環境変数から読む形にする。",
+      "key_symbols": [
+        { "name": "_test_cmd", "kind": "function", "location": "test-programs/runner.py:392-412", "note": "zustral の命令を組み立てる。コンパイラのパスを環境変数 ZUSTRAL から読み、既定は ./zustral（400 行目と 405 行目）。issue が「同じ形」と言う前例である。" },
+        { "name": "_run_success_test", "kind": "function", "location": "test-programs/runner.py:415-534", "note": "gcc_cmd を 440-448 行目で組み、450-452 行目で実行する。名前の `gcc` は 441 行目。失敗の理由の文は 460 行目の \"GCC compilation failed, but was expected to succeed.\"。" },
+        { "name": "_run_program_failure_test", "kind": "function", "location": "test-programs/runner.py:590-705", "note": "gcc_cmd を 615-623 行目で組み、625-627 行目で実行する。名前の `gcc` は 616 行目。" },
+        { "name": "_run_failure_test", "kind": "function", "location": "test-programs/runner.py:543-587", "note": "zustral のエラーを期待するテスト。C コンパイラを呼ばない。" },
+        { "name": "report_fail_details", "kind": "function", "location": "test-programs/runner.py:227-240", "note": "失敗の報告に \"GCC command:\" と書く（233 行目）。" },
+        { "name": "run_tests_parallel", "kind": "function", "location": "test-programs/runner.py:750-764", "note": "ProcessPoolExecutor で並べて走らせる。環境変数は子のプロセスに引き継がれる。" }
+      ]
+    },
+    {
+      "path": ".github/workflows/build-and-test.yml",
+      "relevance": "high",
+      "role": "CI。スイートを gcc で1回だけ実行する（40-41 行目）。clang の段を足す場所である。nix の cache の鍵は、*.nix のハッシュである（28 行目）。",
+      "key_symbols": [
+        { "name": "end-to-end tests", "kind": "config", "location": ".github/workflows/build-and-test.yml:40-41", "note": "nix-shell --command 'python test-programs/runner.py'。" },
+        { "name": "nix cache", "kind": "config", "location": ".github/workflows/build-and-test.yml:25-29", "note": "shell.nix を変えると、鍵が変わる。" }
+      ]
+    },
+    {
+      "path": "tools/refactoring/run-every-ci-check-locally.sh",
+      "relevance": "high",
+      "role": "CI の検査を手元で順に走らせる。ファイルの頭のコメントが、CI のすべての検査を走らせると約束している（2-3 行目）ので、CI に段を足すならここにも足す。nix-shell の中から呼ばれるので、引数の違うシェルが要る段の扱いを決める必要がある。",
+      "key_symbols": [
+        { "name": "run_one_check", "kind": "function", "location": "tools/refactoring/run-every-ci-check-locally.sh:19-28", "note": "名前と命令を受けて、ok か FAIL の1行を出す。" },
+        { "name": "end-to-end", "kind": "config", "location": "tools/refactoring/run-every-ci-check-locally.sh:32", "note": "python3 test-programs/runner.py。" }
+      ]
+    },
+    {
+      "path": "shell.nix",
+      "relevance": "high",
+      "role": "CI と手元の nix のシェル。clang がない（26-47 行目の buildInputs）。#73 の箱 A は、既定で切ってある引数 withClang16ForTheDecimalRuntimeTests を足し、入れたときだけ clang_16 を入れると決めている。まだ足されていない。",
+      "key_symbols": [
+        { "name": "引数の集合", "kind": "config", "location": "shell.nix:1", "note": "いまの引数は nixpkgs だけである。" },
+        { "name": "buildInputs", "kind": "config", "location": "shell.nix:26-47", "note": "gcc は stdenv から来る。clang は入っていない。" }
+      ]
+    },
+    {
+      "path": "docs/issues/20261201/issue-68/fix-plan.adoc",
+      "relevance": "medium",
+      "role": "#68 の計画。clang_16 の入れ方、外の clang を使わない理由、スイートが clang で通ったという観察がある。#243 の作り方の制約の出典である。",
+      "key_symbols": [
+        { "name": "clang 11.1.0 のリンクの失敗", "kind": "doc", "location": "docs/issues/20261201/issue-68/fix-plan.adoc:221", "note": "既定の clang は使わず、clang_16 を入れる理由。" },
+        { "name": "そのほかに確かめたこと", "kind": "doc", "location": "docs/issues/20261201/issue-68/fix-plan.adoc:272-281", "note": "閉包が倍になること、既定で切った引数、外の clang が見えること、スイートが clang 16.0.1 と 18.1.3 で通ったこと。" },
+        { "name": "箱 A", "kind": "doc", "location": "docs/issues/20261201/issue-68/fix-plan.adoc:344-347", "note": "shell.nix の引数、CI のステップ、/nix/store/ の下の clang の確認、手元の検査で飛ばす条件、README と AGENTS.md の数と一覧。" },
+        { "name": "範囲外", "kind": "doc", "location": "docs/issues/20261201/issue-68/fix-plan.adoc:418-421", "note": "コンパイラが呼ぶ cc の差し替え（cli/Os.ml）は範囲外。" }
+      ]
+    },
+    {
+      "path": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh",
+      "relevance": "medium",
+      "role": "PATH の先頭に gcc という名前のスクリプトを置いて clang を呼び、呼ばれた回数を数える。runner.py が環境変数を読めば、この仕組みは要らなくなる、と issue が言う。2026-12-02 の記録のスクリプトである。",
+      "key_symbols": [
+        { "name": "c-compiler-named-gcc", "kind": "script", "location": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh:50-70", "note": "gcc と clang で1回ずつスイートを走らせ、呼ばれた回数を比べる。" },
+        { "name": "clang の有無の確認", "kind": "script", "location": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh:38", "note": "clang が PATH になければ CANNOT RUN で 2 を返す。" }
+      ]
+    },
+    {
+      "path": "test-programs/suites/020-evaluation-order/README.md",
+      "relevance": "medium",
+      "role": "評価順のテストの説明。gcc は C の呼び出しの引数を最後から、clang は最初から評価する、と書く（5-7 行目）。issue が clang で確かめたいと言う対象である。",
+      "key_symbols": []
+    },
+    {
+      "path": "AGENTS.md",
+      "relevance": "medium",
+      "role": "ビルドとテストの命令と、CI の検査の一覧（15-25 行目）。CI に段を足したら、一覧に足すかを決める。",
+      "key_symbols": []
+    },
+    {
+      "path": "README.md",
+      "relevance": "medium",
+      "role": "「いまの進み具合と、次にやること」節に、#243 の行（124 行目）、CI が clang で実行しないという文（108 行目）、14 個の検査という数（135 行目）がある。この節は、この実行では調整役が書く。利用者向けの、clang でもよいという文（226 行目、338 行目）は、変わらない。",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/decimal.md",
+      "relevance": "low",
+      "role": "2節の、対応する C コンパイラの決定の文（48 行目）。#243 の根拠で、変わらない。",
+      "key_symbols": []
+    },
+    {
+      "path": "cli/Os.ml",
+      "relevance": "low",
+      "role": "コンパイラ自身は、生成した C を `cc` でコンパイルする（106 行目）。コマンドラインのテスト、examples、標準ライブラリのテストはこの道を通る。runner.py の環境変数は、ここに届かない。",
+      "key_symbols": []
+    },
+    {
+      "path": "test-programs/README.md",
+      "relevance": "low",
+      "role": "スイートの説明。runner.py が走らせる、とだけ書く（32 行目）。環境変数の説明を足すならここである。#242 も同じファイルを直す。",
+      "key_symbols": []
+    },
+    {
+      "path": "docs/plan.md",
+      "relevance": "low",
+      "role": "C2（#53）の確かめ方が「gcc と clang の両方で実行する」（286 行目）。危険の表も同じ（566 行目）。D1 の突き合わせは、C コンパイラを環境変数 CC で選ぶ（426 行目）。",
+      "key_symbols": []
+    }
+  ],
+  "responsibilities": [
+    {
+      "component": "end-to-end のスイートの実行",
+      "path": "test-programs/runner.py",
+      "responsibility": "テストを集め、zustral で C を生成し、C コンパイラでバイナリにし、実行して、期待の出力と比べる。zustral のパスだけを環境変数で差し替えられる。",
+      "collaborators": ["test-programs/suites", "./zustral（または ZUSTRAL）", "gcc"]
+    },
+    {
+      "component": "CI",
+      "path": ".github/workflows/build-and-test.yml",
+      "responsibility": "nix のシェルで、ビルド、単体テスト、スイート、コマンドラインのテスト、tools/refactoring/ の検査、examples、標準ライブラリを走らせる。",
+      "collaborators": ["shell.nix", "test-programs/runner.py", "tools/refactoring/"]
+    },
+    {
+      "component": "手元の CI の写し",
+      "path": "tools/refactoring/run-every-ci-check-locally.sh",
+      "responsibility": "CI の検査を、base との比較を除いて、同じ順で走らせ、1行ずつ結果を出す。",
+      "collaborators": [".github/workflows/build-and-test.yml", "README.md", ".github/pull_request_template.md", ".claude/skills/zustral-software-factory/worker-takes-each-assigned-issue-from-investigation-to-merge.md"]
+    },
+    {
+      "component": "ツールチェーン",
+      "path": "shell.nix",
+      "responsibility": "nixpkgs 23.05 に固定した道具を揃える。C コンパイラは stdenv の gcc 12.2.0 である（#68 の計画の観察）。",
+      "collaborators": ["CI", "開発者", "クラウドのセッション"]
+    }
+  ],
+  "how": {
+    "overview": "スイートのうち、C コンパイラを呼ぶのは、コンパイルが通るはずの2種（program-stdout.txt か出力なしのテストと、program-stderr.txt のテスト）だけである。どちらも `gcc -fwrapv -Wno-builtin-declaration-mismatch <C のパス> -lm -o <バイナリのパス>` を、名前を固定して呼ぶ。CI と手元の検査は、スイートを nix のシェルで1回だけ走らせる。nix のシェルには clang がない。",
+    "key_concepts": [
+      { "name": "ZUSTRAL の前例", "meaning": "runner.py は、zustral のパスを os.environ.get(\"ZUSTRAL\", \"./zustral\") で読む。C コンパイラの名前も同じ形にする、と issue が言う。", "evidence": "test-programs/runner.py:400" },
+      { "name": "withClang16ForTheDecimalRuntimeTests", "meaning": "#73 の箱 A が shell.nix に足すと決めた、既定で切ってある引数。入れたときだけ clang_16 が入る。引数なしのシェルの導出は変わらない。", "evidence": "docs/issues/20261201/issue-68/fix-plan.adoc:275" },
+      { "name": "外の clang", "meaning": "nix-shell は外の PATH を残すので、引数なしのシェルでも Ubuntu の clang 18.1.3 が見えることがある。PATH に clang があるかでは、固定した版かが分からない。", "evidence": "docs/issues/20261201/issue-68/fix-plan.adoc:276" }
+    ],
+    "flows": [
+      {
+        "trigger": "CI の end-to-end tests のステップ、または手元の python test-programs/runner.py",
+        "steps": [
+          { "location": "test-programs/runner.py:777-805", "symbol": "__main__", "action": "引数を読み、テストを集め、run_all_tests に渡す。" },
+          { "location": "test-programs/runner.py:750-764", "symbol": "run_tests_parallel", "action": "テストごとに run_test を別プロセスで走らせる。" },
+          { "location": "test-programs/runner.py:381-389", "symbol": "run_test_inner", "action": "テストの種類で、_run_success_test、_run_failure_test、_run_program_failure_test に分ける。" },
+          { "location": "test-programs/runner.py:392-412", "symbol": "_test_cmd", "action": "zustral の命令を作る。--target-type=c で C を出させる。" },
+          { "location": "test-programs/runner.py:440-452", "symbol": "_run_success_test", "action": "名前を固定した gcc で C をコンパイルする。失敗すれば TestFail（理由の文に GCC）。" },
+          { "location": "test-programs/runner.py:615-627", "symbol": "_run_program_failure_test", "action": "同じく gcc でコンパイルする。" }
+        ],
+        "result": "全件が PASS なら 0 で終わり、一時ディレクトリを消す。1件でも FAIL なら、報告を出して -1 で終わる。"
+      }
+    ],
+    "gotchas": [
+      { "description": "-Wno-builtin-declaration-mismatch は gcc の警告の名前である。clang は知らない警告の名前に警告を出すことがある。runner.py は、コンパイルが通れば C コンパイラの stderr を見ないので、テストの結果は変わらない見込みである（実行して確かめていない）。", "evidence": ["test-programs/runner.py:443", "test-programs/runner.py:618"] },
+      { "description": "失敗の理由と報告の文が GCC を名指す。clang で走らせたときに読み違えやすい。期待ファイルと比べる文ではないので、直してもテストは変わらない。", "evidence": ["test-programs/runner.py:460", "test-programs/runner.py:233"] },
+      { "description": "nixpkgs 23.05 の cc-wrapper の setup-hook（pkgs/build-support/cc-wrapper/setup-hook.sh の 110 行目）は、nix のシェルで環境変数 CC を wrapper の名前（gcc か clang）にする。環境変数の名前を CC にすると、nix のシェルの中では runner.py の既定に関係なく CC=gcc が効く。clang_16 を buildInputs に足すと値が変わるかもしれない。どちらになるかは、実行して確かめていない。", "evidence": ["shell.nix:25-48"] },
+      { "description": "clang が評価順の回帰を見つける力は、gcc より弱い。スイートの説明では、gcc は引数を最後から、clang は最初から評価する。生成する C が一時変数を落とす回帰は、gcc では順が逆になって落ちるが、clang では左から右のまま通りうる。clang の段の値は、主に #68 の対応の約束を CI で守ることにある（推論）。", "evidence": ["test-programs/suites/020-evaluation-order/README.md:5-7"] },
+      { "description": "runner.py の環境変数は、コンパイラ自身が呼ぶ cc に届かない。コマンドラインのテスト、examples、標準ライブラリのテストは、clang の段に入れても cc のままである。", "evidence": ["cli/Os.ml:106", "run-tests.sh:15-17"] },
+      { "description": "shell.nix を変えると、CI の nix の cache の鍵が変わり、初回は cache に当たらない。clang_16 は、buildInputs にじかに足すと閉包を 1253 MiB から 2511 MiB に増やす、と #68 の計画が測っている。CI の時間がどれだけ増えるかは、測っていない。", "evidence": [".github/workflows/build-and-test.yml:28", "docs/issues/20261201/issue-68/fix-plan.adoc:274"] },
+      { "description": "手元の検査のスクリプトは、nix-shell --command の中から呼ばれる。clang_16 の入ったシェルが要る段は、スクリプトの中で nix-shell を入れ子に呼ぶか、clang が /nix/store/ の下になければ飛ばして1行で言うか、を選ぶ必要がある。#73 の箱 A は後者を決めている。", "evidence": ["tools/refactoring/run-every-ci-check-locally.sh:5-6", "docs/issues/20261201/issue-68/fix-plan.adoc:347"] }
+    ]
+  },
+  "why": {
+    "findings": [
+      {
+        "id": "why-1",
+        "decision": "runner.py が C コンパイラを gcc と名指しで呼ぶこと。",
+        "rationale": "上流の Austral の作者が、2022-06-04 の最初の runner.py で gcc と書いた。Zustral のどの PR も、その名前を選び直していない。わざと選んだ記録は、所有者にも上流にもない。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "https://github.com/seiei-sogen/zustral-beta/commit/fb66b955", "supports": "Fernando Borretti の \"Add a Python test runner\"（2022-06-04）。この版の 73 行目に \"gcc\" がある（gh api の contents で確かめた）。" },
+          { "source": "https://github.com/seiei-sogen/zustral-beta/commits/master/test-programs/runner.py", "supports": "Zustral のコミットは #136、#159、#166、#167、#170 の5つ。#170 は ZUSTRAL の環境変数を足したが、gcc はそのまま残した。" }
+        ],
+        "reasoning": "最初の版から名前が変わらず、変えた PR の記録もないことから、上流のまま残ったと読む。上流で gcc にした理由は、記録が見つからない。",
+        "alternatives": []
+      },
+      {
+        "id": "why-2",
+        "decision": "生成した C は gcc（5 以上）か clang でコンパイルする、と決めたこと。",
+        "rationale": "所有者が、推奨を並べた #68 の計画の実行と、PR #223 のマージを指示した（2026-12-01）。3つの判断には個別に答えていない。計画は推奨を選んだものとして進めた。clang に対応することは、エージェントの推奨を、所有者が計画ごと採った形である。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/68", "supports": "2026-12-01 の解消のコメント。「所有者が、推奨を並べた計画の実行と、PR のマージを指示した」。" },
+          { "source": "docs/issues/20261201/issue-68/fix-plan.adoc:68", "supports": "所有者は計画の実行を指示し、3つの判断には個別に答えていない、と計画が書く。" },
+          { "source": "docs/decimal.md:48", "supports": "決定の文。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-3",
+        "decision": "CI に clang でスイートを回す段を足すことを、これまで採らなかったこと。",
+        "rationale": "所有者が採らないと決めた記録はない。2026-12-02 の作業（PR #240）で、エージェントが「頼まれた範囲の外」として採らず、#243 に分けた。#68 の計画も、スイートを箱 A に入れず、Decimal の実行時の突き合わせだけを clang で回すと決めた。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/implementation-plan.adoc:405", "supports": "runner.py の gcc を環境変数から読む形にすることを、範囲の外として採らず、clang の CI の issue に書く、とある。" },
+          { "source": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/implementation-plan.adoc:394", "supports": "#243 を提案として立てた。箱 A はスイートを含まない、とある。" },
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/73", "supports": "箱 A は、shell.nix の引数、Decimal の突き合わせの CC=gcc と CC=clang のステップ、/nix/store/ の下の clang の確認を挙げる。スイートは挙げない。" },
+          { "source": "https://github.com/seiei-sogen/zustral-beta/issues/243", "supports": "所有者のアカウントで立っているが、本文の末尾は Generated by Claude Code で、コメントはない。所有者の判断を求めていない。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-4",
+        "decision": "clang を入れるときは、shell.nix の既定で切った引数で clang_16 を入れ、/nix/store/ の下の clang であることを確かめること。",
+        "rationale": "#68 の計画で測って選んだ。既定の clang 11.1.0 は、128 ビットの掛け算の桁あふれの検査でリンクに失敗する。buildInputs にじかに足すと閉包が倍になる。外の clang は版が固定されない。この形は、所有者が計画ごと実行を指示したものである（why-2）。",
+        "confidence": "direct",
+        "evidence": [
+          { "source": "docs/issues/20261201/issue-68/fix-plan.adoc:221", "supports": "clang 11.1.0 のリンクの失敗。" },
+          { "source": "docs/issues/20261201/issue-68/fix-plan.adoc:274-276", "supports": "閉包の大きさ、既定で切った引数、外の clang。" },
+          { "source": "docs/issues/20261201/issue-68/fix-plan.adoc:415", "supports": "buildInputs にじかに足す案を採らなかった。" }
+        ],
+        "reasoning": null,
+        "alternatives": []
+      },
+      {
+        "id": "why-5",
+        "decision": "スイートは clang でも通る、という主張。",
+        "rationale": "記録は2つある。#68 の計画は、cc という名前で clang を呼ぶ形で、clang 16.0.1 と 18.1.3 の両方で 1519 件が通ったと書く。2026-12-02 の作業は、gcc という名前で clang 18.1.3 を呼ぶ形で 1534 件が通り、C コンパイラの呼び出しが gcc と同じ 312 回だったと書く。どちらも、いまの木（d19e4bc1）では確かめていない。",
+        "confidence": "supported",
+        "evidence": [
+          { "source": "docs/issues/20261201/issue-68/fix-plan.adoc:281", "supports": "clang 16.0.1 と 18.1.3 で 1519 件が通った。runner.py は gcc を呼ぶので、cc という名前の置き方で clang に届いたかは、この行からは分からない。" },
+          { "source": "docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/implementation-plan.adoc:514", "supports": "gcc 12.2.0 でも clang 18.1.3 でも 1534 件、どちらも 312 回。" }
+        ],
+        "reasoning": "#68 の行は、cc という名前のファイルを PATH に置いたと書く。runner.py は gcc を呼ぶので、その実行が clang に届いたかは疑わしい。回数を数えた 2026-12-02 の記録のほうが確かである。clang_16（16.0.1）でスイートが通るという確かな記録は、ないと見る。",
+        "alternatives": [
+          { "explanation": "#68 の実行は cc と gcc の両方を置いていて、記録が片方だけを書いた。", "evidence_for": ["2回目のレビューで、レビュー役と検証役が別々に実測した、と書く。"], "evidence_against_or_missing": ["回数の記録がない。置いたファイルの名前は cc とだけ書く。"] }
+        ]
+      }
+    ],
+    "sources_consulted": [
+      {
+        "category": "source_control",
+        "source": "git（クローンは深さ 50 の浅いもの）と、gh api の commits と contents",
+        "status": "searched",
+        "scope": "test-programs/runner.py と .github/workflows/build-and-test.yml のコミットの一覧（gh api の commits?path=）。fb66b955、7aafadda、cc47cbd0、f1e4032f の版の runner.py の中身。",
+        "result_or_reason": "浅いクローンで git log -S が届かないので、gh api で履歴を読んだ。統合用の木の .git に書くことになるので、git fetch --unshallow はしていない。gcc は上流の最初の版からある。ZUSTRAL の環境変数は #170 で入った。CI のワークフローも上流の作者が 2021 年に作った。"
+      },
+      {
+        "category": "issue_tracker",
+        "source": "gh api（GitHub REST）",
+        "status": "searched",
+        "scope": "issue #243、#68、#73、#53 の本文とコメント。PR #223、#240 の本文とコメント。題に clang、gcc、C コンパイラを含む issue と PR（最新の 100 件）。開いている PR とそのファイル。",
+        "result_or_reason": "#243 にコメントはない。#68 は所有者の指示で閉じた。#73 は開いていて、箱 A は未着手（shell.nix に引数がない）。開いている PR #182 は AGENTS.md を触るが、ビルドとテストの節とは重ならない見込みである。clang でスイートを回すことを扱う別の issue はない。"
+      },
+      {
+        "category": "documents",
+        "source": "リポジトリの文書",
+        "status": "searched",
+        "scope": "README.md、AGENTS.md、docs/plan.md、docs/decimal.md、docs/issues/20261201/issue-68/fix-plan.adoc、docs/issues/20261202/ の計画と確認表とスクリプト、test-programs/README.md、020-evaluation-order の README、.github/pull_request_template.md、ファクトリーのスキル。",
+        "result_or_reason": "決定と制約は #68 の計画にまとまっている（why-2、why-4）。採らなかった記録は 20261202 の計画にある（why-3）。"
+      },
+      {
+        "category": "team_chat",
+        "source": null,
+        "status": "unavailable",
+        "scope": null,
+        "result_or_reason": "このセッションから使えるチャットの情報源はない。このリポジトリは設計の経緯を GitHub Issues に残す決まりである（AGENTS.md）。"
+      },
+      {
+        "category": "observability",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "CI の構成の変更で、稼働しているサービスはない。CI の実行時間は、段2か PR の CI で測る。"
+      },
+      {
+        "category": "error_tracking",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "エラーを集める仕組みはない。利用者の実行環境から報告を受けていない。"
+      },
+      {
+        "category": "analytics",
+        "source": null,
+        "status": "irrelevant",
+        "scope": null,
+        "result_or_reason": "利用の計測はない。"
+      }
+    ],
+    "confidence_summary": "gcc の名指しが上流からのもので所有者の選択でないこと、clang への対応が所有者の実行を指示した計画の決定であること、CI に足さなかったのがエージェントの範囲の判断であることは、記録で確か。スイートがいまの木と clang_16 で通るか、nix のシェルの CC の値、CI の時間の増え方は、実行していないので分からない。"
+  },
+  "constraints": [
+    { "type": "convention", "description": "既定は gcc のままにする。いまの CI と手元の結果を変えないため（issue の「変えること」）。", "evidence": "test-programs/runner.py:441。https://github.com/seiei-sogen/zustral-beta/issues/243" },
+    { "type": "convention", "description": "C コンパイラの名前を環境変数から読む形は、ZUSTRAL と同じ形にする（issue の「変えること」）。", "evidence": "test-programs/runner.py:400。https://github.com/seiei-sogen/zustral-beta/issues/243" },
+    { "type": "dependency", "description": "clang は nixpkgs 23.05 の clang_16 を、shell.nix の既定で切った引数で入れる。既定の clang（11.1.0）と、buildInputs へのじかの追加は使わない。", "evidence": "docs/issues/20261201/issue-68/fix-plan.adoc:344。https://github.com/seiei-sogen/zustral-beta/issues/73" },
+    { "type": "technical", "description": "clang を使う検査は、command -v clang が /nix/store/ の下であることを確かめる。CI では違えば失敗、手元では飛ばして1行で言う。", "evidence": "docs/issues/20261201/issue-68/fix-plan.adoc:346-347" },
+    { "type": "convention", "description": "CI に検査を足したら、手元の写し（run-every-ci-check-locally.sh）にも足す。README の検査の数と、AGENTS.md の CI の検査の一覧を直す（#73 の箱 A が同じことを決めている）。README の該当の節は、この実行では調整役が書く。", "evidence": "tools/refactoring/run-every-ci-check-locally.sh:2-3。README.md:135。AGENTS.md:21-25" },
+    { "type": "convention", "description": "文書とコミットメッセージは日本語、名前は説明的に、テストは TDD。", "evidence": "AGENTS.md:45-73" }
+  ],
+  "existing_patterns": [
+    { "name": "環境変数で道具を差し替え、既定を残す", "description": "os.environ.get(名前, 既定) で読む。既定はいまの値。", "examples": ["test-programs/runner.py:400", "test-programs/runner.py:405"], "applies_to": "runner.py の C コンパイラの名前。" },
+    { "name": "CI のステップは nix-shell --command の1行", "description": "各ステップは nix-shell --command '...' を1つ走らせ、上にコメントで目的を書く。", "examples": [".github/workflows/build-and-test.yml:40-41", ".github/workflows/build-and-test.yml:46-50"], "applies_to": "clang の段。引数付きのシェルは nix-shell --arg ... --command になる（#73 の箱 A の形）。" },
+    { "name": "手元の検査は run_one_check の1行", "description": "名前と命令を並べ、ok か FAIL を1行で出す。", "examples": ["tools/refactoring/run-every-ci-check-locally.sh:30-43"], "applies_to": "clang の段の写し。飛ばす場合の1行の出し方は、まだ前例がない。" },
+    { "name": "呼ばれた回数で、本当に clang に届いたかを確かめる", "description": "C コンパイラの代わりに置いたスクリプトで呼び出しを数え、gcc と clang の回数を比べる。", "examples": ["docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh:50-70"], "applies_to": "段2の観察と、変更が効いていることの確かめ方。" }
+  ],
+  "change_guidance": [
+    { "action": "change", "description": "runner.py の2か所の gcc を、環境変数から読む1つの値にする。既定は gcc。失敗の理由と報告の文の GCC も、C コンパイラの名前に合わせるかを決める。", "basis": ["why-1", "test-programs/runner.py:441", "test-programs/runner.py:616"], "confidence": "supported" },
+    { "action": "change", "description": "CI に、clang_16 の入ったシェルでスイートを走らせる段を1つ足す。手元の写しにも足す。", "basis": ["why-2", "why-3", "why-4"], "confidence": "direct" },
+    { "action": "preserve", "description": "引数なしの nix-shell の導出と、cc と gcc の版（gcc 12.2.0）を変えない。開発者とクラウドのセッションの取得量を増やさない。", "basis": ["why-4", "docs/issues/20261201/issue-68/fix-plan.adoc:358"], "confidence": "direct" },
+    { "action": "avoid", "description": "外の clang（PATH にあるだけの clang）でスイートを回すこと。版が固定されない。", "basis": ["why-4", "docs/issues/20261201/issue-68/fix-plan.adoc:276"], "confidence": "direct" },
+    { "action": "avoid", "description": "cli/Os.ml の cc を差し替える仕組みを、この issue で足すこと。#68 の計画が範囲外にした。", "basis": ["docs/issues/20261201/issue-68/fix-plan.adoc:421"], "confidence": "direct" },
+    { "action": "risk", "description": "shell.nix の引数の名前は、#73 の箱 A が withClang16ForTheDecimalRuntimeTests と決めている。スイートにも使うと、名前が用途と合わなくなる。名前を変えるなら、#73 の箱 A と #68 の計画の文も合わせる必要がある。", "basis": ["docs/issues/20261201/issue-68/fix-plan.adoc:344", "https://github.com/seiei-sogen/zustral-beta/issues/73"], "confidence": "inferred" },
+    { "action": "risk", "description": "環境変数の名前を CC にすると、nix のシェルの cc-wrapper が CC を設定するので、既定の gcc が効かない場面がある。clang_16 を足したシェルで CC が clang になれば、意図せずスイートが clang で走る。", "basis": ["shell.nix:25-48"], "confidence": "speculative" },
+    { "action": "risk", "description": "20261202 のスクリプトは、gcc という名前のスクリプトを PATH に置く仕組みに頼る。runner.py が環境変数を読むようになっても、既定の gcc を PATH で引くので、そのまま動く見込みである。2026-12-02 の記録のスクリプトなので、書き換えない選択もある。", "basis": ["docs/issues/20261202/confirm-defaults-chosen-on-behalf-of-owner-in-pr-170-and-after/check-the-evidence-of-every-row-of-the-ledger.sh:50-70"], "confidence": "inferred" },
+    { "action": "risk", "description": "test-programs/README.md は #242 も直す。同じ所に書くと、統合でぶつかる。", "basis": ["test-programs/README.md:32"], "confidence": "inferred" }
+  ],
+  "open_questions": [
+    "いまの木（d19e4bc1）のスイートは、nix の clang_16（16.0.1）で全件が通るか。影響: 通らなければ、CI の段の前に生成する C を直すか、別の issue に分ける必要がある。調べた範囲: 確かな記録は clang 18.1.3（外の clang）の 1534 件だけで、#68 の計画の clang 16.0.1 の記録は clang に届いたかが不確か（why-5）。次の確認先: 段2で、作業ツリーの shell.nix に既定で切った引数を足し、gcc という名前の置き方（20261202 のスクリプトの形）で、gcc と clang_16 の両方でスイートを走らせ、件数と呼び出しの回数を比べる。",
+    "nix のシェルの中で、環境変数 CC の値は何か。引数なしの場合と、clang_16 を足した場合とで違うか。影響: 環境変数の名前を CC にするか、別の説明的な名前にするかが決まる。調べた範囲: nixpkgs 23.05 の cc-wrapper の setup-hook の 110 行目が CC を export する。clang_16 を足したときに上書きするかは読んでいない。次の確認先: 段2で nix-shell --command 'echo $CC; command -v clang' を、引数なしと引数付きで走らせる。",
+    "clang の段は、CI の時間とキャッシュをどれだけ増やすか。影響: 段を別のジョブにするか、同じジョブの1ステップにするかの判断材料。#73 の箱 A は性能の門を置かず、PR の本文に書くと決めている。調べた範囲: 閉包が 1253 MiB 増える（じかに足した場合の測定）ことだけ。次の確認先: 段2で手元のスイートの時間を gcc と clang_16 で測る。CI の時間は、PR の CI の実行でステップごとに読む。",
+    "clang で -Wno-builtin-declaration-mismatch が警告を出しても、全件が通るか。影響: 通らなければ、フラグを C コンパイラごとに分ける必要がある。調べた範囲: runner.py はコンパイルが通れば C コンパイラの stderr を見ない（test-programs/runner.py:453-465）。次の確認先: 段2の clang_16 での実行で、FAIL の有無と、1件の C コンパイラの stderr を見る。",
+    "#73 の箱 A より先に shell.nix の引数を入れるとき、名前を withClang16ForTheDecimalRuntimeTests のままにするか。影響: スイートにも使う名前として読み違えやすい。変えるなら、#73 の本文と #68 の計画の箱 A の文が古くなる。この実行は GitHub に書けない。調べた範囲: 名前を決めた記録は #68 の計画だけで、所有者が名前を個別に選んだ記録はない（why-2、why-4）。次の確認先: 段3でエージェントが選び、選んだ理由を計画に書く。#73 に写す文が要るなら、issues-to-file/ に下書きを置く。",
+    "変更が効いていることを、どのテストで確かめるか。影響: TDD の赤を何で見るか。runner.py 自身のテストは、いまない（test/ と test-programs/cli に runner.py を走らせるものはない）。調べた範囲: test/ と test-programs/cli を runner.py で grep した。次の確認先: 段3で、存在しない C コンパイラの名前を環境変数に入れると C コンパイラを呼ぶテストが落ちることと、clang_16 の段の出力に clang の版が出ることを、計画の確かめ方にするかを決める。"
+  ],
+  "suggested_entry_points": [
+    { "path": "test-programs/runner.py:440-448", "reason": "C コンパイラの命令を組む1か所目。615-623 行目と同じ形で、1つの関数にまとめられる。" },
+    { "path": ".github/workflows/build-and-test.yml:40-41", "reason": "clang の段を足す場所。" },
+    { "path": "docs/issues/20261201/issue-68/fix-plan.adoc:344-347", "reason": "shell.nix の引数、/nix/store/ の確認、手元の検査で飛ばす条件、直す文書が、決まった形で並ぶ。" },
+    { "path": "tools/refactoring/run-every-ci-check-locally.sh:30-43", "reason": "手元の写しに段を足す場所。" }
+  ]
+}
