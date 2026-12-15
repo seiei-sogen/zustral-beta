@@ -1,0 +1,16 @@
+# load average before: 1.03、コア 4、5 回
+methods-in-one-instance	6400	after	0.246	0.223	0.272		1070800	same
+methods-in-one-instance	12800	after	0.635	0.569	0.683	2.58	2052831	same
+methods-in-one-instance	25600	after	1.174	1.116	1.300	1.85	4036831	same
+union-per-type	6400	after	1.244	1.138	1.522		7077270	same
+union-per-type	12800	after	2.332	2.173	2.444	1.87	14200697	same
+union-per-type	25600	after	5.046	4.930	5.440	2.16	28685552	same
+typeclass-per-type	6400	after	0.431	0.405	0.435		1934671	same
+typeclass-per-type	12800	after	0.938	0.883	0.973	2.18	3780696	same
+typeclass-per-type	25600	after	2.336	2.113	2.397	2.49	7500751	same
+# load average after: 1.01
+# load average before: 1.01、コア 4、5 回
+instance-per-type	3200	after	1.921	1.767	2.089		2149828	same
+instance-per-type	6400	after	9.711	9.501	11.045	5.06	4236231	same
+instance-per-type	12800	after	54.309	53.171	56.480	5.59	8438391	same
+# load average after: 1.00

@@ -1,0 +1,66 @@
+union-per-type-in-interface	1600: 3,506,243,542	3200: 9,974,480,801	比 2.84
+	28.44%	比 3.32	do_compare_val
+	16.90%	比 3.26	caml_page_table_lookup
+	 6.62%	比 3.96	caml_equal
+	 6.10%	比 3.28	__memcmp_avx2_movbe
+	 4.29%	比 1.92	do_some_marking
+	 3.78%	比 3.21	caml_string_length
+	 62.01%	CombiningPass.ml: let* (im, bm) =
+	 62.01%	CombiningPass.ml: let* public_decls = Outcome.traverse (fun decl -> Outcome.catch (fun () -> parse_decl mn i
+	 32.27%	CombiningPass.ml: let* private_decls = parse_defs mn cmi cmb bm defs in
+	 32.26%	CombiningPass.ml: (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn cmi cmb im def)) defs)
+	 31.68%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 31.68%	CstUtil.ml: List.find_opt pred decls
+	 29.51%	CstUtil.ml: List.find_map pick defs
+	 29.49%	CombiningPass.ml: match get_concrete_def cmb name with
+	 29.49%	CombiningPass.ml: body_must_not_define module_name cmb name;
+	 25.81%	CstUtil.ml: if def_name named = name then Some named else None
+	 25.80%	CstUtil.ml: name = name'
+	 11.33%	CRenderer.ml: String.concat "\n" ((source_text prelude :: List.map render_unit units) @ List.map source_
+	 10.56%	CRenderer.ml: ^ (String.concat "\n\n" (List.map rd decls))
+	  9.91%	CRenderer.ml: String.concat "\n" (List.map render_line (render_decl zero_indent d))
+	  8.46%	CIdent.ml: List.mem name c_reserved_words
+	  8.13%	CRenderer.ml: :: render_stmt (indent i) body [Line (i, "}")]
+	  8.06%	CRenderer.ml: List.fold_right (render_stmt i) ss lines_after_the_statement
+	  5.74%	CRenderer.ml: and e expr = render_expr expr
+	  5.40%	ExtractionPass.ml: let* (env, mod_id) =
+	  5.34%	CodeGen.ml: Outcome.catch (fun () ->
+	  5.34%	Env.ml: (stage supply)
+	  5.31%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	  5.24%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	  5.24%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	  5.21%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)
+	  4.83%	TypingPass.ml: (Outcome.traverse_with_context
+	  4.77%	TypingPass.ml: (fun (supply, (span, decl)) -> Outcome.catch (fun () -> let (decl, supply) = augment_decl 
+	  4.59%	TypingPass.ml: augment_let ctx lexenv supply span mut name ty body
+	  4.58%	TypingPass.ml: let (body', _, supply) = augment_stmt ctx lexenv supply body in
+	  4.34%	TypingPass.ml: let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
+	  4.06%	TypingPass.ml: let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
+typeclass-per-type-in-interface	1600: 3,659,841,980	3200: 12,687,757,981	比 3.47
+	28.39%	比 3.76	do_compare_val
+	16.95%	比 3.72	caml_page_table_lookup
+	 7.77%	比 3.98	caml_equal
+	 5.77%	比 3.83	__memcmp_avx2_movbe
+	 4.13%	比 3.56	Stdlib.List__find_opt
+	 3.81%	比 3.96	Stdlib.List__aux
+	 86.20%	CombiningPass.ml: let* (im, bm) =
+	 46.24%	CombiningPass.ml: let* public_decls = Outcome.traverse (fun decl -> Outcome.catch (fun () -> parse_decl mn i
+	 39.93%	CombiningPass.ml: let* private_decls = parse_defs mn cmi cmb bm defs in
+	 39.93%	CombiningPass.ml: (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn cmi cmb im def)) defs)
+	 27.35%	CstUtil.ml: List.find_opt pred decls
+	 27.35%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 25.12%	CstUtil.ml: List.find_map pick defs
+	 25.10%	CombiningPass.ml: match get_concrete_def cmb name with
+	 25.10%	CombiningPass.ml: body_must_not_define module_name cmb name;
+	 20.91%	CombiningPass.ml: (match get_instance_def cmb name typarams argument with
+	 20.27%	CstUtil.ml: name = name'
+	 20.27%	CstUtil.ml: if def_name named = name then Some named else None
+	 12.46%	CstUtil.ml: List.exists pred decls
+	 12.46%	CombiningPass.ml: if has_instance_decl cmi name typarams argument then
+	 11.42%	CstUtil.ml: List.find_opt pred (List.filter_map filter defs)
+	 10.16%	CstUtil.ml: (name = name') && (typarams = typarams') && (ty = ty')
+	  4.86%	ExtractionPass.ml: let* (env, mod_id) =
+	  4.77%	ExtractionPass.ml: let* (env, reserved): (env * (type_signature option * extraction) list) =
+	  4.70%	ExtractionPass.ml: let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
+	  4.70%	ExtractionPass.ml: Outcome.traverse_with_context f env extractions
+	  4.67%	ExtractionPass.ml: Outcome.catch (fun () -> extraction env local_types)

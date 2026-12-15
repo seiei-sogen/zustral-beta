@@ -1078,6 +1078,105 @@ nested-case	400	11697760 バイト	gcc: 通る	clang: 断る（error: bracket ne
 nested-case	800	46334960 バイト	gcc: 通る	clang: 断る（error: bracket nesting level exceeded maximum of 256）
 ----
 
+=== 再開（2026-12-15）
+
+所有者は、2026-12-15 に、先週の続きを頼んだ。PR #256 は、2026-12-08 に、master にマージされていた（`d19e4bc1`）。マージしても、#228 は開いたままである。続きは、`d19e4bc1` から始めて、ブランチ `claude/beautiful-wozniak-x2b148` に積んだ。
+
+直した後のコンパイラは、`d19e4bc1` の木でビルドした。この木の `lib/`、`cli/`、`bin/`、`standard/`、`test/` は、PR #256 のブランチの先頭（`60abe3b6`）と同じである（`git diff --stat 60abe3b6 d19e4bc1 -- lib cli bin standard test` が、何も出さない）。`60abe3b6` は、`5ad5f5a8` の後に、文書だけを足している。直す前のコンパイラは、`1504c2cc`（#227 の入った master）の木でビルドした。機械は、クラウドの環境の新しいコンテナで、4 コア、メモリ 15 GB、スタックの上限 8 MB である。先週と同じ大きさである。
+
+先週の命令数の記録が、今日ビルドしたコンパイラでも成り立つことを、1つの形で数え直して確かめた。上が先週、下が今日である。差は、0.01% より小さい。
+
+.`measurements/after-the-fix/instruction-counts-of-each-shape.txt` から
+----
+typeclass-per-type	400: 311,163,884	800: 519,147,577	比 1.67
+----
+
+.`measurements/after-the-fix/instruction-counts-of-one-shape-counted-again-on-2026-12-15.txt` から
+----
+typeclass-per-type	400: 311,154,209	800: 519,179,565	比 1.67
+----
+
+=== 単位 7 の時間（2026-12-15）
+
+時間は、利用者 CPU 時間の、5 回の中央値である。`before`（`1504c2cc`）と `after`（`d19e4bc1`）を、1回ごとに交互に実行した。倍は、1つ左の N との比である。測る間は、ほかの重い処理を止めた。測る前の負荷（load average）は 0.46 で、測っている間は 1 前後だった。測定そのものの分である。コンパイラが 0 以外で終わった回は、なかった。
+
+.`measurements/after-the-fix/compile-times-of-each-shape.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | before | 1600、3200、6400 | 0.350 秒 | 0.997 秒（2.85 倍） | 3.013 秒（3.02 倍）
+| `methods-in-one-instance` | after | 1600、3200、6400 | 0.062 秒 | 0.121 秒（1.95 倍） | 0.216 秒（1.79 倍）
+| `union-per-type` | before | 1600、3200、6400 | 0.758 秒 | 2.517 秒（3.32 倍） | 13.073 秒（5.20 倍）
+| `union-per-type` | after | 1600、3200、6400 | 0.256 秒 | 0.510 秒（1.99 倍） | 1.142 秒（2.24 倍）
+| `typeclass-per-type` | before | 400、800、1600 | 0.358 秒 | 1.166 秒（3.25 倍） | 4.528 秒（3.89 倍）
+| `typeclass-per-type` | after | 400、800、1600 | 0.039 秒 | 0.058 秒（1.47 倍） | 0.102 秒（1.76 倍）
+| `instance-per-type` | before | 400、800、1600 | 0.778 秒 | 2.383 秒（3.06 倍） | 9.219 秒（3.87 倍）
+| `instance-per-type` | after | 400、800、1600 | 0.060 秒 | 0.148 秒（2.47 倍） | 0.393 秒（2.65 倍）
+| `nested-if` | before | 400、800、1600 | 0.028 秒 | 0.059 秒（2.06 倍） | 0.141 秒（2.41 倍）
+| `nested-if` | after | 400、800、1600 | 0.019 秒 | 0.045 秒（2.35 倍） | 0.105 秒（2.35 倍）
+| `nested-while` | before | 400、800、1600 | 0.036 秒 | 0.068 秒（1.92 倍） | 0.207 秒（3.02 倍）
+| `nested-while` | after | 400、800、1600 | 0.030 秒 | 0.050 秒（1.64 倍） | 0.110 秒（2.20 倍）
+| `nested-for` | before | 400、800、1600 | 0.049 秒 | 0.148 秒（3.00 倍） | 0.705 秒（4.77 倍）
+| `nested-for` | after | 400、800、1600 | 0.038 秒 | 0.102 秒（2.72 倍） | 0.394 秒（3.85 倍）
+| `nested-case` | before | 400、800、1600 | 0.092 秒 | 0.331 秒（3.61 倍） | 2.084 秒（6.29 倍）
+| `nested-case` | after | 400、800、1600 | 0.050 秒 | 0.126 秒（2.50 倍） | 0.572 秒（4.55 倍）
+| `nested-borrow` | before | 400、800、1600 | 0.026 秒 | 0.048 秒（1.83 倍） | 0.118 秒（2.44 倍）
+| `nested-borrow` | after | 400、800、1600 | 0.026 秒 | 0.036 秒（1.34 倍） | 0.077 秒（2.17 倍）
+| `variables-in-main` | before | 3200、6400、12800 | 1.373 秒 | 3.221 秒（2.35 倍） | 7.900 秒（2.45 倍）
+| `variables-in-main` | after | 3200、6400、12800 | 1.344 秒 | 3.267 秒（2.43 倍） | 7.193 秒（2.20 倍）
+| `function-per-type` | before | 3200、6400、12800 | 1.495 秒 | 3.186 秒（2.13 倍） | 7.489 秒（2.35 倍）
+| `function-per-type` | after | 3200、6400、12800 | 1.560 秒 | 3.276 秒（2.10 倍） | 6.872 秒（2.10 倍）
+|===
+
+読み取れることは、次のとおりである。
+
+* 宣言の多い4つの形は、いちばん大きい N で、時間が 11 分の 1 から 44 分の 1 になった。`methods-in-one-instance` の 6400 個が 3.013 秒から 0.216 秒、`union-per-type` の 6400 個が 13.073 秒から 1.142 秒、`typeclass-per-type` の 1600 個が 4.528 秒から 0.102 秒、`instance-per-type` の 1600 個が 9.219 秒から 0.393 秒である。どれも、2つのコンパイラの 5 回の最小と最大が、重ならない。
+* 入れ子の5つの形は、1600 段で、時間が 0.27 倍から 0.74 倍になった。伸び方は、線形ではない。`nested-for` と `nested-case` は、800 段から 1600 段で、3.85 倍と 4.55 倍に伸びる。残る2乗は、字下げと `trim_free` である（観察 4）。
+* 文の多い2つの形（D）は、コードを変えていない。3200 個と 6400 個では、2つのコンパイラの 5 回の範囲が重なり、中央値の差は 5% より小さい。12,800 個では、直した後の中央値が、1 割ほど小さい。`function-per-type` は、5 回の範囲が重ならない（直す前の最小 7.206 秒、直した後の最大 7.196 秒）。`variables-in-main` は、重なる。理由は、確かめていない。C の行を積む書き方を変えた分、と見ている。
+* 66 行のどれでも、最後の列は `same` である。11 の形のどの N でも、2つのコンパイラが書いた C は、バイト単位で同じである（「終わりの条件」の 5）。
+
+標準ライブラリとそのテストを C にするまでの時間も、同じく 5 回、交互に測った。直した後の 5 回は、どれも、直す前の 5 回のどれよりも小さい。中央値は、0.128 秒から 0.080 秒になった。書いた C は、同じである。
+
+.`measurements/after-the-fix/compile-times-of-the-standard-library.txt` から
+----
+standard-library before 0.128 0.162 0.128 0.159 0.116 316793 same
+standard-library after 0.080 0.091 0.091 0.078 0.069 316793 same
+----
+
+N を大きくした時間は、直した後のコンパイラだけを測った。
+
+.`measurements/after-the-fix/compile-times-at-larger-sizes.tsv` から
+[cols="5,2,4,3,4,4"]
+|===
+| 形 | コンパイラ | N | 1つ目の N | 2つ目の N | 3つ目の N
+
+| `methods-in-one-instance` | after | 6400、12800、25600 | 0.246 秒 | 0.635 秒（2.58 倍） | 1.174 秒（1.85 倍）
+| `union-per-type` | after | 6400、12800、25600 | 1.244 秒 | 2.332 秒（1.87 倍） | 5.046 秒（2.16 倍）
+| `typeclass-per-type` | after | 6400、12800、25600 | 0.431 秒 | 0.938 秒（2.18 倍） | 2.336 秒（2.49 倍）
+| `instance-per-type` | after | 3200、6400、12800 | 1.921 秒 | 9.711 秒（5.06 倍） | 54.309 秒（5.59 倍）
+|===
+
+A と B の3つの形は、N を2倍にして、時間が 1.85 倍から 2.58 倍になる。どれも、「終わりの条件」の 1 の 3 倍より小さい。`instance-per-type` は、N を2倍にして、5 倍あまりになる。命令数の比（3.27）より大きい。2乗が残っている形である（観察 3）。時間が命令数より速く伸びる理由は、確かめていない。
+
+=== 単位 7 の命令数の残り（2026-12-15）
+
+インターフェースで宣言する2つの形（観察 7）を、直した後のコンパイラで数えた。先週は、試作でだけ数えていた。直した後も、2乗のままである。割合の大きい行は、試作と同じ `lib/CombiningPass.ml` の行である。
+
+.`measurements/after-the-fix/instruction-counts-when-the-declarations-are-in-an-interface.txt` から
+----
+union-per-type-in-interface	1600: 3,506,243,542	3200: 9,974,480,801	比 2.84
+	 31.68%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 29.49%	CombiningPass.ml: match get_concrete_def cmb name with
+typeclass-per-type-in-interface	1600: 3,659,841,980	3200: 12,687,757,981	比 3.47
+	 27.35%	CombiningPass.ml: (match get_concrete_decl cmi name with
+	 25.10%	CombiningPass.ml: match get_concrete_def cmb name with
+	 20.91%	CombiningPass.ml: (match get_instance_def cmb name typarams argument with
+	 12.46%	CombiningPass.ml: if has_instance_decl cmi name typarams argument then
+----
+
+スタックが溢れる N を、今日ビルドしたコンパイラで探し直した。`observe-many-statements-in-one-function.sh` の 2 である。出力は、先週の記録（`measurements/after-the-fix/observations-of-many-statements-in-one-function.txt`。単位 6 に引いてある）と、1行も違わなかった。記録は、置き換えていない。
+
 == セルフレビュー
 
 後で埋める。
