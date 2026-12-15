@@ -1,0 +1,11 @@
+--- a/lib/CodeGen.ml
++++ b/lib/CodeGen.ml
+@@ -415,7 +415,7 @@
+          (* A scope in C too, so that two borrows can declare the same names (issue #137). *)
+          (CExplicitBlock [l; body], supply)
+       | AnonymousBorrow ->
+-         (CBlock [l; body], supply))
++         (CExplicitBlock [l; body], supply))
+   | MBlock (a, b) ->
+      let (b, supply) = gs supply b in
+      let (a, supply) = gs supply a in
