@@ -1,0 +1,12 @@
+module body D01BorrowOfAVariableWhoseNameStartsWithACapital is
+    generic [R: Region]
+    function peek(n: &[Int32, R]): Int32 is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        let X: Int32 := 3;
+        printLn(peek(&X));
+        return ExitSuccess();
+    end;
+end module body.

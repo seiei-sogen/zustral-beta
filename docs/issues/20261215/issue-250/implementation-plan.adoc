@@ -1,0 +1,305 @@
+= issue #250 の計画: 無名の借用が作る参照の名前を、利用者が書けない形にする
+
+== 目的
+
+issue #250 は、無名の借用（`&i`）が作る参照の名前（`+i_tmp_ref1+`）と同じ名前を利用者が書くと、コンパイルが止まる不具合である。
+
+[source]
+----
+module body LetDeclaredAfterTheBorrow is
+    generic [R: Region]
+    function peek(n: &[Int32, R]): Int32 is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        let i: Int32 := 3;
+        printLn(peek(&i));
+        let i_tmp_ref1: Int32 := 4;
+        printLn(i_tmp_ref1);
+        return ExitSuccess();
+    end;
+end module body.
+----
+
+このプログラムは、コンパイラの検査を通り、C コンパイラが `+conflicting types for 'i_tmp_ref1'+` で止まる。`let` を借用より前に置くと `+push_var+` のエラーに、同じ名前の関数を置くと宣言との衝突のエラーになる。issue の「期待する動き」は、「`+i_tmp_ref1+` という名前の変数を宣言しても、無名の借用と重ならない」である。直し方は、例（作る名前を `+_+` で始める）を挙げるだけで、名前の形は選んでいない。
+
+この計画は、参照の名前を、利用者が書けない形にする。どの形にするかは、エージェントが選ぶ（「判断」）。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. issue のプログラムと、借用より前に `let` を置く形と、同じ名前の関数を置く形が、コンパイルを通って `3`、`4` を出力する。end-to-end のテストが固定する。
+. 書き込みの借用、借り直し（`&~r`）、取り込みの別名と同じ名前の変数の借用でも、重ならない。下の表の A の形で確かめる。
+. 無名の借用が作る参照の名前は `+_tmp_ref<番号>+` である。`test/CompilerTest.ml` の `+test_numbers_in_order+` が固定する。
+. 直す前に通っていたプログラムは、同じ出力で通る。断られていたプログラムは、同じエラーで断られる。base との比較で、違いが参照の名前だけであることを、名前を置き換えて比べるスクリプトで確かめる。
+. `tools/refactoring/equivalence.py` の `--normalize-ids` が、新しい形の名前を振り直す。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。
+
+== 現状
+
+この節は、直す前の状態を書いている。コンパイラの木は、base の `d19e4bc1`（このブランチの分かれ目、master と同じ）である。
+
+=== 原因
+
+. 脱糖（`lib/DesugarBorrows.ml` の `+make_rename+`）は、式の中の無名の借用 `&i`、`&!i`、`&~r` を、参照の変数 `+<借用する変数の名前>_tmp_ref<番号>+` に置き換える。番号は、1回のコンパイルで通しで、`+Supply.next_borrow_rename+` が出す。
+. 字句解析の識別子は、英字で始まり、英数字と `+_+` が続く（`lib/Lexer.mll` の `identifier`）。参照の名前はこの形なので、利用者も同じ名前を書ける。同じ脱糖が作る領域の名前 `+_tmp_region_<番号>+` と、一時変数の名前 `+_t<番号>+`（`lib/Identifier.ml` の `+fresh_ident+`）は、`+_+` で始まるので、利用者は書けない。
+. 型検査（`lib/TypingPass.ml` の `+augment_borrow+`）は、参照の名前を、宣言の名前と照らし（`+check_var_doesnt_collide_with_decl+`）、字句環境に入れ（`+push_var+`）、借用の終わりで外す。前に同じ名前の変数があれば `+push_var+` のエラーに、同じ名前の宣言があれば衝突のエラーになる。
+. C の生成（`lib/CodeGen.ml` の `MBorrow` の枝）は、無名の借用を波括弧で包まない（`AnonymousBorrow` は `CBlock`）。参照の C の宣言が、関数の本体に残る。後で同じ名前の変数を宣言すると、C で衝突する。
+
+型検査も C の生成も、参照の名前を受け渡すだけで、形を見ない。名前を作るのは、`+make_rename+` の1か所である。
+
+=== 経緯
+
+* 名前の形は、上流の Austral が、無名の借用の脱糖と一緒に入れた（2023-06-03、コミット `7dbb053d`）。番号は同じ日に足された（`9d3af5c3`）。利用者の名前と重ならないようにする意図を書いた記録はない。
+* 無名の借用を C の波括弧で包まないのは、issue #137 の修正で、エージェントが選んだ（`ccb0010b`）。本体が、借用の後で読む一時変数を宣言するからである（`lib/Stages.ml` の `+borrow_origin+` の説明）。
+* issue #250 は、PR #249（issue #191）の実装の敵対的な検証で見つかった。不具合として立てられ、コメントはない。所有者がこの振る舞いを選んだ記録も、名前の形を決めた記録もない。
+
+詳しい出典は、事前調査の `why` にある。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、base `d19e4bc1` でビルドしたコンパイラで試した。「直した後」は、試作で試した。試作は、名前を `+_tmp_ref<番号>+` にする変更（下の単位 2 の変更と、単位 1 の単体テストの変更）を入れたものである。比べるために、名前のほかの2つの形と、無名の借用を C の波括弧で包む形も、試作した。
+
+試作の差分は、`observations/variants-tried-before-the-plan/` に、パッチで置いてある。どれも、`d19e4bc1` の木に当たる。試作は捨てる。単位 1 と単位 2 で、テストの後に書き直す。
+
+[cols="3,5",options="header"]
+|===
+| パッチ | 中身
+| `the-reference-is-named-tmp-ref-and-its-number-after-an-underscore.patch` | 選んだ案。名前を `+_tmp_ref<番号>+` にする。単体テストと `equivalence.py` も合わせる
+| `an-underscore-is-put-before-the-name-of-the-variable.patch` | 名前を `+_<変数>_tmp_ref<番号>+` にする（issue の例のとおり、前に `+_+` を足す）
+| `the-reference-is-named-tmp-ref-its-number-and-the-name-of-the-variable-after-an-underscore.patch` | 名前を `+_tmp_ref<番号>_<変数>+` にする
+| `anonymous-borrows-get-a-scope-in-c-as-written-borrows-do.patch` | 名前は変えず、無名の借用も C の波括弧で包む
+| `the-fix-plus-a-probe-that-stops-when-a-number-is-given-out-twice.patch` | 選んだ案に、同じ番号が1回のコンパイルで2回出たら内部エラーにする仕掛けを足す
+|===
+
+観察は、`observations/record-the-observations-before-the-plan.sh` が、作業用のディレクトリに、base の木とパッチを当てた木を作ってビルドし、もう一度実行する。出力は、`observations/recorded-observations-before-the-plan.txt` にある。
+
+観察 1。形ごとの結果。::
+`observations/programs/` のプログラムを、1本ずつコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、行、説明の最初の文である。C コンパイラのエラーは、C コンパイラの最初のエラーの文を足した。文は gcc のものである。
+
+[#table-of-observations,cols="3,5,5,3"]
+|===
+| プログラム | 形 | いまのコンパイラ | 直した後
+
+| `A01LetDeclaredAfterTheBorrow`
+| issue のプログラム。`&i` の後で `let i_tmp_ref1`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'i_tmp_ref1'; have 'au_int32_t' {aka 'int'}`
+| `出力 3 4`
+
+| `A02LetDeclaredBeforeTheBorrow`
+| `&i` の前で `let i_tmp_ref1`
+| `Generic Error（10 行目）: push_var: var with the name i_tmp_ref1 already exists`
+| `出力 3 4`
+
+| `A03FunctionWithTheNameOfTheReference`
+| モジュールに関数 `i_tmp_ref1` を置いて、`&i`
+| `Generic Error（13 行目）: The variable i_tmp_ref1 collides with the name of a declaration.`
+| `出力 3 4`
+
+| `A04MutableBorrowThenLet`
+| 書き込みの借用 `&!i` の後で `let i_tmp_ref1`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'i_tmp_ref1'; have 'au_int32_t' {aka 'int'}`
+| `出力 3 4`
+
+| `A05ReborrowThenLet`
+| 借り直し `&~r` の後で `let r_tmp_ref1`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'r_tmp_ref1'; have 'au_int32_t' {aka 'int'}`
+| `出力 13`
+
+| `A06BorrowOfAVariableNamedAsAnImportNickname`
+| 取り込みの別名 `limit` と同じ名前の変数の `&limit` の後で、`let limit_tmp_ref1`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'limit_tmp_ref1'; have 'au_int32_t' {aka 'int'}`
+| `出力 3 4`
+
+| `B01OtherNameIsNotTheReference`
+| `&i` の後で `let j_tmp_ref1`。参照の名前と違う
+| `出力 3 4`
+| `出力 3 4`
+
+| `B02WrittenBorrowThenLet`
+| 書いた `borrow` 文の後で、参照と同じ名前の `let r`
+| `出力 3 4`
+| `出力 3 4`
+
+| `B03VariableNamedWithAnUnderscoreFirst`
+| 直した後の参照の名前 `_tmp_ref1` を、利用者が書く
+| `Parse Error（3 行目）: Character not allowed in source text: _`
+| `Parse Error（3 行目）: Character not allowed in source text: _`
+
+| `C01VariableNamedLikeTheCVariableOfACase`
+| `case` の後で `let tmp1`。`tmp1` は、C の生成が `case` の値に付ける名前
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}`
+
+| `C02VariableNamedLikeACFunctionItCalls`
+| `let mono_14` の後で `printLn`。`mono_14` は、C の生成が `printLn` の実体に付ける名前
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer`
+| `C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer`
+
+| `D01BorrowOfAVariableWhoseNameStartsWithACapital`
+| 大文字で始まる変数 `X` の `&X`
+| `出力 3`
+| `出力 3`
+|===
+
+A の形は、いまは、どれもコンパイルが止まる。直した後は、どれも通る。issue が試していなかった借り直しと、取り込みの別名でも、同じだった。B の形は、変わらない。B03 は、直した後の名前を利用者が書けないことを見る。C の形は、この issue と同じ種類の、別の重なりである（「別の issue にするもの」）。直した後も変わらない。D01 は、観察 4 で C を読むためのプログラムである。
+
+表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを実行して、列と比べる。「いまのコンパイラ」の列は、nix の gcc 12.2.0 と、nix の外の gcc 13.3.0 で確かめる。「直した後」の列は、それに clang 18.1.3 を足す。C の行の「C の最初のエラー」は gcc の文なので、clang では、C の行だけが食い違う。
+
+観察 2。名前のほかの2つの形も、表を直した後の列にする。C の波括弧で包む形は、2つの形が止まったままになる。::
+`+_<変数>_tmp_ref<番号>+` と `+_tmp_ref<番号>_<変数>+` の試作では、表のどの行も「直した後」の列と同じになった。波括弧で包む試作では、A02 と A03 が、「いまのコンパイラ」の列のエラーのままだった。前で宣言する形と、宣言との衝突は、型検査で起きるので、C のスコープでは直らない。
+
+観察 3。選んだ案と、名前のほかの2つの形の試作は、end-to-end のスイートの全件を通す。C の波括弧で包む形は、通さない。::
+選んだ案と、名前のほかの2つの形の試作で、`python3 test-programs/runner.py` の全件が `PASS` である。エラーを期待するテストは、エラーの文面と位置まで比べるので、エラーの文面に参照の名前が出るテストがないことも分かる。波括弧で包む試作では、`FAIL` のテストがある。どれも、C コンパイラが、`+_t<番号>+` が宣言されていない、と止まる。本体が宣言した一時変数を、借用の後で読むからである。#137 の修正が書いた理由のとおりである。どのテストが落ちたかは、記録にある。
+
+観察 4。`+_<変数>_tmp_ref<番号>+` の形は、大文字で始まる変数で、C が予約する名前になる。::
+D01 を `--target-type=c` で C にして、`clang -fsyntax-only -Wreserved-identifier` で読んだ。`+_<変数>_tmp_ref<番号>+` の形では、参照の名前が `+_X_tmp_ref1+` になり、「`+_+` と大文字で始まるので予約された名前である」という警告が出る。C の規格は、`+_+` と大文字で始まる名前を、どこでも予約している。ほかの2つの形（`+_tmp_ref1_X+` と `+_tmp_ref1+`）と、いまの形（`+X_tmp_ref1+`）では、参照の名前についての警告は出ない。`+_+` と小文字で始まる名前は、ファイルのスコープでだけ予約されている。参照は、関数の中の局所変数である。いまの C にある一時変数の名前 `+_t<番号>+` も、同じ形である。いまのコンパイラは、C コンパイラに警告の旗を渡さないので、この警告で止まることはない。
+
+観察 5。選んだ案では、1回のコンパイルで、同じ番号が2回出ない。::
+選んだ案は、借用する変数の名前を名前に入れない。同じ関数の中で、2つの借用が同じ名前にならないことは、番号だけが守る。そこで、試作に、同じ番号が2回出たら内部エラーにする仕掛けを足した（`the-fix-plus-a-probe-that-stops-when-a-number-is-given-out-twice.patch`）。CI の base との比較と同じ形で、リポジトリのすべてのプログラム（スイートを2つの形で、標準ライブラリ、例、コマンドラインのテスト）をコンパイルした。仕掛けは、1回も働かなかった。仕掛けは、1つのプロセスの中の番号を覚えるので、同じプロセスで2回コンパイルする単体テストでは、使えない。
+
+観察 6。base との比較では、違いは参照の名前だけである。::
+`observations/compare-every-program-with-the-base-after-renaming-the-references.py` で、base と、選んだ案の試作を比べた。CI と同じ比べ方では、無名の借用を含むプログラムが、C の名前の違いで違う。CI は、この違いを警告にして、失敗にはしない（`.github/workflows/build-and-test.yml` の「equivalence with the base branch」）。base の記録の中の `+<変数>_tmp_ref<番号>+` を `+_tmp_ref<番号>+` に置き換えて比べ直すと、違うプログラムはない。置き換えは、利用者の名前にも当たりうる。スクリプトは、ソースに `+_tmp_ref+` を書いたプログラムを挙げて、別に数える。いまは、そういうプログラムはない。直した後の C に前の形の名前が残らないことも、確かめる。違うプログラムの数は、記録にある。
+
+観察 7。いまの `equivalence.py` の `--normalize-ids` は、新しい形の名前を振り直さない。::
+いまの正規表現 `GENERATED` は、参照の名前を、`+<変数>_tmp_ref+` の後に数字が続く形で探す。`+_tmp_ref7+` は、どの形にも当たらず、そのまま残る。試作の正規表現では、`+_tmp_ref7+` が `+_tmp_ref0+` になり、前の形の `+i_tmp_ref7+` はそのまま残る。`+_t+`、`tmp`、`+mono_+` の振り直しは、変わらない。
+
+観察 8。選んだ案の試作は、計測値の記録のほかの、CI の検査を通る。::
+選んだ案のパッチを当てた木で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。`metrics-equal-the-record` だけが落ちた。違いは、`lib/DesugarBorrows.ml` の行数だけである。単位 2 で、記録し直す。エラーメッセージにはどれもテストがあることと、コンパイラのどの行もテストで実行されることの検査は、通った。
+
+=== 事前調査の未解決の問い
+
+[cols="5,6",options="header"]
+|===
+| 問い | 答え
+| issue の3つの形と書き込みの借用が、いまの木でも同じエラーになるか | なる。表の A01 から A04
+| 名前をどの形にするか | `+_tmp_ref<番号>+`。「判断」と観察 2、4、7
+| 借り直しと、取り込みの別名の借用でも重なるか、直した後に消えるか | 重なる。直した後は消える。表の A05、A06
+| 名前を変えた後、`equivalence.py` の `GENERATED` が新しい名前を振り直すか | 振り直さない。単位 2 で直す。観察 7
+| 名前を変えると、どのテストが落ちるか | `test/CompilerTest.ml` の `+test_numbers_in_order+` だけ。end-to-end とコマンドラインのテストは、落ちない（観察 3、観察 8）
+| C だけの変数 `tmp<n>` も、利用者の変数 `tmp1` と重なるか | 重なる。関数の名前 `+mono_<n>+` も重なる。表の C01、C02。別の issue にする
+| 計測値が変わるか | `lib/DesugarBorrows.ml` の行数だけが変わる。観察 8
+|===
+
+== 判断
+
+*参照の名前を `+_tmp_ref<番号>+` にする。借用する変数の名前は、名前に入れない。*
+
+* 利用者が書けない。識別子は英字で始まるので、`+_+` で始まる名前は、字句解析が断る（表の B03）。前で宣言する形、宣言との衝突、C での衝突の3つが、名前を作る1か所の変更で、まとめて消える（表の A の形）。
+* 同じ脱糖が作る領域の名前 `+_tmp_region_<番号>+` と、一時変数の名前 `+_t<番号>+` と、同じ作りになる。`+_+`、何の名前か、番号、の順である。
+* C で予約された名前にならない。`+_+` と小文字で始まる局所変数である（観察 4）。issue の例のとおりに、いまの名前の前に `+_+` を足すだけだと、大文字で始まる変数で、C の規格が予約する名前になる。
+* 名前を知っている所が、簡単になる。`test/CompilerTest.ml` は、語の途中を探す関数 `+borrow_name+` が要らなくなり、ほかの名前と同じ `+prefix_and_number+` で見つけられる。`equivalence.py` の正規表現は、接尾の形の選択肢と、その種類を作る処理が要らなくなり、固定の接頭辞の並びに `+_tmp_ref+` を足すだけになる。
+* 原名と局所名の2つの名前が、同じになる。issue #178 は、この2つが違ったために起きた不具合だった（`009-names/015` の説明）。
+* 失うのは、C を読む人が、参照の名前から借用した変数を読み取れることである。参照を宣言する C の行は、`+au_int32_t* _tmp_ref1 = &(i);+` のように、借用した変数を右辺に書くので、同じ行で分かる。
+* 名前が番号だけで区別されるので、同じ番号が2回出ないことに頼る。観察 5 で、リポジトリのすべてのプログラムで確かめた。番号は、`Supply` が1回のコンパイルを通して出す（issue #177、PR #202）。
+
+誰が決めたか。エージェントが選んだ。issue は、`+_+` で始める例を挙げるが、名前の形は選んでいない。所有者がこの名前の形を決めた記録はない。利用者の言語の規則は変わらず、変わるのは生成する C の中の名前だけなので、所有者の判断を待たずに進める。
+
+== 変わること、PR、依存
+
+利用者に見える変化は、2つである。
+
+* 表の A の形が、コンパイルを通る。新しく断られるようになるプログラムはない（観察 3、観察 6）。スイートのエラーの文面も変わらない。
+* `--target-type=c` で出す C の中の、無名の借用の参照の名前が、`+i_tmp_ref1+` から `+_tmp_ref1+` に変わる。
+
+変えるファイルは、次のとおりである。
+
+* `lib/DesugarBorrows.ml`: `+make_rename+`。
+* `lib/Supply.mli`: `+next_borrow_rename+` の説明の名前の形。
+* `test/CompilerTest.ml`: `+test_numbers_in_order+` の名前の一覧と、名前を見つける関数。`+borrow_name+` を消す。
+* `tools/refactoring/equivalence.py`: `GENERATED` と `+normalize_ids+`、その上のコメント。
+* `test-programs/suites/009-names/` の 016、017、018 のテスト（新しく作る）。
+* `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
+* `docs/issues/20261215/issue-250/`: この計画、事前調査、観察。
+
+`README.md` の「次にやること」と、`totals.txt` は、調整役が統合のときに書く。
+
+PR は1つで、`Closes #250` を付ける。依存する PR はない。base は master の `d19e4bc1` である。issue #245 の PR も、`009-names` にテストを足すかもしれない。番号が重なったら、後に統合する方が番号を送る。
+
+== 単位 1: 落ちるテストを足す
+
+* [ ] `test-programs/suites/009-names/016-variable-declared-after-an-anonymous-borrow-under-the-name-of-its-reference`。issue のプログラム（表の A01）である。期待する出力は、`3`、`4` である。README に、直す前は C コンパイラのエラーだったことと、名前 `+i_tmp_ref1+` の出どころを書く。
+* [ ] `test-programs/suites/009-names/017-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference`。表の A02 の形である。期待する出力は、`3`、`4` である。
+* [ ] `test-programs/suites/009-names/018-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow`。表の A03 の形である。期待する出力は、`3`、`4` である。
+* [ ] `test/CompilerTest.ml` の `+test_numbers_in_order+` で、期待する一覧の `+box_tmp_ref2+` と `+box_tmp_ref1+` を、`+_tmp_ref2+` と `+_tmp_ref1+` にする。名前を見つける所を `+prefix_and_number "_tmp_ref" word+` にして、`+borrow_name+` を消す。ファイルの上のコメント（`+numbered_names+` の説明）の `+_tmp_ref+` は、そのままで合う。
+* [ ] 検査。直す前のコンパイラで、3件のテストが `FAIL` になる。原因は、それぞれ、C コンパイラの `+conflicting types for 'i_tmp_ref1'+`、`+push_var+` のエラー、宣言との衝突のエラーである。`make test` は、`+test_numbers_in_order+` だけが落ちる。
+* [ ] テストの変更だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+
+3件は、それぞれ、違う段の重なりを見る。016 は C の生成、017 は字句環境（`+push_var+`）、018 は宣言との衝突（`+check_var_doesnt_collide_with_decl+`）である。名前を変える直し方なら、3件とも通る。1つの段だけを直す変更（たとえば、C の波括弧で包む形。観察 2）は、ほかの2件が捕まえる。
+
+足さないテストもある。表の A04、A05、A06 は、テストにしない。`+make_rename+` は、読み、書き込み、借り直しのどれでも、同じ関数で名前を作る。取り込みの別名でも、同じである。3件が通る直し方なら、これらも通り、3件より先に約束を破る変更を捕まえることがない。表とスクリプトが記録する。B と C と D の形も、テストにしない。B と D は、直す前も後も変わらない。C は、別の issue である。
+
+3件が使う番号 `1` は、組み込みのモジュールが `0` を使い、利用者のモジュールの最初の無名の借用が `1` になることに頼る。番号がずれると、3件は、直す前のコンパイラでも通るようになる。直した後に名前の形が戻ったときに捕まえるのは、`+test_numbers_in_order+` である。名前の一覧を、そのまま書いている。
+
+== 単位 2: 参照の名前を `+_tmp_ref<番号>+` にする
+
+* [ ] `lib/DesugarBorrows.ml` の `+make_rename+` を、次の形にする。原名も局所名も、同じ名前にする。
++
+[source,ocaml]
+----
+(* The name starts with `_`, which no name the user writes does (issue #250). *)
+let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
+  let (fresh_id, supply) = Supply.next_borrow_rename supply in
+  let rename = make_ident ("_tmp_ref" ^ string_of_int fresh_id) in
+  (make_qident (source_module_name original, rename, rename), supply)
+----
+* [ ] `lib/Supply.mli` の `+next_borrow_rename+` の説明の `+[<variable>_tmp_ref<n>]+` を、`+[_tmp_ref<n>]+` にする。
+* [ ] `tools/refactoring/equivalence.py` の `GENERATED` を、固定の接頭辞の並びに `+_tmp_ref+` を足した形にする。`+normalize_ids+` から、接尾の形のための処理を消す。上のコメントの「a fixed prefix or a suffix」を「a fixed prefix」にする。差分は、選んだ案のパッチにある。
+* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。`lib/DesugarBorrows.ml` の行数が変わる。
+* [ ] 検査。016、017、018 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
+* [ ] 検査。直した後の木の `equivalence.py` で、観察 7 と同じ3行を振り直す。`+_tmp_ref7+` が `+_tmp_ref0+` になり、`+_t130+`、`tmp4`、`+mono_15+` の振り直しが変わらない。`equivalence.py` には、単体テストがない。この変更のためにテストの仕組みを作るのは、見合わないので、この検査で代える。
+
+== 単位 3: 観察の記録と検査
+
+* [ ] コミットした後の、変更のない木で、`check-the-table-of-observations-of-the-plan.py` を実行する。「直した後」の列を、この木のコンパイラ（`./zustral`）で、nix の gcc、nix の外の gcc、clang で確かめる。「いまのコンパイラ」の列は、`d19e4bc1` でビルドしたコンパイラで確かめる。出力を、`observations/recorded-observations-after-the-fix.txt` に置く。clang では、C の行だけが食い違う（観察 1）。
+* [ ] 同じ木で、`compare-every-program-with-the-base-after-renaming-the-references.py` を、`d19e4bc1` のコンパイラと、この木のコンパイラで実行する。置き換えた後に違うのが、016、017、018 だけであることを見る。出力を、同じ記録に足す。
+* [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。変えた所は戻す。
+* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
+* [ ] 検査。`+tools/refactoring/check.sh FETCH_HEAD --quick+`（base との比較）は、無名の借用を含むプログラムで差を出す。CI は、これを警告にする。違いが名前だけであることは、上の比べ直しが示す。
+
+== 別の issue にするもの
+
+* 生成する C の名前（`tmp<n>`、`+mono_<n>+` など）と同じ名前の変数を書くと、C コンパイラのエラーになる。表の C01 と C02 である。C の生成が作る名前と、利用者の変数の名前が、C で重なる。この issue と同じ種類だが、名前を作るのが C の生成で、関数と型の名前はファイルのスコープにあるので、この issue の直し方（`+_+` で始める）は効かない。直し方は、生成する C の利用者の名前をすべて変えるので、所有者の判断が要る。下書きは、`issues-to-file/user-variables-named-like-the-c-names-the-code-generator-makes.md` にある。同じ内容の issue は、`gh api` で開いた issue と閉じた issue を探して、なかった。#168（`+zustral_prefix+` の名前）と #92（C の予約語）が関わる。
+
+== 採らなかった案
+
+名前の前に `+_+` を足す（`+_<変数>_tmp_ref<番号>+`）。::
+issue の例のとおりの形で、変更は最も小さい。表の A の形も直り、スイートも通る（観察 2、観察 3）。採らないのは、大文字で始まる変数で、C の規格が予約する名前になるからである（観察 4）。いまの C コンパイラでは止まらないが、規格の外の C を生成することになる。
+
+名前を `+_tmp_ref<番号>_<変数>+` にする。::
+C で予約された名前にならず、借用した変数の名前も C に残る。表の A の形も直り、スイートも通る（観察 2、観察 3、観察 4）。採らないのは、名前を知っている所が複雑になるからである。番号が名前の途中に来るので、`test/CompilerTest.ml` の `+borrow_name+` と、`equivalence.py` の接尾の形の正規表現を、番号の後に続く部分まで扱う形に書き直すことになる。得られるのは、C を読む人の便利だけで、それは参照を宣言する行の右辺でも足りる。
+
+無名の借用も、C の波括弧で包む。::
+C での衝突は消えるが、前で宣言する形と宣言との衝突は、型検査で起きるので残る（観察 2）。本体が宣言した一時変数を借用の後で読むプログラムが、C のコンパイルで止まる（観察 3）。
+
+名前は変えず、型検査で、利用者の名前と重ならない番号を選ぶ。::
+試していない。参照の名前を作る脱糖の段では、関数の中の変数の名前が分かっていない。後で宣言される変数（表の A01）と重ならないようにするには、関数の全体の名前を先に集める仕組みが要る。名前を利用者が書けない形にすれば、その仕組みは要らない。
+
+== 範囲外
+
+* 生成する C の名前と、利用者の変数の名前の重なり（表の C の形）。別の issue にする。
+* `docs/walkthrough.md`。無名の借用の書き換えを説明するが、参照の名前の形は書いていない。名前が `+_+` で始まる理由は、`+make_rename+` のコメントに書く。
+* 上流の Austral への報告。名前の形は、上流から受け継いだ。上流のコンパイラでは、実行していない。
+* 過去の記録にある前の形の名前（`docs/issues/20261208/issue-191/`、`docs/issues/20261124/issue-178/`、`009-names/015` の説明の「Before, ...」の文）。そのときの事実なので、書き換えない。
+
+== 確かめていないこと
+
+* C コンパイラは、gcc 12.2.0、gcc 13.3.0、clang 18.1.3 だけで試す。
+* 参照の名前が、スイートにないエラーの文面に出るかは、確かめていない。スイートのエラーの文面には、参照の名前が出るものがない（観察 3）。名前が出るエラーは、宣言との衝突と `+push_var+` の2つで、直した後は起きない。ほかのエラーは、コードを読んだかぎり、借用した変数の名前か型を出す。
+* 番号が2回出ないことは、リポジトリのプログラムで確かめただけで、証明していない（観察 5）。番号は、`Supply` の値を、脱糖の全体に順に渡して出す。定数の値の中の借用は、`Supply` を返さないが、エラーで止まる（`+DesugarBorrows.transform_expr+`）。
+* `+_tmp_ref<番号>+` が、ファイルのスコープの C の名前にならないことは、`lib/CodeGen.ml` の `MBorrow` の枝が局所変数として宣言することを読んで確かめた。clang の警告が出ないことは、D01 の C で見た（観察 4）。
+* 生成する C を人が読むときの読みやすさは、測っていない。
+
+== レビュー
+
+（段4 と段5 で書く。）
+
+== 実行の記録
+
+（段6 で書く。）
+
+== セルフレビュー
+
+（段8 で書く。）

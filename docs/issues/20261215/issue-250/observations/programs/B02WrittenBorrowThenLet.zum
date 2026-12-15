@@ -1,0 +1,16 @@
+module body B02WrittenBorrowThenLet is
+    generic [R: Region]
+    function peek(n: &[Int32, R]): Int32 is
+        return !n;
+    end;
+
+    function main(): ExitCode is
+        let i: Int32 := 3;
+        borrow r: &[Int32, R] := &i do
+            printLn(peek(r));
+        end borrow;
+        let r: Int32 := 4;
+        printLn(r);
+        return ExitSuccess();
+    end;
+end module body.
