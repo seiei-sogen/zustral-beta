@@ -1,0 +1,30 @@
+#### 2026-12-15、試作の木: このブランチのコミット bf2aaf85 をクローンし、variants-tried-before-the-plan/ のパッチを当てた木（一時ディレクトリ）
+#### コンパイラのソースは d19e4bc1 と同じ。nix-shell の中で実行した。
+
+#### tools/refactoring/run-every-ci-check-locally.sh
+ok    make (17s)
+ok    make-test (5s)
+ok    end-to-end (209s)
+ok    command-line (2s)
+ok    metrics-equal-the-record (12s)
+ok    no-unused-exports (7s)
+ok    every-message-has-a-test (0s)
+ok    no-error-escapes-a-stage (2s)
+ok    only-environment-makes-ids (0s)
+ok    every-wording-is-shown (199s)
+ok    every-line-is-executed (188s)
+ok    examples (9s)
+ok    stdlib-build (1s)
+ok    stdlib-test (0s)
+exit=0
+
+#### tools/refactoring/check.sh d19e4bc1 --quick（ZUSTRAL_COMPILER_CACHE は一時ディレクトリ）
+== building the compiler at d19e4bc1
+== building the working tree
+ok    equivalence with d19e4bc1: programs 3172, differing 0
+ok    metrics: match metrics.tsv
+ok    unused exports: match unused-exports.txt
+ok    error messages have tests: match unpinned-messages.txt: message pieces 487, unpinned 8
+ok    no error escapes a stage: modules 22, functions 32, escaping 0
+ok    only the environment makes IDs: only lib/Env.ml makes IDs
+exit=0

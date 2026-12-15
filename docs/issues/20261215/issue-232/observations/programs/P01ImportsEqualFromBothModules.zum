@@ -1,0 +1,8 @@
+import Standard.Order (compare, equal);
+import Standard.Equality (equal);
+
+module body P01ImportsEqualFromBothModules is
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

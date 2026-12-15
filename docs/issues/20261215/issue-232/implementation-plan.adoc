@@ -1,0 +1,324 @@
+= issue #232 の計画: `Standard.Order` の関数 `equal` を `compareReturnsEqual` に変えて、`Standard.Equality` の `equal` と同じモジュールに取り込めるようにする
+
+== 目的
+
+issue #232 は、標準ライブラリの2つのモジュールが、同じ名前 `equal` を公開している問題である。`Standard.Order` は関数 `equal` を、`Standard.Equality` は型クラス `Equality` のメソッド `equal` を公開する。1つのモジュールが両方を取り込むと、コンパイルが止まる。
+
+[source]
+----
+import Standard.Order (compare, equal);
+import Standard.Equality (equal);
+----
+
+``Colliding imports: a declaration with name `equal` has already been imported.`` が出る（観察 2 の `P01ImportsEqualFromBothModules`）。
+
+issue の「期待する動き」は、2つのモジュールの公開する名前がぶつからないことである。どちらの名前を変えるかは、決めていない。所有者がどちらかを選んだ記録もない（事前調査の `why-3`）。この計画は、エージェントとして選ぶ。
+
+この計画は、`Standard.Order` の関数の名前を `compareReturnsEqual` に変える。`Standard.Equality` は変えない。コンパイラも変えない。
+
+事前調査は、同じディレクトリの `pre-investigation-report.json` にある。
+
+== 終わりの条件
+
+. 1つのモジュールが、`Standard.Order` の `compareReturnsEqual` と、`Standard.Equality` の `equal` を取り込み、同じ汎用の関数の中で両方を呼べる。標準ライブラリのテスト（`standard/test/Order.zum`）が、`TotalOrder` を持つ組み込みの型ごとに確かめる。
+. `compareReturnsEqual` は、名前を変える前の `equal` と同じ振る舞いをする。`compare` が `Equal` を返せば `true`、ほかは `false` である。既存の確かめが、新しい名前で通る。
+. `Standard.Equality` の宣言とインスタンスは、変わらない。
+. issue #44 の生成スクリプト（`docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py`）を実行すると、木の6つのファイルと同じものを書き出す。
+. `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。`tools/refactoring/check.sh` の base との比較で、違うプログラムがない。
+. この PR に入れないものは、`issues-to-file/` に下書きを置く。
+
+== 現状
+
+この節は、直す前の状態を書いている。木は、このブランチの base の `d19e4bc1` と同じである。
+
+=== 原因
+
+. 取り込みの解決（`lib/ImportResolution.ml` の `resolve_import`）は、取り込む名前を、呼び名（`as` の名前、なければ元の名前）で表に入れる。同じ呼び名が表にあれば、`DoubleImport` で断る。宣言が関数かメソッドかは、見ない。
+. `Standard.Order` の関数 `equal`（`standard/src/Order.zui`）と、`Standard.Equality` のメソッド `equal`（`standard/src/Equality.zui`）は、どちらも呼び名 `equal` で取り込まれる。
+. だから、両方を、別の名前を付けずに取り込むと、2つ目の取り込みで断られる。
+
+`Standard.Order` の関数は、`TotalOrder` を要求し、`compare` が `Equal` を返すかを見る（`standard/src/Order.zum`）。`Standard.Equality` のメソッドは、型ごとのインスタンスが本体を持つ。組み込みの型では、`TotalOrder` を持つ型（`Bool` と整数型）は、どれも `Equality` も持つ（issue #44）。
+
+=== 経緯
+
+* 2つの `equal` は、どちらも上流の Austral の作者が、2022-08-20 に入れた。名前の重なりを意図したことを示す記録はない。上流の master にも、同じ名前で残っている（事前調査の `why-1`）。
+* issue #44 が、組み込みの型に `Equality` と `TotalOrder` の両方のインスタンスを足した。そのとき、名前の重なりは前からあるとして範囲外に置き、issue #232 にした（`docs/issues/20261201/issue-44/fix-plan.adoc` の「範囲外」と「セルフレビュー」）。
+* issue #232 にコメントはない。`README.md` の「次にやること」の #232 の行は、所有者の判断が要るとは書いていない（事前調査の `why-3`）。
+
+=== 計画を書く前に試した観察
+
+2026-12-15 に、このブランチでビルドしたコンパイラで試した。このブランチは、コンパイラのソースを変えていないので、`d19e4bc1` のコンパイラと同じである。C コンパイラは、観察 8 のほかは、nix の gcc 12.2.0 である。
+
+この issue は、コンパイラを変えない。表の2つの列は、同じコンパイラで、標準ライブラリだけを替えて取った。「直す前」は `d19e4bc1` の `standard/src` で、「直した後（試作）」は、試作のパッチを当てた写しの `standard/src` である。試作のパッチは、`observations/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch` にある。issue #44 の生成スクリプトを直し、それを実行して3つのファイルを書き出し直したものである。試作は捨てる。単位 1 と単位 2 で、テストを先にして書き直す。
+
+観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、コミット `7f4b129e` の、変更のない木で取った。その後のコミットが変えたのは、この計画と、記録のファイルだけである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
+
+表を確かめるスクリプトと、数を突き合わせるスクリプトは、初回から通った。表の1行と、計画の「14 個とも」をわざと変えると、どちらも、変えた所を `NG` と出して、終了コード 1 で終わった。変えた所は戻した。
+
+観察 1。生成スクリプトは、いまの木の6つのファイルを、そのまま書き出す。::
+`d19e4bc1` の写しで、生成スクリプトを実行して、木と比べた。6つのファイル（`standard/src` と `standard/test` の `Equality` と `Order`）は、どれも同じだった。試作の写しでも、直した生成スクリプトが、試作の6つのファイルを、そのまま書き出した。
+
+観察 2。取り込みの形ごとの結果。::
+`observations/programs/` のプログラムを、1本ずつ、`Standard.Equality` と `Standard.Order` と一緒にコンパイルして実行した。「出力」は、プログラムが出力した値を、空白でつないだものである。エラーは、種類、行、説明の最初の段落である。
++
+[#table-of-observations,cols="4,5,5,5"]
+|===
+| プログラム | 形 | 直す前 | 直した後（試作）
+
+| `P01ImportsEqualFromBothModules`
+| issue のプログラム。2つのモジュールから `equal` を取り込む
+| `Declaration Error（2 行目）: Colliding imports: a declaration with name equal has already been imported.`
+| `Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order`
+
+| `P02ImportsOrderEqualUnderAnotherNickname`
+| issue の回避。`Standard.Order` の `equal` を `as` で別の名前にして、2つの制約を持つ汎用の関数で両方を呼ぶ
+| `出力 true true false false`
+| `Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order`
+
+| `P03ImportsCompareReturnsEqualAndEqualityEqual`
+| 直した後の形。`compareReturnsEqual` と `equal` を取り込み、2つの制約を持つ汎用の関数で、`Int32` と `Bool` について両方を呼ぶ
+| `Declaration Error（1 行目）: No declaration with the name compareReturnsEqual in the module Standard.Order`
+| `出力 true true false false false false`
+
+| `P04CallsOrderEqualOnAUserTypeWithOnlyTotalOrder`
+| 利用者のレコードに `TotalOrder` だけを与え、`Standard.Order` の `equal` で比べる
+| `出力 true false`
+| `Declaration Error（1 行目）: No declaration with the name equal in the module Standard.Order`
+
+| `P05CallsCompareReturnsEqualOnAUserTypeWithOnlyTotalOrder`
+| `P04` と同じレコードを、`compareReturnsEqual` で比べる
+| `Declaration Error（1 行目）: No declaration with the name compareReturnsEqual in the module Standard.Order`
+| `出力 true false`
+|===
++
+直す前は、issue のとおりに断られ、`as` で別の名前にすれば通る。直した後は、新しい名前で、両方を取り込める。古い名前 `equal` を `Standard.Order` から取り込むプログラムは、取り込みの行で断られる。
++
+`P04` は、`Standard.Order` の関数が、`Equality` を持たない利用者の型でも使えることを示す。`docs/refactoring-plan.md` は、利用者の型で `Standard.Order` を使う形が止まる（issue #128）と書いているが、その後に直っている。issue #128 は閉じていて、スイートの `041-generics-over-named-types/011-instance-in-callers-module` が、通ることを固定している。
++
+表は、`observations/check-the-table-of-observations-of-the-plan.py` が確かめ直す。スクリプトは、この表を読み、プログラムを実行して、列と比べる。
+
+観察 3。`Standard.Order` の `equal` を取り込むソースは、標準ライブラリのテストだけである。::
+`observations/list-every-import-of-standard-order-and-standard-equality.py` で、木の `*.zum` と `*.zui` から、2つのモジュールの取り込みを拾った（`docs/issues/` と `_build/` は読まない）。
++
+* `Standard.Order` から `equal` を取り込むのは、`standard/test/Order.zum` だけである。
+* `Standard.Equality` から `equal` を取り込むのは、`standard/test/Equality.zum` と、スイートの `030-type-errors/125-float64-given-for-a-type-parameter-that-requires-standard-equality` である。
+* `examples/` は、どちらのモジュールからも取り込まない。例の `Makefile` は、2つのモジュールを一緒にコンパイルするが、名前を取り込まない。
++
+試作の写しでは、`standard/test/Order.zum` が、`Standard.Order` から `compareReturnsEqual` を、`Standard.Equality` から `equal` を取り込む。ほかは変わらない。
+
+観察 4。標準ライブラリには、2つのモジュールが宣言する名前が、`equal` のほかにもある。::
+`observations/list-the-names-that-two-modules-of-the-standard-library-both-declare.py` で、`standard/src` の interface が宣言する名前を拾った。2つ以上のモジュールが宣言する名前は、`equal` のほかに、`Standard.Buffer` と `Standard.String` の関数 `length`、`storeNth`、`getSpan`、`getSpanMut` と、`Standard.IO` の型クラス `ByteOutputStream` のメソッドと `Standard.StringBuilder` の関数の `writeByte` である。
++
+標準ライブラリ自身が、これらを `as` で別の名前にして取り込んでいる（`standard/src/String.zum` の `length as bufLength` など、`standard/src/IO/Terminal.zum` の `writeByte as sbWriteByte`）。
++
+試作の写しでは、`equal` が一覧から消え、新しい名前は増えない。ほかの名前は、そのまま残る。
+
+観察 5。テストだけを先に書くと、標準ライブラリのビルドが、新しい名前がないことで止まる。::
+`d19e4bc1` の写しに、試作のパッチのうち `standard/test/Order.zum` だけを当てて、`make -C standard` を実行した。``No declaration with the name `compareReturnsEqual` in the module `Standard.Order``` で止まった。単位 1 の、落ちるテストである。
+
+観察 6。試作の写しで、標準ライブラリのビルドとテストが通る。::
+試作の写しで、`make -C standard` と `standard/test_bin` が、終了コード 0 で終わった。`assertCompareReturnsEqualAgreesWithEqualityEqual` は、2つの制約 `Type(TotalOrder, Equality)` を持つ汎用の関数で、`TotalOrder` を持つ組み込みの型ごとに呼ばれる。
+
+観察 7。ほかの重なる名前も、両方から取り込むと止まる。::
+観察 4 の名前のうち、`length` で試した。`Standard.Buffer` と `Standard.String` から `length` を取り込むプログラム（`observations/program-for-another-shared-name/ImportsLengthFromBufferAndString.zum`）は、``Colliding imports: a declaration with name `length` has already been imported.`` で止まる。ほかの4つは、取り込んで試していない。
+
+観察 8。試作の写しの標準ライブラリは、clang でもビルドでき、テストが通る。::
+macOS の CI（`.github/workflows/build-macos.yml`）は、標準ライブラリをビルドする。`cc` という名前で clang 18.1.3 を呼ぶスクリプトを `PATH` の先頭に置いて、試作の写しで `make -C standard` と `standard/test_bin` を実行した。どちらも終了コード 0 で終わった。必ず失敗するスクリプトを同じ形で置くと、`make -C standard` が失敗する。だから、置いたスクリプトが、実際に呼ばれている。
+
+観察 9。試作の木は、CI の検査を通る。::
+試作の木（一時ディレクトリに、このブランチをクローンし、パッチを当てたもの）で、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。14 個とも `ok` だった。同じ木で、`tools/refactoring/check.sh d19e4bc1 --quick` も実行した。違うプログラムは 0 本だった。検査ごとの見込みは、「CI の 14 個の検査への影響」にある。
+
+== 判断
+
+=== どちらの名前を変えるか
+
+*`Standard.Order` の関数 `equal` の名前を変える。`Standard.Equality` のメソッド `equal` は、そのままにする。*
+
+* `equal` は、型クラス `Equality` のメソッドの名前として、そのままの意味である。`Standard.Order` の関数は、`TotalOrder` の `compare` から等しさを導く、補助の関数である。正規の名前は、型クラスの側に残す。
+* 届く所が狭い。`Standard.Order` の関数を取り込むのは、`standard/test/Order.zum` だけである（観察 3）。`Standard.Equality` のメソッドの名前を変えると、宣言のほかに、インスタンスごとの本体（`standard/src/Equality.zum`）、`standard/test/Equality.zum`、スイートの 125 が変わる。
+* コンパイラを変えない。取り込みの規則（`DoubleImport`）は、そのままである。
+
+=== 関数を消すか、名前を変えるか
+
+*関数は消さずに、名前を変える。*
+
+* `Standard.Order` の関数は、`Equality` を持たない型でも使える。`TotalOrder` だけを与えた利用者のレコードで、通って正しい結果を出す（観察 2 の `P04`）。消すと、そうした型の等しさを、利用者が自分で `case compare(a, b) of` と書くことになる。
+* 名前を変えるなら、いまの利用者は、取り込みと呼び出しの名前を替えるだけで済む。
+
+=== 新しい名前
+
+*`compareReturnsEqual` にする。*
+
+* 関数がすることを、そのまま言う。`compare` が `Equal` を返すかを見る関数である（issue の本文も、そう説明している）。
+* `AGENTS.md` の命名の決まり（主語・述語・目的語の形）に合う。`if compareReturnsEqual(&a, &b) then` と、条件の中で読める。
+* 標準ライブラリの、ほかのモジュールの名前と重ならない（観察 4 の試作の列）。
+
+`Standard.Order` の interface の宣言に、文書文字列を足す。名前だけでは、`Standard.Equality` の `equal` との違い（要求する型クラス）が分からないからである。
+
+=== issue #44 の生成スクリプト
+
+*生成スクリプトを直し、それを実行して6つのファイルを書き出す。*
+
+* いまは、生成スクリプトの出力が、木と同じである（観察 1）。直さずに名前だけを変えると、次に生成スクリプトを実行した人が、この変更を消す。消えるのは、両方を取り込むテストも同じである。テストも、生成スクリプトが書き出すファイル（`standard/test/Order.zum`）にあるからである。
+* 生成スクリプトの文書文字列が、6つのファイルを手で直したら、先に生成スクリプトへ移すこと、と書いている。
+* 前例がある。issue #228 の PR（`d19e4bc1`）は、issue #177 の生成スクリプトに形を足し、issue #191 の検査のスクリプトを直した。
+* 生成スクリプトは、組み込みの型を足すときに、また使える。Decimal のインスタンスは、後で決める（`docs/decimal.md`）。
+
+=== 両方を取り込めることのテストの置き場
+
+*`standard/test/Order.zum` に、2つの制約 `Type(TotalOrder, Equality)` を持つ汎用の関数を足し、`TotalOrder` を持つ組み込みの型ごとに呼ぶ。*
+
+* `standard/test/Order.zum` は、`Standard.Order` の関数を確かめるテストの場所である。名前を変える前の標準ライブラリでは、このテストで、CI の `build the stdlib` が止まる（観察 5）。
+* issue が言う使い方（値を比べる汎用のコードが、2つのモジュールを両方取り込む）を、そのまま書く。2つの制約を持つ汎用の関数で、両方を呼ぶ。
+* 型ごとに呼ぶので、`TotalOrder` を持つ組み込みの型が、どれも `Equality` も持つことも、コンパイルで確かめる。
+* 生成スクリプトでは、`TotalOrder` を持つ型の確かめの一覧に、1つ足すだけで済む。
+
+足す関数の中の確かめ（`compareReturnsEqual` と `equal` が同じ答えを返す）は、2つの値の組について、既存の確かめから導ける。このテストが新しく固定するのは、2つの名前を1つのモジュールに取り込めることと、2つの制約を持つ汎用の関数で両方を呼べることである。
+
+=== 誰が決めたか
+
+エージェントが選んだ。上の判断は、どれも、issue が残した選択か、事前調査の未解決の問いである。所有者が決めた記録はない（事前調査の `why-3`）。所有者は、PR で見る。
+
+== 変わること、PR、依存
+
+=== 利用者に見える変化
+
+* `import Standard.Order (equal);` は、`Declaration Error` の ``No declaration with the name `equal` in the module `Standard.Order``` で断られるようになる（観察 2 の `P01`、`P02`、`P04` の「直した後」）。いまこの名前を使うプログラムは、取り込みと呼び出しの `equal` を `compareReturnsEqual` に替える。振る舞いは変わらない。
+* `import Standard.Order (compareReturnsEqual);` と `import Standard.Equality (equal);` を、1つのモジュールに並べて書ける（`P03`、`P05`）。
+* `Standard.Equality` は、変わらない。`equal` を取り込むプログラムは、そのまま通る。
+* リポジトリの中で、断られるようになるのは、`standard/test/Order.zum` だけである（観察 3）。この PR が直す。スイート、例、コマンドラインのテストに、影響を受けるものはない。試作の木で、14 個の検査が通った（観察 9）。
+
+=== 変えるファイル
+
+* `docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py`: 関数の名前、文書文字列、`standard/test/Order.zum` の取り込みと、足すテスト。
+* `standard/src/Order.zui`、`standard/src/Order.zum`、`standard/test/Order.zum`: 生成スクリプトが書き出す。手では直さない。
+* `docs/issues/20261215/issue-232/`: この計画、観察、別の issue の下書き。
+
+コンパイラ（`lib/`、`cli/`、`bin/`）、スイート、例、`standard/src/Equality.*`、`standard/test/Equality.zum` は、変えない。`README.md` の「次にやること」と `totals.txt` は、調整役が統合のときに書く。
+
+=== PR と依存
+
+PR は1つで、`Closes #232` を付ける。master の `d19e4bc1` の上に積む。依存する PR はない。
+
+=== CI の 14 個の検査への影響
+
+試作の木で、`tools/refactoring/run-every-ci-check-locally.sh` を実行して、14 個とも `ok` だった（観察 9）。検査ごとの影響の見込みと、その理由は、次のとおりである。
+
+[cols="3,6"]
+|===
+| 検査 | 影響
+
+| `make`、`make-test`
+| ない。コンパイラを変えない。
+
+| `end-to-end`、`command-line`
+| ない。スイートとコマンドラインのテストは、`Standard.Order` の `equal` を取り込まない（観察 3）。
+
+| `metrics-equal-the-record`
+| ない。`tools/refactoring/measure.sh` が数えるのは、コンパイラのソースだけである。`tools/refactoring/expected/` は、記録し直さない。
+
+| `no-unused-exports`、`every-message-has-a-test`、`no-error-escapes-a-stage`、`only-environment-makes-ids`
+| ない。どれも、コンパイラの OCaml のソースを読む。新しいエラーの文面はない。古い名前を断る `ImportUnresolved` の文面は、前からある。
+
+| `every-wording-is-shown`、`every-line-is-executed`（カバレッジ）
+| 試作の木で通った。対象のプログラムに標準ライブラリとそのテストが入るが、名前を変えても、コンパイラの通る道は減らない。2つの制約を持つ汎用の関数は、スイートにも前からある（`020-evaluation-order/007-arguments-in-generic-function-left-to-right` など）。
+
+| `examples`
+| ない。例は、どちらのモジュールからも取り込まない（観察 3）。
+
+| `stdlib-build`、`stdlib-test`
+| 変わる。足すテストが、ここで実行される。試作の木で通った（観察 6）。
+|===
+
+base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）は、14 個の外で、CI では pull request のときだけ実行される。base のコンパイラと、この木のコンパイラで、この木のプログラム（標準ライブラリとそのテストを含む）を比べる。2つのコンパイラはソースが同じなので、違いは出ない。試作の木で実行して、違うプログラムは 0 本だった（観察 9）。この比較は、標準ライブラリを変えたことを、差として見せない。標準ライブラリの変更は、`stdlib-build` と `stdlib-test` が確かめる。
+
+== 単位ごとの作業
+
+=== 単位 1: 落ちるテストを、生成スクリプトに書いて書き出す
+
+* [ ] 生成スクリプトの `order_test` を直す。
+** `Standard.Order` の取り込みの `equal` を、`compareReturnsEqual` にする。
+** `import Standard.Equality (Equality, equal);` を足す。
+** `assertTotalOrderOfSmallAndLargeValue` の2つの確かめを、`compareReturnsEqual` を呼ぶ形にする。文面の `equal()` も替える。
+** 汎用の関数 `assertCompareReturnsEqualAgreesWithEqualityEqual` を足す。制約は `T: Type(TotalOrder, Equality)` で、自分との比較と、違う値との比較で、`compareReturnsEqual` と `equal` が同じ答えを返すことを確かめる。
+** `TotalOrder` を持つ型の確かめの一覧（`asserts`）に、この関数を足す。
+* [ ] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard tests-only` で書き出す。
+* [ ] 検査。`git diff --stat` で、変わったのが生成スクリプトと `standard/test/Order.zum` だけである。`standard/test/Equality.zum` は変わらない。
+* [ ] 検査。`make -C standard` が、``No declaration with the name `compareReturnsEqual` in the module `Standard.Order``` で止まる（観察 5 と同じ）。
+* [ ] 生成スクリプトと `standard/test/Order.zum` だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+
+新しいファイルは作らない。テストは、既存の `standard/test/Order.zum` に、生成スクリプトを通して足す。
+
+=== 単位 2: 関数の名前を変えて、6つのファイルを書き出し直す
+
+* [ ] 生成スクリプトの `order_zui` の宣言を `compareReturnsEqual` にし、文書文字列を足す。`order_zum` の本体の名前も替える。生成スクリプトの文書文字列の1行目に、issue #232 の名前であることを足す（行は増やさない）。
+* [ ] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard` で書き出す。
+* [ ] 検査。`git diff --stat` で、この単位で変わったのが、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけである。
+* [ ] 検査。`make -C standard clean && make -C standard` と `./standard/test_bin` が、終了コード 0 で終わる。
+* [ ] 検査。生成スクリプトを写しに実行して、木の6つのファイルと同じである（観察 1 の形。記録のスクリプトの 1 節が行う）。
+* [ ] 検査。`git grep -n 'function equal' standard/` が、何も出さない。
+
+=== 単位 3: 観察を記録し直し、検査を通す
+
+* [ ] 記録のスクリプトの「直した後」を、HEAD の木で取り直す。スクリプトは、HEAD の `Standard.Order` が関数 `equal` を宣言していなければ、パッチを当てずに HEAD の木を使う。コミットした後の、変更のない木で、`nix-shell --command 'docs/issues/20261215/issue-232/observations/record-the-observations-before-and-after-the-rename.sh'` を実行する。終了コード 0 で、記録を `observations/recorded-observations.txt` に置く。
+* [ ] 検査。観察の表の1行をわざと変えると、表を確かめるスクリプトが、その行を `NG` と出して、終了コード 1 で終わる。変えた所は戻す。
+* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
+* [ ] 検査。`tools/refactoring/check.sh d19e4bc1 --quick` で、違うプログラムがない。
+
+== 別の issue にするもの
+
+* 標準ライブラリの、ほかの名前の重なり（観察 4、観察 7）。`Standard.Buffer` と `Standard.String` の `length`、`storeNth`、`getSpan`、`getSpanMut` と、`Standard.IO` と `Standard.StringBuilder` の `writeByte` である。両方を取り込むモジュールは、`as` が要る。標準ライブラリ自身も、そうしている。`writeByte` のほかは、引数の型が違う同じ働きの関数で、わざと揃えた名前に見える。`writeByte` は、`equal` と同じく、型クラスのメソッドと関数が同じ名前を持つ。名前を変えるか、いまのままにするか、重なりを検査で見張るかは、判断が要る。提案である。下書きは、`issues-to-file/standard-library-modules-that-declare-the-same-name.md` にある。
+
+同じ内容の issue は、`gh api` で、すべての issue の題を見て、なかった。
+
+== 採らなかった案
+
+`Standard.Equality` のメソッド `equal` の名前を変える。::
+「判断」の1つ目のとおりである。届く所が広く、型クラスの正規の名前を、補助の関数のために譲ることになる。試作はしていない。届く所は、観察 3 と、`standard/src/Equality.zum` のインスタンスの本体から数えた。
+
+`Standard.Order` の関数 `equal` を消す。::
+「判断」の2つ目のとおりである。`Equality` を持たない型で、等しさを見る手段がなくなる（観察 2 の `P04`）。
+
+取り込みの規則を変えて、同じ呼び名を許す（多重定義）。::
+言語の規則の変更で、`031-declaration-errors/016-double-import` などの既存の振る舞いを変える。issue が求めるのは、名前の重なりをなくすことである。それに、2つの `equal` は、`TotalOrder` と `Equality` の両方を持つ型では、どちらも呼べる。引数の型では、どちらの `equal` かを選べない。
+
+直さずに、`as` で別の名前を付ける回避を、文書に書く。::
+issue の「期待する動き」を満たさない。標準ライブラリの2つの基本の型クラスを、汎用のコードで一緒に使うたびに、回避が要る。
+
+ほかの名前（`equalByCompare`、`isEqualByTotalOrder`、`totalOrderEqual`）。::
+どれも、何で等しさを見るかを言うが、`compareReturnsEqual` のほうが、関数がすることを、そのまま言う。`equal` で始まる名前は、`Standard.Equality` の `equal` と並んだとき、どちらが型クラスのメソッドかを、名前から読み取りにくい。
+
+生成スクリプトを直さず、issue #44 の記録として残す。::
+「判断」の4つ目のとおりである。次に生成スクリプトを実行すると、名前の変更と、足すテストが、黙って消える。
+
+両方を取り込めることのテストを、スイート（`test-programs/suites/`）に置く。::
+`cli.txt` に標準ライブラリのパスを並べ、期待の出力と `README.md` を足すことになる。テストの対象は、標準ライブラリの公開する名前なので、標準ライブラリのテストに置く。CI は、標準ライブラリのビルドとテストを、毎回実行する。
+
+== 範囲外
+
+* 観察 4 のほかの名前の重なり。別の issue にする。
+* 型クラスの上位の制約（`TotalOrder` が `Equality` を要求する形）。言語の機能で、いまの Zustral にはない。
+* Decimal の `Equality` と `TotalOrder` のインスタンス。`docs/decimal.md` が、issue #61 と一緒に決めると書いている。
+* 上流の Austral への報告。
+* `docs/refactoring-plan.md` の、利用者の型で `Standard.Order` を使う形が止まる、という記述。その時点の記録であり、issue #128 がその後に直した（観察 2 の `P04`）。この PR では直さない。
+
+== 確かめていないこと
+
+* `Standard.Equality` のメソッドの名前を変える案は、試作していない。届く所は、検索とコードの読みで数えた。
+* リポジトリの外で、`Standard.Order` の `equal` を使うプログラムがあるかは、分からない。あれば、名前を替える必要がある。
+* 観察の表は、nix の gcc 12.2.0 だけで実行した。clang 18.1.3 で試したのは、試作の写しの標準ライブラリのビルドとテストだけである（観察 8）。macOS の CI は、手元では実行していない。
+* 上流の Austral の issue は、このセッションから読めなかった（事前調査の `sources_consulted`）。
+
+== レビュー、実行の記録、セルフレビュー
+
+=== レビュー
+
+（後で埋める）
+
+=== 実行の記録
+
+（後で埋める）
+
+=== セルフレビュー
+
+（後で埋める）

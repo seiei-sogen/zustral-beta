@@ -1,0 +1,8 @@
+import Standard.Buffer (length);
+import Standard.String (length);
+
+module body ImportsLengthFromBufferAndString is
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.
