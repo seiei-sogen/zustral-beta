@@ -242,23 +242,32 @@ PR は1つで、`Closes #242` を付ける。ブランチは `pipe-20261215/issu
 | 期待ファイルがどれもなければ、何も出力せずに正常に終わるはずのテストである
 | `test-programs/runner.py:327-339`、観察 9
 
+| 表の `README.md`（テストの説明。runner は読まない）
+| `test-programs/runner.py:275-284`（読むのは4つの制御ファイルの名前だけ）、観察 3、11
+
 | 空の期待ファイルは置けない。runner がエラーで止まる
 | `test-programs/runner.py:356-362`、観察 10
 
-| `Test.zui` は、`cli.txt` がなければ読まない
+| `Test.zui` は、`cli.txt` がなければ読まない。インターフェースや、ほかのモジュールを使うテストは、`cli.txt` でコンパイルするファイルを名指す
 | 観察 4、5
 
 | 既定のコマンド（`./zustral compile $DIR/Test.zum …`）
 | `test-programs/runner.py:402-412`、`tools/refactoring/equivalence.py:76-84`
 
-| 1行で書く。語は空白1つで区切る
-| `test-programs/runner.py:397`、観察 6
+| 1行で書く。語は空白1つで区切る。引用符は効かない。パスに空白を入れられない
+| `test-programs/runner.py:397`（`split(" ")`）、観察 6
 
 | 最初の語は `./zustral`。runner は `ZUSTRAL` に替える
 | `test-programs/runner.py:398-400`、観察 6、7
 
 | `$DIR` と `$C_PATH` の置き換え
 | `test-programs/runner.py:395-396`、`test-programs/runner.py:78`
+
+| インターフェースと本体の組は、`$DIR/Test.zui,$DIR/Test.zum` のようにカンマでつなぐ
+| `cli/CliEngine.ml:123-125`、観察 4、5
+
+| `--error-format=json` を付ける。コンパイルのエラーの期待ファイルは、JSON で書くからである
+| `test-programs/runner.py:411`、観察 6、8
 
 | 根の外も `$DIR` から指す。`equivalence.py` は `$DIR` を絶対パスにし、別のディレクトリで実行する
 | `tools/refactoring/equivalence.py:85`、`tools/refactoring/equivalence.py:140-151`、観察 7
@@ -394,7 +403,7 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 * リポジトリの根で、計画のとおり `git apply` で試作のパッチを当てた。当てた後の `test-programs/README.md` は、`d19e4bc1` の README に `patch` で試作を当てたものと、`cmp` で同じである。
 * 当てた後、同じスクリプトは `ok` の2行と、終了コード 0 で終わった。表の外に期待ファイルの名前が出ないことの `grep` は、何も出さなかった。`+git diff --stat d19e4bc1 -- lib cli bin+` は空だった。
 * `grep` の検査は初回から通ったので、わざと違いを入れた。README の末尾に、`zustral-stderr.txt` と `error.txt` を書いた1行を足した。`grep` はその行を出し、名前を比べるスクリプトは `NG` の1行（`error.txt` を runner が読まない）と、終了コード 1 で終わった。足した行は、元に戻した。
-* 根拠の表の行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`test-programs/cli-runner.py` で読み直した。README の文は、どれも表の根拠に当たる。
+* 根拠の表の行を、`test-programs/runner.py`、`tools/refactoring/equivalence.py`、`test-programs/cli-runner.py` で読み直した。README の文は、どれも表の根拠に当たる。この時の表は、README の5つの文に当たる行を持たなかった。実装の敵対的な検証で見つけ、表を直した。
 * コミット `c9e5405f` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。
 
 === 単位 2: 記録と検査
@@ -403,7 +412,7 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 
 * コミット `c9e5405f` の変更のない木で、`observations/record-the-observations.sh` を実行した。終了コードは 0 である。`+git diff+` で見た記録の差は、先頭のコミットの行（`f980351f` から `c9e5405f`）だけだった。
 * `git diff --stat d19e4bc1` に出たのは、`test-programs/README.md` と、`docs/issues/20261215/issue-242/` の下のファイルだけである。
-* コミット `9236bd78` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画だけである。
+* コミット `9236bd78` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画と、`0469b66b` が直した `observations/run-probe-tests-with-the-runner-and-the-equivalence-tool.py` の説明の1行だけである。
 
 実行していないことは、次のとおりである。
 
@@ -412,7 +421,7 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 
 === セルフレビューの後の検査
 
-* セルフレビューの3回目をコミットした `dfbb16e6` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画の「実行の記録」だけである。
+* セルフレビューの3回目をコミットした `dfbb16e6` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後、`f99ea8b5` が変えたのは、この計画の「実行の記録」だけである。
 * この計画を asciidoctor で `--failure-level WARN` で変換し、警告なしで通ることを見た。
 
 == セルフレビュー
