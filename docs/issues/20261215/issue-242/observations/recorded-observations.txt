@@ -1,4 +1,4 @@
-#### 2026-12-15、コミット a0039f4a、Linux x86_64
+#### 2026-12-15、コミット b3dd43bb、Linux x86_64
 
 #### python3 docs/issues/20261215/issue-242/observations/survey-the-files-in-the-test-directories-of-the-suites.py
 テストのディレクトリ 1547 個、cli.txt 78 個
@@ -20,6 +20,7 @@ ok    README.md を持たないテストがある  [211 個。例 test-programs/
 ok    スイートのディレクトリは、どれも番号で始まる
 ok    番号で始まらないテストのディレクトリがある  [163 個。スイート 011-bugs, 012-numbers]
 ok    スイートの直下の README.md は、あるスイートとないスイートがある  [スイート 35 個のうち 13 個]
+ok    スイートとテストの README.md で、ひらがな、カタカナ、漢字を含むものは、多くて1つである  [1349 個のうち 1 個 test-programs/suites/032-other-errors/038-source-file-that-is-not-utf-8/README.md]
 ok    test-template/ は README.md と Test.zum だけを持つ  [README.md, Test.zum]
 ok    docs/ と README.md のほかに、test-programs/README を名指すファイルはない
 #### 終了コード 0（期待 0）
@@ -38,13 +39,13 @@ ok    試し 4。同じ cli.txt は、equivalence.py でもコンパイルが通
 ok    試し 5。空の program-stdout.txt があると、runner はテストを実行する前に、エラーで止まる  [終了コード 255、最後の行 `program-stdout.txt` exists, but it is empty.]
 #### 終了コード 0（期待 0）
 
-#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py test-programs/README.md
+#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py /tmp/tmp.ElgeHJReeX/README-before-the-fix.md
 runner が読む名前: Test.zum, cli.txt, program-stderr.txt, program-stdout.txt, zustral-stderr.txt
-NG    runner が読む名前は、どれも test-programs/README.md にある  [ない: cli.txt]
-NG    test-programs/README.md の .txt の名前は、どれも runner が読む  [読まない: error.txt, output.txt]
+NG    runner が読む名前は、どれも $SCRATCH/README-before-the-fix.md にある  [ない: cli.txt]
+NG    $SCRATCH/README-before-the-fix.md の .txt の名前は、どれも runner が読む  [読まない: error.txt, output.txt]
 #### 終了コード 1（期待 1）
 
-#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py /tmp/tmp.3aq8DZoCOX/README-of-the-prototype.md
+#### python3 docs/issues/20261215/issue-242/observations/compare-the-file-names-in-a-readme-with-the-names-the-runner-reads.py /tmp/tmp.ElgeHJReeX/README-of-the-prototype.md
 runner が読む名前: Test.zum, cli.txt, program-stderr.txt, program-stdout.txt, zustral-stderr.txt
 ok    runner が読む名前は、どれも $SCRATCH/README-of-the-prototype.md にある
 ok    $SCRATCH/README-of-the-prototype.md の .txt の名前は、どれも runner が読む
