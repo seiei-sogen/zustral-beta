@@ -410,6 +410,11 @@ issue が書いた数は、もう変わっている（事前調査の gotchas。
 * `tools/refactoring/check.sh d19e4bc1 --quick`（base との比較）。単位の検査にない。コンパイラのソースは base と同じなので、差は出ないはずである。PR の CI が実行する。
 * GitHub の画面での README の表示。
 
+=== セルフレビューの後の検査
+
+* セルフレビューの3回目をコミットした `dfbb16e6` の変更のない木で、`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が、どれも `ok` だった。その後のコミットが変えたのは、この計画の「実行の記録」だけである。
+* この計画を asciidoctor で `--failure-level WARN` で変換し、警告なしで通ることを見た。
+
 == セルフレビュー
 
 === 1回目
