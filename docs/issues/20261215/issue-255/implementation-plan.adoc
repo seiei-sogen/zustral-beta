@@ -181,6 +181,8 @@ CI の「base との比較」（`tools/refactoring/check.sh`）は、2つのコ�
 
 先に、正規表現を文字を変えずに変数に移し、数が変わらないことを見る。その後に書く、失敗するテストが、見本である。いまの正規表現では、観察 2 の表で「いまの正規表現」が `skip` の5行が落ちる。見本を足すと、`measure.sh` は見本で止まって記録と比べないので、移す検査を先にする。
 
+単位 1 から単位 3 を終えた `tools/refactoring/measure.sh` と `tools/refactoring/samples/raise.tsv` は、計画の案のパッチ（`observations/variants-tried-before-the-plan/the-pattern-as-planned-with-c-compiler-and-a-helper-or-raise-that-ends-at-a-space-a-parenthesis-or-the-end-of-the-line.patch`）と同じ中身になる。コメントの文と見本の行は、このパッチから写す。ただし、単位 1 では、`RAISE_PATTERN` を 174 行の文字列の1行にし、その上の説明のコメントは書かない。説明のコメントは単位 2 で、冒頭の手順の直しは単位 3 で書く。
+
 * [ ] `tools/refactoring/measure.sh`。174 行の正規表現を、文字を変えずに、`IO_PATTERN` の前の `RAISE_PATTERN` に移す。`metrics` は `"$(count "$RAISE_PATTERN" "$f")"` にする。
 * [ ] 検査。`measure.sh` が `match metrics.tsv` を出す。移しても数が変わらないことを、これで見る。
 * [ ] `tools/refactoring/samples/raise.tsv` を足す。計画の案のパッチの見本と同じ行にする。
@@ -216,15 +218,15 @@ RAISE_PATTERN+='|(^|[^_a-zA-Z])((parse|cli|type|linearity|declaration|entrypoint
 ----
 今の数え方は、昔の書き方（`err "..."`、`austral_raise`、`Errors.x`）を、`Errors.c_compiler_error` の呼び出しとその定義の行のほかは数えないので、計画の時点の木に当てると 106 と出る。
 ----
-* [ ] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を実行する。実装した後の木では、このスクリプトは、次の3つも確かめる。この木の `RAISE_PATTERN` が、計画の案と同じ文字列であること。この木の `samples/raise.tsv` の見本が、計画の案のパッチの見本と同じ行であること（見本が1行もなくても `--self-test` は通るので）。`docs/refactoring-plan.md` の 263 行の数が、計画の案で数えた計画の時点の木の数であること。
+* [ ] 検査。`observations/check-the-tables-of-observations-of-the-plan.py` を、リポジトリのルートで、一時ディレクトリを引数にして実行する（`python3 docs/issues/20261215/issue-255/observations/check-the-tables-of-observations-of-the-plan.py 一時ディレクトリ`）。どの行も `ok` で、終了コード 0 で終わる。実装した後の木では、このスクリプトは、次の3つも確かめる。この木の `RAISE_PATTERN` が、計画の案と同じ文字列であること。この木の `samples/raise.tsv` の見本が、計画の案のパッチの見本と同じ行であること（見本が1行もなくても `--self-test` は通るので）。`docs/refactoring-plan.md` の 263 行の数が、計画の案で数えた計画の時点の木の数であること。
 
 結果。計画の時点の木の数が、今の数え方の数になる。手順のとおりに作った木で、`raise` のほかの行が `baseline/totals.txt` と合う。
 
 == 単位 4: 検査
 
-* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
-* [ ] 検査。`tools/refactoring/check.sh` で base と比べ、差が 0 本である。
-* [ ] 検査。コミットした後の、変更のない木で、`observations/record-the-observations.sh` を実行し、記録を取り直す。
+* [ ] 検査。`ZUSTRAL_CI_CHECK_LOG_DIR` に自分用の一時ディレクトリを指して、`nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'` を実行する。14 個が `ok` である。
+* [ ] 検査。`nix-shell --command 'tools/refactoring/check.sh d19e4bc1 --quick'` で base と比べる。どの段も `ok` で、等価性の段に差が出ない。
+* [ ] 検査。コミットした後の、変更のない木で、リポジトリのルートから、nix-shell の外で、`docs/issues/20261215/issue-255/observations/record-the-observations.sh 一時ディレクトリ` を実行し、記録を取り直す。中で計装したビルドを1回するので、十数分かかる。
 
 結果。CI と同じ検査が通る。観察の記録が、実装した後の木のものになる。
 
@@ -258,6 +260,7 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 * コメントの中の語を数えること。`raise` の列は、前から、コメントの中の `type_error` や `raise` の後に空白がある行を数える。この計画は、それを変えない。
 * `docs/research/functional-domain-refactoring/README.md` の `raise` の列の説明（476 と、当時の名前）。計画の時点の記録である。
 * `tools/refactoring/baseline/totals.txt` の `raise`。当時の数え方の数である（`docs/refactoring-plan.md` の 263 行）。
+* `docs/refactoring-plan.md` の、263 行のほかの「例外を投げる箇所」の数（267 行の表の 476 と 217、各項目の「結果」の数）。どれも、その時点の木を、その時点の数え方で数えた記録である。
 
 == 確かめていないこと
 
@@ -323,6 +326,34 @@ issue の案（`+( |$)+`、`raise` は変えない）。::
 ** 直す前の木では、足した確かめは実行されない。出力は、`observations/recorded-observations.txt` の同じ節と同じで、終了コード 0 だった。記録は取り直していない。
 ** 計画の案のパッチを当て、263 行の数を直した木で、どの行も `ok` で、終了コード 0 だった。
 ** その木で、見本の判定の行を消し、263 行の数を戻すと、足した2つが `NG` になり、終了コード 1 で終わった。試作は `git checkout` と `rm` で戻した。
+
+=== 2回目
+
+2026-12-15。直した計画（コミット `2c9b5eae` の木）を、issue #255 の本文に照らして、頭から読み直した。数と主張は、コマンドで確かめた。事実の誤りは、見つからなかった。直したのは、実装する段が迷う所の4つである。
+
+* 単位 1 に、終わった後の `measure.sh` と `samples/raise.tsv` が計画の案のパッチと同じ中身になること、コメントと見本はそこから写すこと、単位ごとにどこまで書くかを足した。単位 3 の表の検査のスクリプトが、`RAISE_PATTERN` と見本を、このパッチと比べるからである。
+* 単位 3 の表の検査に、実行のしかた（一時ディレクトリの引数）と、通ったと言える出力を足した。
+* 単位 4 の3つの検査を、コマンドにした。`check.sh` は、引数の base がなかった。`d19e4bc1` と `--quick` にした。CI と前例（#191、#227）が `--quick` で比べている。
+* 「範囲外」に、`docs/refactoring-plan.md` の 263 行のほかの「例外を投げる箇所」の数（267 行の表と、各項目の「結果」）を足した。その時点の記録で、数え直さない。読み手が、263 行と同じに直すか迷わないようにである。
+
+確かめたことは、次のとおりである。
+
+* `observations/check-the-tables-of-observations-of-the-plan.py` を、この木で実行し直した。どの行も `ok` で、終了コード 0 だった。出力は、`observations/recorded-observations.txt` の同じ節と、行ごとに同じだった。
+* issue の `printf` のコマンドは `0` を出した。`observations/compare-the-raising-functions-with-the-pattern-unchanged-and-with-the-pattern-of-the-plan.sh` の出力も、記録と同じだった。`coverage.sh` を使う観察 5 の後半は、十数分かかるので、実行し直していない。
+* 単位 1 の予告。`d19e4bc1` の木にいまの正規表現の案のパッチを当て、`measure.sh --self-test` を実行した。観察 2 の5行を出し、終了コード 1 で終わった。
+* `measure.sh` の 174 行の正規表現、`IO_PATTERN` と `STATE_PATTERN` の区切り `+( |$|\()+`、冒頭の `--self-test` の説明に `planstate` がないこと、`self_test` の列の一覧、見本の頭の2行の形は、書いてあるとおりだった。
+* 同じ正規表現が、PR #136 のコミット `f1e4032f` の `measure.sh` の 174 行に、いまと同じ文字であった。PR #170 の差分は、`unexecuted-lines.py` の `NEVER_RETURNS` に `c_compiler_error` を足し、`measure.sh` を変えていない（`gh api` の `pulls/170/files`）。PR #136 の差分は、ファイルが 3000 を超えて `gh api` では読めないので、コミットで見た。
+* `lib/Error.mli` のヘルパーは8つで、`c_compiler_error` は 108 行にある。`lib/ExportInstantiation.ml` の 25 行は、見本のコメントの行である。
+* 計画の時点の木（`b3aa759`）の `lib/` に、`Cli*.mli` が4つある。その木で `Errors.` を含む行のうち、いまの正規表現が数える行は 0 で、計画の案が新しく数えるのは `lib/Util.ml` の 13 行と 207 行だけである。13 行は `module Errors = struct` の中の定義である。単位 3 の、263 行を直した後の文と合う。
+* `raising-functions.py` の `RAISE`、`unexecuted-errors.py` の `PLACE`（`\b` で区切る）、`unexecuted-kinds.py` の `USER_ERROR` に、`c_compiler` はない。CI のワークフローは、`measure.sh`、`coverage.sh --messages`、`coverage.sh --unexecuted --check` を実行し、`raising-functions.py`、`coverage.sh --errors`、`coverage.sh --kinds` を実行しない。`measure.sh` を実行するのは、Linux のジョブだけである（`build-macos.yml` は実行しない）。
+* `tools/refactoring/run-every-ci-check-locally.sh` が実行する検査は 14 個で、名前は計画の表と同じである。
+* 記録がぶつかる相手。この実行のほかの issue の計画で、`metrics.tsv` を記録し直すのは #245、#247、#250 である。#242 と #246 は、記録を変えないと書く。#232 と #243 は、記録に触れない。衝突の決まりは、`.claude/skills/zustral-software-factory/worker-takes-each-assigned-issue-from-investigation-to-merge.md` の 183 行にある。
+* ほかの issue の作業ツリーの、いまのコミットの `lib/` と `cli/` で、計画の案だけが数える行は、`cli/Os.ml` の 81 行と 110 行（と、数えない `lib/Error.mli` の 108 行）だけだった。
+* 変更が届くべき所を、`self-test`、`samples/`、`例外を投げる箇所`、ヘルパーの一覧の正規表現で、リポジトリを検索した。計画が挙げたもののほかに、変えるべき所はなかった。CI のワークフローのコメントと、`docs/refactoring-plan.md` の 261 行は、列の名前を挙げないので、変えなくてよい。
+* 事前調査の JSON は、パースできる。issue #255 は開いていて、コメントはない。
+* AGENTS.md の約束。新しい関数はない。名前は、ほかの列と同じ形（`RAISE_PATTERN`、`samples/raise.tsv`）である。文書は日本語で、`measure.sh` のコメントは、まわりと同じ英語である。単位 1 が、落ちる見本を先にコミットする。
+
+所有者の判断が要ることは、見つからなかった。issue は「所有者の判断が要ること: なし」と書き、計画が issue の案と違う方を選んだ3つ（区切りの形、`(_at)?` を消すこと、計画の時点の木の手順）は、記録の数を変えない（観察 3、4）。
 
 == 実行の記録
 
