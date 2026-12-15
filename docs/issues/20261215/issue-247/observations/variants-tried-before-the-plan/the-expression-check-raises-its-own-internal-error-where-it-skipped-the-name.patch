@@ -1,0 +1,17 @@
+diff --git a/lib/LinearityCheck.ml b/lib/LinearityCheck.ml
+index 61070321..f6c20694 100644
+--- a/lib/LinearityCheck.ml
++++ b/lib/LinearityCheck.ml
+@@ -411,8 +411,10 @@ and error_write_borrowed_and_used (place: place) (name: identifier) (ty: ty): st
+ let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (consumed: appearances_by_variable): state_tbl =
+   let used: (state_row * identifier * appearances) list =
+     IdentifierMap.bindings consumed
+-    |> List.filter_map (fun (name, appearances) ->
+-           Option.map (fun row -> (row, name, appearances)) (IdentifierMap.find_opt name tbl.rows))
++    |> List.map (fun (name, appearances) ->
++           match IdentifierMap.find_opt name tbl.rows with
++           | Some row -> (row, name, appearances)
++           | None -> internal_err place ("variable `" ^ (ident_string name) ^ "` not in state table. Table contents: \n\n" ^ (show_state_tbl tbl)))
+     |> List.sort (fun (a, _, _) (b, _, _) -> compare b.row_last_change a.row_last_change)
+   in
+   Util.iter_with_context (fun tbl (row, name, appearances) -> check_var_in_expr place tbl name row.row_type appearances) tbl used
