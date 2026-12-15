@@ -20,8 +20,8 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 
 == 終わりの条件
 
-. `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。
-. `docs/refactoring-plan.md` の、範囲をキャストで包むと書いた2行が、その後に変わったことを言う。行は増やさない。
+. `TCast` のコメントが、`TCast` を作る型注釈を、いまの作りのとおりに挙げる。`for` の範囲は挙げない。`TypeCheckExpr.check_annotated` の説明（`lib/TypeCheckExpr.mli`）も、同じ型注釈を挙げる。
+. `docs/refactoring-plan.md` の、範囲をキャストで包むと書いた2行が、その後に変わったことを言う。行は増やさない。足す文は、このファイルがまだ引いていない issue の番号を引かない（`docs/check-plan.py` の指摘を増やさない）。
 . コンパイラの振る舞いが変わらない。base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）で、違うプログラムがない。
 . `tools/refactoring/run-every-ci-check-locally.sh` の 14 個の検査が通る。計測値の記録は、書き直さずに通る。
 
@@ -36,6 +36,9 @@ issue #246 は、`lib/Stages.ml` の `Tast.TCast` のコメントが、いまの
 * 古い句は、PR #136 のコミット `fb0dac4a` が書いた。そのときの `LiftControlPass` は、範囲を `Typecast (transform initial, idx)` で包んでいた。PR #170 のコミット `a47266b8`（スカッシュは `cc47cbd0`）が、キャストを `LetLoopBound` に替えた。コメントは直さなかった（事前調査の why-1 と why-2、観察 5）。
 * 句も、キャストを消したことも、所有者がわざと選んだ記録はない（事前調査の why-3）。
 * `docs/refactoring-plan.md` の 805 行と 870 行も、範囲はキャストで包まれている、と書く。R の項目の「結果」の記録で、書いた時点では正しかった。この2行を行番号で引く文書は、この issue の事前調査のほかにない（`grep` で見た）。`docs/refactoring-log.tsv` の 70 行も、870 行と同じ R26 の結果を、文言を変えて書いている。コードのコメントで、同じことを書く所は、`TCast` のコメントのほかにない。
+* `check_annotated` の説明（`lib/TypeCheckExpr.mli` の 51 行から）は、型注釈を `e : T` と `let x: T := e` の値の2つだけ挙げる。代入の左辺の型（`TypingPass.augment_let_tmp`。そのコメントは #30 を挙げる）が抜けている。`TCast` のコメントと同じ抜けである。
+* `docs/check-plan.py` は、`docs/refactoring-plan.md` が引く `#` の番号のうち、開いている issue と、わざと引く番号（`CLOSED_ON_PURPOSE`、`FIXED`）のほかを、指摘にする。PR #170 の 170 は、どちらの集合にもない。CI は、このスクリプトを実行しない。`d19e4bc1` で、すでに多くの指摘を出して 1 で終わる。前例（`docs/issues/20261201/issue-68/fix-plan.adoc`）は、指摘の数を増やさないことを、検査にしていた。
+* 範囲をキャストで包むのをやめたのは、#124 を直したコミット `a47266b8` である（「観察 5」の `cc47cbd0` の元）。`test-programs/suites/030-type-errors/115-for-initial-bound-not-index` の説明も、#124 を挙げて、前は範囲を `Index` へキャストしてから型を調べていた、と書く。`docs/refactoring-plan.md` は、#124 を、すでに引いている（383 行、389 行、405 行）。
 
 === 計画を書く前に試した観察
 
@@ -127,14 +130,35 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 
 誰が決めたか。エージェントが選んだ。issue の「期待する動き」（句を消す）より、1つ多く書く方である。消す句は、issue のとおりである。
 
+=== `check_annotated` の説明
+
+*`lib/TypeCheckExpr.mli` の `check_annotated` の説明の最初の文に、代入の右辺を足す。*
+
+[source,ocaml]
+----
+(** Type check an expression under a type annotation: `e : T`, the value of
+    `let x: T := e`, and the right-hand side of an assignment, which the type
+    of its lvalue annotates. The annotated type is the expected type of the
+    expression, as in [check], and an annotation does more than a place that
+    expects a type:
+----
+
+* `TCast` のコメントを直すと、2つの説明が、`TCast` を作る型注釈を違う数だけ挙げることになる。同じ事実なので、同じ PR でそろえる。
+* `.mli` の行は、計測値（`tools/refactoring/expected/metrics.tsv`）に入らない。1行増えても、記録は変わらない。
+* 書き方は、新しい `TCast` のコメントと `augment_let_tmp` のコメントに合わせた。
+
+誰が決めたか。エージェントが選んだ（計画の2回目のレビューで足した）。issue は、この説明に触れていない。
+
 === `docs/refactoring-plan.md`
 
-*805 行と 870 行の末尾に、その後 #170 で範囲をキャストで包まなくなったことを、1文ずつ足す。行は増やさない。*
+*805 行と 870 行の末尾に、その後 #124 を直したときに範囲をキャストで包まなくなったことを、1文ずつ足す。行は増やさない。*
 
 足す文は、次のとおりである。
 
-805 行:: その後、#170 で、両端はキャストで包まなくなった。両端の型が `Index` でなければ、`TypeErrors.ForBoundNotIndex` が、どちらの端かを言う。
-870 行:: その後、#170 で、両端は `LetLoopBound` の一時変数になった（3つの段の構文木の節）。型検査が `Index` の型を付け、キャストの節では包まない。
+805 行:: その後、#124 を直したときに、両端はキャストで包まなくなった。両端の型が `Index` でなければ、`TypeErrors.ForBoundNotIndex` が、どちらの端かを言う。
+870 行:: その後、#124 を直したときに、両端は `LetLoopBound` の一時変数になった（3つの段の構文木の節）。型検査が `Index` の型を付け、キャストの節では包まない。
+
+* 番号は、PR の #170 でなく、issue の #124 で引く。このファイルは PR の番号を引いていない（`grep -c '#170' docs/refactoring-plan.md` は 0）。#170 を引くと、`docs/check-plan.py` に「refactoring plan cites #170, which is not open」の指摘が1つ増える。#124 は、805 行が書くエラー（`ForBoundsNonIntegral` に届かない）を挙げた issue で、このファイルが、すでに引いている。
 
 * 同じ誤りが、コメントのほかに、この2行にある。いまの作りを `LiftControlPass` やキャストで調べる人が、この2行に着く。
 * このファイルは、項目の「結果」が後で変わったとき、その行の末尾に「その後、…」と書き足してきた（405 行、541 行など）。同じ形にする。記録の元の文は書き換えない。
@@ -155,6 +179,7 @@ C のキャストだけでは、`TCast` と `TImplicitCast` を見分けられ�
 変えるファイルは、次のとおりである。
 
 * `lib/Stages.ml`: `TCast` のコメントの2行。
+* `lib/TypeCheckExpr.mli`: `check_annotated` の説明の最初の文（2行が3行になる）。
 * `docs/refactoring-plan.md`: 805 行と 870 行の末尾。
 * `docs/issues/20261215/issue-246/`: この計画と、観察と、その記録。
 
@@ -192,14 +217,15 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 === 単位 1: `TCast` のコメントを直す
 
 * [ ] 最初の検査。`grep -n 'LiftControlPass' lib/Stages.ml` が、`TCast` のコメントの行を出す。直した後は、何も出ない。テストは足さない。コメントは振る舞いでなく、それを確かめるテストは、わざとした変更でしか落ちない。代入の左辺の型が `TCast` を作ることは、観察 1 と 2 が実物で示している。
-* [ ] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。新しく作るファイルはない。
-* [ ] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`git diff d19e4bc1 -- lib cli bin` が、このコメントの2行だけである。
+* [ ] 最初の検査（説明）。`grep -c 'right-hand side of an assignment' lib/TypeCheckExpr.mli` が 0 を出す。直した後は 1 を出す。
+* [ ] 変える所。`lib/Stages.ml` の `module Tast` の `texpr` の、`TCast` のコメントを、「判断」の文にする。差分は、`the-comment-names-the-assignment-in-place-of-the-for-bounds.patch` と同じである。`lib/TypeCheckExpr.mli` の `check_annotated` の説明の最初の2行（51 行と 52 行。`(** Type check an expression` で始まる行と、その次の行）を、「判断」の最初の3行にする。その後の行は変えない。新しく作るファイルはない。
+* [ ] 検査。`nix-shell --command 'make'` が通る。`tools/refactoring/measure.sh` が `match metrics.tsv` で終わる。`+git diff d19e4bc1 -- lib cli bin+` が、この2つのコメントだけである（`lib/Stages.ml` の2行と、`lib/TypeCheckExpr.mli` の2行を3行にしたもの）。
 
 === 単位 2: `docs/refactoring-plan.md` の2行に書き足す
 
-* [ ] 最初の検査。`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらの行にも「その後、#170」がない。
+* [ ] 最初の検査。`grep -n 'キャスト\(の節\)\?で包' docs/refactoring-plan.md` が 805 行と 870 行を出し、どちらの行にも「その後、#124 を直したときに」がない。
 * [ ] 変える所。2行の末尾に、「判断」の文を足す。新しく作るファイルはない。
-* [ ] 検査。同じ `grep` が、同じ2行を出し、2行とも「その後、#170」を含む。`git diff --numstat d19e4bc1 -- docs/refactoring-plan.md` が、足した行と消した行を 2 と 2 で出す。
+* [ ] 検査。同じ `grep` が、同じ2行を出し、2行とも「その後、#124 を直したときに」を含む。`+git diff --numstat d19e4bc1 -- docs/refactoring-plan.md+` が、足した行と消した行を 2 と 2 で出す。`+git diff -U0 d19e4bc1 -- docs/refactoring-plan.md | grep -o '#[0-9]*' | sort -u+` が `#124` だけを出し、`+git show d19e4bc1:docs/refactoring-plan.md | grep -c '#124'+` が 1 以上である（足す文は、新しい番号を引かない。`docs/check-plan.py` の指摘は変わらない）。
 
 === 単位 3: 全体の検査
 
@@ -232,6 +258,7 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 * `TCast` を読む段（`lib/LinearityCheck.ml`、`lib/Monomorphize.ml` など）。コメントの変更は、どれの振る舞いも変えない。
 * `TypeCheckExpr.check_annotated` のコメント（"A type annotation has three uses"）。いまの作りと合っている。
+* `docs/refactoring-plan.md` の 867 行。型注釈は、代入のような、型が期待されるだけの位置と振る舞いが違う、と書く。代入の左辺の型が注釈になった（`augment_let_tmp` のコメントが #30 を挙げる）いまとは合わないが、`for` の範囲のことではない。書き足すなら #30 を引くことになり、このファイルは #30 をまだ引いていないので、`docs/check-plan.py` の指摘が1つ増える。この issue では触らない。
 * `README.md` の「次にやること」と、`totals.txt`。統合のときに、調整役が書く。
 
 == 確かめていないこと
@@ -240,6 +267,7 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 * 探りは、式の一番外の節だけを見る。範囲の式の一番外でない所にある `TCast` は、`for bound` の行に数えない。範囲の式の一番外が利用者の `e : T` の場合は、観察 1 で試した。
 * 探りで数えたのは、スイートと、組み込みモジュールだけである。例と標準ライブラリは、数えていない。
 * odoc でドキュメントを作って、コメントの見え方を確かめてはいない。CI も作らない。
+* `lib/TypeCheckExpr.mli` の説明の変更は、観察のパッチに入っていない。ビルドと検査は、単位 1 と単位 3 で初めて行う。コメントだけの変更である。
 
 == レビュー、実行の記録、セルフレビュー
 
@@ -302,7 +330,45 @@ base との比較（`tools/refactoring/check.sh FETCH_HEAD --quick`、CI では�
 
 ==== 2回目
 
-段5 の2回目で埋める。
+2026-12-15。1回目で直した計画（コミット `a4906f05` の木）を、issue の本文に照らして頭から読み、数と主張を、この作業ツリーでコマンドを実行して確かめた。
+
+確かめて、合っていたこと。
+
+* issue が求めること（`TCast` のコメントから、`LiftControlPass` が範囲に `Index` を置くという句を消す）は、単位 1 が受ける。テストを足さない理由は、工程の原本の「わざとした変更でしか落ちないテストは、足さない」に沿う。
+* `lib/Stages.ml` の 577 行から 582 行の引用。`LiftControlPass` を含む行は、そのコメントの 581 行だけである。
+* `TCast` を新しく作るのは、`lib/TypeCheckExpr.ml` の `check_annotated` の 957 行と 978 行だけである（`TypeReplace` と `EvaluationOrderOfExpression` は、あるものを作り直すだけ）。呼ぶ所は、`infer_before_place_types_literal` の `Typecast` の枝、`TypingPass.check_annotated_expr` を通る `augment_let_tmp`（207 行）と `augment_initial_assign`（371 行）の3か所である。`augment_let_loop_bound` は `infer_with_expected` を使い、`ForBoundNotIndex` で断る。
+* `LiftControlPass` の `AFor` の枝は `AstLC.LetLoopBound` を2つ作り、キャストを作らない。`LetLoopBound` の節は `AstLC`、`AstDP`、`AstDB` にある。`ForBoundNotIndex` の2つのテスト（115 と 117）がある。
+* 経緯。`fb0dac4a` は PR #136 のコミットで、句を足している。`a47266b8` が `Typecast (transform ...)` を2つ消し、`cc47cbd0` も同じ。`cc47cbd0` は `TCast` のコメントを変えていない。
+* `docs/refactoring-plan.md` の 805 行、870 行、13 行、405 行と、`docs/refactoring-log.tsv` の 70 行。`grep -n 'その後' docs/refactoring-log.tsv` は 23 行だけを出す。805 行と 870 行を行番号で引くのは、この issue の事前調査だけである。
+* CI の 14 個の検査の名前は、`tools/refactoring/run-every-ci-check-locally.sh` と一致する。CI は `check.sh FETCH_HEAD --quick` を、終了コード 1 のとき警告にする。この作業ツリーに `FETCH_HEAD` はない。
+* 観察のスクリプトを、変更のない木（コミット `a4906f05`）で再実行した。どの段も期待した終了コードで終わった。記録との違いは、見出しのコミット、一時ディレクトリの名前、`measure.sh` の差分の時刻だけだった。記録は、コミット `78541ede` で取ったもののままにした。計画は、観察 1 の段（表を読む段）が終わった後に直し始めた。
+
+見つけたことと、直したこと。
+
+[cols="5,6,6"]
+|===
+| 見つけたこと | 確かめた結果 | 直したこと
+
+| `docs/refactoring-plan.md` に足す文が `#170` を引くと、`docs/check-plan.py` の指摘が1つ増える。計画は、このスクリプトに触れていなかった。
+| `d19e4bc1` の文書を一時ディレクトリに取り出し、開いている issue の番号を渡して実行した。足す前と比べて、`#170` で書いた文は「refactoring plan cites #170, which is not open」を1行足した。`#124` で書いた文は、出力を変えなかった。CI は、このスクリプトを実行しない。`d19e4bc1` でも 1 で終わる。
+| 足す2文の番号を、範囲のキャストを消した修正の issue #124 にした。「現状」に、スクリプトと #124 の経緯を書いた。「判断」に理由を、終わりの条件 2 と単位 2 に、新しい番号を引かないことの検査を足した。
+
+| `lib/TypeCheckExpr.mli` の `check_annotated` の説明も、型注釈を `e : T` と `let` の値の2つだけ挙げ、代入の左辺の型が抜けている。計画は `TCast` のコメントにだけ代入を足し、2つの説明が食い違ったままになるところだった。
+| 51 行と 52 行を読んだ。`augment_let_tmp` が `check_annotated_expr` を通して `check_annotated` を呼ぶ（207 行）。この `.mli` は、`.ml` があるので、`measure.sh` が数えない（`interfaces_alone`）。
+| 「判断」に節を足し、単位 1 に、変える所と検査を足した。終わりの条件 1、変えるファイル、「確かめていないこと」も直した。エージェントが選んだ。
+
+| `docs/refactoring-plan.md` の 867 行も、代入は型が期待されるだけの位置だ、と書いていて、いまとは合わない。
+| `for` の範囲のことではない。このファイルは #30 を引いていない（`grep -c '#30'` が 0）。
+| 「範囲外」に、触らない理由とともに書いた。別の issue にはしない。R26 の時点の記録である。
+
+| 単位 1 と単位 2 の `git diff` のコマンドが、変換した HTML で、`--` を全角のダッシュにして出ていた。
+| 変換した HTML の `<code>` に、ダッシュが2つあった。
+| どちらのコマンドも、等幅の中身を `+` で挟んで、置き換えを止めた。単位 2 に足したコマンドも同じにした。
+|===
+
+所有者の判断が要ることは、見つからなかった。
+
+計画を asciidoctor で変換して、警告がないことを確かめた。
 
 === 実行の記録
 
