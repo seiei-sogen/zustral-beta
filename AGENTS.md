@@ -16,6 +16,7 @@ Claude Code のクラウド環境では、先に `tools/coding-agent-setup/fetch
 - OCaml の単体テスト（`test/`）: `make test`
 - end-to-end テスト（`test-programs/suites`）: `python test-programs/runner.py`
 - コマンドラインのテスト: `python test-programs/cli-runner.py`
+- Decimal の実行時の突き合わせ: `python test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py`
 - 例と標準ライブラリまで含めた一通りの確認: `./run-tests.sh`
 
 CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/refactoring/` のスクリプトで次を検査する。手元でも同じスクリプトを実行できる。
@@ -24,11 +25,15 @@ CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/re
 - エラーメッセージにはどれもテストがあること。
 - コンパイラのどの行もテストで実行されること（`coverage.sh`）。
 
+CI は、Decimal の実行時も `test-decimal-runtime/` のスクリプトで検査する。突き合わせは、gcc と clang 16 の両方で走らせる。clang を使う検査は、`nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command '...'` の中で実行する。
+
 ## 配置
 
 - `lib/`: コンパイラ本体。組み込みモジュールは `lib/builtin/`。`lib/BuiltInModules.ml` は `concat_builtins.py` が生成するので、手で編集しない。
+- `lib/decimal-runtime/`: Decimal の実行時の C。生成する C には、まだ入れていない（issue #74 が入れる）。
 - `cli/`, `bin/`: コマンドラインの入口。
 - `standard/`: 標準ライブラリ。
+- `test-decimal-runtime/`: Decimal の実行時の検査。`compare-with-exact-arithmetic/` が、Python の分数の計算との突き合わせである。演算の足し方は、そこの `README.md` にある。
 - `docs/`: 仕様（`decimal.md` など）、計画、調査。
 - `tools/coding-agent-setup/`: Claude Code のプラグインとスキルを入れるスクリプト。クラウド環境（Default と zustral）のセットアップスクリプトは、master にある `install-claude-code-plugins-and-skills.sh` を取得して実行する。そのため、このスクリプトへの変更は、master にマージしてから新しく作ったセッションに効く。Default では、ほかのリポジトリのセッションにも効く。
 - `.claude/skills/cc-init-plugin-install/`: 上のスクリプトを実行するスキル。`/cc-init-plugin-install` で呼ぶ。
