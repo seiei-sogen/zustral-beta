@@ -78,8 +78,9 @@ let arguments_of_target (target: target): texpr list =
      let bound (value: Z.t): texpr = TDecimalConstant (Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int 20) ~scale:Z.zero), value) in
      [bound least; bound greatest]
 
-(* A conversion from a Decimal or an integer, one of which the other type is
-   not. `functions` are the one to a Decimal type and the one to an integer type. *)
+(* `exact` or `round` from a Decimal or an integer, which is not converted to
+   another integer type (docs/decimal.md, section 9.1). `functions` are the one
+   to a Decimal type and the one to an integer type. *)
 let attempt_from_exact_source (place: place) (operation: identifier) (call: call) ~functions:((to_decimal, to_integer): string * string) (operand: texpr) ({ scale; is_integer; _ }: exact_source) (mode: texpr list) (target: target): texpr =
   let attempt (name: string): texpr =
     call name ([operand; int_constant scale] @ mode @ arguments_of_target target)
