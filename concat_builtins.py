@@ -47,6 +47,13 @@ decimal_c: str = "\n".join(inline_included_files(path, files_inlined_for_decimal
     "lib/decimal-runtime/arithmetic/subtract-or-stop.h",
     "lib/decimal-runtime/arithmetic/multiply.h",
     "lib/decimal-runtime/arithmetic/divide-or-stop.h",
+    "lib/decimal-runtime/change-of-scale/widen.h",
+    "lib/decimal-runtime/change-of-scale/exact.h",
+    "lib/decimal-runtime/change-of-scale/round.h",
+    "lib/decimal-runtime/conversion-to-integer/exact-to-integer.h",
+    "lib/decimal-runtime/conversion-to-integer/round-to-integer.h",
+    "lib/decimal-runtime/conversion-with-float64/round-from-float64.h",
+    "lib/decimal-runtime/conversion-with-float64/approximate.h",
 ])
 
 # The string of a module source is exactly its file, so that an error in a

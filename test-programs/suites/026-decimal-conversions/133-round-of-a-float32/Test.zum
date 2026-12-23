@@ -1,0 +1,8 @@
+import Zustral.Decimal (TowardZero, round);
+
+module body Test is
+    function calculate(short: Float32): Unit is
+        let rounded: Decimal[9, 2] := round(short, TowardZero());
+        return nil;
+    end;
+end module body.

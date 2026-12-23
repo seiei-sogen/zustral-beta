@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The arguments of " },
+    { "type": "code", "content": "widen" },
+    { "type": "text", "content": " are given by position, without names." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/160-named-arguments/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 57 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let wide: Decimal[9, 3] := widen(value => price);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "widen" },
+    { "type": "text", "content": " divides integers with " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": ", which drops the fraction. Divide with " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": ", or, when the whole part is what you want, give it a name with "
+    },
+    { "type": "code", "content": "let" },
+    { "type": "text", "content": " first." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/152-integer-quotient-as-the-operand-of-widen/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 82 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let years: Decimal[12, 2] := widen(if days > 0 then days / 365 else days);"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

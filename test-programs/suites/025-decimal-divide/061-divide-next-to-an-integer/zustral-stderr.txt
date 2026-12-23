@@ -8,7 +8,8 @@
       "type": "text",
       "content": " has the Decimal type that its place expects, but "
     },
-    { "type": "text", "content": "no type reaches this place" },
+    { "type": "text", "content": "this place expects the type " },
+    { "type": "type", "content": "Int32" },
     {
       "type": "text",
       "content": ". Annotate the call with the type of its result, as in "

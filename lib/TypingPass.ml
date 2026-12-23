@@ -218,7 +218,7 @@ and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: i
 and augment_let_loop_bound (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: identifier) (bound: loop_bound) (value: aexpr): tstmt * lexenv * Supply.t =
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
   let expr_ctx: TypeCheckExpr.expr_ctx = TypeCheckExpr.make_ctx place module_name env rm typarams lexenv in
-  let value = TypeCheckExpr.infer_with_expected expr_ctx value index_type in
+  let value = TypeCheckExpr.infer_index expr_ctx value in
   if LiteralTyping.literal_matches place index_type value || equal_ty (get_type place value) index_type then
     (TLetTmp (name, index_type, value), push_var place lexenv name index_type (VarLocal Mutable), supply)
   else

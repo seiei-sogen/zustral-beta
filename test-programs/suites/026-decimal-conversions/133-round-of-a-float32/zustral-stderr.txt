@@ -1,0 +1,35 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The operand of " },
+    { "type": "code", "content": "round" },
+    {
+      "type": "text",
+      "content": " has a Decimal type, an integer type or the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": ", but this one has the type " },
+    { "type": "type", "content": "Float32" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " Convert it to " },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": " first, with " },
+    { "type": "code", "content": "toFloat64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/133-round-of-a-float32/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 65 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(short: Float32): Unit is" ],
+    [
+      5, "        let rounded: Decimal[9, 2] := round(short, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

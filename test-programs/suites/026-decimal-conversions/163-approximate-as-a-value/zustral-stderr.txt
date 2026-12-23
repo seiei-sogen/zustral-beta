@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "approximate" },
+    {
+      "type": "text",
+      "content": " takes a Decimal of any precision and scale, so it can only be called, and is not a value."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/163-approximate-as-a-value/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 63 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let convert: Fn[Decimal[7, 3], Float64] := approximate;" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

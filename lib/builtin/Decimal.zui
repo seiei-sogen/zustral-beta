@@ -18,7 +18,8 @@ module Zustral.Decimal is
     end;
 
     -- The type checker gives the operations below their types: an operand is a
-    -- Decimal or an integer, and Q is the Decimal type of the place of the call.
+    -- Decimal or an integer, or a Float64 for `round`, and Q is the type of the
+    -- place of the call: a Decimal, or an integer for `exact` and `round`.
     -- It replaces every call with one of a function of the body, so the
     -- functions here are never called. They are what a program imports.
 
@@ -27,4 +28,22 @@ module Zustral.Decimal is
 
     generic [A: Free, B: Free, Q: Free]
     function checkedDivide(dividend: A, divisor: B, mode: RoundingMode): Option[Q];
+
+    generic [A: Free, Q: Free]
+    function widen(value: A): Q;
+
+    generic [A: Free, Q: Free]
+    function exact(value: A): Q;
+
+    generic [A: Free, Q: Free]
+    function checkedExact(value: A): Option[Q];
+
+    generic [A: Free, Q: Free]
+    function round(value: A, mode: RoundingMode): Q;
+
+    generic [A: Free, Q: Free]
+    function checkedRound(value: A, mode: RoundingMode): Option[Q];
+
+    generic [A: Free]
+    function approximate(value: A): Float64;
 end module.

@@ -37,6 +37,7 @@ open ArithmeticOnDecimals
 open DecimalConstantWhereNoTypeReaches
 open OperationOfDecimalModule
 open DivisionOfDecimals
+open ConversionOfDecimals
 open IntegerDivisionInOperand
 open Error
 open Util
@@ -272,11 +273,14 @@ let decimal_operation_called (ctx: expr_ctx) (name: qident): decimal_operation o
   | Some _ -> None
   | None -> operation_named name
 
+let place_decides_type_of_call (ctx: expr_ctx) (name: qident): bool =
+  Option.fold ~none:false ~some:place_decides_type_of_result (decimal_operation_called ctx name)
+
 let place_decides_type (ctx: expr_ctx) (expr: aexpr): bool =
-  let place_decides_type_of_call (name: qident): bool =
-    Option.fold ~none:false ~some:place_decides_type_of_result (decimal_operation_called ctx name)
-  in
-  ExpressionWhoseTypeThePlaceDecides.place_decides_type place_decides_type_of_call expr
+  ExpressionWhoseTypeThePlaceDecides.place_decides_type (place_decides_type_of_call ctx) expr
+
+let calls_operation_typed_by_place (ctx: expr_ctx) (expr: aexpr): bool =
+  ExpressionWhoseTypeThePlaceDecides.calls_operation_typed_by_place (place_decides_type_of_call ctx) expr
 
 let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
@@ -640,7 +644,9 @@ and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
    and the two branches of an `if` expression (#35). A number literal where a
    Decimal type is expected becomes a constant of that type here. A Decimal type
    also reaches the operand of a negation, and both operands of a sum or a
-   difference when neither decides its type (docs/decimal.md, section 4.3).
+   difference when neither decides its type (docs/decimal.md, section 4.3). Any
+   type reaches the operand of a negation that calls an operation of
+   Zustral.Decimal which takes its type from its place.
    Every other expression is inferred as if nothing were expected, and so are
    the operands of any other arithmetic expression, and the condition of the
    `if` expression. *)
@@ -664,7 +670,7 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
          infer_operands_of_arithmetic ctx op lhs rhs
      in
      augment_arithmetic ctx span op lhs rhs operands (expected_type ctx expected)
-  | ArithmeticNegation (span, operand) when Option.is_some (precision_and_scale_of_type expected) ->
+  | ArithmeticNegation (span, operand) when Option.is_some (precision_and_scale_of_type expected) || calls_operation_typed_by_place ctx operand ->
      augment_arithmetic_negation ctx span (infer_with_expected ctx operand expected)
   | IfExpression (condition, then_branch, else_branch) ->
      augment_if_expr ctx condition then_branch else_branch (fun branch -> infer_branch_with_expected ctx branch expected)
@@ -730,11 +736,12 @@ and infer_argument_without_type_of_place (ctx: expr_ctx) (argument: aexpr): texp
 (* The two operands of a comparison, a sum, a difference or a product. When one
    of them does not decide its type and the other is a Decimal,
    `infer_next_to_decimal` types it with the type of the other, so the other is
-   typed first. *)
+   typed first. So it does next to any other type when the operand calls an
+   operation that takes its type from its place, as in `count + exact(x)`. *)
 and infer_operands (ctx: expr_ctx) (infer_next_to_decimal: aexpr -> ty -> texpr) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
   let infer_next_to (operand: aexpr) (other: aexpr) (typed_other: texpr): texpr =
     let other_ty: ty = get_type (ctx_place ctx) typed_other in
-    if Option.is_some (precision_and_scale_of_type other_ty) then
+    if Option.is_some (precision_and_scale_of_type other_ty) || calls_operation_typed_by_place ctx operand then
       infer_next_to_decimal operand other_ty
     else
       infer_operand ctx operand other
@@ -773,9 +780,8 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
     | None -> get_decl_by_name (ctx_place ctx) env (qident_to_sident name)
   in
   match declaration with
-  | Some (Function _) when Option.is_some (operation_named name) ->
-     type_error (ctx_place ctx) (DecimalOperationAsValue (original_name name))
   | Some (Function { id; typarams; value_params; rt; _ }) ->
+     Option.iter (fun operation -> type_error (ctx_place ctx) (DecimalOperationAsValue { name = original_name name; operation })) (operation_named name);
      let arg_tys: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) value_params in
      let fn_ty: ty = FnPtr (arg_tys, rt) in
      if (typarams_size typarams > 0) then
@@ -1014,7 +1020,8 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
 and augment_array_index (ctx: expr_ctx) (span: Span.span) (expr: aexpr) (index_expr: aexpr): texpr =
   (* Augment the expression and the index expression. *)
   let expr: texpr = infer ctx expr
-  and index_expr: texpr = check ctx index_expr index_type in
+  and index_expr: texpr = infer_index ctx index_expr in
+  expect_value_of_type_ctx ctx index_type index_expr;
   (* The type of the expression is a read reference, or a span. *)
   match (get_type (ctx_place ctx) expr) with
   | ReadRef (ty, reg) -> begin
@@ -1052,6 +1059,16 @@ and augment_array_index (ctx: expr_ctx) (span: Span.span) (expr: aexpr) (index_e
   | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      type_error (ctx_place ctx) (ArrayIndexNotReference (get_type (ctx_place ctx) expr))
 
+
+(* A value in a place that takes an Index: the index of an array, or a bound of
+   a `for` loop. The caller compares the types. The place is not one of those
+   that give their type to an operation of Zustral.Decimal (docs/decimal.md,
+   section 4.2). *)
+and infer_index (ctx: expr_ctx) (value: aexpr): texpr =
+  if calls_operation_typed_by_place ctx value then
+    infer ctx value
+  else
+    infer_with_expected ctx value index_type
 
 and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
   (* A type annotation has three uses:
@@ -1153,6 +1170,8 @@ and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (
   match operation with
   | DecimalDivision division ->
      augment_division ctx span name division args expected
+  | DecimalConversion conversion ->
+     augment_conversion ctx span name conversion args expected
 
 (* A call of an operation that divides Decimals, which becomes a call of the
    function that does it. `expected` is the type that reaches the call. No type
@@ -1160,7 +1179,7 @@ and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (
    the operation declares for the rounding mode reaches that. *)
 and augment_division (ctx: expr_ctx) (span: Span.span) (name: qident) (division: decimal_division) (args: abstract_arglist) (expected: ty option): texpr =
   let place: place = ctx_place ctx and operation: identifier = original_name name in
-  let params: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) (Option.fold ~none:[] ~some:fst (signature_of_called ctx name)) in
+  let params: ty list = types_of_parameters_of_called ctx name in
   let quotient_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
     Option.bind expected (fun ty -> Option.map (fun quotient -> (quotient, ty)) (quotient_of_division division ty))
   in
@@ -1187,8 +1206,41 @@ and augment_division (ctx: expr_ctx) (span: Span.span) (name: qident) (division:
 and infer_operand_of_division (ctx: expr_ctx) (operation: identifier) (operand: aexpr): texpr * int =
   let value: texpr = infer_argument_without_type_of_place ctx operand in
   let scale: int = scale_of_operand (ctx_place ctx) operation value in
+  check_no_integer_division ctx operation operand;
+  (value, scale)
+
+(* A call of a conversion, which becomes calls of the functions that do it.
+   `expected` is the type that reaches the call. No type reaches the operand, as
+   in a division. *)
+and augment_conversion (ctx: expr_ctx) (span: Span.span) (name: qident) (conversion: decimal_conversion) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let params: ty list = types_of_parameters_of_called ctx name in
+  match (args, conversion_at_place conversion expected) with
+  | (Positional (operand :: mode as args), Some conversion) when List.compare_lengths args params = 0 ->
+     let value: texpr = infer_argument_without_type_of_place ctx operand in
+     (* A `/` of floats keeps the fraction. *)
+     if not (equal_ty (get_type place value) DoubleFloat) then
+       check_no_integer_division ctx operation operand;
+     let mode: texpr list = List.map2 (infer_with_expected ctx) mode (List.tl params) in
+     let call (function_name: string) (arguments: texpr list): texpr =
+       let from_context: context_bindings = Option.fold ~none:(no_expected_type place) ~some:(expected_type ctx) expected in
+       augment_call_of_declaration ctx span (function_of_decimal_module function_name) (TPositionalArglist arguments) from_context
+     in
+     convert place span operation call conversion ~operand:value ~mode
+  | (Positional args, None) when List.compare_lengths args params = 0 ->
+     type_error place (ResultTypeNotFromPlace { name = operation; operation = DecimalConversion conversion; expected })
+  | (Positional args, _) ->
+     type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
+  | (Named _, _) ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+and types_of_parameters_of_called (ctx: expr_ctx) (name: qident): ty list =
+  List.map (fun (ValueParameter (_, ty)) -> ty) (Option.fold ~none:[] ~some:fst (signature_of_called ctx name))
+
+(* Section 5.3 of docs/decimal.md. *)
+and check_no_integer_division (ctx: expr_ctx) (operation: identifier) (operand: aexpr): unit =
   match integer_division_in_operand operand with
-  | NoDivision -> (value, scale)
+  | NoDivision -> ()
   | Division -> type_error (ctx_place ctx) (IntegerDivisionInDecimalOperand operation)
   | ComputedFromLiterals -> type_error (ctx_place ctx) (ComputedIntegerInDecimalOperand operation)
 

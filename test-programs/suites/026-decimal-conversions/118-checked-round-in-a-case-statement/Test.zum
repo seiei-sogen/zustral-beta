@@ -1,0 +1,13 @@
+import Zustral.Decimal (TowardZero, checkedRound);
+
+module body Test is
+    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is
+        case checkedRound(price, TowardZero()) of
+            when Some(value as short: Decimal[3, 1]) do
+                printLn(short);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+end module body.

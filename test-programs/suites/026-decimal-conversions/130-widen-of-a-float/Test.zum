@@ -1,0 +1,8 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is
+        let wide: Decimal[9, 2] := widen(rate);
+        return nil;
+    end;
+end module body.

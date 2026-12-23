@@ -45,3 +45,6 @@ let is_pointer_type (name: qident): bool =
 (* Zustral.Decimal *)
 
 let decimal_module_name = make_mod_name BuiltInNames.decimal_module
+
+let function_of_decimal_module (name: string): qident =
+  make_qident (decimal_module_name, make_ident name, make_ident name)

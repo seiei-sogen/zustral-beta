@@ -26,10 +26,24 @@ type decimal_division =
   | DivideOrStop
   | DivideOrNone
 
+(** What an operation on Decimals does when it fails. *)
+type decimal_failure =
+  | StopsTheProgram
+  | GivesNone
+
+(** The conversions of Decimals. `checkedExact` and `checkedRound` are the
+    forms that give `None`. *)
+type decimal_conversion =
+  | Widen
+  | Exact of decimal_failure
+  | Round of decimal_failure
+  | Approximate
+
 (** The operations of the module Zustral.Decimal, which the type checker gives
     their types. *)
 type decimal_operation =
   | DecimalDivision of decimal_division
+  | DecimalConversion of decimal_conversion
 
 (** The comparison operators. *)
 type comparison_operator =
