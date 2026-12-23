@@ -9,7 +9,7 @@
     { "type": "text", "content": "." }
   ],
   "span": {
-    "filename": "test-programs/suites/009-names/016-type-name-of-two-records-stands-for-the-first/Test.zum",
+    "filename": "test-programs/suites/009-names/024-type-name-of-two-records-stands-for-the-first/Test.zum",
     "startp": { "line": 8, "column": 4 },
     "end": { "line": 8, "column": 45 }
   },
