@@ -101,11 +101,11 @@ let check_type_universe_has_type_parameters (span: Span.span) (name: identifier)
 (* What is left of extracting a definition once the IDs of the records and
    unions of its module are reserved: it gets the environment and the type
    signatures of the module, and registers the definition. *)
-type extraction = env -> type_signature list -> env * linked_definition
+type extraction = env -> type_signature IdentifierMap.t -> env * linked_definition
 
 (* The parsers of the types a definition writes, which look the types of the
    module up in its signatures. *)
-let parsers (env: env) (local_types: type_signature list)
+let parsers (env: env) (local_types: type_signature IdentifierMap.t)
     : (place -> region_map -> typarams -> Ast.qtypespec -> ty)
       * (place -> typarams -> Combined.qslot -> typed_slot)
       * (place -> typarams -> Combined.qparam -> value_parameter) =
@@ -259,12 +259,19 @@ let rec extract (env: env) (cmodule: combined_module): (env * linked_module) Out
         add_module env input)
   in
   (* Reserve the IDs of the records and unions of the module, and extract the
-     list of local type signatures. This lets us parse type specifiers before
+     local type signatures. This lets us parse type specifiers before
      the types they name are registered. *)
   let* (env, reserved): (env * (type_signature option * extraction) list) =
     Outcome.catch (fun () -> map_with_context (fun (env, def) -> reserve_definition env mod_id name def) env decls)
   in
-  let sigs: type_signature list = List.filter_map fst reserved in
+  (* The first signature of a name. A second type of the name is an error where
+     it is registered, and the definitions before it are extracted first. *)
+  let sigs: type_signature IdentifierMap.t =
+    List.filter_map fst reserved
+    |> List.rev_map (fun (TypeSignature (name, _, _, _) as signature) -> (name, signature))
+    |> List.to_seq
+    |> IdentifierMap.of_seq
+  in
   (* Extract all declarations from the module into the environment. *)
   let* (env, linked_defs) = extract_definitions env sigs (List.map snd reserved) in
   let* () = Outcome.catch (fun () -> List.iter2 (check_instance_methods_hold_no_region env) decls linked_defs) in
@@ -283,10 +290,10 @@ let rec extract (env: env) (cmodule: combined_module): (env * linked_module) Out
   in
   Ok (env, lmod)
 
-(** Given the environment, the list of local type signatures, and what is left
-    of extracting each definition of a module, add all relevant decls to the
+(** Given the environment, the local type signatures, and what is left of
+    extracting each definition of a module, add all relevant decls to the
     environment, and return all corresponding linked decls. *)
-and extract_definitions (env: env) (local_types: type_signature list) (extractions: extraction list): (env * (linked_definition list)) Outcome.t =
+and extract_definitions (env: env) (local_types: type_signature IdentifierMap.t) (extractions: extraction list): (env * (linked_definition list)) Outcome.t =
   let f ((env, extraction): (env * extraction)): (env * linked_definition) Outcome.t =
     Outcome.catch (fun () -> extraction env local_types)
   in

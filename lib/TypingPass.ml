@@ -7,6 +7,7 @@
 *)
 
 open Identifier
+open IdentifierMap
 open Span
 open Common
 open Type
@@ -41,9 +42,9 @@ let stmt_at (StmtCtx (mn, menv, rm, typarams, rt, outer)) (span: span): stmt_ctx
   StmtCtx (mn, menv, rm, typarams, rt, place_inside outer span)
 
 (* Since the extraction pass has already happened, we can simplify the call to
-   `parse_type` by passing an empty list of local type signatures. *)
+   `parse_type` by passing no local type signatures. *)
 let parse_typespec (place: place) (env: env) (rm: region_map) (typarams: typarams) (ty: qtypespec): ty =
-  parse_type place env [] rm typarams ty
+  parse_type place env IdentifierMap.empty rm typarams ty
 
 let infer_expr (place: place) (module_name: module_name) (env: env) (rm: region_map) (typarams: typarams) (lexenv: lexenv) (expr: aexpr): texpr =
   let ctx: TypeCheckExpr.expr_ctx = TypeCheckExpr.make_ctx place module_name env rm typarams lexenv in

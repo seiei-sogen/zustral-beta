@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  *)
 open Identifier
+open IdentifierMap
 open Common
 open BuiltIn
 open Id
@@ -126,9 +127,9 @@ let is_bool (place: place) (e: texpr): bool =
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
 
 (* Since the extraction pass has already happened, we can simplify the call to
-   `parse_type` by passing an empty list of local type signatures. *)
+   `parse_type` by passing no local type signatures. *)
 let parse_typespec (ctx: expr_ctx) (ty: qtypespec): ty =
-  parse_type (ctx_place ctx) (ctx_env ctx) [] (ctx_region_map ctx) (ctx_typarams ctx) ty
+  parse_type (ctx_place ctx) (ctx_env ctx) IdentifierMap.empty (ctx_region_map ctx) (ctx_typarams ctx) ty
 
 let get_record_definition (place: place) (env: env) (id: type_decl_id) (ty: ty): (module_name * type_vis * typarams * typed_slot list) =
   match id with
