@@ -388,7 +388,7 @@ let test_types_across_the_c_boundary _ =
     match (direction, ty) with
     | (_, (Boolean | Integer _ | SingleFloat | DoubleFloat | FnPtr _)) -> true
     | (Import, (Span _ | SpanMut _ | Address _ | Pointer _)) -> true
-    | (Export, Address Boolean) -> true
+    | (Export, Address (Boolean | Decimal _)) -> true
     | (Import, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
     | (Export, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                | TyVar _ | Address _ | Pointer _)) -> false

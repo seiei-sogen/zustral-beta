@@ -74,6 +74,10 @@ let rec check_ty (place: place) (direction: direction) (function_name: identifie
          ForeignSingleFloat
       | DoubleFloat ->
          ForeignDoubleFloat
+      | Address (Decimal _ as t) ->
+         (* C may hold the address of a Decimal, but no Decimal
+            (docs/decimal.md, section 13.2). *)
+         ForeignPointer t
       | Address t ->
          ForeignAddress (check_ty place Export function_name parameter t)
       | FnPtr _ ->

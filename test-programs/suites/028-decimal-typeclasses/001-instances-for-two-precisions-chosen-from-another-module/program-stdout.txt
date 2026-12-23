@@ -1,0 +1,7 @@
+thirteen digits: eleven digits: 
+thirteen digits: 2.50
+eleven digits: 1.50
+thirteen digits: 2.50
+thirteen digits: 2.50
+eleven digits: 1.50
+eleven digits: 1.50

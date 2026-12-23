@@ -1,0 +1,1 @@
+Test that a module can declare instances of its own typeclass for `Decimal[11, 2]` and `Decimal[13, 2]`, and that each call finds the one for its argument: from a module that imports the typeclass, and from the generic functions of both modules.

@@ -1,0 +1,22 @@
+module body Labels is
+    instance Labeled(Decimal[11, 2]) is
+        method label(x: Decimal[11, 2]): Unit is
+            print("eleven digits: ");
+            return nil;
+        end;
+    end;
+
+    instance Labeled(Decimal[13, 2]) is
+        method label(x: Decimal[13, 2]): Unit is
+            print("thirteen digits: ");
+            return nil;
+        end;
+    end;
+
+    generic [T: Free(Labeled, Printable)]
+    function printLabeled(x: T): Unit is
+        label(x);
+        printLn(x);
+        return nil;
+    end;
+end module body.

@@ -1,0 +1,60 @@
+module body Test is
+    typeclass Labeled(T: Free) is
+        method label(x: T): Unit;
+    end;
+
+    instance Labeled(Decimal[11, 2]) is
+        method label(x: Decimal[11, 2]): Unit is
+            print("eleven digits");
+            return nil;
+        end;
+    end;
+
+    instance Labeled(Decimal[13, 2]) is
+        method label(x: Decimal[13, 2]): Unit is
+            print("thirteen digits");
+            return nil;
+        end;
+    end;
+
+    record Box[E: Free]: Free is
+        content: E;
+    end;
+
+    generic [E: Free(Labeled)]
+    instance Labeled(Box[E]) is
+        method label(x: Box[E]): Unit is
+            print("box of ");
+            label(x.content);
+            return nil;
+        end;
+    end;
+
+    generic [E: Free(Printable)]
+    instance Printable(Box[E]) is
+        method print(value: Box[E]): Unit is
+            print("[");
+            print(value.content);
+            print("]");
+            return nil;
+        end;
+    end;
+
+    generic [T: Free(Labeled, Printable)]
+    function printLabeled(x: T): Unit is
+        label(x);
+        print(": ");
+        printLn(x);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let subtotal: Decimal[11, 2] := 1.5;
+        let total: Decimal[13, 2] := 2.5;
+        let subtotal_box: Box[Decimal[11, 2]] := Box(content => subtotal);
+        let total_box: Box[Decimal[13, 2]] := Box(content => total);
+        printLabeled(total_box);
+        printLabeled(subtotal_box);
+        return ExitSuccess();
+    end;
+end module body.
