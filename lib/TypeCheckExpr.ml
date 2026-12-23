@@ -29,6 +29,8 @@ open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
 open SignatureOfCallable
+open TypesOfParametersFixedByPlaceOfCall
+open ArgumentsOfCallTypedByItsPlace
 open DefinitionOfTypeIsVisibleInModule
 open Error
 open Util
@@ -593,15 +595,16 @@ and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
 (* `expr` in a place that expects the type `expected`, before the two types are
    compared. The expected type reaches a variable, a call and an arithmetic
    expression, where it fixes the type variables that the expression does not,
+   the arguments of a call, through the type variables of its signature (#55),
    and the two branches of an `if` expression (#35). Every other expression is
-   inferred as if nothing were expected, and so are the arguments and the
-   operands of those three, and the condition of the `if` expression. *)
+   inferred as if nothing were expected, and so are the operands of an
+   arithmetic expression, and the condition of the `if` expression. *)
 and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   match expr with
   | Variable name ->
      augment_variable ctx name (expected_type ctx expected)
   | FunctionCall (span, name, args) ->
-     let arglist: typed_arglist = augment_arglist ctx args in
+     let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
      augment_call ctx span name arglist (expected_type ctx expected)
   | ArithmeticExpression (span, op, lhs, rhs) ->
      augment_arithmetic ctx span op lhs rhs (expected_type ctx expected)
@@ -990,6 +993,49 @@ and augment_arglist (ctx: expr_ctx) (args: abstract_arglist): typed_arglist =
      TPositionalArglist (List.map (fun a -> infer_before_place_types_literal ctx a) args')
   | Named pairs ->
      TNamedArglist (List.map (fun (n, v) -> (n, infer_before_place_types_literal ctx v)) pairs)
+
+(* The arguments of a call in a place that expects the type `expected`. The
+   type reaches an argument through the type variables of the signature that it
+   fixes (#55). When an argument has another type than the place gives it, the
+   arguments decide, as they do where no type reaches: they are typed again
+   without the types of the place. A place that expects a read reference
+   accepts such a call, when the call gives a write reference. Every other
+   place reports the type that the call has. *)
+and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract_arglist) (expected: ty): typed_arglist =
+  let place: place = ctx_place ctx and env: env = ctx_env ctx in
+  let callable: callable option =
+    (* A variable hides a callable of its name (augment_call). The types of the
+       parameters of a function pointer have no type variables to fix. *)
+    match get_var (ctx_lexenv ctx) (local_name name) with
+    | Some _ -> None
+    | None -> callable_that_module_can_use ctx name
+  in
+  let typed_by_place: typed_arglist option =
+    Option.bind callable (fun callable ->
+        let (params, declared_rt) = signature_of_callable_at_use place env name callable in
+        let fixed: (identifier * ty) list = types_of_parameters_fixed_by_place_of_call (env, ctx_module_name ctx, place) params ~declared_rt ~expected in
+        let infer_argument (parameter: identifier) (arg: aexpr): texpr option =
+          match List.find_opt (fun (n, _) -> equal_identifier n parameter) fixed with
+          | Some (_, ty) -> infer_argument_with_expected ctx arg ty
+          | None -> Some (infer_before_place_types_literal ctx arg)
+        in
+        arguments_of_call_typed_by_its_place infer_argument params args)
+  in
+  match typed_by_place with
+  | Some arglist -> arglist
+  | None -> augment_arglist ctx args
+
+(* An argument whose parameter the place of the call gives the type `expected`,
+   or None when it does not have that type. A literal that the rules for
+   literals accept takes the type, as in a branch of an `if` expression. *)
+and infer_argument_with_expected (ctx: expr_ctx) (arg: aexpr) (expected: ty): texpr option =
+  let value: texpr = infer_with_expected ctx arg expected in
+  if equal_ty expected (get_type (ctx_place ctx) value) then
+    Some value
+  else if LiteralTyping.literal_matches (ctx_place ctx) expected value then
+    Some (TImplicitCast (value, expected))
+  else
+    None
 
 and augment_arithmetic (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) (from_context: context_bindings): texpr =
   (* Augment operands. *)

@@ -13,6 +13,7 @@ cli/ReadSourceFileThatMustBeUtf8.ml	26	1	0	0	1	0	0	0	0	0	0
 cli/RenderExceptionInFormatOfArguments.ml	18	0	0	0	0	0	0	0	0	0	0
 cli/WithEachByteThatIsNotUtf8InHexadecimal.ml	23	0	0	0	0	0	0	0	0	0	0
 lib/AbstractionPass.ml	151	1	0	0	0	0	0	0	0	0	0
+lib/ArgumentsOfCallTypedByItsPlace.ml	29	0	0	0	0	0	0	0	0	0	0
 lib/BodyExtractionPass.ml	27	0	0	0	0	0	0	0	0	0	0
 lib/BuiltIn.ml	39	0	0	0	0	0	0	0	0	0	0
 lib/BuiltInMethodThatStopsProgram.ml	25	0	0	0	0	0	0	0	0	0	0
@@ -102,7 +103,7 @@ lib/Supply.ml	74	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	185	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	300	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
-lib/TypeCheckExpr.ml	1048	45	0	0	0	1	0	0	0	0	0
+lib/TypeCheckExpr.ml	1094	45	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	163	12	0	0	0	0	0	0	0	0	0
 lib/TypeErrors.ml	675	0	0	0	0	0	0	0	0	0	0
 lib/TypeMatch.ml	403	5	0	0	0	0	0	1	0	0	0
@@ -116,6 +117,7 @@ lib/TypeSystem.ml	109	0	0	0	0	0	0	0	0	0	0
 lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
+lib/TypesOfParametersFixedByPlaceOfCall.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/TypingPass.ml	825	36	0	0	0	1	0	0	0	0	0
 lib/Util.ml	105	0	0	0	0	1	0	0	0	0	0
 lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
