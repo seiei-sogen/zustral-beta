@@ -51,9 +51,10 @@ let resolve_import (env: env) (imports: import_map) (idecl: import_decl): import
   match get_decl_by_name place env sname with
   | Some decl ->
      if is_importable decl then
-       match get_symbol imports nickname with
-       | Some _ -> declaration_error place (DoubleImport nickname)
-       | None ->
+       match (BuiltInNames.type_of_name (ident_string nickname), get_symbol imports nickname) with
+       | (Some _, _) -> declaration_error place (DeclarationNameIsBuiltInType nickname)
+       | (None, Some _) -> declaration_error place (DoubleImport nickname)
+       | (None, None) ->
           let safe: bool =
             match importing_module_kind imports with
             | SafeModule -> true

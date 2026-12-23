@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "The name " },
+    { "type": "code", "content": "Int32" },
+    {
+      "type": "text",
+      "content": " is the name of a built-in type, so a declaration cannot have it."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/031-declaration-errors/098-import-that-names-a-type-like-a-built-in-type/Test.zum",
+    "startp": { "line": 3, "column": 0 },
+    "end": { "line": 3, "column": 41 }
+  },
+  "context": [
+    [ 1, "pragma Unsafe_Module;" ],
+    [ 2, "" ],
+    [ 3, "import Zustral.Memory (Pointer as Int32);" ],
+    [ 4, "" ],
+    [ 5, "module body Test is" ]
+  ]
+}
