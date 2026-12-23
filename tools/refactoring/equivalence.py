@@ -18,13 +18,13 @@ names of the files it leaves in its working directory.
 A refactoring step must leave the snapshot unchanged. `compare` exits 1 when
 any program differs, and prints a diff of the first few.
 
-The compiler numbers the names it generates (decl_286, mono_13, _t127, tmp4),
+The compiler numbers the names it generates (decl_286, mono_13, _t127, _tmp4),
 each kind on its own, in the order it allocates them. A step that only changes that
 order changes the numbers and nothing else. `--normalize-ids` renumbers each
 kind of generated name by first appearance in the file before comparing. The
 renumbering is one-to-one per kind of name, so two files that use the names
 differently still differ. It also renumbers such names where they appear inside
-a string or as a name the user wrote (`tmp1`), so it can hide a difference
+a string or as a name the user wrote (`mono_1`), so it can hide a difference
 there. Use it only for a step that changes how names are numbered.
 """
 import concurrent.futures
@@ -51,7 +51,7 @@ FILES = ("exit", "out.c", "stdout", "stderr", "files")
 # The slowest program of the repository compiles in a few seconds.
 SECONDS_A_COMPILER_MAY_TAKE = 60
 # Generated names: a fixed prefix, then the number.
-GENERATED = re.compile(r"\b(decl_|mono_|meth_|_tmp_ref|_t|tmp)(\d+)\b")
+GENERATED = re.compile(r"\b(decl_|mono_|meth_|_tmp_ref|_tmp|_t)(\d+)\b")
 
 
 def normalize_ids(text: str) -> str:

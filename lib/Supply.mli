@@ -54,7 +54,7 @@ val next_borrow_region : t -> int * t
     the static region. *)
 val next_region : t -> int * t
 
-(** For a variable that only the generated C has ([tmp<n>]). *)
+(** For a variable that only the generated C has ([_tmp<n>]). *)
 val next_c_variable : t -> int * t
 
 (** Apply a function that takes numbers to the elements of a list, from the
