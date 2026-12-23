@@ -91,7 +91,7 @@ Overflow in trappingAdd (Int8)
 * `lib/Cst.ml` の `CArith` に、演算子の `span` を足す。`lib/Parser.mly` は `+from_loc $loc($2)+` で渡す。いまの `span` は、式の全体を引用するエラーが使うので残す。
 * `lib/Stages.ml` の `FunctionCall`、`ArithmeticExpression`、`ArithmeticNegation`、`ArrayIndex`（4つの木）、`TMethodCall`、`TVarMethodCall`、`TArithmeticNegation`、`TArrayIndex`、`TSpanIndex`、`MConcreteMethodCall`、`MArithmeticNegation`、`MArrayIndex`、`MSpanIndex` に、`span` を足す。間の段は、受け渡すだけである。
 * `lib/TypeCheckExpr.ml` は、`augment_call` から `augment_method_call` まで、`span` を引数で渡す。`ctx` の `place` は変えない。変えると、型のエラーの位置が動く。
-* 確かめ方。スイートのプログラムの、C、エラー、終了コードが、土台（`d892cc00`）と一致する。
+* 確かめ方。スイートのプログラムの、C、エラー、終了コードが、土台（この作業を始めた木）と一致する。
 
 === 単位 3. 符号の反転と添字
 

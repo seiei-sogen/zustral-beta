@@ -12,10 +12,11 @@
 番号と記号だけで答えられる。たとえば「1A 2A 3B、残りは推す案で」と書けば、そのとおりに進める。
 
 * どの問いも、答えなければ、いまのまま動く。何かが壊れることはない。
-* 急ぐのは、問い 1 である。Decimal の演算は、リテラルだけの式（`pass:c[1 + 2]`、`+7 / 100+`）のほかは、全部入った。残った部分が、この答えを待っている。
+* 急ぐのは、問い 1 である。Decimal の演算は、リテラルだけの式（`pass:c[1 + 2]` など）のほかは、全部入った。残った部分が、この答えを待っている。
 * 問い 2 も、早いほうがよい。いまの実装は、いちばん緩い案C である。後から、推す案A に変えると、それまでに書いたコードがコンパイルエラーになることがある。
 * 推す案は、エージェントの見立てである。理由が弱いときは、弱いと書いてある。
 * 選択肢にない答えでもよい。
+* 問い 32 と 33 は、所有者が 2026-12-23 に PR #165 と #182 を閉じたので、答えは要らない。
 
 == 一覧
 
@@ -59,7 +60,7 @@
 |Lean の形式化に残る、前の規則のリテラルの型
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/139[#139]
-|link:https://github.com/seiei-sogen/zustral-beta/issues/139[#139] を閉じる
+|形式化の直し。link:https://github.com/seiei-sogen/zustral-beta/issues/139[#139] は、PR #265 で閉じた
 
 |<<question-7,7>>
 |定数の初期値に書ける算術の範囲
@@ -475,7 +476,7 @@ count + widen(x)                      -- 届いた Int32 は、`widen(x)` のど
 
 *推す案は A。* 正本は `+docs/decimal.md+` である。いまの仕様にない規則を「仕様の形式化」に残す理由がない。
 
-*決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/139[#139] の残り。これで閉じられる。
+*決まると進むもの。* `+literalPrecision+` と、2本の定理の直し。link:https://github.com/seiei-sogen/zustral-beta/issues/139[#139] は、証明がそろったので、この問いを残して、PR #265 で閉じた。
 
 == Decimal に後から足すもの
 
@@ -1439,6 +1440,8 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 [#question-32]
 === 32. 不具合を直す作業指示の PR
 
+*済んだ。* 所有者が 2026-12-23 に、PR #165 を、マージせずに閉じた（案A）。答えは要らない。
+
 *問い。* 開いている不具合を全部直すための作業指示を足す PR link:https://github.com/seiei-sogen/zustral-beta/issues/165[#165] を、マージせずに閉じるか。（PR link:https://github.com/seiei-sogen/zustral-beta/issues/165[#165]）
 
 *解説。* この PR は、2026-11-16 に作った、エージェント向けの作業指示を1枚足す。対象に挙げた不具合の issue は 49 件で、いまは全部閉じている。翌日に作った別の計画（`+docs/llm/plan-fix-all-open-bug-issues-20261117.md+`）が master にあり、作業はそちらで進んだ。文書は、`+austral-stderr.txt+` や `+Austral.Pervasive+` など、変更前の名前を使っている。master との衝突はない。ただし、この PR では CI が一度も動いていない。マージには CI の合格が要るので、いまのままではマージできない。
@@ -1468,6 +1471,8 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 [#question-33]
 === 33. CI の検査のスキルと /loop の指示の PR
+
+*済んだ。* 所有者が 2026-12-23 に、PR #182 を、マージせずに閉じた（案C）。答えは要らない。
 
 *問い。* CI と同じ検査を手元で実行するスキルと、`+/loop+` の指示を足す PR link:https://github.com/seiei-sogen/zustral-beta/issues/182[#182] を、直してからマージするか、閉じるか。（PR link:https://github.com/seiei-sogen/zustral-beta/issues/182[#182]）
 

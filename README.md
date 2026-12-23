@@ -119,7 +119,7 @@ Australの線形型を受け継ぎ、ガベージコレクションに頼らず�
   - #246: issue が求めたのは、古い句を消すことである。エージェントは、消した所に、代入の左辺の型を挙げる句を足した。合わせて、`lib/TypeCheckExpr.mli` の `check_annotated` と `check` の説明を、代入の右辺が型注釈の位置であることに合わせた。`docs/refactoring-plan.md` の、同じ古い説明を書いていた2つの文には、後で変わったことを1文ずつ足した。
   - #255: `raise` の列の正規表現を、変数 `RAISE_PATTERN` に移して、`measure.sh --self-test` が見本（`tools/refactoring/samples/raise.tsv`）で確かめるようにした。計測値の記録は、`cli/Os.ml` の `raise` の列だけが変わった。issue の案と違う方を選んだ所が、3つある。名前の後の区切りに、開き括弧を足した。`(_at)?` を消した。`measure.sh` の冒頭の、計画の時点の木を作る手順に、`lib/Cli*.mli` を動かすことを足した。`docs/refactoring-plan.md` の、計画の時点の木を今の数え方で数えた数も、直した。見本が、正規表現の一部（`raise_error`、ヘルパーの3つ、名前の前の区切り）を確かめていないことが、セルフレビューと差分の敵対的な検証で分かった。見本は足さずに、#263 に分けた。
 
-- **Decimal の仕様と実装。** 仕様は [`docs/decimal.md`](docs/decimal.md) にある。`Decimal[P, S]` の型とリテラル、`print`、`+`、`-`、`*`、比較、`Zustral.Decimal` の `divide`、`multiply`、`round`、`exact`、`widen`、`approximate`、`checkedAdd`、`checkedSubtract`、`parse` が、2026-12-23 にコンパイラに入った。まだ書けないのは、Decimal の位置のリテラルだけの式（`1 + 2`、`7 / 100`）で、コンパイルエラーになる。使い方は、仕様の16節の例と、[`examples/pay-deposit-interest-with-tax-withheld/`](examples/pay-deposit-interest-with-tax-withheld/)、[`examples/total-transactions-per-account/`](examples/total-transactions-per-account/) を見る。
+- **Decimal の仕様と実装。** 仕様は [`docs/decimal.md`](docs/decimal.md) にある。`Decimal[P, S]` の型とリテラル、`print`、`+`、`-`、`*`、比較、`Zustral.Decimal` の `divide`、`multiply`、`round`、`exact`、`widen`、`approximate`、`checkedAdd`、`checkedSubtract`、`parse` が、2026-12-23 にコンパイラに入った。まだ書けないのは、Decimal の位置のリテラルだけの式（`1 + 2` など）で、コンパイルエラーになる。`/` を含む式（`7 / 100`）は、仕様のとおり、この先もエラーである。使い方は、仕様の16節の例と、[`examples/pay-deposit-interest-with-tax-withheld/`](examples/pay-deposit-interest-with-tax-withheld/)、[`examples/total-transactions-per-account/`](examples/total-transactions-per-account/) を見る。
 
   実行時の C は、Python の分数の計算と、gcc と clang で突き合わせる（CI が実行する）。コンパイラが渡しうるどの入力でも、128 ビットの途中結果が折り返さないことなどは、CBMC で検証する（`tools/formal-verification/decimal-runtime-128-bit-headroom/`。CI は実行しない）。手順は、スキル `verify-decimal-runtime-128-bit-headroom` にある。仕様の算術は、Lean 4 でも書いた（`spec/lean/`、#139）。実装の前に作った試作は、`docs/research/decimal-prototype` に残してある。
 
@@ -131,16 +131,17 @@ Australの線形型を受け継ぎ、ガベージコレクションに頼らず�
 
   - #232: 標準ライブラリの `Standard.Order` の関数 `equal` を、`compareReturnsEqual` に変えた。`import Standard.Order (equal);` は、エラーになる。`Standard.Equality` のメソッド `equal` は、そのままである。
   - #245: `for` の変数と、`case` の `when` の束縛が、モジュールの宣言と同じ名前なら、`let` と同じエラーで断る。
-  - #260: 参照越しの `case` の束縛を、参照の型として検査する。書き込みの参照の束縛を、1つの呼び出しの2つの引数に渡す形は、エラーになる。
+  - #260: 参照越しの `case` の束縛を、参照の型として検査する。書き込みの参照の束縛を、関数に渡すか `!` で読んだ後に、もう一度使う形は、エラーになる。そのたびに `&~` で借用し直す。
   - #74、#78: `Decimal` は組み込みの型の名前に、`Zustral.Decimal` は組み込みのモジュールの名前になった。同じ名前は、宣言できない。
+  - #74: 生成した C が、先頭で、C コンパイラとターゲットを確かめる。`__int128` のないターゲット（32 ビットの x86 や ARM など）、clang の MSVC 互換のターゲット、5 より前の gcc では、Decimal を使わないプログラムも、C コンパイラのエラーになる。条件は、#68 で決めたものである。
   - issue のない不具合: 中身を隠したレコードを、別のモジュールの構成子で作る形、インターフェースのインスタンスを本体で2回定義する形、取り込みで付ける名前か型引数の名前が、組み込みの型の名前である形（`record Box[Int32: Free]`）を、エラーにした。1つ目は、ケイパビリティを受け取らずに作れる抜け穴だった。
 
 #### 次にやること
 
 上から順に進める。
 
-1. **所有者が、問いに答える。** 判断が要るものは、[問いの表](docs/issues/20261223/questions-that-wait-for-the-owner-with-explanations-and-options.adoc) の1枚にまとめた。問いは 38 個で、どれにも、解説、選択肢、エージェントが推す案がある。答えは、「1A」のように、番号と選択肢で足りる。先に要るのは、問い 1（#37。リテラルだけの式の `/`）だけである。次の 2 が、この答えを待っている。問い 2 も、早いほうがよい。いまの実装は緩いほうなので、後から厳しくすると、それまでに書いたコードが断られることがある。ほかの問いは、いつ答えてもよい。開いている PR #165 と #182 をどうするかも、この表の問い 32 と 33 にある。
-2. **Decimal の残りを入れる。** Decimal の位置に書いた、リテラルだけの式（`1 + 2`、`7 / 100`）の計算である。D3（#75）の残りで、終われば、D5（#77）、D6（#78）、D7（#79）も閉じられる。それまでは、どこに書いてもコンパイルエラーなので、後から入れても、通っているプログラムの意味は変わらない。D11（#83）に残るのは、この式のテスト 9 件の見直しと、言語の文書の Decimal の章（問い 35）である。
+1. **所有者が、問いに答える。** 判断が要るものは、[問いの表](docs/issues/20261223/questions-that-wait-for-the-owner-with-explanations-and-options.adoc) の1枚にまとめた。問いは 38 個で、どれにも、解説、選択肢、エージェントが推す案がある。答えは、「1A」のように、番号と選択肢で足りる。先に要るのは、問い 1（#37。リテラルだけの式の `/`）だけである。次の 2 が、この答えを待っている。問い 2 も、早いほうがよい。いまの実装は緩いほうなので、後から厳しくすると、それまでに書いたコードが断られることがある。ほかの問いは、いつ答えてもよい。問い 32 と 33 は、所有者が PR #165 と #182 を閉じたので、答えは要らない。
+2. **Decimal の残りを入れる。** Decimal の位置に書いた、リテラルだけの式（`1 + 2` など）の計算である。D3（#75）の残りで、終われば、D5（#77）、D6（#78）、D7（#79）も閉じられる。それまでは、どこに書いてもコンパイルエラーなので、後から入れても、通っているプログラムの意味は変わらない。D11（#83）に残るのは、この式のテスト 9 件の見直しと、言語の文書の Decimal の章（問い 35）である。
 3. **Decimal の拡張と、デモ。** `docs/plan.md` の E 節。普通預金の利息計算バッチ（#21）が、本実装へ切り替える条件の1つである。COBOL の結果と何を比べるかは、問い 28 にある。切り替える条件の「金額型のルール」は、`docs/plan.md` のどの項目にも入っていない。決め方は、問い 27 にある。
 4. **見つけたが、issue にしていないものを、issue にする。** 直し方の案まで書いた下書きが、`docs/issues/` の下の `issues-to-file/` にある。一覧は、[作業の記録](docs/issues/20261223/record-of-the-run-that-finished-the-issues-that-need-no-decision.adoc) の「立てていない issue の下書き」にある。
 
