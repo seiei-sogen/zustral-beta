@@ -51,7 +51,7 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 
 この issue は、コンパイラを変えない。表の2つの列は、同じコンパイラで、標準ライブラリだけを替えて取った。「直す前」は `d19e4bc1` の `standard/src` で、「直した後（試作）」は、試作のパッチを当てた写しの `standard/src` である。試作のパッチは、`observations/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch` にある。issue #44 の生成スクリプトを直し、それを実行して3つのファイルを書き出し直したものである。試作は捨てる。単位 1 と単位 2 で、テストを先にして書き直す。
 
-観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、2026-12-23 に、直した後のコミット `5367a966` の、変更のない木で取り直した。だから、記録の「直した後」は、試作ではなく、実装した木である。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
+観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、2026-12-23 に、直した後のコミット `f6f52480` の、変更のない木で取り直した。だから、記録の「直した後」は、試作ではなく、実装した木である。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
 
 表を確かめるスクリプトと、数を突き合わせるスクリプトは、初回から通った。表の1行と、計画の「14 個とも」をわざと変えると、どちらも、変えた所を `NG` と出して、終了コード 1 で終わった。変えた所は戻した。
 
@@ -313,7 +313,7 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 
 === レビュー
 
-敵対的な検証の3つの席の報告は、`reports-of-the-seats-that-attacked-the-plan.json` にある。指摘は、重なりを除くと3つである。2026-12-23 に、`07d6b1d9` の写しに試作のパッチを当てて、1つずつ実行し直した。どれも、報告のとおりだった。
+敵対的な検証の3つの席の報告は、`reports-of-the-seats-that-attacked-the-plan.json` にある。指摘は5件で、重なりを除くと3つである。2026-12-23 に、`07d6b1d9` の写しに試作のパッチを当てて、1つずつ実行し直した。どれも、報告のとおりだった。
 
 単位 2 の検査の式が、直した後も2行を出す（席 1、2、3）。::
 `git grep -n 'function equal' standard/` は、`standard/test/Equality.zui` と `Equality.zum` の `equalityTestSuite` に当たった。`'function equal('` にすると、直す前は2行、直した後は0行だった。式を直した。
@@ -324,19 +324,31 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 「型クラスの上位の制約は、いまの Zustral にはない」は、事実と違う（席 3）。::
 型クラスの引数に制約を書いた5本のプログラムを作って試した。宣言だけなら通る。制約を満たさないインスタンスも、メソッドを呼ばなければ通る。呼ぶと ``the type `Int32` does not implement the typeclass `Same``` で止まる。下位の制約だけを持つ汎用の関数で上位のメソッドを呼ぶ形も、止まる。2つの制約を並べて書けば通る。「範囲外」の文を、この結果に合わせて直した。
 
+==== 実装のレビュー
+
+2026-12-23 に、実装した人とは別のエージェントが、壊す側で確かめた。直したのは2つである。
+
+`compareReturnsEqual` の `when GreaterThan` の腕を `true` に変えても、テストが全部通った。::
+どの確かめも、小さい値を先に渡していた。終わりの条件 2 の片方の腕を、だれも見ていなかった。生成スクリプトに、大きい値を先に渡す確かめを1行足した（`f6f52480`）。変えた本体では、この確かめが落ちる。`Equal` と `LessThan` の腕を変えたときと、名前を戻したときは、前からテストが落ちる。
+
+席の報告の JSON の説明が、指摘を「4 件」と書いていた。::
+数えると、席ごとに 1、2、2 で、5件である。説明を直した。
+
+次は、実行して、誤りが見つからなかった。汎用の関数を別のモジュールに置き、2つのインスタンスの答えが違う利用者の型で呼ぶ形。`compareReturnsEqual as equal` と `Standard.Equality` の `equal` の衝突。自分の関数 `equal` との併用。`Float64` と、制約の足りない型変数。古い名前の取り込み。生成スクリプトの出力。直した所の外に、古い名前を取り込むソースや例はない。
+
 === 実行の記録
 
 2026-12-23 に、`07d6b1d9` の上で実装した。
 
 * 単位 1。`tests-only` で書き出すと、変わったのは生成スクリプトと `standard/test/Order.zum` だけだった。`make -C standard` は、終了コード 2 で、観察 5 と同じ文面で止まった。この形でコミットした。
 * 単位 2。変わったのは、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけだった。ビルドとテストは、終了コード 0 だった。足した確かめは、11 の型で2つずつ、22 回実行された。生成スクリプトを写しに実行すると、`standard/` の全体が木と同じだった。`git grep -n 'function equal(' standard/` は、何も出さなかった。
-* 単位 3。記録のスクリプトは、17 個のコマンドが、どれも期待の終了コードで終わった。前の記録との違いは、日付、コミット、一時ファイルのパスだけだった。表の `P03` の行を変えると、スクリプトは `NG` を出して終了コード 1 で終わった。変えた所は戻した。
+* 単位 3。記録のスクリプトは、17 個のコマンドが、どれも期待の終了コードで終わった。前の記録との違いは、日付、コミット、一時ファイルのパスだけだった。後で、レビューが足した確かめの後の `f6f52480` で、記録を取り直した。17 個とも、期待の終了コードだった。表の `P03` の行を変えると、スクリプトは `NG` を出して終了コード 1 で終わった。変えた所は戻した。
 * `tools/refactoring/run-every-ci-check-locally.sh` は、14 個とも `ok` だった。
 * `tools/refactoring/check.sh 07d6b1d --quick` は、プログラム 3172 本のうち、違うものが 0 本だった。
 
 === セルフレビュー
 
 * 終わりの条件の 1 から 6 を満たした。
-* 試作のパッチと、実装の差分は、同じである。
+* 試作のパッチと、実装の差分は、レビューで足した確かめの1行（生成スクリプトと `standard/test/Order.zum`）のほかは、同じである。
 * コンパイラ、スイート、例、`Standard.Equality` は、変えていない。
 * `README.md` の「次にやること」の #232 の行は、調整役が統合のときに直す。
