@@ -1,0 +1,1 @@
+Pins that `modularDivide` of the least `Int32` by -1 gives the least `Int32`: the quotient does not fit, and the modular arithmetic drops what overflows. For `Int32` and `Int64` the program died with SIGFPE before (issue #58).
