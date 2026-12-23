@@ -1,0 +1,1 @@
+Test that a `case` on a write reference to a union binds a write reference to the slot, which need not be consumed, as the reference of a `borrow` statement need not, when the slot has a linear type (issue #260). Before, the linearity checker took the type of the slot for the type of the binding, so this program was the error "Forgot to consume a linear variable: `handle`".

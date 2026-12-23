@@ -1,0 +1,28 @@
+module body Test is
+    record Rec: Free is
+        x: Int32;
+    end;
+
+    union Foo: Free is
+        case Value is
+            value: Rec;
+    end;
+
+    generic [R: Region]
+    function setBoth(first: &![Rec, R], second: &![Rec, R]): Unit is
+        first->x := 6;
+        second->x := 7;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var foo: Foo := Value(value => Rec(x => 1));
+        borrow fooref: &![Foo, R] := &!foo do
+            case fooref of
+                when Value(value: &![Rec, R]) do
+                    setBoth(value, value);
+            end case;
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.
