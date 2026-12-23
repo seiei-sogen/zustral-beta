@@ -10,6 +10,7 @@
   CliParserTest
   CRendererTest
   EnvTest
+  ListTest
   OutcomeTest
   PrecisionAndScaleOfDecimalTest
   BuiltInNamesTest
