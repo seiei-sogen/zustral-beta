@@ -141,7 +141,7 @@ type t =
   | ComputedIntegerNotDecimal of ty
   (** The value of an expression of integer literals where a Decimal type is
       expected. *)
-  | ResultTypeNotFromPlace of { operation: identifier; division: Common.decimal_division; expected: ty option }
+  | ResultTypeNotFromPlace of { name: identifier; operation: Common.decimal_operation; expected: ty option }
   (** [expected] is [None] where no type reaches the call. *)
   | OperandNotDecimalOrInteger of { operation: identifier; ty: ty }
   | IntegerDivisionInDecimalOperand of identifier
@@ -799,15 +799,15 @@ let render (error: t): err_text =
        Code "1234.50";
        Text "."
      ]
-  | ResultTypeNotFromPlace { operation; division; expected } ->
-     let (kind, example): string * string =
-       match division with
-       | DivideOrStop -> ("Decimal type", "Decimal[9, 2]")
-       | DivideOrNone -> ("Option of a Decimal type", "Option[Decimal[9, 2]]")
+  | ResultTypeNotFromPlace { name; operation; expected } ->
+     let (kind, arguments, example): string * string * string =
+       match operation with
+       | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
+       | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
      in
      [
        Text "The result of ";
-       Code (ident_string operation);
+       Code (ident_string name);
        Text (" has the " ^ kind ^ " that its place expects, but ")
      ]
      @ (match expected with
@@ -815,7 +815,7 @@ let render (error: t): err_text =
         | None -> [Text "no type reaches this place"])
      @ [
          Text ". Annotate the call with the type of its result, as in ";
-         Code ("(" ^ ident_string operation ^ "(a, b, mode) : " ^ example ^ ")");
+         Code ("(" ^ ident_string name ^ "(" ^ arguments ^ ") : " ^ example ^ ")");
          Text "."
        ]
   | OperandNotDecimalOrInteger { operation; ty } ->

@@ -35,6 +35,7 @@ open DefinitionOfTypeIsVisibleInModule
 open ExpressionWhoseTypeThePlaceDecides
 open ArithmeticOnDecimals
 open DecimalConstantWhereNoTypeReaches
+open OperationOfDecimalModule
 open DivisionOfDecimals
 open IntegerDivisionInOperand
 open Error
@@ -264,15 +265,18 @@ let signature_of_called (ctx: expr_ctx) (name: qident): (value_parameter list * 
   | None ->
      Option.map (signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name) (callable_that_module_can_use ctx name)
 
-(* The division of Zustral.Decimal that a call of the name does. A variable
+(* The operation of Zustral.Decimal that a call of the name does. A variable
    hides it, as it hides a function. *)
-let division_called (ctx: expr_ctx) (name: qident): decimal_division option =
+let decimal_operation_called (ctx: expr_ctx) (name: qident): decimal_operation option =
   match get_var (ctx_lexenv ctx) (local_name name) with
   | Some _ -> None
-  | None -> division_named name
+  | None -> operation_named name
 
 let place_decides_type (ctx: expr_ctx) (expr: aexpr): bool =
-  ExpressionWhoseTypeThePlaceDecides.place_decides_type (fun name -> Option.is_some (division_called ctx name)) expr
+  let place_decides_type_of_call (name: qident): bool =
+    Option.fold ~none:false ~some:place_decides_type_of_result (decimal_operation_called ctx name)
+  in
+  ExpressionWhoseTypeThePlaceDecides.place_decides_type place_decides_type_of_call expr
 
 let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
@@ -585,9 +589,9 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
   | Temporary name ->
      augment_temporary ctx name
   | FunctionCall (span, name, args) ->
-     (match division_called ctx name with
-      | Some division ->
-         augment_division ctx span name division args None
+     (match decimal_operation_called ctx name with
+      | Some operation ->
+         augment_decimal_operation ctx span name operation args None
       | None ->
          let arglist: typed_arglist = augment_arglist ctx name args in
          augment_call ctx span name arglist (no_expected_type (ctx_place ctx)))
@@ -645,9 +649,9 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   | Variable name ->
      augment_variable ctx name (expected_type ctx expected)
   | FunctionCall (span, name, args) ->
-     (match division_called ctx name with
-      | Some division ->
-         augment_division ctx span name division args (Some expected)
+     (match decimal_operation_called ctx name with
+      | Some operation ->
+         augment_decimal_operation ctx span name operation args (Some expected)
       | None ->
          let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
          augment_call ctx span name arglist (expected_type ctx expected))
@@ -769,7 +773,7 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
     | None -> get_decl_by_name (ctx_place ctx) env (qident_to_sident name)
   in
   match declaration with
-  | Some (Function _) when Option.is_some (division_named name) ->
+  | Some (Function _) when Option.is_some (operation_named name) ->
      type_error (ctx_place ctx) (DecimalOperationAsValue (original_name name))
   | Some (Function { id; typarams; value_params; rt; _ }) ->
      let arg_tys: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) value_params in
@@ -1143,6 +1147,13 @@ and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract
   | Some arglist -> arglist
   | None -> augment_arglist ctx name args
 
+(* A call of an operation of Zustral.Decimal. `expected` is the type that
+   reaches the call. *)
+and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (operation: decimal_operation) (args: abstract_arglist) (expected: ty option): texpr =
+  match operation with
+  | DecimalDivision division ->
+     augment_division ctx span name division args expected
+
 (* A call of an operation that divides Decimals, which becomes a call of the
    function that does it. `expected` is the type that reaches the call. No type
    reaches the two operands (docs/decimal.md, section 4.3), and the type that
@@ -1166,7 +1177,7 @@ and augment_division (ctx: expr_ctx) (span: Span.span) (name: qident) (division:
      let (function_name, arguments): qident * texpr list = call_of_division span division quotient ~dividend ~divisor ~mode in
      augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
   | (_, Positional [_; _; _], _) ->
-     type_error place (ResultTypeNotFromPlace { operation; division; expected })
+     type_error place (ResultTypeNotFromPlace { name = operation; operation = DecimalDivision division; expected })
   | (_, Positional args, _) ->
      type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
   | (_, Named _, _) ->

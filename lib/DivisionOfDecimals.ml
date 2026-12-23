@@ -11,12 +11,6 @@ open Type
 open Stages.Tast
 open Error
 
-let division_named (name: qident): decimal_division option =
-  if equal_module_name (source_module_name name) BuiltIn.decimal_module_name then
-    List.assoc_opt (ident_string (original_name name)) [(BuiltInNames.divide_name, DivideOrStop); (BuiltInNames.checked_divide_name, DivideOrNone)]
-  else
-    None
-
 let quotient_of_division (division: decimal_division) (expected: ty): PrecisionAndScaleOfDecimal.t option =
   match (division, expected) with
   | (DivideOrStop, _) ->
