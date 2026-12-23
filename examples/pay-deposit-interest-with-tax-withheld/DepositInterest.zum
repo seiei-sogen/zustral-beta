@@ -1,0 +1,49 @@
+import Zustral.Decimal (
+    TowardZero,
+    NearestEven,
+    divide,
+    round,
+    exact
+);
+
+module body Example.DepositInterest is
+    constant ANNUAL_RATE: Decimal[5, 5] := 0.00125;
+    constant TAX_RATE: Decimal[5, 5] := 0.20315;
+
+    function daysInYear(year: Int32): Int32 is
+        if rem(year, 400) = 0 then
+            return 366;
+        else if rem(year, 100) = 0 then
+            return 365;
+        else
+            return if rem(year, 4) = 0 then 366 else 365;
+        end if;
+    end;
+
+    function payInterest(principal: Decimal[13, 0], days: Int32, year: Int32): Unit is
+        let day_count: Decimal[3, 0] := exact(days);
+        let accrued: Decimal[16, 3] := divide((principal * ANNUAL_RATE) * day_count, daysInYear(year), NearestEven());
+        let interest: Decimal[13, 0] := round(accrued, TowardZero());
+        let tax: Decimal[13, 0] := round(interest * TAX_RATE, TowardZero());
+        print(year);
+        print(": ");
+        print(accrued);
+        print(" -> ");
+        print(interest);
+        print(" - ");
+        print(tax);
+        print(" = ");
+        printLn(interest - tax);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        payInterest(10'000'000, 182, 2023);
+        payInterest(10'000'000, 182, 2024);
+        payInterest(10'000'000, 182, 1900);
+        payInterest(10'000'000, 182, 2000);
+        payInterest(1'234'567, 30, 2023);
+        payInterest(9'999'999'999'999, 366, 2024);
+        return ExitSuccess();
+    end;
+end module body.

@@ -9,7 +9,9 @@ all:
 	cd identity && $(MAKE)
 	cd memory && $(MAKE)
 	cd named-argument && $(MAKE)
+	cd pay-deposit-interest-with-tax-withheld && $(MAKE)
 	cd record && $(MAKE)
+	cd total-transactions-per-account && $(MAKE)
 	cd union && $(MAKE)
 
 .PHONY: clean
@@ -23,5 +25,7 @@ clean:
 	cd identity && $(MAKE) clean
 	cd memory && $(MAKE) clean
 	cd named-argument && $(MAKE) clean
+	cd pay-deposit-interest-with-tax-withheld && $(MAKE) clean
 	cd record && $(MAKE) clean
+	cd total-transactions-per-account && $(MAKE) clean
 	cd union && $(MAKE) clean
