@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[3, 3]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "1.5" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "0" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "3" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/100-constant-rate-written-as-a-percentage/Test.zum",
+    "startp": { "line": 3, "column": 4 },
+    "end": { "line": 3, "column": 48 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    constant TAX_RATE: Decimal[3, 2] := 0.10;" ],
+    [
+      3,
+      "    constant PENALTY_RATE: Decimal[3, 3] := 1.5;   -- コンパイルエラー"
+    ],
+    [ 4, "end module body." ]
+  ]
+}
