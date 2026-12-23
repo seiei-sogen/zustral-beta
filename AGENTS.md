@@ -30,6 +30,7 @@ CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/re
 - `cli/`, `bin/`: コマンドラインの入口。
 - `standard/`: 標準ライブラリ。
 - `docs/`: 仕様（`decimal.md` など）、計画、調査。
+- `spec/lean/`: `docs/decimal.md` の算術の意味論を Lean 4 で形式化したもの。正本は `docs/decimal.md` である。検査は `make -C docs check-decimal-spec-in-lean` で実行する。`lean` は、Nix の環境には入っていない。
 - `tools/coding-agent-setup/`: Claude Code のプラグインとスキルを入れるスクリプト。クラウド環境（Default と zustral）のセットアップスクリプトは、master にある `install-claude-code-plugins-and-skills.sh` を取得して実行する。そのため、このスクリプトへの変更は、master にマージしてから新しく作ったセッションに効く。Default では、ほかのリポジトリのセッションにも効く。
 - `.claude/skills/cc-init-plugin-install/`: 上のスクリプトを実行するスキル。`/cc-init-plugin-install` で呼ぶ。
 - `.claude/skills/zustral-software-factory/`: The Stral Software Factory。issue を2つの作業役に分けて並べ、1件ずつ PR にして、CI が通ったらマージまで回すスキル。調整役の手順が `SKILL.md`、作業役の手順が `worker-takes-each-assigned-issue-from-investigation-to-merge.md` である。`/zustral-software-factory` で呼ぶ。
