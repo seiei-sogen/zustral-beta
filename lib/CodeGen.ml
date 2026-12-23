@@ -57,10 +57,10 @@ open ForeignType
 
    Is represented like this:
 
-       Optional_Int tmp_0 = e;
-       switch (tmp_0.tag) {
+       Optional_Int _tmp0 = e;
+       switch (_tmp0.tag) {
            case Optional_Int_Tag.PRESENT:
-                int32_t value = tmp_0.data.Present.value;
+                int32_t value = _tmp0.data.Present.value;
 	        f();
                 break;
            case Optional_Int_Tag.ABSENT:
