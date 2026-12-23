@@ -1,5 +1,7 @@
 生成する C の名前（`tmp1`、`mono_14` など）と同じ名前の変数を書くと、C コンパイラのエラーになる
 
+2026-12-23 に、下の案 B を入れた。C の一時変数は `_tmp<番号>` になり、C01 の形は通る。`tmp1` という変数を内側のブロックで分解すると、エラーなしに間違った値を読む形と、二重解放になる形も、これで直った（`test-programs/suites/009-names/021-variable-destructured-in-an-inner-block-under-the-name-of-a-c-temporary`）。残りの重なり（`mono_14`、`decl_284`、`au_int32_t`、C のマクロの `linux` と `NULL`）は、どれも C コンパイラのエラーで止まる。どこまで直すかは、`docs/issues/20261223/questions-that-wait-for-the-owner-with-explanations-and-options.adoc` の「利用者の名前と C の名前の重なり」で、所有者に聞いている。以下は、直す前に書いた下書きである。
+
 ## 起きること
 
 C の生成（`lib/CodeGen.ml`）は、Zustral にない名前を C に作る。`case` と分解の値を入れる C の変数 `tmp<n>`（`new_variable`）、関数の `decl_<n>`、`mono_<n>`、`meth_<n>`、型の `mono_<n>` である。利用者の変数の名前は、C の予約語を逃がすほかは、書いたとおりに C に出る（`gen_ident`、`lib/CIdent.ml` の `render`。`zustral_prefix` は空の文字列である）。どちらも英字で始まるので、利用者は同じ名前を書ける。書くと、Zustral の検査は通り、C コンパイラが止まる。`C Compiler Error` で、位置は出ない。

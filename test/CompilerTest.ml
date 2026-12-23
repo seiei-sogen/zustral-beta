@@ -135,10 +135,10 @@ let rec first_appearances (seen: string list) (words: string list): string list 
 let test_numbers_in_order _ =
   let c: string list = words (test_unit (render (compile numbered_names))) in
   let numbered (word: string): bool =
-    prefix_and_number "_t" word || prefix_and_number "tmp" word || prefix_and_number "_tmp_ref" word
+    prefix_and_number "_t" word || prefix_and_number "_tmp" word || prefix_and_number "_tmp_ref" word
   in
   assert_equal ~printer:(String.concat " ")
-    ["_tmp_ref2"; "_t128"; "tmp2"; "_t129"; "_t130"; "tmp1"; "_tmp_ref1"]
+    ["_tmp_ref2"; "_t128"; "_tmp2"; "_t129"; "_t130"; "_tmp1"; "_tmp_ref1"]
     (first_appearances [] (List.filter numbered c));
   List.iter
     (fun (prefix: string) ->

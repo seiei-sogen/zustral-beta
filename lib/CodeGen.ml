@@ -74,7 +74,9 @@ open ForeignType
 
 let new_variable (supply: Supply.t): CIdent.t * Supply.t =
   let (number, supply) = Supply.next_c_variable supply in
-  let v = "tmp" ^ (string_of_int number) in
+  (* Starts with `_`: a variable of the user cannot have this name, and shadow
+     it or be shadowed by it. *)
+  let v = "_tmp" ^ (string_of_int number) in
   (CIdent.generated v, supply)
 
 (* Identifiers *)
