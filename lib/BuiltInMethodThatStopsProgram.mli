@@ -8,9 +8,9 @@
 
 (** Whether a method stops the program when its operation fails, and is one that
     [lib/builtin/Pervasive.zum] defines for a built-in number type: the
-    arithmetic operators, [modularDivide] and [rem]. The C function of such a
-    method takes the position of the call as its last parameter, to show it in
-    the message.
+    arithmetic operators, [modularDivide] and [rem] for the integer types, and
+    only the division for the float types. The C function of such a method takes
+    the position of the call as its last parameter, to show it in the message.
 
     The arguments are the module of the typeclass, the name of the method, and
     the type the method returns, which is the type of the instance. *)
