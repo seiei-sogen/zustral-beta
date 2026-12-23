@@ -253,7 +253,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CFuncall (gen_function_id id, List.map g args)
   | MGenericFuncall (id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_function id), List.map g args)
-  | MConcreteMethodCall (id, _, args, _) ->
+  | MConcreteMethodCall (_, id, _, args, _) ->
      CFuncall (gen_ins_meth_id id, List.map g args)
   | MGenericMethodCall (_, id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_method id), List.map g args)
@@ -269,7 +269,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CDisjunction (g lhs, g rhs)
   | MNegation e ->
      CNegation (g e)
-  | MArithmeticNegation (e, negated) ->
+  | MArithmeticNegation (_, e, negated) ->
      (* The prelude's functions, which stop the program on the least value of a
         signed integer type. *)
      let prelude_function: string =
@@ -304,7 +304,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   | MPointerSlotAccessor (expr, slot, _) ->
      let expr = g expr in
      CAddressOf (CPointerStructAccessor (CDeref expr, gen_ident slot))
-  | MArrayIndex (expr, idx, elem_ty, _, _) ->
+  | MArrayIndex (_, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
@@ -312,7 +312,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
          CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty]),
          CPointer elem_ty
        )
-  | MSpanIndex (expr, idx, elem_ty, _, _) ->
+  | MSpanIndex (_, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in

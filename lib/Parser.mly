@@ -514,10 +514,10 @@ comp_op:
   ;
 
 arith_expr:
-  | atomic_expression PLUS atomic_expression  { CArith (from_loc $loc, Add, $1, $3) }
-  | atomic_expression MINUS atomic_expression { CArith (from_loc $loc, Subtract, $1, $3) }
-  | atomic_expression MUL atomic_expression   { CArith (from_loc $loc, Multiply, $1, $3) }
-  | atomic_expression DIV atomic_expression   { CArith (from_loc $loc, Divide, $1, $3) }
+  | atomic_expression PLUS atomic_expression  { CArith (from_loc $loc, from_loc $loc($2), Add, $1, $3) }
+  | atomic_expression MINUS atomic_expression { CArith (from_loc $loc, from_loc $loc($2), Subtract, $1, $3) }
+  | atomic_expression MUL atomic_expression   { CArith (from_loc $loc, from_loc $loc($2), Multiply, $1, $3) }
+  | atomic_expression DIV atomic_expression   { CArith (from_loc $loc, from_loc $loc($2), Divide, $1, $3) }
   ;
 
 /* Common */

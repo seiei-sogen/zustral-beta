@@ -273,7 +273,7 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      IdentifierMap.empty
   | TFuncall (_, _, args, _, _, _) ->
      merge_list (List.map c args)
-  | TMethodCall (_, _, _, args, _, _, _) ->
+  | TMethodCall (_, _, _, _, args, _, _, _) ->
      merge_list (List.map c args)
   | TVarMethodCall { args; _ } ->
      merge_list (List.map c args)
@@ -290,7 +290,7 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      combine_by_variable merge (c lhs) (IdentifierMap.map (in_right_operand_evaluated_on_some_paths DisjunctionRightOperand) (c rhs))
   | TNegation e ->
      c e
-  | TArithmeticNegation e ->
+  | TArithmeticNegation (_, e) ->
      c e
   | TIfExpression (e, t, f) ->
      combine_by_variable merge (c e) (combine_by_variable merge_if_expression_branches (c t) (c f))
@@ -308,9 +308,9 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      c e
   | TPointerSlotAccessor (e, _, _) ->
      c e
-  | TArrayIndex (e, i, _, _, _) ->
+  | TArrayIndex (_, e, i, _, _, _) ->
      combine_by_variable merge (c e) (c i)
-  | TSpanIndex (e, i, _, _, _) ->
+  | TSpanIndex (_, e, i, _, _, _) ->
      combine_by_variable merge (c e) (c i)
 
 (* Utilities *)

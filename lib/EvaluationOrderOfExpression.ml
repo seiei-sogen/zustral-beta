@@ -29,9 +29,9 @@ let rec fix_evaluation_order_of_expression (next_temporary: int) (expr: texpr): 
   | TFuncall (id, name, arguments, rt, substs, written_order) ->
      let (steps, arguments, next_temporary) = fix_evaluation_order_of_call_arguments next_temporary written_order arguments in
      (steps, TFuncall (id, name, arguments, rt, substs, written_order), next_temporary)
-  | TMethodCall (id, name, typarams, arguments, rt, substs, written_order) ->
+  | TMethodCall (span, id, name, typarams, arguments, rt, substs, written_order) ->
      let (steps, arguments, next_temporary) = fix_evaluation_order_of_call_arguments next_temporary written_order arguments in
-     (steps, TMethodCall (id, name, typarams, arguments, rt, substs, written_order), next_temporary)
+     (steps, TMethodCall (span, id, name, typarams, arguments, rt, substs, written_order), next_temporary)
   | TVarMethodCall call ->
      let (steps, args, next_temporary) = fix_evaluation_order_of_call_arguments next_temporary call.written_order call.args in
      (steps, TVarMethodCall { call with args }, next_temporary)
@@ -50,12 +50,12 @@ let rec fix_evaluation_order_of_expression (next_temporary: int) (expr: texpr): 
   | TComparison (operator, left, right) ->
      let (steps, left, right, next_temporary) = fix_evaluation_order_of_two_operands next_temporary left right in
      (steps, TComparison (operator, left, right), next_temporary)
-  | TArrayIndex (indexed, index, element_type, region, mode) ->
+  | TArrayIndex (span, indexed, index, element_type, region, mode) ->
      let (steps, indexed, index, next_temporary) = fix_evaluation_order_of_two_operands next_temporary indexed index in
-     (steps, TArrayIndex (indexed, index, element_type, region, mode), next_temporary)
-  | TSpanIndex (indexed, index, element_type, region, mode) ->
+     (steps, TArrayIndex (span, indexed, index, element_type, region, mode), next_temporary)
+  | TSpanIndex (span, indexed, index, element_type, region, mode) ->
      let (steps, indexed, index, next_temporary) = fix_evaluation_order_of_two_operands next_temporary indexed index in
-     (steps, TSpanIndex (indexed, index, element_type, region, mode), next_temporary)
+     (steps, TSpanIndex (span, indexed, index, element_type, region, mode), next_temporary)
   | TCast (operand, ty) ->
      let (steps, operand, next_temporary) = fix_evaluation_order_of_expression next_temporary operand in
      (steps, TCast (operand, ty), next_temporary)
@@ -65,9 +65,9 @@ let rec fix_evaluation_order_of_expression (next_temporary: int) (expr: texpr): 
   | TNegation operand ->
      let (steps, operand, next_temporary) = fix_evaluation_order_of_expression next_temporary operand in
      (steps, TNegation operand, next_temporary)
-  | TArithmeticNegation operand ->
+  | TArithmeticNegation (span, operand) ->
      let (steps, operand, next_temporary) = fix_evaluation_order_of_expression next_temporary operand in
-     (steps, TArithmeticNegation operand, next_temporary)
+     (steps, TArithmeticNegation (span, operand), next_temporary)
   | TDeref (operand, ty) ->
      let (steps, operand, next_temporary) = fix_evaluation_order_of_expression next_temporary operand in
      (steps, TDeref (operand, ty), next_temporary)

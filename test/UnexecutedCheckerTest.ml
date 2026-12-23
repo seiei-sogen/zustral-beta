@@ -154,11 +154,11 @@ let every_aexpr: A.aexpr list =
   let x = A.Variable (q "x") in
   [A.NilConstant; A.BoolConstant true; A.IntConstant one; A.FloatConstant half;
    A.StringConstant (Escape.escape_string NoSpan "s"); x; A.Temporary (i "t");
-   A.FunctionCall (q "f", A.Positional []); A.ArithmeticExpression (Add, x, x); A.ArithmeticNegation x;
+   A.FunctionCall (Span.empty_span, q "f", A.Positional []); A.ArithmeticExpression (Span.empty_span, Add, x, x); A.ArithmeticNegation (Span.empty_span, x);
    A.Comparison (Equal, x, x); A.Conjunction (x, x); A.Disjunction (x, x); A.Negation x;
    A.IfExpression (x, x, x); A.Embed (int32_spec, "1", []); A.Deref x; A.Typecast (x, int32_spec);
    A.SizeOf int32_spec; A.SlotAccessor (x, i "value"); A.PointerSlotAccessor (x, i "value");
-   A.ArrayIndex (x, x)]
+   A.ArrayIndex (Span.empty_span, x, x)]
 
 let test_numeric_literal _ =
   List.iter (fun e ->
@@ -174,17 +174,17 @@ let every_texpr (): texpr list =
    TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (q "c", int32);
    TParamVar (i "p", int32); x; TFunVar (w.f_id, FnPtr ([], int32), TypeBindings.empty_bindings);
    TTemporary (i "t", int32); TFuncall (w.f_id, q "f", [], int32, TypeBindings.empty_bindings, []);
-   TMethodCall (w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);
-   TVarMethodCall { typeclass_id = w.describe_id; params = [];
+   TMethodCall (Span.empty_span, w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);
+   TVarMethodCall { span = Span.empty_span; typeclass_id = w.describe_id; params = [];
                     method_name = q "describe"; args = []; written_order = []; dispatch_ty = w.tyvar; rt = int32;
                     bindings = TypeBindings.empty_bindings };
    TFptrCall (i "fp", [], [], int32); TCast (x, int32); TImplicitCast (x, int32);
-   TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation x;
+   TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation (Span.empty_span, x);
    TIfExpression (x, x, x); TRecordConstructor (box (), [(i "value", x)]);
    TUnionConstructor { union_id = w.shape_id; type_name = q "Shape"; tyargs = []; universe = FreeUniverse;
                        case_name = i "Dot"; args = [] };
    TSlotAccessor (x, i "value", int32); TPointerSlotAccessor (x, i "value", int32);
-   TArrayIndex (x, x, int32, static, ReadBorrow); TSpanIndex (x, x, int32, static, ReadBorrow);
+   TArrayIndex (Span.empty_span, x, x, int32, static, ReadBorrow); TSpanIndex (Span.empty_span, x, x, int32, static, ReadBorrow);
    TEmbed (int32, "1", []); TDeref (x, int32); TSizeOf int32]
 
 let int_literals: texpr list =
@@ -335,7 +335,7 @@ let test_checked_as_inferred _ =
      (A.Conjunction (var "b", var "b"), Boolean); (A.Disjunction (var "b", var "b"), Boolean);
      (A.Negation (var "b"), Boolean)];
   List.iter (fun e -> assert_equal (raised (fun () -> TypeCheckExpr.infer ctx e)) (raised (fun () -> TypeCheckExpr.check ctx e int32)))
-    [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (var "x", A.IntConstant one)]
+    [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (Span.empty_span, var "x", A.IntConstant one)]
 
 let non_references (): ty list =
   [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region;
@@ -369,7 +369,7 @@ let test_method_of_no_instance _ =
   let call (env: Env.env) (meth: string) (ty: ty): error =
     let lexenv = LexEnv.push_var NoSpan LexEnv.empty_lexenv (i "v") ty (LexEnv.VarLocal Immutable) in
     let ctx = TypeCheckExpr.make_ctx NoSpan test_mod env RegionMap.empty_region_map TypeParameters.empty_typarams lexenv in
-    raised (fun () -> TypeCheckExpr.infer ctx (A.FunctionCall (q meth, A.Positional [var "v"])))
+    raised (fun () -> TypeCheckExpr.infer ctx (A.FunctionCall (Span.empty_span, q meth, A.Positional [var "v"])))
   in
   let no_instance typeclass ty = Type (NoSuitableInstance { typeclass = i typeclass; ty }) in
   List.iter (fun ty -> assert_equal (no_instance "Describe" ty) (call w.env "describe" ty))
@@ -500,7 +500,7 @@ let typing_constant (ty: ty) (value: A.aexpr): typed_decl Outcome.t =
    a slot through a reference to a reference is. *)
 let test_constant_values _ =
   assert_equal (Type ExpressionNotConstant)
-    (the_error (typing_constant int32 (A.FunctionCall (q "describe", A.Positional [var "generic"]))));
+    (the_error (typing_constant int32 (A.FunctionCall (Span.empty_span, q "describe", A.Positional [var "generic"]))));
   let slot = A.PointerSlotAccessor (var "refref", i "value") in
   let typed = TypeCheckExpr.infer (ctx ()) slot in
   match get (typing_constant (TastUtil.get_type NoSpan typed) slot) with

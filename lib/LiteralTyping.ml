@@ -26,7 +26,7 @@ and try_folding' (place: place) (e: Ast.aexpr): Z.t option =
   match e with
   | Ast.IntConstant i ->
      Some i.value
-  | Ast.ArithmeticExpression (op, lhs, rhs) -> begin
+  | Ast.ArithmeticExpression (_, op, lhs, rhs) -> begin
       match (try_folding' place lhs) with
       | Some lhs -> begin
           match (try_folding' place rhs) with
@@ -53,7 +53,7 @@ and apply_op (place: place) (op: arithmetic_operator) (lhs: Z.t) (rhs: Z.t): Z.t
   | Divide when Z.equal rhs Z.zero -> type_error place DivisorIsZero
   | Divide -> Z.div lhs rhs
 
-let negation_of_operand (operand: Ast.aexpr): Ast.aexpr =
+let negation_of_operand (span: Span.span) (operand: Ast.aexpr): Ast.aexpr =
   match operand with
   | Ast.IntConstant i ->
      Ast.IntConstant (NumberLiteral.negated_int i)
@@ -64,7 +64,7 @@ let negation_of_operand (operand: Ast.aexpr): Ast.aexpr =
   | Ast.Comparison _ | Ast.Conjunction _ | Ast.Disjunction _ | Ast.Negation _
   | Ast.IfExpression _ | Ast.Path _ | Ast.RefPath _ | Ast.Embed _ | Ast.Deref _
   | Ast.Typecast _ | Ast.SizeOf _ | Ast.BorrowExpr _ | Ast.Reborrow _ ->
-     Ast.ArithmeticNegation operand
+     Ast.ArithmeticNegation (span, operand)
 
 (* Operands *)
 

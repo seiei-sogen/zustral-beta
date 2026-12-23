@@ -18,9 +18,9 @@ let rec desugar_elem (elem: AstLC.path_elem) (subpath: AstDP.aexpr) (is_ref_tran
        AstDP.SlotAccessor (subpath, name)
      else
        AstDP.PointerSlotAccessor (subpath, name)
-  | AstLC.ArrayIndex expr ->
+  | AstLC.ArrayIndex (span, expr) ->
      let expr = transform_expr expr in
-     AstDP.ArrayIndex (subpath, expr)
+     AstDP.ArrayIndex (span, subpath, expr)
 
 and desugar_path (head: qident) (exprs: AstLC.path_elem list) (mode: borrowing_mode) (is_ref_transform: bool): AstDP.aexpr =
   desugar_path_inner head (List.rev exprs) mode is_ref_transform
@@ -62,12 +62,12 @@ and transform_expr (expr: AstLC.aexpr): AstDP.aexpr =
      AstDP.Variable q
   | AstLC.Temporary n ->
      AstDP.Temporary n
-  | AstLC.FunctionCall (q, al) ->
-     AstDP.FunctionCall (q, transform_arglist al)
-  | AstLC.ArithmeticExpression (ao, e1, e2) ->
-     AstDP.ArithmeticExpression (ao, transform_expr e1, transform_expr e2)
-  | AstLC.ArithmeticNegation e ->
-     AstDP.ArithmeticNegation (transform_expr e)
+  | AstLC.FunctionCall (span, q, al) ->
+     AstDP.FunctionCall (span, q, transform_arglist al)
+  | AstLC.ArithmeticExpression (span, ao, e1, e2) ->
+     AstDP.ArithmeticExpression (span, ao, transform_expr e1, transform_expr e2)
+  | AstLC.ArithmeticNegation (span, e) ->
+     AstDP.ArithmeticNegation (span, transform_expr e)
   | AstLC.Comparison (co, e1, e2) ->
      AstDP.Comparison (co, transform_expr e1, transform_expr e2)
   | AstLC.Conjunction (e1, e2) ->
