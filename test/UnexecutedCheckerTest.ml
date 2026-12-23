@@ -422,6 +422,38 @@ let body_of (decl: typed_decl): tstmt =
   | TFunction (_, _, _, _, _, _, body, _) -> body
   | _ -> assert_failure "not a function"
 
+(* The statements the lifting pass puts before others, and an assignment through
+   a reference, each at the end of a block, where no test program has them. A
+   stage does with it what it does with the statement alone. *)
+let test_statement_at_the_end_of_a_block _ =
+  let module LC = Stages.AstLC in
+  let module DP = Stages.AstDP in
+  List.iter (fun last ->
+      assert_equal (DP.ABlock (sp, DP.ASkip sp, DesugarPaths.transform_stmt last))
+        (DesugarPaths.transform_stmt (LC.ABlock (sp, LC.ASkip sp, last))))
+    [LC.AInitialAssign (q "x", int32_spec, LC.NilConstant); LC.LetTmp (t, LC.NilConstant);
+     LC.LetLoopBound (t, InitialLoopBound, LC.NilConstant); LC.AssignTmp (t, LC.NilConstant)];
+  List.iter (fun last ->
+      let desugar stmt = get (Env.with_supply (Lazy.force world).env (fun supply -> Ok (DesugarBorrows.transform_stmt supply stmt))) in
+      let (env, alone) = desugar last in
+      assert_equal (env, A.ABlock (sp, A.ASkip sp, alone)) (desugar (DP.ABlock (sp, DP.ASkip sp, last))))
+    [DP.AInitialAssign (q "x", int32_spec, DP.NilConstant); DP.LetTmp (t, DP.NilConstant);
+     DP.LetLoopBound (t, InitialLoopBound, DP.NilConstant); DP.AssignTmp (t, DP.NilConstant)];
+  List.iter (fun last ->
+      match typing params last, typing params (A.ABlock (sp, A.ASkip sp, last)) with
+      | Ok alone, Ok in_block ->
+         assert_equal (TBlock (sp, TSkip sp, body_of alone)) (body_of in_block)
+      | alone, in_block ->
+         assert_equal (the_error alone) (the_error in_block))
+    [A.AAssign (sp, var "x", var "x"); A.AInitialAssign (q "x", int32_spec, A.IntConstant one); A.LetTmp (t, var "x");
+     A.LetLoopBound (t, InitialLoopBound, var "x"); A.AssignTmp (t, var "x")];
+  List.iter (fun last ->
+      let in_block: tstmt = block [TSkip sp; last] in
+      assert_equal in_block (EvaluationOrderOfStatement.fix_evaluation_order_of_statement in_block);
+      assert_equal in_block (TypeReplace.replace_tyvars_stmt TypeBindings.empty_bindings in_block);
+      assert_equal (Ok ()) (check_linearity [ValueParameter (i "x", int32)] in_block))
+    [TAssign (sp, TNilConstant, TNilConstant); TInitialAssign (q "x", TNilConstant)]
+
 (* The value of an assignment that is not a temporary is typed where it
    stands, as it is when it is discarded, and has to have the type of the
    variable. The `let` assigns its initial value first: before that, nothing
@@ -539,6 +571,7 @@ let suite =
       "a pointer slot of a non-reference" >:: test_pointer_slot_of_non_reference;
       "a method of no instance" >:: test_method_of_no_instance;
       "the order of a block" >:: test_block_order;
+      "a statement at the end of a block" >:: test_statement_at_the_end_of_a_block;
       "an assigned value in place" >:: test_assigned_value_in_place;
       "an assignment through a non-reference" >:: test_assign_through_non_reference;
       "a case on a non-union" >:: test_case_on_non_union;
