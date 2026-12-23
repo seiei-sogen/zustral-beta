@@ -1,0 +1,18 @@
+module body Test is
+    record R: Linear is
+        x: Int32;
+    end;
+
+    generic [Q: Region]
+    function look(rec: &[R, Q]): Unit is
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let beta: R := R(x => 1);
+        let alpha: R := R(x => 2);
+        let gamma: R := R(x => 3);
+        look(&beta);
+        return ExitSuccess();
+    end;
+end module body.
