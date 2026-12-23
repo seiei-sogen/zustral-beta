@@ -392,7 +392,7 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 
 利用者に見える変化は、1つである。`for` ループの変数と、`case` の `when` の束縛（`as` の後の名前。`as` がなければ slot の名前）が、同じモジュールの宣言と同じ名前なら、コンパイルが断られる。宣言は、定数、レコード、union、union の case、関数、型クラス、型クラスのメソッドである。エラーは、`let` の変数と同じ `Generic Error` の ``The variable `helper` collides with the name of a declaration.`` で、位置は `for` 文か `case` 文である。直す前は、通って、本体の中でその名前が宣言を隠していた。
 
-これまでどおり使える名前は、取り込んだ名前（`Pervasive` の名前と、`import` の別名。B02、B03）と、レコードの slot の名前（B04）である。検査の関数は、いまのモジュールの宣言だけを引くので、`import` の別名でない名前も同じはずである（試していない）。
+これまでどおり使える名前は、取り込んだ名前（`Pervasive` の名前と、`import` の別名。B02、B03）と、レコードの slot の名前（B04）である。別名なしで取り込んだ名前も、使える（実行の記録）。
 
 リポジトリの中で、断られるようになるのは、テスト 029 だけである（観察 3）。標準ライブラリ、`examples/`、コマンドラインのテストには、ない。
 
@@ -406,7 +406,7 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 
 `README.md` と `totals.txt` は、調整役が統合のときに書く。
 
-PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issue-245`、base は master の `d19e4bc1` である。依存する PR はない。同じ実行の #250（無名の借用が作る名前）も、名前の重なりを扱うが、触る所は、無名の借用の脱糖（`lib/DesugarBorrows.ml`）の名前である。この修正は、その名前の検査を変えない。
+計画では、base は master の `d19e4bc1` だった。実装は、2026-12-23 に、`07d6b1d9` と #260 の修正の上で行った（ブランチ `pipe-20261223/binding-checks`）。PR は、調整役がまとめる。同じ実行の #250（無名の借用が作る名前）も、名前の重なりを扱うが、触る所は、無名の借用の脱糖（`lib/DesugarBorrows.ml`）の名前である。この修正は、その名前の検査を変えない。
 
 === CI の 14 個の検査と、base との比較への影響
 
@@ -446,29 +446,29 @@ PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issu
 
 先に、断られるようになるプログラムを、直す前のコンパイラでも直した後のコンパイラでも通る形にする。修正のコミットに、テストの書き換えを混ぜない。
 
-* [ ] `020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum` の `when Some(value: Pointer[Int64])` を `when Some(value as pointer: Pointer[Int64])` に、`return value;` を `return pointer;` にする。`program-stdout.txt` と `README.md` は、変えない。
-* [ ] 検査。直す前のコンパイラで、`python3 test-programs/runner.py 020-evaluation-order 029` が `PASS` である。
-* [ ] 検査。`git diff` で、変わったのが `Test.zum` の2行だけであることを見る。
+* [x] `020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum` の `when Some(value: Pointer[Int64])` を `when Some(value as pointer: Pointer[Int64])` に、`return value;` を `return pointer;` にする。`program-stdout.txt` と `README.md` は、変えない。
+* [x] 検査。直す前のコンパイラで、`python3 test-programs/runner.py 020-evaluation-order 029` が `PASS` である。
+* [x] 検査。`git diff` で、変わったのが `Test.zum` の2行だけであることを見る。
 
 結果は、「実行の記録」に書く。
 
 == 単位 2: 落ちるテストを足す
 
-* [ ] `test-programs/suites/009-names/016-for-variable-named-like-a-function/`。`Test.zum` は、issue の1つ目のプログラムで、モジュールの名前を `Test` にしたものである。`zustral-stderr.txt` は、`Generic Error`、``The variable `helper` collides with the name of a declaration.``、位置は `for` 文（7 行目から 9 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_for` を書く。
-* [ ] `test-programs/suites/009-names/017-case-binding-named-like-a-function/`。`Test.zum` は、issue の2つ目のプログラム（`when Some(value as helper: Int32)`）である。`zustral-stderr.txt` は、同じ種類と文面で、位置は `case` 文（8 行目から 13 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_case` を書く。束縛の名前（`as` の後）を検査することも書く。
-* [ ] `zustral-stderr.txt` は、コンパイラを実行する前に、005 の形に合わせて手で書く。
-* [ ] 検査。直す前のコンパイラで、2件とも `FAIL` になる。理由は、「Zustral compiler succeeded, but was expected to fail.」である。
-* [ ] 2件だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+* [x] `test-programs/suites/009-names/016-for-variable-named-like-a-function/`。`Test.zum` は、issue の1つ目のプログラムで、モジュールの名前を `Test` にしたものである。`zustral-stderr.txt` は、`Generic Error`、``The variable `helper` collides with the name of a declaration.``、位置は `for` 文（7 行目から 9 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_for` を書く。
+* [x] `test-programs/suites/009-names/017-case-binding-named-like-a-function/`。`Test.zum` は、issue の2つ目のプログラム（`when Some(value as helper: Int32)`）である。`zustral-stderr.txt` は、同じ種類と文面で、位置は `case` 文（8 行目から 13 行目）である。`README.md` は、確かめることと、`lib/TypingPass.ml, augment_case` を書く。束縛の名前（`as` の後）を検査することも書く。
+* [x] `zustral-stderr.txt` は、コンパイラを実行する前に、005 の形に合わせて手で書く。
+* [x] 検査。直す前のコンパイラで、2件とも `FAIL` になる。理由は、「Zustral compiler succeeded, but was expected to fail.」である。
+* [x] 2件だけをコミットする。落ちるテストが、修正より先に履歴に入る。
 
 == 単位 3: 検査を足す
 
-* [ ] `lib/TypingPass.ml` の `augment_for` で、`let ctx = stmt_at ctx span in` と、文脈を分ける行の後に、変数の検査を置く。
+* [x] `lib/TypingPass.ml` の `augment_for` で、`let ctx = stmt_at ctx span in` と、文脈を分ける行の後に、変数の検査を置く。
 +
 [source,ocaml]
 ----
   let _ = check_var_doesnt_collide_with_decl ctx name in
 ----
-* [ ] `augment_case` で、同じく `stmt_at` と文脈を分ける行の後、`case` の値を推論する前に、書いた順にすべての `when` の束縛を検査する。
+* [x] `augment_case` で、同じく `stmt_at` と文脈を分ける行の後、`case` の値を推論する前に、書いた順にすべての `when` の束縛を検査する。
 +
 [source,ocaml]
 ----
@@ -477,18 +477,18 @@ PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issu
     whens;
 ----
 +
-形は、`observations/variants-tried-before-the-plan/the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case.patch` と同じ振る舞いになるようにする。書き方（`let _ =` か `;` か、改行の位置）は、まわりのコードに合わせて決める。
-* [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。記録の差分が、`lib/TypingPass.ml` の行だけであることを見る。
-* [ ] 検査。016 と 017 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
-* [ ] 検査。誤った形（`a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding.patch` の振る舞い。`augment_case` の検査が `name` を見る）では、017 と 029 が `FAIL` になる。`augment_for` の行を外した形では、016 だけが、`augment_case` の行を外した形では、017 だけが `FAIL` になる。どれも、作業用の木にパッチを当ててビルドしたコンパイラを `ZUSTRAL` で渡して確かめる。このブランチの木は、変えない。
+検査の手順を番号で書いたコメントの上に置く。コメントの 1 から 4 が、その下のコードと並んだままになる。形は、`observations/variants-tried-before-the-plan/the-fix-as-planned-checks-at-the-head-of-augment-for-and-of-augment-case.patch` と同じ振る舞いになるようにする。書き方（`let _ =` か `;` か、改行の位置）は、まわりのコードに合わせて決める。
+* [x] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。記録の差分が、`lib/TypingPass.ml` の行だけであることを見る。
+* [x] 検査。016 と 017 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
+* [x] 検査。誤った形（`a-wrong-fix-that-checks-the-name-of-the-slot-instead-of-the-name-of-the-binding.patch` の振る舞い。`augment_case` の検査が `name` を見る）では、017 と 029 が `FAIL` になる。`augment_for` の行を外した形では、016 だけが、`augment_case` の行を外した形では、017 だけが `FAIL` になる。どれも、作業用の木にパッチを当ててビルドしたコンパイラを `ZUSTRAL` で渡して確かめる。このブランチの木は、変えない。
 
 == 単位 4: 観察の記録と検査
 
-* [ ] `observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。base との比較は、`d19e4bc1` の木のプログラムで行うので、差は 029 だけのままである。実装の後の木での差（016 と 017）は、下の `check.sh` で見る。
-* [ ] 表の「直した後」の列を、このブランチでビルドしたコンパイラでも確かめる（`check-the-tables-of-observations-of-the-plan.py --compiler ./zustral --column 直した後`）。パッチの試作と、実装が、同じ振る舞いであることを見る。
-* [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
-* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
-* [ ] 検査。`tools/refactoring/check.sh d19e4bc1 --quick`（base との比較）で、差が出るのは、016 と 017 だけである。
+* [x] `observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。base との比較は、`d19e4bc1` の木のプログラムで行うので、差は 029 だけのままである。実装の後の木での差（016 と 017）は、下の `check.sh` で見る。
+* [x] 表の「直した後」の列を、このブランチでビルドしたコンパイラでも確かめる（`check-the-tables-of-observations-of-the-plan.py --compiler ./zustral --column 直した後`）。パッチの試作と、実装が、同じ振る舞いであることを見る。
+* [x] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
+* [x] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
+* [x] 検査。`tools/refactoring/check.sh 07d6b1d --quick`（base との比較）で、差が出るのは、016 と 017 と、同じブランチの #260 のテスト（068 から 071）だけである。
 
 == 別の issue にするもの
 
@@ -532,7 +532,6 @@ issue の「期待する動き」は、`let` と同じエラーである。文�
 
 * リポジトリの外のプログラムで、断られるようになるものの数。数えられない。
 * 宣言の種類は、`for` で7つ（A01、A03 から A08）、`case` で4つ（関数、定数、レコード、型クラスのメソッド。A09 から A14）を試した。`get_decl_by_name` が引く種類がこの7つで全部であることは、`lib/Env.ml` の `name_must_be_free` のコメントと、事前調査で読んだだけである。
-* 汎用の関数と、インスタンスのメソッドの本体の中の `for` と `case`。どちらも、同じ `augment_stmt` で検査されると、コードを読んで見ただけである。
 * C コンパイラは、nix の gcc だけで試した。この修正は型検査の段だけを変え、通るプログラムの生成する C は変わらない（観察 3 の比較）。
 * `for` の範囲の誤りが先に出る順（C01）を、`LiftControlPass` を変えて入れ替える形は、試していない。
 
@@ -554,8 +553,20 @@ issue の「期待する動き」は、`let` と同じエラーである。文�
 
 == 実行の記録
 
-（実装の後に書く。）
+2026-12-23 に、`07d6b1d9` と #260 の修正の上で実装した。#260 が変えた `augment_when` は、触っていない。
+
+* 単位 1（`2ad06600`）。直す前のコンパイラで、029 は通った。変わったのは `Test.zum` の2行だけである。
+* 単位 2（`9b6d5023`）。期待するエラーは、コンパイラを実行する前に書いた。直す前のコンパイラでは、2件とも「Zustral compiler succeeded, but was expected to fail.」で落ちた。
+* 単位 3（`02b4b99a`）。016 と 017 が通った。計測値は、`lib/TypingPass.ml` の行数だけが、833 から 837 に動いた。833 なのは、#260 が3行減らしたからである。
+* 誤った形を3つ作り、`009-names` と 029 を走らせた。slot の名前を検査する形では、017 と 029 が落ちた。`augment_for` の検査を外すと 016 だけが、`augment_case` の検査を外すと 017 だけが落ちた。
+* 単位 4。観察を取り直した。表の5つの列は、33 件ずつ合った。base との比較は 029 だけのままで、`make test` も通った。このブランチのコンパイラでも、列「直した後」が 33 件とも合った。B04 の行を変えると、`NG` が出て、終了コード 1 で終わった。
+* 計画が試していなかった形も試した。汎用の関数の本体の `for` と、インスタンスのメソッドの本体の `case` は、同じエラーで断られた。別名なしで取り込んだ関数の名前は、`for` の変数にも `case` の束縛にも使え、直す前と同じ出力だった。
+* `02b4b99a` の木で、`tools/refactoring/run-every-ci-check-locally.sh` は、14 個とも `ok` だった。
+* `tools/refactoring/check.sh 07d6b1d --quick` は、3186 件のうち、12 件が違った。016 と 017 と、#260 の 068 から 071 が、スイートの形と型検査だけの形で1回ずつである。差があるので終了コードは 1 だが、差は予告のとおりで、ほかの5つの検査は `ok` だった。
 
 == セルフレビュー
 
-（実装の後に書く。）
+* 終わりの条件の 1 から 6 を満たした。
+* 試作のパッチとの違いは、`augment_case` の検査の改行と、置く行がコメントの上であることだけである。
+* `README.md` の「次にやること」の #245 の行は、調整役が統合のときに直す。
+* 差分は、自分で読み直しただけである。別のレビュアーには出していない。
