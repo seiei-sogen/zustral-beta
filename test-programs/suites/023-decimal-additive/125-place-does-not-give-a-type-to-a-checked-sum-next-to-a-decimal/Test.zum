@@ -1,0 +1,8 @@
+import Zustral.Decimal (checkedAdd);
+
+module body Test is
+    function calculate(x: Decimal[9, 2]): Unit is
+        let sum: Decimal[9, 2] := x + checkedAdd(1, 2);
+        return nil;
+    end;
+end module body.
