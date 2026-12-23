@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The " },
+    { "type": "text", "content": "precision" },
+    { "type": "text", "content": " of a " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " must be an integer literal in decimal digits, without a sign or digit separators, as in "
+    },
+    { "type": "code", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/022-constant-as-the-precision/Test.zum",
+    "startp": { "line": 4, "column": 4 },
+    "end": { "line": 6, "column": 8 }
+  },
+  "context": [
+    [ 2, "    constant digits: Int32 := 7;" ],
+    [ 3, "" ],
+    [ 4, "    function f(x: Decimal[digits, 2]): Unit is" ],
+    [ 5, "        return nil;" ],
+    [ 6, "    end;" ],
+    [ 7, "" ],
+    [ 8, "    function main(): ExitCode is" ]
+  ]
+}

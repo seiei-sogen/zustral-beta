@@ -1,0 +1,41 @@
+pragma Unsafe_Module;
+
+module body Test is
+    record Price: Free is
+        amount: Decimal[7, 2];
+    end;
+
+    function amount(coefficient: Int64): Decimal[7, 2] is
+        return @embed(Decimal[7, 2], "$1", coefficient);
+    end;
+
+    generic [R: Region]
+    function printBorrowed(x: &[Decimal[7, 2], R]): Unit is
+        printLn(@embed(Int64, "$1", !x));
+        return nil;
+    end;
+
+    generic [R: Region]
+    function replace(price: &![Price, R], by: Decimal[7, 2]): Unit is
+        price->amount := by;
+        return nil;
+    end;
+
+    function negate(x: Decimal[7, 2]): Decimal[7, 2] is
+        return @embed(Decimal[7, 2], "- $1", x);
+    end;
+
+    function apply(f: Fn[Decimal[7, 2], Decimal[7, 2]], x: Decimal[7, 2]): Decimal[7, 2] is
+        return f(x);
+    end;
+
+    function main(): ExitCode is
+        let x: Decimal[7, 2] := amount(150);
+        printBorrowed(&x);
+        var price: Price := Price(amount => x);
+        replace(&!price, apply(negate, x));
+        let replaced: Decimal[7, 2] := price.amount;
+        printBorrowed(&replaced);
+        return ExitSuccess();
+    end;
+end module body.

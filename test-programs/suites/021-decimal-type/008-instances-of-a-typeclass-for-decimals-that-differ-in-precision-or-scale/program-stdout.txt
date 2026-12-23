@@ -1,0 +1,7 @@
+Decimal[8, 2]
+Decimal[7, 3]
+Decimal[7, 2]
+Decimal[7, 3]
+Decimal[7, 3]
+Decimal[7, 2]
+Decimal[7, 2]

@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Only " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " takes integer literals as type arguments, but I found "
+    },
+    { "type": "code", "content": "7" },
+    { "type": "text", "content": " among the type arguments of " },
+    { "type": "code", "content": "Option" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/024-integer-literal-as-the-argument-of-option/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 4, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function f(x: Option[7]): Unit is" ],
+    [ 3, "        return nil;" ],
+    [ 4, "    end;" ],
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ]
+  ]
+}

@@ -1,0 +1,47 @@
+pragma Unsafe_Module;
+
+module body Test is
+    typeclass Describable(T: Free) is
+        method describe(x: T): Unit;
+    end;
+
+    instance Describable(Decimal[7, 2]) is
+        method describe(x: Decimal[7, 2]): Unit is
+            printLn("Decimal[7, 2]");
+            return nil;
+        end;
+    end;
+
+    instance Describable(Decimal[7, 3]) is
+        method describe(x: Decimal[7, 3]): Unit is
+            printLn("Decimal[7, 3]");
+            return nil;
+        end;
+    end;
+
+    instance Describable(Decimal[8, 2]) is
+        method describe(x: Decimal[8, 2]): Unit is
+            printLn("Decimal[8, 2]");
+            return nil;
+        end;
+    end;
+
+    generic [T: Free(Describable)]
+    function describeTwice(x: T): Unit is
+        describe(x);
+        describe(x);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let a: Decimal[7, 2] := @embed(Decimal[7, 2], "0");
+        let b: Decimal[7, 3] := @embed(Decimal[7, 3], "0");
+        let c: Decimal[8, 2] := @embed(Decimal[8, 2], "0");
+        describe(c);
+        describe(b);
+        describe(a);
+        describeTwice(b);
+        describeTwice(a);
+        return ExitSuccess();
+    end;
+end module body.
