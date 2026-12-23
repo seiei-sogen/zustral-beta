@@ -34,7 +34,7 @@ lib/DecimalTypeArguments.ml	40	3	0	0	0	1	0	0	0	0	0
 lib/DeclarationErrors.ml	536	0	0	0	0	0	3	0	0	0	0
 lib/DefinitionOfTypeIsVisibleInModule.ml	15	0	0	0	0	0	0	0	0	0	0
 lib/DesugarBorrows.ml	266	1	0	0	0	0	0	0	0	0	0
-lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
+lib/DesugarPaths.ml	162	0	0	0	0	0	0	0	0	0	0
 lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
 lib/EntrypointErrors.ml	64	0	0	0	0	0	0	0	0	0	0
