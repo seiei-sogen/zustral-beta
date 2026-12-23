@@ -1,0 +1,23 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "exact" },
+    {
+      "type": "text",
+      "content": " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/167-exact-as-a-value/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 63 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(): Unit is" ],
+    [ 5, "        let convert: Fn[Decimal[7, 3], Decimal[9, 3]] := exact;" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

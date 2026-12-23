@@ -110,15 +110,16 @@ let convert (place: place) (span: Span.span) (operation: identifier) (call: call
          type_error place (OperandNotDecimalOrInteger { operation; ty }))
   | RoundTo (target, failure) ->
      let attempt: texpr =
-       match (exact_source_of_type ty, ty, target) with
-       | (Some source, _, _) ->
+       match exact_source_of_type ty with
+       | Some source ->
           attempt_from_exact_source place operation call ~functions:("attemptRound", "attemptRoundToInteger") operand source mode target
-       | (None, DoubleFloat, ToDecimal _) ->
-          call "attemptRoundFromFloat64" ((operand :: mode) @ arguments_of_target target)
-       | (None, DoubleFloat, ToInteger { ty = integer; _ }) ->
-          type_error place (ConversionWithoutDecimal { operation; source = ty; target = integer })
-       | (None, (Unit | Boolean | Integer _ | SingleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
-                | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _), _) ->
+       | None when equal_ty ty DoubleFloat ->
+          (match target with
+           | ToDecimal _ ->
+              call "attemptRoundFromFloat64" ((operand :: mode) @ arguments_of_target target)
+           | ToInteger { ty = integer; _ } ->
+              type_error place (ConversionWithoutDecimal { operation; source = ty; target = integer }))
+       | None ->
           type_error place (OperandNotRoundable { operation; ty })
      in
      result_of_attempt span call BuiltInNames.round_name target failure attempt

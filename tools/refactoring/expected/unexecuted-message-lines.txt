@@ -16,3 +16,4 @@ lib/GenericErrors.ml	Text "Not allowed"
 lib/ParseErrors.ml	| StringInvalidCharacter lexeme ->
 lib/ParseErrors.ml	Text "Character not allowed in string literal: ";
 lib/ParseErrors.ml	Code lexeme
+lib/TypeErrors.ml	| DecimalConversion Approximate -> ("Decimal type", "x", "Decimal[9, 2]")

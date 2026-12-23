@@ -32,7 +32,7 @@ lib/CodeGen.ml	741	0	0	0	0	0	0	0	0	0	0
 lib/CombiningPass.ml	400	15	0	0	0	0	0	0	0	0	0
 lib/Common.ml	104	0	0	0	0	0	3	0	0	0	0
 lib/Compiler.ml	147	0	0	0	0	0	0	0	0	0	0
-lib/ConversionOfDecimals.ml	128	7	0	0	0	0	0	0	0	0	0
+lib/ConversionOfDecimals.ml	129	7	0	0	0	0	0	0	0	0	0
 lib/Cst.ml	189	0	0	0	0	0	2	0	0	0	0
 lib/CstUtil.ml	154	7	0	0	0	0	0	0	0	0	0
 lib/DecimalConstantOfLiteral.ml	40	3	0	0	0	0	0	0	0	0	0
@@ -120,7 +120,7 @@ lib/Type.ml	308	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
 lib/TypeCheckExpr.ml	1384	62	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	163	12	0	0	0	0	0	0	0	0	0
-lib/TypeErrors.ml	951	0	0	0	0	0	0	0	0	2	0
+lib/TypeErrors.ml	952	0	0	0	0	0	0	0	0	2	0
 lib/TypeInOption.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeMatch.ml	431	6	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0

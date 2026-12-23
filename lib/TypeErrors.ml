@@ -811,7 +811,8 @@ let render (error: t): err_text =
        match operation with
        | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
        | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
-       | DecimalConversion (Widen | Approximate) -> ("Decimal type", "x", "Decimal[9, 2]")
+       | DecimalConversion Widen -> ("Decimal type", "x", "Decimal[9, 2]")
+       | DecimalConversion Approximate -> ("Decimal type", "x", "Decimal[9, 2]")
        | DecimalConversion (Exact StopsTheProgram) -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
        | DecimalConversion (Exact GivesNone) -> ("Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]")
        | DecimalConversion (Round StopsTheProgram) -> ("Decimal type or the integer type", "x, mode", "Decimal[9, 2]")

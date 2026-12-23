@@ -1,0 +1,8 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function calculate(): Unit is
+        let convert: Fn[Decimal[7, 3], Decimal[9, 3]] := exact;
+        return nil;
+    end;
+end module body.
