@@ -134,7 +134,7 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
 
 位置の求める型は、引数へも届く（`augment_arglist_with_expected`、issue #55）。引数に型を付ける前に、宣言された戻り値の型を、位置の求める型と照らす。型引数を含み、そのすべてがこの照合で決まる仮引数だけが、型を引数へ届ける（`lib/TypesOfParametersFixedByPlaceOfCall.ml`）。`let o: Option[Int64] := Some(value => 5);` の `5` は、`Int64` になる。届いた型と違う型の引数が1つでもあれば、すべての引数に、位置の型を届けずに型を付け直す。そのときは、引数が型引数を決める。書き込みの参照を渡す `let r: &[Int32, R] := same(w);` が、この形である。位置の決める `T` は読み取りの参照で、引数の決める `T` は書き込みの参照だが、`let` は、書き込みの参照を読み取りの参照に変えるので、通る。
 
-数値リテラルだけに当てはまる規則は、`lib/LiteralTyping.ml` にある。
+数値リテラルだけに当てはまる規則は、`lib/LiteralTyping.ml` にある。ただし、Decimal の型が届いたリテラルは、`infer_with_expected` が、その型の定数に変える（`lib/DecimalConstantOfLiteral.ml`、issue #74）。
 
 整数リテラルは、自分の型を持たない。型が届く位置では、届いた型になり、その型に収まらなければエラーである。型の届かない位置では、既定の型 `Int32` になり、`Int32` に収まらなければエラーである（issue #155）。型の届かない位置とは、呼び出しの位置が決めない型引数に束縛される引数（`printLn(5)`）、リテラルどうしの比較、`@embed` の引数などである。`if` 式に届いた型は、2つの枝に届く（`infer_with_expected`、issue #35）。`let x: Int64 := if c then 1 else 2;` の `1` と `2` は `Int64` になる。片方の枝の型が、もう片方へ届くことはない。条件には届かない。型の届かない `if` 式（`printLn(if c then 1 else 2)`）の枝は、型の届かない位置である。スパンの添字（`s[i]`）は、型が届く位置である。添字は `Index` でなければならず、`check` で `Index` と照らす（issue #158）。リテラルの添字は `Index` になる。ほかの整数型の変数は、添字にできない。枝がリテラルの `if` 式（`s[if b then 0 else 1]`）は、枝のリテラルが `Index` になるので、添字にできる。`infer` は、型の届かない位置の式に使う。整数リテラルを、ここで既定の型に照らす。引数、演算子の片方だけのリテラル、`check` と `check_annotated` に渡した式は、後で位置の型と照らす。位置の型が整数型でないとき、`expect_value_of_type` は、型が合わないというエラーにする。`match_type_with_value` は、型引数をリテラルの既定の型に束縛するので、リテラルを既定の型に照らす。
 
@@ -240,7 +240,7 @@ type finish = env -> c_unit list -> entrypoint option -> c_program Outcome.t
 2. 公開する関数の包みを作る（`lib/ExportInstantiation.ml` の `all_wrappers`）。
 3. エントリポイントが与えられていれば、その C を作る（`lib/Entrypoint.ml` の `entrypoint_code`）。
 
-出力の `c_program` は、C の前置き（対応する環境の検査 `lib/check-that-the-c-compiler-and-target-are-supported.h` と、`lib/prelude.c`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
+出力の `c_program` は、C の前置き（対応する環境の検査 `lib/check-that-the-c-compiler-and-target-are-supported.h`、`lib/prelude.c`、Decimal を出力する `lib/print-the-canonical-text-of-a-decimal.h`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
 
 ## 文字列にする
 

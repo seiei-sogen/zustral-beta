@@ -1,0 +1,21 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/054-constant-defined-by-a-print-of-a-decimal/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 2, "column": 57 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    constant PRINTED: Unit := print(1.5 : Decimal[7, 2]);" ],
+    [ 3, "" ],
+    [ 4, "    function main(): ExitCode is" ]
+  ]
+}
