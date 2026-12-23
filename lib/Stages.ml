@@ -600,8 +600,12 @@ module Tast = struct
     | TDisjunction of texpr * texpr
     | TNegation of texpr
     | TArithmeticNegation of span * texpr
-    (** The type is the operand's: a signed integer type, a float type, or a
-        type parameter with the constraint `TrappingArithmetic`. *)
+    (** The type is the operand's: a signed integer type, a float type, a
+        Decimal type, or a type parameter with the constraint
+        `TrappingArithmetic`. *)
+    | TDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * texpr * texpr
+    (** Both operands, and the value, have the Decimal type of this precision
+        and scale. *)
     | TIfExpression of texpr * texpr * texpr
     | TRecordConstructor of ty * (identifier * texpr) list
     | TUnionConstructor of {
@@ -744,6 +748,7 @@ module Mtast = struct
     | MNegation of mexpr
     | MArithmeticNegation of span * mexpr * NegatableType.t
     (** The type of the operand, and of the value. *)
+    | MDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * mexpr * mexpr
     | MIfExpression of mexpr * mexpr * mexpr
     | MRecordConstructor of mono_ty * (identifier * mexpr) list
     | MUnionConstructor of union_mono_id * identifier * (identifier * mexpr) list

@@ -14,7 +14,7 @@ let rec depends_on_evaluation_order (expr: texpr): bool =
   | TConstVar _ | TFunVar _ | TTemporary _ | TSizeOf _ | TParamVar _ | TLocalVar _ ->
      false
   | TFuncall _ | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TEmbed _
-  | TArithmeticNegation _ | TArrayIndex _ | TSpanIndex _ ->
+  | TArithmeticNegation _ | TDecimalAdditive _ | TArrayIndex _ | TSpanIndex _ ->
      true
   | TCast (operand, _) | TImplicitCast (operand, _) | TNegation operand | TDeref (operand, _)
   | TSlotAccessor (operand, _, _) | TPointerSlotAccessor (operand, _, _) ->

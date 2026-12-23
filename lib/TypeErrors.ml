@@ -66,6 +66,7 @@ let wording_of_type_parameter_owner (owner: type_parameter_owner): err_text =
 type t =
   | ArithmeticIncompatibleTypes of { lhs: ty; rhs: ty }
   | ArithmeticNotNumeric of ty
+  | DecimalDividedWithOperator of ty
   | ComparisonOperandNotComparable of ty
   | ArithmeticNegationOperandNotSigned of ty
   | ArithmeticNegationTypeArgumentNotSigned of ty
@@ -155,6 +156,16 @@ let render (error: t): err_text =
        Type ty;
        Text " is not."
      ]
+  | DecimalDividedWithOperator ty ->
+     [
+       Text "The operator ";
+       Code "/";
+       Text " does not divide a value of the type ";
+       Type ty;
+       Text ": the result has to be rounded, and the operator does not say how. Use ";
+       Code "divide";
+       Text ", which takes a rounding mode."
+     ]
   | ComparisonOperandNotComparable ty ->
      [
        Text "Values of the type ";
@@ -165,7 +176,7 @@ let render (error: t): err_text =
        Code "Unit";
        Text ", ";
        Code "Bool";
-       Text ", an integer type, a float type, ";
+       Text ", an integer type, a float type, a Decimal type, ";
        Code "Address";
        Text ", ";
        Code "Pointer";
@@ -173,7 +184,7 @@ let render (error: t): err_text =
      ]
   | ArithmeticNegationOperandNotSigned ty ->
      [
-       Text "Only a value of a signed integer type, of a float type, or of a type parameter with the constraint ";
+       Text "Only a value of a signed integer type, of a float type, of a Decimal type, or of a type parameter with the constraint ";
        Code BuiltInNames.trapping_arithmetic_name;
        Text " can be negated, but this value has the type ";
        Type ty;

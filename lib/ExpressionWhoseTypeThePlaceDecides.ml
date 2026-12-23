@@ -1,0 +1,40 @@
+(*
+   Part of the Austral project, under the Apache License v2.0 with LLVM Exceptions.
+   Modified in the Zustral project, a fork of Austral.
+   See LICENSE file for details.
+
+   SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+*)
+
+open Common
+open Stages.AstDB
+
+let rec is_made_of_literals (expr: aexpr): bool =
+  match expr with
+  | IntConstant _ | FloatConstant _ ->
+     true
+  | ArithmeticNegation (_, operand) ->
+     is_made_of_literals operand
+  | ArithmeticExpression (_, _, lhs, rhs) ->
+     is_made_of_literals lhs && is_made_of_literals rhs
+  | NilConstant | BoolConstant _ | StringConstant _ | Variable _ | Temporary _ | FunctionCall _
+  | Comparison _ | Conjunction _ | Disjunction _ | Negation _ | IfExpression _ | Embed _ | Deref _
+  | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->
+     false
+
+let rec place_decides_type (expr: aexpr): bool =
+  match expr with
+  | IntConstant _ | FloatConstant _ ->
+     true
+  | ArithmeticNegation (_, operand) ->
+     place_decides_type operand
+  | ArithmeticExpression (_, (Add | Subtract), lhs, rhs) ->
+     place_decides_type lhs && place_decides_type rhs
+  | ArithmeticExpression (_, (Multiply | Divide), _, _) ->
+     is_made_of_literals expr
+  | IfExpression (_, then_branch, else_branch) ->
+     place_decides_type then_branch || place_decides_type else_branch
+  | NilConstant | BoolConstant _ | StringConstant _ | Variable _ | Temporary _ | FunctionCall _
+  | Comparison _ | Conjunction _ | Disjunction _ | Negation _ | Embed _ | Deref _
+  | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->
+     false

@@ -275,18 +275,32 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   | MNegation e ->
      CNegation (g e)
   | MArithmeticNegation (span, e, negated) ->
-     (* The prelude's functions, which stop the program on the least value of a
-        signed integer type. *)
-     let prelude_function: string =
-       match negated with
-       | NegatableType.NegatableInt8 -> "au_negate_int8"
-       | NegatableType.NegatableInt16 -> "au_negate_int16"
-       | NegatableType.NegatableInt32 -> "au_negate_int32"
-       | NegatableType.NegatableInt64 -> "au_negate_int64"
-       | NegatableType.NegatableFloat32 -> "au_negate_float32"
-       | NegatableType.NegatableFloat64 -> "au_negate_float64"
+     (* The prelude's functions stop the program on the least value of a signed
+        integer type. *)
+     let call_prelude_function (name: string): c_expr =
+       CFuncall (CIdent.generated name, [g e; gen_position span])
      in
-     CFuncall (CIdent.generated prelude_function, [g e; gen_position span])
+     (match negated with
+      | NegatableType.NegatableInt8 -> call_prelude_function "au_negate_int8"
+      | NegatableType.NegatableInt16 -> call_prelude_function "au_negate_int16"
+      | NegatableType.NegatableInt32 -> call_prelude_function "au_negate_int32"
+      | NegatableType.NegatableInt64 -> call_prelude_function "au_negate_int64"
+      | NegatableType.NegatableFloat32 -> call_prelude_function "au_negate_float32"
+      | NegatableType.NegatableFloat64 -> call_prelude_function "au_negate_float64"
+      | NegatableType.NegatableDecimal ->
+         (* It cannot fail: the values of a Decimal type are symmetric about 0. *)
+         CEmbed (CBuiltinType CDecimalType, CSource "-$1", [g e]))
+  | MDecimalAdditive (span, operator, precision_and_scale, lhs, rhs) ->
+     let (c_function, name): string * string =
+       match operator with
+       | AddDecimals -> ("au_decimal_add_or_stop", "add")
+       | SubtractDecimals -> ("au_decimal_subtract_or_stop", "subtract")
+     in
+     let operation: string = name ^ " (" ^ type_string (Decimal precision_and_scale) ^ ")" in
+     CFuncall (
+         CIdent.generated c_function,
+         [g lhs; g rhs; CInt (string_of_int precision_and_scale.precision); CString (escaped_string_of_value operation); gen_position span]
+       )
   | MIfExpression (c, t, f) ->
      CIfExpression (g c, g t, g f)
   | MRecordConstructor (ty, values) ->

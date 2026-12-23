@@ -37,8 +37,13 @@ memory_int: str = read_file_to_string("lib/builtin/Memory.zui")
 memory_body: str = read_file_to_string("lib/builtin/Memory.zum")
 environment_check_c: str = read_file_to_string("lib/check-that-the-c-compiler-and-target-are-supported.h")
 prelude_c: str = read_file_to_string("lib/prelude.c")
-# With the files of lib/decimal-runtime/ that it needs. The generated C calls no others yet.
-printing_of_a_decimal_c: str = inline_included_files("lib/print-the-canonical-text-of-a-decimal.h", set())
+# What the generated C calls for a Decimal, with the files of lib/decimal-runtime/ that they need.
+files_inlined_for_decimal: set[str] = set()
+decimal_c: str = "\n".join(inline_included_files(path, files_inlined_for_decimal) for path in [
+    "lib/print-the-canonical-text-of-a-decimal.h",
+    "lib/decimal-runtime/arithmetic/add-or-stop.h",
+    "lib/decimal-runtime/arithmetic/subtract-or-stop.h",
+])
 
 # The string of a module source is exactly its file, so that an error in a
 # built-in module gives the line of the file (issue #172).
@@ -55,7 +60,7 @@ let memory_body_source: string = {{code|{memory_body}|code}}
 
 let prelude_c: string = {{code|{environment_check_c}
 {prelude_c}
-{printing_of_a_decimal_c}
+{decimal_c}
 |code}}
 """
 

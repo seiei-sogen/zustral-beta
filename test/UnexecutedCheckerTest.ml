@@ -170,6 +170,33 @@ let test_numeric_literal _ =
       assert_equal expected (LiteralTyping.is_numeric_literal e))
     every_aexpr
 
+(* The rules of docs/decimal.md, sections 3.3 and 4.3. A program shows the
+   answer only through the type that reaches the expression. *)
+let test_expression_whose_type_the_place_decides _ =
+  let open ExpressionWhoseTypeThePlaceDecides in
+  let literal = A.IntConstant one and x = A.Variable (q "x") in
+  let negation e = A.ArithmeticNegation (Span.empty_span, e)
+  and arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
+  let branches t e = A.IfExpression (x, t, e) in
+  List.iter (fun e ->
+      let expected = LiteralTyping.is_numeric_literal e in
+      assert_equal expected (is_made_of_literals e);
+      assert_equal expected (place_decides_type e))
+    every_aexpr;
+  List.iter (fun (made_of_literals, decided_by_place, e) ->
+      assert_equal made_of_literals (is_made_of_literals e);
+      assert_equal decided_by_place (place_decides_type e))
+    [(true, true, negation (arithmetic Divide literal (A.FloatConstant half)));
+     (true, true, arithmetic Multiply literal literal);
+     (false, true, arithmetic Subtract literal (branches literal x));
+     (false, true, negation (branches x literal));
+     (false, false, arithmetic Add literal x);
+     (false, false, arithmetic Multiply literal (branches literal literal));
+     (false, false, branches x x)]
+
+let test_decimal_is_not_numeric _ =
+  assert_equal false (TypeSystem.is_numeric (Decimal decimal_7_2))
+
 (* One expression of each kind the type checker makes. *)
 let every_texpr (): texpr list =
   let w = Lazy.force world in
@@ -184,6 +211,7 @@ let every_texpr (): texpr list =
                     bindings = TypeBindings.empty_bindings };
    TFptrCall (i "fp", [], [], int32); TCast (x, int32); TImplicitCast (x, int32);
    TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation (Span.empty_span, x);
+   TDecimalAdditive (Span.empty_span, AddDecimals, decimal_7_2, x, x);
    TIfExpression (x, x, x); TRecordConstructor (box (), [(i "value", x)]);
    TUnionConstructor { union_id = w.shape_id; type_name = q "Shape"; tyargs = []; universe = FreeUniverse;
                        case_name = i "Dot"; args = [] };
@@ -527,6 +555,8 @@ let test_constant_expression_of_every_expression _ =
 let suite =
   "Unexecuted checker lines" >::: [
       "is_numeric_literal of every expression" >:: test_numeric_literal;
+      "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
+      "the arithmetic methods do not take a Decimal" >:: test_decimal_is_not_numeric;
       "literal_matches of every expression" >:: test_literal_matches;
       "annotation_types_literal of every expression" >:: test_annotation_types_literal;
       "signed size widths" >:: test_signed_size_widths;

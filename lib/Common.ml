@@ -14,6 +14,12 @@ type arithmetic_operator =
   | Multiply
   | Divide
 
+(** The operators that take two values of one Decimal type and give a value of
+    that type, or stop the program when it does not fit. *)
+type decimal_additive_operator =
+  | AddDecimals
+  | SubtractDecimals
+
 (** The comparison operators. *)
 type comparison_operator =
   | Equal
