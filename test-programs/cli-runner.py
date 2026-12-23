@@ -12,7 +12,10 @@ A test can also have `unset-environment-variables.txt`, the names of the
 environment variables the compiler runs without. `TMPDIR` is the directory, so
 a temporary file the compiler leaves is among the files it left behind. With
 `stderr-is-the-full-device.txt`, the stderr of the compiler is `/dev/full`,
-which it cannot write, and the stderr to compare is empty.
+which it cannot write, and the stderr to compare is empty. The compiler finds
+the programs in the directory `programs-at-the-front-of-path`, such as a `cc`,
+before the others. What the C compiler prints is not compared. With
+`first-line-of-the-c-compiler-stderr-is-compared.txt`, its first line is.
 
 Some tests fix behaviour that an issue calls a bug. Their names end in the issue
 number. The fix for the issue rewrites their `expected.txt`.
@@ -29,7 +32,17 @@ HERE = pathlib.Path(__file__).resolve().parent
 TESTS = HERE / "cli"
 UNSET_VARIABLES = "unset-environment-variables.txt"
 STDERR_IS_THE_FULL_DEVICE = "stderr-is-the-full-device.txt"
-NOT_INPUTS = {"args.txt", "expected.txt", "README.md", UNSET_VARIABLES, STDERR_IS_THE_FULL_DEVICE}
+PROGRAMS_AT_THE_FRONT_OF_PATH = "programs-at-the-front-of-path"
+FIRST_LINE_OF_THE_C_COMPILER_STDERR_IS_COMPARED = "first-line-of-the-c-compiler-stderr-is-compared.txt"
+NOT_INPUTS = {
+    "args.txt",
+    "expected.txt",
+    "README.md",
+    UNSET_VARIABLES,
+    STDERR_IS_THE_FULL_DEVICE,
+    PROGRAMS_AT_THE_FRONT_OF_PATH,
+    FIRST_LINE_OF_THE_C_COMPILER_STDERR_IS_COMPARED,
+}
 
 
 def tests() -> list[pathlib.Path]:
@@ -44,15 +57,18 @@ def arguments(test: pathlib.Path) -> list[str]:
 def environment(test: pathlib.Path) -> dict[str, str]:
     unset = test / UNSET_VARIABLES
     names = unset.read_text().split() if unset.exists() else []
-    return {name: value for name, value in os.environ.items() if name not in names}
+    kept = {name: value for name, value in os.environ.items() if name not in names}
+    programs = test / PROGRAMS_AT_THE_FRONT_OF_PATH
+    return {**kept, "PATH": f"{programs}{os.pathsep}{kept['PATH']}"} if programs.exists() else kept
 
 
-def scrub(text: str, cwd: str) -> str:
+def scrub(text: str, cwd: str, test: pathlib.Path) -> str:
     text = text.replace(cwd, "$CWD")
     # The compiler names its temporary C file at random.
     text = re.sub(r"[^\s'\"`]*/zustral_[0-9a-f]+\.c", "$TMP.c", text)
     # What the C compiler prints depends on the C compiler.
-    return re.sub(r"(Standard error:\n).*", r"\1$CC_STDERR\n", text, flags=re.S)
+    compared = r"[^\n]*\n" if (test / FIRST_LINE_OF_THE_C_COMPILER_STDERR_IS_COMPARED).exists() else ""
+    return re.sub(rf"(Standard error:\n{compared}).*", r"\1$CC_STDERR\n", text, flags=re.S)
 
 
 def run(compiler: str, test: pathlib.Path) -> str:
@@ -67,8 +83,8 @@ def run(compiler: str, test: pathlib.Path) -> str:
         return (
             f"exit: {done.returncode}\n"
             f"files: {' '.join(left)}\n"
-            f"--- stdout\n{scrub(done.stdout.decode(errors='replace'), cwd)}"
-            f"--- stderr\n{scrub((done.stderr or b'').decode(errors='replace'), cwd)}"
+            f"--- stdout\n{scrub(done.stdout.decode(errors='replace'), cwd, test)}"
+            f"--- stderr\n{scrub((done.stderr or b'').decode(errors='replace'), cwd, test)}"
         )
 
 
