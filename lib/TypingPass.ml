@@ -151,16 +151,14 @@ let rec augment_stmt (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: 
   match stmt with
   | ASkip span ->
      (TSkip span, lexenv, supply)
-  | ALet (span, mut, name, ty, body) ->
-     augment_let ctx lexenv supply span mut name ty body
+  | ALet _ | ADestructure _ | ABlock _ ->
+     augment_rest_of_block ctx lexenv supply stmt Fun.id
   | LetTmp (name, value) ->
      augment_let_tmp ctx lexenv supply name value
   | LetLoopBound (name, bound, value) ->
      augment_let_loop_bound ctx lexenv supply name bound value
   | AssignTmp (name, value) ->
      augment_assign_tmp ctx lexenv supply name value
-  | ADestructure (span, mut, bindings, value, body) ->
-     augment_destructure ctx lexenv supply span mut bindings value body
   | AAssign (span, lvalue, rvalue) ->
      augment_assign ctx lexenv supply span lvalue rvalue
   | AAssignVar (span, name, rvalue) ->
@@ -179,14 +177,26 @@ let rec augment_stmt (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: 
      augment_for ctx lexenv supply span name initial final body
   | ABorrow { span; original; rename; declared_reference; region; body; mode; } ->
      augment_borrow ctx lexenv supply span original rename declared_reference region body mode
-  | ABlock (span, f, r) ->
-     augment_block ctx lexenv supply span f r
   | ADiscarding (span, e) ->
      augment_discarding ctx lexenv supply span e
   | AReturn (span, e) ->
      augment_return ctx lexenv supply span e
 
-and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (name: identifier) (ty: qtypespec) (body: astmt): tstmt * lexenv * Supply.t =
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and augment_rest_of_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
+  match stmt with
+  | ALet (span, mut, name, ty, body) ->
+     augment_let ctx lexenv supply span mut name ty body finish
+  | ADestructure (span, mut, bindings, value, body) ->
+     augment_destructure ctx lexenv supply span mut bindings value body finish
+  | ABlock (span, f, r) ->
+     augment_block ctx lexenv supply span f r finish
+  | ASkip _ | AAssign _ | AAssignVar _ | AInitialAssign _ | AIf _ | AWhen _ | ACase _ | AWhile _
+  | AFor _ | ABorrow _ | ADiscarding _ | AReturn _ | LetTmp _ | LetLoopBound _ | AssignTmp _ ->
+     finish (augment_stmt ctx lexenv supply stmt)
+
+and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (name: identifier) (ty: qtypespec) (body: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (_, env, rm, typarams, _, place)) = ctx in
   (let _ = check_var_doesnt_collide_with_decl ctx name in
@@ -195,8 +205,8 @@ and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span)
          (LiftControlPass). The variable has no value before that statement
          has run, so nothing in it can name the variable. *)
       let lexenv = push_var_awaiting_initial_value place lexenv name ty (VarLocal mut) in
-      let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
-      (TLet (span, mut, name, ty, body'), remove_var lexenv name, supply))
+      augment_rest_of_block ctx lexenv supply body (fun (body', lexenv, supply) ->
+          finish (TLet (span, mut, name, ty, body'), remove_var lexenv name, supply)))
 
 and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: identifier) (value: aexpr): tstmt * lexenv * Supply.t =
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
@@ -231,7 +241,7 @@ and augment_assign_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name
   let _ = expect_same_type (env, module_name, place) ty (get_type place value) in
   (TAssignTmp (name, value), lexenv, supply)
 
-and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (bindings: qbinding list) (value: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
+and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (bindings: qbinding list) (value: aexpr) (body: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
   (let _ =
@@ -271,14 +281,14 @@ and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (spa
                   bindings''
               in
               let lexenv = push_vars place lexenv newvars in
-              let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
-              (TDestructure (
-                  span,
-                  mut,
-                  List.map (fun (name, _, ty, rename) -> TypedBinding { name; ty; rename; }) bindings'',
-                  value',
-                  body'
-                ), remove_vars lexenv (List.map (fun (n, _, _) -> n) newvars), supply)
+              augment_rest_of_block ctx lexenv supply body (fun (body', lexenv, supply) ->
+                  finish (TDestructure (
+                      span,
+                      mut,
+                      List.map (fun (name, _, ty, rename) -> TypedBinding { name; ty; rename; }) bindings'',
+                      value',
+                      body'
+                    ), remove_vars lexenv (List.map (fun (n, _, _) -> n) newvars), supply))
             else
               type_error place (DestructureWrongSlots rec_ty)
           else
@@ -521,7 +531,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
        | None ->
           generic_error place (UnknownName { kind = VariableName; name = original })))
 
-and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (f: astmt) (r: astmt): tstmt * lexenv * Supply.t =
+and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (f: astmt) (r: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   (* A block that `LiftControlPass` made has the span of the statement it
      lifted an expression out of, and the statement that computes the
      expression has none of its own. *)
@@ -532,11 +542,11 @@ and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
        only known inside the borrows around `r`. *)
     let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
     let (a, lexenv, supply) = augment_stmt ctx lexenv supply f in
-    (TBlock (span, a, b), lexenv, supply)
+    finish (TBlock (span, a, b), lexenv, supply)
   else
     let (a, lexenv, supply) = augment_stmt ctx lexenv supply f in
-    let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
-    (TBlock (span, a, b), lexenv, supply)
+    augment_rest_of_block ctx lexenv supply r (fun (b, lexenv, supply) ->
+        finish (TBlock (span, a, b), lexenv, supply))
 
 and augment_discarding (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (e: aexpr): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in

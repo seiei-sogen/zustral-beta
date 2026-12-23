@@ -116,7 +116,7 @@ lib/TypeSystem.ml	109	0	0	0	0	0	0	0	0	0	0
 lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
-lib/TypingPass.ml	825	36	0	0	0	1	0	0	0	0	0
+lib/TypingPass.ml	835	36	0	0	0	1	0	0	0	0	0
 lib/Util.ml	98	0	0	0	0	1	0	0	0	0	0
 lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
 lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0
