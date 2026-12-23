@@ -1,0 +1,54 @@
+import Zustral.Decimal (
+    RoundingMode,
+    NearestEven,
+    NearestAwayFromZero,
+    NearestTowardZero,
+    AwayFromZero,
+    TowardZero,
+    TowardGreater,
+    TowardLesser
+);
+
+module body Test is
+    record Rule: Free is
+        mode: RoundingMode;
+    end;
+
+    function printName(mode: RoundingMode): Unit is
+        case mode of
+            when NearestEven do
+                printLn("nearest, even");
+            when NearestAwayFromZero do
+                printLn("nearest, away from zero");
+            when NearestTowardZero do
+                printLn("nearest, toward zero");
+            when AwayFromZero do
+                printLn("away from zero");
+            when TowardZero do
+                printLn("toward zero");
+            when TowardGreater do
+                printLn("toward greater");
+            when TowardLesser do
+                printLn("toward lesser");
+        end case;
+        return nil;
+    end;
+
+    function ruleOfTheBank(): Rule is
+        return Rule(mode => NearestEven());
+    end;
+
+    function main(): ExitCode is
+        let mode: RoundingMode := NearestEven();
+        printName(mode);
+        printName(NearestAwayFromZero());
+        printName(NearestTowardZero());
+        printName(AwayFromZero());
+        printName(TowardZero());
+        printName(TowardGreater());
+        printName(TowardLesser());
+        let rule: Rule := ruleOfTheBank();
+        printName(rule.mode);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,8 @@
+nearest, even
+nearest, away from zero
+nearest, toward zero
+away from zero
+toward zero
+toward greater
+toward lesser
+nearest, even
