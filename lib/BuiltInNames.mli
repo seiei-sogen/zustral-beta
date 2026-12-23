@@ -102,5 +102,5 @@ val external_name_argument : string
 (* Names the compiler makes up *)
 
 (** A function pointer type has no parameter names. The type checker gives
-    every parameter this one. *)
+    every parameter this one, followed by its position. *)
 val fake_parameter_name : string
