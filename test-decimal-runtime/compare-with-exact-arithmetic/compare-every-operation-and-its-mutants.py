@@ -45,7 +45,8 @@ def compare(operation: str, cases: list, directory: pathlib.Path, flags: list) -
     """The signal that stopped the test program ("" if none), and the lines that differ from the expected result."""
     program = directory / "test-program"
     source = HERE / "operations" / f"{operation}.c"
-    subprocess.run([CC, *SANITIZER, *flags, "-I", LIB, "-I", HERE, "-o", program, source], check=True)
+    # -lm: glibc keeps fesetround, which floating-point-rounding-setting.h calls, in libm.
+    subprocess.run([CC, *SANITIZER, *flags, "-I", LIB, "-I", HERE, "-o", program, source, "-lm"], check=True)
     lines = [" ".join(map(str, arguments)) for arguments, _ in cases]
     run = subprocess.run([program], input="\n".join([str(len(cases)), *lines]), stdout=subprocess.PIPE, text=True)
     if run.returncode < 0:
