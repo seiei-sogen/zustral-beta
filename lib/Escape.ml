@@ -52,6 +52,9 @@ and consume_whitespace place lst =
   | ('\\' :: rest) -> escape_list place rest
   | _ -> generic_error place BadWhitespaceEscape
 
+let escaped_string_of_value (value: string): escaped_string =
+  EscapedString value
+
 let escaped_to_string (EscapedString s) =
   s
 

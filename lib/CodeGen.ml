@@ -218,6 +218,11 @@ let union_tag_value_name (id: mono_id) (case_name: identifier): CIdent.t =
 let union_tag_value (id: union_mono_id) (case_name: identifier): c_expr =
   CVar (union_tag_value_name (mono_id_of_union id) case_name)
 
+(* Where a trap message says the operation is: the file as the compiler was given
+   it, and the line the span starts on. *)
+let gen_position (Span.Span { filename; startp = Span.Position { line; _ }; _ }): c_expr =
+  CString (escaped_string_of_value (filename ^ ":" ^ (string_of_int line)))
+
 let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   let g = gen_exp mn in
   match e with
@@ -269,7 +274,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CDisjunction (g lhs, g rhs)
   | MNegation e ->
      CNegation (g e)
-  | MArithmeticNegation (_, e, negated) ->
+  | MArithmeticNegation (span, e, negated) ->
      (* The prelude's functions, which stop the program on the least value of a
         signed integer type. *)
      let prelude_function: string =
@@ -281,7 +286,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
        | NegatableType.NegatableFloat32 -> "au_negate_float32"
        | NegatableType.NegatableFloat64 -> "au_negate_float64"
      in
-     CFuncall (CIdent.generated prelude_function, [g e])
+     CFuncall (CIdent.generated prelude_function, [g e; gen_position span])
   | MIfExpression (c, t, f) ->
      CIfExpression (g c, g t, g f)
   | MRecordConstructor (ty, values) ->
@@ -304,20 +309,20 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   | MPointerSlotAccessor (expr, slot, _) ->
      let expr = g expr in
      CAddressOf (CPointerStructAccessor (CDeref expr, gen_ident slot))
-  | MArrayIndex (_, expr, idx, elem_ty, _, _) ->
+  | MArrayIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
-  | MSpanIndex (_, expr, idx, elem_ty, _, _) ->
+  | MSpanIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
 
