@@ -13,8 +13,14 @@ count	          parse_error
 count	    linearity_error(ConsumedTwice name)
 count	      raise
 count	  raise(Zustral_error e)
+count	  | Error error -> raise_error place error
+count	     declaration_error place (RegionUsedAsType (original_name name))
+count	                    entrypoint_error place (WrongReturnType rt))
+count	       generic_error place (TypeWrongArity {
 skip	exception Zustral_error of zustral_error
 skip	let render_error_to_plain (error: zustral_error): string =
 skip	  let type_errors = List.map check_declaration decls in
 skip	(* This can still raise. gen_foreign_type makes the C type of the pointee of a
 skip	  Error (Internal "the table has no such name")
+skip	  austral_raise (Austral_error e)
+skip	    my_type_error place e

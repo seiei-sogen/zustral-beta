@@ -190,7 +190,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 - どちらかに、結果の型を位置から取る演算があれば、コンパイルエラーになる。
 - 両辺ともリテラルかリテラルだけの式なら、Decimal の演算ではない。今までどおり、整数か `Float64` の演算である。`if 1 < 2` や `printLn(1 + 2)` は、今までと同じ意味である。
 
-型が届かなかった `if` 式の枝も、同じである。枝のリテラルは、今までどおりの型になる。`printLn(if c then a else 0)` は、`a` が Decimal なら、枝の型が合わずにコンパイルエラーになる。`0 : Decimal[7, 2]` と型注釈を付ける。
+3.2節の「どちらでもない位置」にある `if` 式の枝も、同じである。枝のリテラルは、今までどおりの型になる。`printLn(if c then a else 0)` は、`a` が Decimal なら、枝の型が合わずにコンパイルエラーになる。`0 : Decimal[7, 2]` と型注釈を付ける。`divide` や `round` の引数に直接書いた `if` 式は、この位置ではない。枝の整数のリテラルは `Decimal[値の桁数, 0]` になる（3.2節）。
 
 届いた型は、次のものを通らない。ここに結果の型を位置から取る演算を書くときは、型注釈を付ける。
 
@@ -277,6 +277,8 @@ let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());     -- 円�
 let per_person: Decimal[11, 0] := divide(subtotal, 3, TowardZero());
 let total: Decimal[20, 0] := widen(subtotal) + widen(tax);
 ```
+
+`gross` は、積の型を見せるための例である。ふだんは、積を束縛せずに、次の演算へ直接渡す（16節）。
 
 （issue #6、#12、#15、#17）
 
@@ -635,21 +637,25 @@ constant TAX_RATE: Decimal[3, 2] := 0.10;
 constant PENALTY_RATE: Decimal[3, 3] := 1.5;   -- コンパイルエラー
 ```
 
-**積は、宣言した型で受ける。** 積の型は、掛けた2つの型から決まる。そのまま束縛すると、元の型を変えたときに、積の型も書き直すことになる。`round`、`exact`、`widen`、`divide` に直接渡せば、積の型を書かずに済む。
+**積は、束縛せずに、次の演算へ直接渡す。** 積の型は、掛けた2つの型から決まる。そのまま束縛すると、元の型を変えたときに、積の型も書き直すことになる。`round`、`exact`、`widen`、`divide` に直接渡せば、積の型を書かずに済む。
 
 ```zustral
+-- subtotal: Decimal[19, 0]
+-- constant TAX_RATE: Decimal[3, 2] := 0.10;
 let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());
 ```
 
 **広く計算して、格納するところで検査する。** 途中は正確な積と広い型で持ち、最後に1回だけ丸める。不正なデータで止めたくないバッチでは、最後を `checkedRound` にして、`None` のレコードをよける。
 
 ```zustral
+-- balance: Decimal[11, 0]、rate: Decimal[5, 4]
 let stored: Option[Decimal[11, 0]] := checkedRound(balance * rate, TowardZero());
 ```
 
 **等分は、割ってから残りを寄せる。** 100 円を3人で分けると、33 円、33 円、34 円になる。
 
 ```zustral
+-- total: Decimal[11, 0]
 let share: Decimal[11, 0] := divide(total, 3, TowardZero());
 let last: Decimal[11, 0] := (total - share) - share;
 ```
@@ -657,6 +663,7 @@ let last: Decimal[11, 0] := (total - share) - share;
 **日数や数量は、Decimal にしてから掛ける。** 割るのは最後に1回である。
 
 ```zustral
+-- days: Int32、balance: Decimal[11, 0]、rate: Decimal[5, 4]
 let day_count: Decimal[3, 0] := exact(days);
 let interest: Decimal[11, 0] := divide((balance * day_count) * rate, 365, TowardZero());
 ```
