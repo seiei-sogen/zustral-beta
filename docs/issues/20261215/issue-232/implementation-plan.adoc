@@ -29,7 +29,7 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 
 == 現状
 
-この節は、直す前の状態を書いている。木は、このブランチの base の `d19e4bc1` と同じである。
+この節は、直す前の状態を書いている。計画は `d19e4bc1` に対して書いた。実装の base は `07d6b1d9` である。`d19e4bc1` との差に、`standard/`、スイート、`examples/`、生成スクリプト、`lib/ImportResolution.ml` は入っていない。だから、この節の引用と観察は、`07d6b1d9` でも変わらない。
 
 === 原因
 
@@ -198,7 +198,7 @@ macOS の CI（`.github/workflows/build-macos.yml`）は、標準ライブラリ
 
 === PR と依存
 
-PR は1つで、`Closes #232` を付ける。master の `d19e4bc1` の上に積む。依存する PR はない。
+PR は1つで、`Closes #232` を付ける。master の `07d6b1d9` の上に積む。依存する PR はない。
 
 === CI の 14 個の検査への影響
 
@@ -256,14 +256,14 @@ base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）は、14 個
 * [ ] 検査。`git diff --stat` で、この単位で変わったのが、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけである。
 * [ ] 検査。`make -C standard clean && make -C standard` と `./standard/test_bin` が、終了コード 0 で終わる。
 * [ ] 検査。生成スクリプトを写しに実行して、木の6つのファイルと同じである（観察 1 の形。記録のスクリプトの 1 節が行う）。
-* [ ] 検査。`git grep -n 'function equal' standard/` が、何も出さない。
+* [ ] 検査。`git grep -n 'function equal(' standard/` が、何も出さない。直す前は、`standard/src/Order.zui` と `standard/src/Order.zum` の2行を出す。
 
 === 単位 3: 観察を記録し直し、検査を通す
 
 * [ ] 記録のスクリプトの「直した後」を、HEAD の木で取り直す。スクリプトは、HEAD の `Standard.Order` が関数 `equal` を宣言していなければ、パッチを当てずに HEAD の木を使う。コミットした後の、変更のない木で、`nix-shell --command 'docs/issues/20261215/issue-232/observations/record-the-observations-before-and-after-the-rename.sh'` を実行する。終了コード 0 で、記録を `observations/recorded-observations.txt` に置く。
 * [ ] 検査。観察の表の1行をわざと変えると、表を確かめるスクリプトが、その行を `NG` と出して、終了コード 1 で終わる。変えた所は戻す。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
-* [ ] 検査。`tools/refactoring/check.sh d19e4bc1 --quick` で、違うプログラムがない。
+* [ ] 検査。`tools/refactoring/check.sh 07d6b1d --quick` で、違うプログラムがない。
 
 == 別の issue にするもの
 
@@ -297,7 +297,7 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 == 範囲外
 
 * 観察 4 のほかの名前の重なり。別の issue にする。
-* 型クラスの上位の制約（`TotalOrder` が `Equality` を要求する形）。言語の機能で、いまの Zustral にはない。
+* 型クラスの上位の制約（`TotalOrder` が `Equality` を要求する形）。`typeclass TotalOrder(T: Type(Equality))` の形は、いまも書ける。制約は、メソッドの呼び出しで検査される。ないのは、インスタンスの宣言の時の検査と、`TotalOrder` だけを制約にした汎用の関数で `Equality` のメソッドを呼べることである。この2つは言語の機能で、名前の重なりとは別の話である。
 * Decimal の `Equality` と `TotalOrder` のインスタンス。`docs/decimal.md` が、issue #61 と一緒に決めると書いている。
 * 上流の Austral への報告。
 * `docs/refactoring-plan.md` の、利用者の型で `Standard.Order` を使う形が止まる、という記述。その時点の記録であり、issue #128 がその後に直した（観察 2 の `P04`）。この PR では直さない。
@@ -313,7 +313,16 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 
 === レビュー
 
-（後で埋める）
+敵対的な検証の3つの席の報告は、`reports-of-the-seats-that-attacked-the-plan.json` にある。指摘は、重なりを除くと3つである。2026-12-23 に、`07d6b1d9` の写しに試作のパッチを当てて、1つずつ実行し直した。どれも、報告のとおりだった。
+
+単位 2 の検査の式が、直した後も2行を出す（席 1、2、3）。::
+`git grep -n 'function equal' standard/` は、`standard/test/Equality.zui` と `Equality.zum` の `equalityTestSuite` に当たった。`'function equal('` にすると、直す前は2行、直した後は0行だった。式を直した。
+
+`equal` を残したまま `compareReturnsEqual` を足した実装でも、CI が通る（席 2）。::
+その形の標準ライブラリは、ビルドとテストが通り、`P01` は `Colliding imports` で止まったままだった。テストは足さない。`Standard.Order` に `equal` を戻すのは、生成スクリプトと interface を、意図して書き換えたときだけである。偶然には起きない。取り込めないことを確かめるスイートのテストは、消えた名前を1つ見張るだけで、ほかの名前の重なりを防がない。重なりの全体を見張る検査は、別の issue の下書きの D にある。
+
+「型クラスの上位の制約は、いまの Zustral にはない」は、事実と違う（席 3）。::
+型クラスの引数に制約を書いた5本のプログラムを作って試した。宣言だけなら通る。制約を満たさないインスタンスも、メソッドを呼ばなければ通る。呼ぶと ``the type `Int32` does not implement the typeclass `Same``` で止まる。下位の制約だけを持つ汎用の関数で上位のメソッドを呼ぶ形も、止まる。2つの制約を並べて書けば通る。「範囲外」の文を、この結果に合わせて直した。
 
 === 実行の記録
 
