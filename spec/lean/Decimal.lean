@@ -476,17 +476,26 @@ def literalPrecision (coeff S : Nat) : Nat := max (max (numDigits coeff) S) 1
 #guard literalPrecision 0 2 = 2      -- `0.00`   : Decimal[2, 2]
 #guard literalPrecision 10825 4 = 5  -- `1 + 0.0825` : Decimal[5, 4]（3.3節）
 
+/-- 桁数が `P` 以下であることと、精度 `P` の範囲にあることは同じである。 -/
+theorem numDigits_le_iff_inRange (n P : Nat) (hP : 1 ≤ P) :
+    numDigits n ≤ P ↔ InRange P (n : Int) :=
+  Nat.length_toDigits_le_iff (by decide) hP
+
 /-- リテラルの値は、その型で表せる。38 以下かどうかは別に検査する。 -/
 theorem literalPrecision_sound (coeff S : Nat) :
     let P := literalPrecision coeff S
     1 ≤ P ∧ S ≤ P ∧ InRange P (coeff : Int) := by
-  sorry
+  simp only [literalPrecision]
+  exact ⟨by omega, by omega,
+    (numDigits_le_iff_inRange _ _ (by omega)).1 (by omega)⟩
 
 /-- その値をスケール `S` で表せる精度のうち、最小である。 -/
 theorem literalPrecision_minimal (coeff S P : Nat)
     (hP : 1 ≤ P) (hS : S ≤ P) (hc : InRange P (coeff : Int)) :
     literalPrecision coeff S ≤ P := by
-  sorry
+  have := (numDigits_le_iff_inRange coeff P hP).2 hc
+  unfold literalPrecision
+  omega
 
 /-! ## 定理6：係数は符号付き128ビット整数に入る（2節） -/
 
