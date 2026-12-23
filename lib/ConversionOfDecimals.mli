@@ -34,6 +34,7 @@ val conversion_at_place : decimal_conversion -> ty option -> conversion_at_place
     takes one.
 
     A type of the operand that the conversion does not take, a type it is not
-    widened to (section 9.2), and an [exact] or a [round] without a Decimal on
-    either side are type errors at the place, which name the operation. *)
+    widened to (section 9.2), and a [widen], an [exact] or a [round] without a
+    Decimal on either side are type errors at the place, which name the
+    operation. *)
 val convert : Error.place -> Span.span -> identifier -> (string -> texpr list -> texpr) -> conversion_at_place -> operand:texpr -> mode:texpr list -> texpr
