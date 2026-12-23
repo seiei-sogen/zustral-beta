@@ -1,0 +1,31 @@
+module body Test is
+    record Handle: Linear is
+        number: Int32;
+    end;
+
+    union Resource: Linear is
+        case Open is
+            handle: Handle;
+    end;
+
+    generic [R: Region]
+    function printNumber(number: &[Int32, R]): Unit is
+        printLn(!number);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let resource: Resource := Open(handle => Handle(number => 5));
+        borrow reference: &[Resource, R] := &resource do
+            case reference of
+                when Open(handle: &[Handle, R]) do
+                    printNumber(&(handle->number));
+            end case;
+        end borrow;
+        case resource of
+            when Open(handle: Handle) do
+                let { number: Int32 } := handle;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.
