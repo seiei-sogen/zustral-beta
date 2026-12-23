@@ -1,0 +1,1 @@
+Test that `checkedExact` and `checkedRound` evaluate each operand once, in the order they are written, when they give a value (docs/decimal.md, section 5.4). The suite `026-decimal-conversions` (052) tests the calls that give `None`.
