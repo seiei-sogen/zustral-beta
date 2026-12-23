@@ -83,9 +83,7 @@ Overflow in trappingAdd (Int8)
 . `001-operator-on-its-own-line-of-a-sum`: 3行に分けた合計の、最後の `+` の行。
 . `002-outer-operation-after-a-call-that-also-computes`: 外側の `*` の行（案 b が間違う形）。
 . `003-method-called-by-name-in-generic-function`: `+trappingAdd(a, b)+` の行。
-. `004-operation-inside-an-instance-of-the-program`: 利用者の `TrappingArithmetic` の中の行。汎用のインスタンスは `010`。
-. `005-modular-divide`、`006-remainder`、`007-negation-in-generic-function`、`008-condition-of-while`。
-. `009-operation-in-an-imported-module`: 取り込んだモジュールのファイルが出る（`cli.txt` を使う）。
+. `004-operation-inside-an-instance-of-the-program`: 利用者の `TrappingArithmetic` の中の行。汎用のインスタンスは `010`。`005-modular-divide`、`006-remainder`、`007-negation-in-generic-function`、`008-condition-of-while`。`009-operation-in-an-imported-module`: 取り込んだモジュールのファイルが出る（`cli.txt` を使う）。
 * `test/CompilerTest.ml` に、`body_filename` が `+we"i\rd.zum+` のとき、C に `"we\"i\\rd.zum:4"` が出るテストを足す。
 
 === 単位 2. 位置を C の生成まで運ぶ（生成する C は変わらない）
@@ -109,8 +107,7 @@ Overflow in trappingAdd (Int8)
 === 単位 5. 文書と記録
 
 * `docs/decimal.md` の 8.1 節（形と例に ` at ファイル:行` を足し、「issue #58 で扱う」の行を消す）。`docs/walkthrough.md` の「C の生成」（どの節が位置を持ち、どこで文字列になるか）。`docs/plan.md` の E5。`README.md` の実行の記録。上流のマニュアルの写しは、このリポジトリにない。
-* `measure.sh --record` は、値が動く単位ごとに、そのコミットで行う。
-* `tools/refactoring/run-every-ci-check-locally.sh` を通す。土台との比較では、どのプログラムの C も変わるので、エラーと終了コードを見る。
+* `measure.sh --record` は、値が動く単位ごとに、そのコミットで行う。最後に `tools/refactoring/run-every-ci-check-locally.sh` を通す。土台との比較では、どのプログラムの C も変わるので、エラーと終了コードを見る。
 
 == Decimal の止まる形の入口
 
@@ -130,18 +127,22 @@ Overflow in trappingAdd (Int8)
 | 単位 1 のテスト | スイートの 19 本と、単体テスト1本が、位置がないことで落ちた。単位 4 の後に、全部通った
 | 単位 2 だけのコンパイラと土台の比較 | スイートの 1594 本で、C、エラー、終了コードが全部一致した
 | 別の形のプログラム | 別名で取り込んだ `rem`、名前付きの引数、`for` の中の `if` 式、名前に `"`、`\`、`%`、`??`、日本語のあるファイルで、gcc 13.3 と clang 18 の `-O2` が、正しい行を出した
-| 土台との比較（`equivalence.py`） | コンパイルの 3277 の結果で、コンパイラの終了コード、stdout、エラーが違うのは、足したテスト 031 の 097 と、C のエラーの行番号が動いた `cli/031` だけである。C は、どのプログラムでも変わる
-| CI と同じ検査（`run-every-ci-check-locally.sh`） | スイート 1599 本、コマンドライン 66 本、例、標準ライブラリを含めて通る。`coverage.sh --unexecuted --check` だけが落ちる。残る 56 行は、どれも土台にある行で、多くは #74 の `Decimal _` の枝である。足したコードの3行は、直して消えた
+| 土台との比較 | スイートの 1603 本で、エラーと終了コードが違うのは、足したテスト 031 の 097 だけである。コマンドラインでは、C のエラーの行番号が動いた `cli/031` だけである。C は、どのプログラムでも変わる
+| master との比較（`check.sh 07d6b1d --quick`） | 3285 の結果のうち 426 が違う。352 は C だけの差である。残る 74 は、097（2件）と `cli/031` のほか、どれも土台のほかの作業による（#74 が 58 件、#260 が 8 件、#250 が 4 件、#73 が 1 件）
+| CI と同じ検査（`run-every-ci-check-locally.sh`） | レビューの後に、スイート 1603 本、コマンドライン 66 本、例、標準ライブラリを含めて通る。`coverage.sh --unexecuted --check` だけが落ちる。残る 56 行は、どれも土台にある行で、多くは #74 の `Decimal _` の枝である
 |===
 
-* 単位 1 から 5 の後に、`issues-to-file/` の2件を、テスト、直し、の順に直した。
 * 試作から変えたこと。前置きの型の別名 `au_source_position_t` を置かず、C の型は `const char*` をそのまま書く。Decimal の入口の形と揃う。
-* `modularDivide`。`Int32` と `Int64` の最小値を -1 で割るときは、割らずに最小値を返す。`-fwrapv` のない C でも、gcc と clang の `-O0` と `-O2` で最小値が出て、未定義の動作の検査は何も報告しない。
-* インスタンスを2回定義する誤り。原因は `lib/CombiningPass.ml` の `parse_def` が、2つ目も「もう処理した」として捨てることだった。直したコンパイラは、`Pervasive.zum` の2つ目の `Remainder(Nat8)` を断ったので、消した。見出しのほかは、残る `Remainder(Int8)` と同じだった。標準ライブラリ、`examples/`、スイートには、同じ誤りはなかった（上の比較で、新しく断られたのは 097 だけ）。
+* `issues-to-file/` の1件目、`modularDivide`。`Int32` と `Int64` の最小値を -1 で割るときは、割らずに最小値を返す。`-fwrapv` のない C でも、gcc と clang の `-O0` と `-O2` で最小値が出て、未定義の動作の検査は何も報告しない。
+* 2件目、インスタンスを2回定義する誤り。原因は `lib/CombiningPass.ml` の `parse_def` が、2つ目も「もう処理した」として捨てることだった。直したコンパイラは、`Pervasive.zum` の2つ目の `Remainder(Nat8)` を断ったので、消した。見出しのほかは、残る `Remainder(Int8)` と同じだった。標準ライブラリ、`examples/`、スイートには、同じ誤りはなかった（上の比較で、新しく断られたのは 097 だけ）。
 
 == レビュー
 
-計画は、調整役が読んで認めた。実装の独立したレビューは、まだない。
+計画は、調整役が読んで認めた。実装は、書いた人と別の役が、壊す側で見た。
+
+* 見たこと。演算と添字を、式、文、経路のいろいろな場所に置いた 58 本のプログラム、17 通りのファイルの名前、`modularDivide` の 9 つの型の境界の値の 1120 組、インスタンスの重なりの 19 通り、スイートの全件のエラー、位置を1か所ずつ落とす変異。間違った行、壊れた C、動いたエラー、新しく断られる正しいプログラムは、なかった。
+* 直したこと。値を捨てる `@embed` に、clang がフラグなしで出す警告が、どのプログラムでも 3 件から 72 件に増えていた。捨てる文を `(void) …;` と書いて、0 件にした。止まらない浮動小数点数の加算、減算、乗算に渡していた位置を、なくした。
+* 足したテスト。`045` の 011 から 014。`-`、`/`、要素への参照の添字、代入の左辺の添字は、位置を落としても、どのテストも落ちなかった。
 
 == 確かめていないこと
 
