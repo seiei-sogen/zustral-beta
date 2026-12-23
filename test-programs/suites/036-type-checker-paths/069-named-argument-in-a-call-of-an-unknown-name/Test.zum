@@ -1,0 +1,10 @@
+module body Test is
+    function amountWithTax(amount: Int64): Int64 is
+        return amount;
+    end;
+
+    function main(): ExitCode is
+        printLn(amountWithTaxes(amount => 5));
+        return ExitSuccess();
+    end;
+end module body.
