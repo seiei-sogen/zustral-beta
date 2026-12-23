@@ -852,7 +852,7 @@ let render (error: t): err_text =
      ]
      @ (match ty with
         | SingleFloat ->
-           [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text "."]
+           [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text ", which gives an "; Code "Option[Float64]"; Text "."]
         | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
         | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
            [])
