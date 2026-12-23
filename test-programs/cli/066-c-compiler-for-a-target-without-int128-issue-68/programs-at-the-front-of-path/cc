@@ -1,0 +1,3 @@
+#!/bin/sh
+# A 32-bit target has no __int128.
+exec gcc -m32 "$@"

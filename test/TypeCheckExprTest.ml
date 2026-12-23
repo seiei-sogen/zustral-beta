@@ -65,7 +65,7 @@ let ctx: TypeCheckExpr.expr_ctx =
 
 let three_hundred: NumberLiteral.int_literal = NumberLiteral.of_decimal "300"
 
-let call_make: aexpr = FunctionCall (named "make", Positional [])
+let call_make: aexpr = FunctionCall (Span.empty_span, named "make", Positional [])
 
 (* The error the function stops with. *)
 let error_of (f: unit -> texpr): error option =
@@ -95,7 +95,7 @@ let test_variable _ =
     (error_of (fun () -> TypeCheckExpr.check ctx x Boolean))
 
 let test_function_pointer_call _ =
-  let call: aexpr = FunctionCall (named "isZero", Positional [Variable (named "x")]) in
+  let call: aexpr = FunctionCall (Span.empty_span, named "isZero", Positional [Variable (named "x")]) in
   let expected: texpr = TFptrCall (make_ident "isZero", [int32], [TImplicitCast (TLocalVar (make_ident "x", int32), int32)], Boolean) in
   assert_equal expected (TypeCheckExpr.infer ctx call);
   assert_equal expected (TypeCheckExpr.check ctx call Boolean)

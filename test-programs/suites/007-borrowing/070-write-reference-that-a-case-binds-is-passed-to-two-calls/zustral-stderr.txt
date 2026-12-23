@@ -1,0 +1,21 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "value" },
+    { "type": "text", "content": " has already been consumed." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/070-write-reference-that-a-case-binds-is-passed-to-two-calls/Test.zum",
+    "startp": { "line": 23, "column": 20 },
+    "end": { "line": 23, "column": 32 }
+  },
+  "context": [
+    [ 21, "                when Value(value: &![Rec, R]) do" ],
+    [ 22, "                    setX(value);" ],
+    [ 23, "                    setX(value);" ],
+    [ 24, "            end case;" ],
+    [ 25, "        end borrow;" ]
+  ]
+}

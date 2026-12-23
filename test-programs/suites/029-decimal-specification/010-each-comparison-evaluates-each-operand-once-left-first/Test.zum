@@ -1,0 +1,22 @@
+module body Test is
+    function show(name: Span[Nat8, Static], x: Decimal[5, 2]): Decimal[5, 2] is
+        printLn(name);
+        return x;
+    end;
+
+    function main(): ExitCode is
+        printLn(show("left", 1) = show("right", 1));
+        printLn(show("left", 1) = show("right", 2));
+        printLn(show("left", 1) /= show("right", 1));
+        printLn(show("left", 1) /= show("right", 2));
+        printLn(show("left", 1) < show("right", 1));
+        printLn(show("left", 1) < show("right", 2));
+        printLn(show("left", 1) <= show("right", 1));
+        printLn(show("left", 1) <= show("right", 2));
+        printLn(show("left", 1) > show("right", 1));
+        printLn(show("left", 1) > show("right", 2));
+        printLn(show("left", 1) >= show("right", 1));
+        printLn(show("left", 1) >= show("right", 2));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,32 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    record Line: Free is
+        amount: Decimal[9, 2];
+        count: Int64;
+    end;
+
+    generic [T: Free]
+    function printShare(tag: T, total: Decimal[9, 2], count: Int32): T is
+        let share: Decimal[9, 4] := divide(total, count, TowardZero());
+        printLn(share);
+        return tag;
+    end;
+
+    generic [R: Region]
+    function priceOfOne(line: &[Line, R]): Decimal[9, 3] is
+        return divide(!(&(line->amount)), !(&(line->count)), TowardZero());
+    end;
+
+    function main(): ExitCode is
+        let tag: Int32 := printShare(1, 100.00, 3);
+        let other: Bool := printShare(true, 100.00, 7);
+        printLn(tag);
+        printLn(other);
+        let line: Line := Line(amount => 100.00, count => 9);
+        printLn(priceOfOne(&line));
+        let from_slots: Decimal[9, 1] := divide(line.amount, line.count, TowardZero());
+        printLn(from_slots);
+        return ExitSuccess();
+    end;
+end module body.

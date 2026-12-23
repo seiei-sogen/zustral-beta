@@ -1,0 +1,14 @@
+module body Test is
+    function f(x: Decimal[7, 2]): Unit is
+        return nil;
+    end;
+
+    function g(x: Decimal[7, 3]): Unit is
+        f(x);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

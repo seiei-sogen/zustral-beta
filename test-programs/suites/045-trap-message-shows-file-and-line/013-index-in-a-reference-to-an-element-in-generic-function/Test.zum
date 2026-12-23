@@ -1,0 +1,13 @@
+module body Test is
+    generic [T: Free]
+    function elementAt(elements: Span[T, Static], index: Index): T is
+        let element: &[T, Static] :=
+            &(elements[index]);
+        return !element;
+    end;
+
+    function main(): ExitCode is
+        printLn(elementAt("abc", 3));
+        return ExitSuccess();
+    end;
+end module body.

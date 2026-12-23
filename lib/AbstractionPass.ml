@@ -51,7 +51,7 @@ let rec abs_stmt (place: place) im stmt =
   | CBorrow { span; original; rename; declared_reference = (declared_mode, declared_referent); region; body; mode } ->
      ABorrow { span; original = qualify_identifier im original; rename; declared_reference = (declared_mode, qualify_typespec im declared_referent); region; body=abs_stmt place im body; mode }
   | CBlock (_, l) ->
-     let_reshape place im l
+     let_reshape place im l Fun.id
   | CDiscarding (span, e) ->
      ADiscarding (span, abs_expr place im e)
   | CReturn (span, e) ->
@@ -65,13 +65,13 @@ and abs_expr place im expr =
   | CFloatConstant (_, f) -> FloatConstant f
   | CStringConstant (span, s) -> StringConstant (escape_string (place_inside place span) s)
   | CVariable (_, i) -> Variable (qualify_identifier im i)
-  | CFuncall (_, name, args) ->
-     FunctionCall (qualify_identifier im name, abs_arglist place im args)
-  | CArith (span, op, lhs, rhs) ->
-     let e: aexpr = ArithmeticExpression (op, abs_expr place im lhs, abs_expr place im rhs) in
+  | CFuncall (span, name, args) ->
+     FunctionCall (span, qualify_identifier im name, abs_arglist place im args)
+  | CArith (span, operator_span, op, lhs, rhs) ->
+     let e: aexpr = ArithmeticExpression (operator_span, op, abs_expr place im lhs, abs_expr place im rhs) in
      LiteralTyping.fold_integer_arithmetic (place_inside place span) e
-  | CArithmeticNegation (_, operand) ->
-     LiteralTyping.negation_of_operand (abs_expr place im operand)
+  | CArithmeticNegation (span, operand) ->
+     LiteralTyping.negation_of_operand span (abs_expr place im operand)
   | CComparison (_, op, lhs, rhs) ->
      Comparison (op, abs_expr place im lhs, abs_expr place im rhs)
   | CConjunction (_, lhs, rhs) ->
@@ -82,10 +82,10 @@ and abs_expr place im expr =
      Negation (abs_expr place im e)
   | CIfExpression (_, c, t, f) ->
      IfExpression (abs_expr place im c, abs_expr place im t, abs_expr place im f)
-  | CPath (_, head, es) ->
-     Path (qualify_identifier im head, List.map (abs_path_elem place im) es)
-  | CRefPath (_, head, es) ->
-     RefPath (qualify_identifier im head, List.map (abs_path_elem place im) es)
+  | CPath (span, head, es) ->
+     Path (qualify_identifier im head, List.map (abs_path_elem place im span) es)
+  | CRefPath (span, head, es) ->
+     RefPath (qualify_identifier im head, List.map (abs_path_elem place im span) es)
   | CEmbed (span, ty, expr, args) ->
      (match importing_module_kind im with
       | Common.UnsafeModule ->
@@ -115,37 +115,38 @@ and abs_arglist place im args =
   | ConcreteNamedArgs l ->
      Named (List.map (fun (n, v) -> (n, abs_expr place im v)) l)
 
-and abs_lvalue place im (ConcreteLvalue (_, head, es)) =
-  LValue (qualify_identifier im head, List.map (abs_path_elem place im) es)
+and abs_lvalue place im (ConcreteLvalue (span, head, es)) =
+  LValue (qualify_identifier im head, List.map (abs_path_elem place im span) es)
 
-and abs_path_elem place im elem =
+and abs_path_elem place im path_span elem =
   match elem with
   | CSlotAccessor i ->
      SlotAccessor i
   | CPointerSlotAccessor i ->
      PointerSlotAccessor i
   | CArrayIndex ie ->
-     ArrayIndex (abs_expr place im ie)
+     ArrayIndex (path_span, abs_expr place im ie)
 
 (* Given a list of statements, find the first let statement, if any, and put the
    remainder of the list under its body. Then call let_reshape on that
-   remainder. *)
-and let_reshape (place: place) (im: import_map) (l: concrete_block_elem list): astmt =
+   remainder. `finish` completes the statements before this list: see the rest
+   of a block in Stages. *)
+and let_reshape (place: place) (im: import_map) (l: concrete_block_elem list) (finish: astmt -> astmt): astmt =
   match l with
   | first::rest ->
      (match first with
       | CLet (span, mut, n, t, v) ->
-         ALet (span, mut, n, qualify_typespec im t, qualify_identifier im n, abs_expr place im v, let_reshape place im rest)
+         let_reshape place im rest (fun rest ->
+             finish (ALet (span, mut, n, qualify_typespec im t, qualify_identifier im n, abs_expr place im v, rest)))
       | CDestructure (span, mut, bs, e) ->
          let bs' = List.map (fun (ConcreteBinding {name; ty; rename; }) -> QBinding { name; ty = qualify_typespec im ty; rename; }) bs
          and e' = abs_expr place im e
-         and b = let_reshape place im rest
          in
-         ADestructure (span, mut, bs', e', b)
+         let_reshape place im rest (fun rest -> finish (ADestructure (span, mut, bs', e', rest)))
       | CStatement s ->
          (if rest = [] then
-            abs_stmt place im s
+            finish (abs_stmt place im s)
           else
-            ABlock (empty_span, abs_stmt place im s, let_reshape place im rest)))
+            let_reshape place im rest (fun rest -> finish (ABlock (empty_span, abs_stmt place im s, rest)))))
   | [] ->
-     ASkip empty_span
+     finish (ASkip empty_span)

@@ -1,0 +1,10 @@
+module body Test is
+    union Decimal: Free is
+        case Money is
+            coefficient: Int64;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

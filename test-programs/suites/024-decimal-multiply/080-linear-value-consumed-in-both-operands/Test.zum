@@ -1,0 +1,16 @@
+module body Test is
+    record Ticket: Linear is
+        price: Decimal[7, 2];
+    end;
+
+    function redeem(ticket: Ticket): Decimal[7, 2] is
+        let { price: Decimal[7, 2] } := ticket;
+        return price;
+    end;
+
+    function main(): ExitCode is
+        let first: Ticket := Ticket(price => 1.50 : Decimal[7, 2]);
+        printLn(redeem(first) * redeem(first));
+        return ExitSuccess();
+    end;
+end module body.

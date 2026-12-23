@@ -1,0 +1,19 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let total: Decimal[7, 2] := 100;
+        let tax: Decimal[7, 2] := 0.50;
+        printLn(divide(total, 3, TowardZero()) + tax);
+        printLn(tax - divide(total, 3, TowardZero()));
+        printLn((-divide(total, 3, TowardZero())) + tax);
+        let few: Bool := false;
+        printLn((if few then divide(total, 3, TowardZero()) else 7) + tax);
+        printLn(tax + (if few then 1 else divide(total, 8, TowardZero())));
+        printLn(tax + (divide(total, 3, TowardZero()) + divide(total, 7, TowardZero())));
+        printLn(tax < divide(total, 3, TowardZero()));
+        printLn(divide(total, 200, TowardZero()) = tax);
+        printLn(divide(total, 3, TowardZero()) <= tax);
+        return ExitSuccess();
+    end;
+end module body.

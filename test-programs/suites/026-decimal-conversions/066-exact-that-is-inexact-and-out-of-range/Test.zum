@@ -1,0 +1,10 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[11, 1] := 256.5;
+        let count: Nat8 := exact(price);
+        printLn(count);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,13 @@
+module body Test is
+    function show(name: Span[Nat8, Static], x: Decimal[5, 2]): Decimal[5, 2] is
+        printLn(name);
+        return x;
+    end;
+
+    function main(): ExitCode is
+        print(show("print", 1.5));
+        printLn("");
+        printLn(show("printLn", -2.25));
+        return ExitSuccess();
+    end;
+end module body.

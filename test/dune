@@ -2,6 +2,7 @@
  (names
   ExpressionParserTest
   UtilTest
+  EscapeTest
   OsTest
   IndexOfFirstByteThatIsNotUtf8Test
   WithEachByteThatIsNotUtf8InHexadecimalTest
@@ -9,8 +10,11 @@
   CliParserTest
   CRendererTest
   EnvTest
+  ListTest
   OutcomeTest
+  PrecisionAndScaleOfDecimalTest
   BuiltInNamesTest
+  BuiltInMethodThatStopsProgramTest
   CompilerTest
   TypeCheckExprTest
   TypeMatchTest

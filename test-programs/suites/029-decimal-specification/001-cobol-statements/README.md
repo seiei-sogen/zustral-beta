@@ -1,0 +1,1 @@
+Test that the right-hand column of the table of COBOL statements (docs/decimal.md, section 16) compiles as it is written there, and prints the expected values: `COMPUTE`, `COMPUTE ROUNDED`, `ON SIZE ERROR` when the value fits and when it does not, and `MOVE` to fewer digits.

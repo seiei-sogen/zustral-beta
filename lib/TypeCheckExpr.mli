@@ -27,7 +27,8 @@ val make_ctx : Error.place -> module_name -> env -> region_map -> typarams -> le
 val make_constant_value_ctx : module_name -> env -> Error.place -> identifier list -> expr_ctx
 
 (** Type check an expression that stands where nothing says what its type is:
-    an operand, an argument, a condition. The type of the result is the type
+    an operand, a condition, an argument whose parameter has a type variable
+    that the place of the call does not fix. The type of the result is the type
     of the expression. A generic function used as a value, and a call whose
     return type has a type variable that none of its parameters mentions, are
     errors here. An integer literal has its default type here, and has to fit
@@ -41,12 +42,10 @@ val infer : expr_ctx -> aexpr -> texpr
     stays a literal. *)
 val check : expr_ctx -> aexpr -> ty -> texpr
 
-(** The first half of [check]: the expression, with the expected type fixing
-    its type variables, before its type is compared with the expected type.
-    The expected type also reaches both branches of an `if` expression, where
-    a literal takes it. The caller compares the two and says what is wrong
-    when they differ. *)
-val infer_with_expected : expr_ctx -> aexpr -> ty -> texpr
+(** A bound of a `for` loop or the index of an array, where an integer literal
+    takes the type Index. The caller compares the type with Index and says what
+    is wrong when they differ. *)
+val infer_index : expr_ctx -> aexpr -> texpr
 
 (** Type check an expression under a type annotation: `e : T`, the value of
     `let x: T := e`, and the right-hand side of an assignment, which the type

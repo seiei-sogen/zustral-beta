@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/104-checked-quotient-as-the-value-of-a-constant/Test.zum",
+    "startp": { "line": 4, "column": 4 },
+    "end": { "line": 4, "column": 79 }
+  },
+  "context": [
+    [ 2, "" ],
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    constant THIRD: Option[Decimal[9, 4]] := checkedDivide(1, 3, TowardZero());"
+    ],
+    [ 5, "end module body." ]
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The product of a " },
+    { "type": "type", "content": "Decimal[1, 0]" },
+    { "type": "text", "content": " and a " },
+    { "type": "type", "content": "Decimal[38, 2]" },
+    { "type": "text", "content": " has a precision of " },
+    { "type": "code", "content": "39" },
+    { "type": "text", "content": ", but a " },
+    { "type": "code", "content": "Decimal" },
+    { "type": "text", "content": " has at most " },
+    { "type": "code", "content": "38" },
+    { "type": "text", "content": ". Multiply with " },
+    { "type": "code", "content": "multiply(a, b, mode)" },
+    {
+      "type": "text",
+      "content": ", which rounds the product to the type of its place, or convert one of the two to a type with a lower precision first."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/038-precision-of-39-with-a-literal/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 27 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let price: Decimal[38, 2] := 1;" ],
+    [ 4, "        printLn(3 * price);" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

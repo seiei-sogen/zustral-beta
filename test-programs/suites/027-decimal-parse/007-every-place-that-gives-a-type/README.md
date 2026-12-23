@@ -1,0 +1,1 @@
+Test that the type of the result comes from a `let`, a `return`, an argument, an argument declared with a type variable, an assignment, the branches of an `if` expression, a slot, a type annotation and a constructor.

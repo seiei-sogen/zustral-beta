@@ -44,7 +44,7 @@ val next_mono_id : t -> int * t
 val next_temporary : t -> int * t
 
 (** For the reference an anonymous borrow is given as a name
-    ([<variable>_tmp_ref<n>]). *)
+    ([_tmp_ref<n>]). *)
 val next_borrow_rename : t -> int * t
 
 (** For the region of an anonymous borrow ([_tmp_region_<n>]). *)
@@ -54,7 +54,7 @@ val next_borrow_region : t -> int * t
     the static region. *)
 val next_region : t -> int * t
 
-(** For a variable that only the generated C has ([tmp<n>]). *)
+(** For a variable that only the generated C has ([_tmp<n>]). *)
 val next_c_variable : t -> int * t
 
 (** Apply a function that takes numbers to the elements of a list, from the

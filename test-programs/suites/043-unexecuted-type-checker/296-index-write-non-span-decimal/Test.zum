@@ -1,0 +1,11 @@
+module body Test is
+    function probe(x: Decimal[7, 2]): Unit is
+        var y: Decimal[7, 2] := x;
+        y[0] := 1;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

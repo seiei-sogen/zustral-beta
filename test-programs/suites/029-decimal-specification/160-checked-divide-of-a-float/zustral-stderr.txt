@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "checkedDivide" },
+    {
+      "type": "text",
+      "content": " has a Decimal type or an integer type, but this one has the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/160-checked-divide-of-a-float/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 79 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let result: Option[Decimal[9, 2]] := checkedDivide(f, x, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

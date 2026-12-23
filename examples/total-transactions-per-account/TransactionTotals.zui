@@ -1,0 +1,7 @@
+module Example.TransactionTotals is
+    """
+    Totals the lines "<account digit>,<amount>" of the standard input per
+    account, up to the first empty line.
+    """
+    function main(root: RootCapability): ExitCode;
+end module.

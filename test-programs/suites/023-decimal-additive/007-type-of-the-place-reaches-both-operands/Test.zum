@@ -1,0 +1,26 @@
+module body Test is
+    function fee(express: Bool): Decimal[9, 1] is
+        return (if express then 500 else 0) + 120.5;
+    end;
+
+    function main(): ExitCode is
+        printLn(fee(true));
+        printLn(fee(false));
+        let express: Bool := true;
+        let a: Decimal[7, 2] := (if express then 0.05 else 0) + 1;
+        printLn(a);
+        let b: Decimal[7, 2] := 1 - (if express then 0.05 else 0);
+        printLn(b);
+        let c: Decimal[7, 2] := -(if express then 0.05 else 0);
+        printLn(c);
+        let d: Decimal[7, 2] := -((if express then 1 else 2) + (if express then 3 else 4));
+        printLn(d);
+        printLn((1 + (if express then 0.05 else 0)) : Decimal[5, 3]);
+        var e: Decimal[7, 2] := 0;
+        e := (if express then a else 0) - 0.05;
+        printLn(e);
+        let f: Decimal[7, 2] := if express then (a + 1) else 0;
+        printLn(f);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,6 @@
+module body Test is
+    union Number: Free is
+        case Decimal;
+        case Whole;
+    end;
+end module body.

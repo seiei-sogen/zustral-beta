@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "multiply" },
+    { "type": "text", "content": " divides integers with " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": ", which drops the fraction. Divide with " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": ", or, when the whole part is what you want, give it a name with "
+    },
+    { "type": "code", "content": "let" },
+    { "type": "text", "content": " first." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/115-integer-quotient-as-an-operand-of-multiply/Test.zum",
+    "startp": { "line": 7, "column": 8 },
+    "end": { "line": 7, "column": 80 }
+  },
+  "context": [
+    [ 5, "        let price: Decimal[9, 2] := 1.00;" ],
+    [ 6, "        let days: Int32 := 90;" ],
+    [
+      7,
+      "        let product: Decimal[9, 2] := multiply(price, days / 365, TowardZero());"
+    ],
+    [ 8, "        return ExitSuccess();" ],
+    [ 9, "    end;" ]
+  ]
+}

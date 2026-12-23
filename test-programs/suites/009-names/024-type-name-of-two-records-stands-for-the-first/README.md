@@ -1,0 +1,1 @@
+Test that, when a module declares two records with one name, the name stands for the first of them wherever a type is written: the error is the second declaration, and not a wrong number of type arguments where the function before it uses the name.

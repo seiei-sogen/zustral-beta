@@ -1,0 +1,1 @@
+Test that a record that another module exports as an opaque type cannot be constructed. The argument has a name that is not a slot of the record: the error does not say so, because the slots are hidden too.

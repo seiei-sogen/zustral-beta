@@ -1,0 +1,1 @@
+Test that the branches of an `if` statement agree when each holds a `case` over a linear value. The compiler puts the value of a `case` in a temporary, which is linear and is in the state table of its own branch only.

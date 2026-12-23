@@ -27,3 +27,8 @@ let span l c l' c' =
 
 let simplespan s =
   span 1 0 1 (String.length s)
+
+let decimal (precision: int) (scale: int): Zustral_core.Type.ty =
+  match Zustral_core.PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int precision) ~scale:(Z.of_int scale) with
+  | Ok precision_and_scale -> Decimal precision_and_scale
+  | Error _ -> assert_failure "not the precision and the scale of a Decimal"

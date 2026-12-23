@@ -14,6 +14,9 @@ type escaped_string
    return a escaped string. *)
 val escape_string : Error.place -> string -> escaped_string
 
+(* The string whose characters are these, as they are. *)
+val escaped_string_of_value : string -> escaped_string
+
 (* Return a escaped string as a regular string *)
 val escaped_to_string : escaped_string -> string
 

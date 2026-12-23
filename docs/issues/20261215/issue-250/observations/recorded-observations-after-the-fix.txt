@@ -1,0 +1,78 @@
+#### 2026-12-23、コミット 04e5df18、base 07d6b1d9、Linux x86_64
+
+### 観察 1。表の「いまのコンパイラ」の列（base）と「直した後」の列（この木）
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261215/issue-250/observations/check-the-table-of-observations-of-the-plan.py --compiler <base の木>/zustral --column before-the-fix
+ok    A01LetDeclaredAfterTheBorrow  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'i_tmp_ref1'; have 'au_int32_t' {aka 'int'}
+ok    A02LetDeclaredBeforeTheBorrow  Generic Error（10 行目）: push_var: var with the name i_tmp_ref1 already exists
+ok    A03FunctionWithTheNameOfTheReference  Generic Error（13 行目）: The variable i_tmp_ref1 collides with the name of a declaration.
+ok    A04MutableBorrowThenLet  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'i_tmp_ref1'; have 'au_int32_t' {aka 'int'}
+ok    A05ReborrowThenLet  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'r_tmp_ref1'; have 'au_int32_t' {aka 'int'}
+ok    A06BorrowOfAVariableNamedAsAnImportNickname  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'limit_tmp_ref1'; have 'au_int32_t' {aka 'int'}
+ok    B01OtherNameIsNotTheReference  出力 3 4
+ok    B02WrittenBorrowThenLet  出力 3 4
+ok    B03VariableNamedWithAnUnderscoreFirst  Parse Error（3 行目）: Character not allowed in source text: _
+ok    C01VariableNamedLikeTheCVariableOfACase  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}
+ok    C02VariableNamedLikeACFunctionItCalls  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer
+ok    D01BorrowOfAVariableWhoseNameStartsWithACapital  出力 3
+12 件のうち、一致 12 件、不一致 0 件（列: いまのコンパイラ、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の中: nix-shell --command python3 docs/issues/20261215/issue-250/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    A01LetDeclaredAfterTheBorrow  出力 3 4
+ok    A02LetDeclaredBeforeTheBorrow  出力 3 4
+ok    A03FunctionWithTheNameOfTheReference  出力 3 4
+ok    A04MutableBorrowThenLet  出力 3 4
+ok    A05ReborrowThenLet  出力 13
+ok    A06BorrowOfAVariableNamedAsAnImportNickname  出力 3 4
+ok    B01OtherNameIsNotTheReference  出力 3 4
+ok    B02WrittenBorrowThenLet  出力 3 4
+ok    B03VariableNamedWithAnUnderscoreFirst  Parse Error（3 行目）: Character not allowed in source text: _
+ok    C01VariableNamedLikeTheCVariableOfACase  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}
+ok    C02VariableNamedLikeACFunctionItCalls  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer
+ok    D01BorrowOfAVariableWhoseNameStartsWithACapital  出力 3
+12 件のうち、一致 12 件、不一致 0 件（列: 直した後、cc: gcc (GCC) 12.2.0）
+#### 終了コード 0
+
+#### nix-shell の外: python3 docs/issues/20261215/issue-250/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix
+ok    A01LetDeclaredAfterTheBorrow  出力 3 4
+ok    A02LetDeclaredBeforeTheBorrow  出力 3 4
+ok    A03FunctionWithTheNameOfTheReference  出力 3 4
+ok    A04MutableBorrowThenLet  出力 3 4
+ok    A05ReborrowThenLet  出力 13
+ok    A06BorrowOfAVariableNamedAsAnImportNickname  出力 3 4
+ok    B01OtherNameIsNotTheReference  出力 3 4
+ok    B02WrittenBorrowThenLet  出力 3 4
+ok    B03VariableNamedWithAnUnderscoreFirst  Parse Error（3 行目）: Character not allowed in source text: _
+ok    C01VariableNamedLikeTheCVariableOfACase  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}
+ok    C02VariableNamedLikeACFunctionItCalls  C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer
+ok    D01BorrowOfAVariableWhoseNameStartsWithACapital  出力 3
+12 件のうち、一致 12 件、不一致 0 件（列: 直した後、cc: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0）
+#### 終了コード 0
+
+#### nix-shell の外: python3 docs/issues/20261215/issue-250/observations/check-the-table-of-observations-of-the-plan.py --compiler ./zustral --column after-the-fix --c-compiler clang
+ok    A01LetDeclaredAfterTheBorrow  出力 3 4
+ok    A02LetDeclaredBeforeTheBorrow  出力 3 4
+ok    A03FunctionWithTheNameOfTheReference  出力 3 4
+ok    A04MutableBorrowThenLet  出力 3 4
+ok    A05ReborrowThenLet  出力 13
+ok    A06BorrowOfAVariableNamedAsAnImportNickname  出力 3 4
+ok    B01OtherNameIsNotTheReference  出力 3 4
+ok    B02WrittenBorrowThenLet  出力 3 4
+ok    B03VariableNamedWithAnUnderscoreFirst  Parse Error（3 行目）: Character not allowed in source text: _
+NG    C01VariableNamedLikeTheCVariableOfACase  期待: C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: conflicting types for 'tmp1'; have 'au_int32_t' {aka 'int'}  実際: C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: redefinition of 'tmp1' with a different type: 'au_int32_t' (aka 'int') vs 'mono_8' (aka 'struct mono_8')
+NG    C02VariableNamedLikeACFunctionItCalls  期待: C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object 'mono_14' is not a function or function pointer  実際: C Compiler Error（位置なし）: Failed to run C compiler. C の最初のエラー: called object type 'au_int32_t' (aka 'int') is not a function or function pointer
+ok    D01BorrowOfAVariableWhoseNameStartsWithACapital  出力 3
+12 件のうち、一致 10 件、不一致 2 件（列: 直した後、cc: Ubuntu clang version 18.1.3 (1ubuntu1)）
+#### 終了コード 1
+
+### 観察 6。base との比較（参照の名前を置き換える前と後）
+#### nix-shell の中: python3 docs/issues/20261215/issue-250/observations/compare-every-program-with-the-base-after-renaming-the-references.py <base の木>/zustral ./zustral
+ソースに _tmp_ref を書いたディレクトリ: ['009-names/018-variable-declared-after-an-anonymous-borrow-under-the-name-of-its-reference', '009-names/019-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference', '009-names/020-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow']
+programs 3178, with generated C 333, without 2845
+programs 3178, with generated C 335, without 2843
+置き換える前（CI と同じ比べ方）に違うプログラム: 337
+直す前の記録で、参照の名前を置き換えたプログラム: 337
+置き換えた後に違うプログラムのうち、ソースに _tmp_ref を書いたもの: ['suites/009-names/018-variable-declared-after-an-anonymous-borrow-under-the-name-of-its-reference', 'suites/009-names/019-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference', 'suites/009-names/020-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow', 'typecheck/009-names/019-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference', 'typecheck/009-names/020-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow']
+置き換えた後に違うプログラムのうち、そのほか: なし
+直した後の C に、直す前の形の名前が残るプログラム: なし
+（終了コードは、裏で走らせたので取れていない。スクリプトは、最後の2つがどちらも「なし」のとき 0 で終わる。）

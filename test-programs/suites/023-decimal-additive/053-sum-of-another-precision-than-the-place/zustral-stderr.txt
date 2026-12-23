@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot cast to " },
+    { "type": "type", "content": "Decimal[8, 2]" },
+    { "type": "text", "content": " from " },
+    { "type": "type", "content": "Decimal[7, 2]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/053-sum-of-another-precision-than-the-place/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 42 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Decimal[7, 2] := 1;" ],
+    [ 4, "        let total: Decimal[8, 2] := x + 1;" ],
+    [ 5, "        printLn(total);" ],
+    [ 6, "        return ExitSuccess();" ]
+  ]
+}

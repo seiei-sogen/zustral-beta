@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The operand of " },
+    { "type": "code", "content": "approximate" },
+    {
+      "type": "text",
+      "content": " has a Decimal type, but this one has the type "
+    },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/132-approximate-of-an-integer/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 50 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let nearest: Float64 := approximate(days);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

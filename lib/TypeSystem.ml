@@ -15,6 +15,7 @@ let type_universe = function
   | Integer _ -> FreeUniverse
   | SingleFloat -> FreeUniverse
   | DoubleFloat -> FreeUniverse
+  | Decimal _ -> FreeUniverse
   | NamedType (_, _, _, u) -> u
   | RegionTy _ -> RegionUniverse
   | ReadRef _ -> FreeUniverse
@@ -32,6 +33,7 @@ let is_numeric = function
   | Integer _ -> true
   | SingleFloat -> true
   | DoubleFloat -> true
+  | Decimal _ -> false
   | NamedType _ -> false
   | RegionTy _ -> false
   | ReadRef _ -> false
@@ -46,7 +48,7 @@ let is_numeric = function
 (* A type variable is not comparable: a generic function must compile for every
    type argument, and a record or a union can be one (issue #125). *)
 let is_comparable = function
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Address _ | Pointer _ | FnPtr _ ->
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | Address _ | Pointer _ | FnPtr _ ->
      true
   | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ ->
      false
@@ -61,6 +63,8 @@ let rec type_variables = function
   | SingleFloat ->
      TypeVarSet.empty
   | DoubleFloat ->
+     TypeVarSet.empty
+  | Decimal _ ->
      TypeVarSet.empty
   | NamedType (_, _, a, _) ->
      List.fold_left TypeVarSet.union TypeVarSet.empty (List.map type_variables a)

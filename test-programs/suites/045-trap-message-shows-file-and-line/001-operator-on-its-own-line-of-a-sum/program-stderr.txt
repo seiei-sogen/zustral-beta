@@ -1,0 +1,1 @@
+Overflow in trappingAdd (Int8) at test-programs/suites/045-trap-message-shows-file-and-line/001-operator-on-its-own-line-of-a-sum/Test.zum:9

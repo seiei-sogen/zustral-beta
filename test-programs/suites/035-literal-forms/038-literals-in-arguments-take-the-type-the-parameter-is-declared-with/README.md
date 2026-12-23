@@ -1,0 +1,1 @@
+Test that the type that a parameter or a slot is declared with, when it has no type variables, reaches the literals inside the argument: the branches of an `if` expression, the slot of an `Option`, and the argument of a function pointer (issue #75).

@@ -56,6 +56,8 @@ let rec monomorphize_ty (env: env) (ty: stripped_ty): (mono_ty * env) =
      (MonoSingleFloat, env)
   | SDoubleFloat ->
      (MonoDoubleFloat, env)
+  | SDecimal precision_and_scale ->
+     (MonoDecimal precision_and_scale, env)
   | SRegionTy _ | SRegionTyVar _ ->
      (* A region has no value at run time. The region type arguments of a
         function or method monomorph are `Static` (make_substs, make_substs2),
@@ -154,11 +156,13 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      (MIntConstant i, env)
   | TFloatConstant f ->
      (MFloatConstant f, env)
+  | TDecimalConstant (_, coefficient) ->
+     (MDecimalConstant coefficient, env)
   | TStringConstant s ->
      (MStringConstant s, env)
-  | TConstVar (name, ty) ->
+  | TConstVar (id, ty) ->
      let (ty, env) = strip_and_mono env ty in
-     (MConstVar (name, ty), env)
+     (MConstVar (id, ty), env)
   | TParamVar (name, ty) ->
      let (ty, env) = strip_and_mono env ty in
      (MParamVar (name, ty), env)
@@ -202,7 +206,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      else
        (* The function is concrete. *)
        (MConcreteFuncall (decl_id, name, args, rt), env)
-  | TMethodCall (ins_meth_id, name, typarams, args, rt, substs, _) ->
+  | TMethodCall (span, ins_meth_id, name, typarams, args, rt, substs, _) ->
      ((* Monomorphize the return type. *)
       let (rt, env) = strip_and_mono env rt in
       (* Monomorphize the arglist *)
@@ -219,28 +223,30 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
         (MGenericMethodCall (ins_meth_id, mono_id, args, rt), env)
       else
         (* The instance is concrete. *)
-        (MConcreteMethodCall (ins_meth_id, name, args, rt), env))
-  | TVarMethodCall { dispatch_ty; typeclass_id; params; args; written_order; method_name; rt; _ } ->
+        (MConcreteMethodCall (span, ins_meth_id, name, args, rt), env))
+  | TVarMethodCall { span; dispatch_ty; typeclass_id; params; args; written_order; method_name; rt; _ } ->
      (* Continue the instance resolution process we halted in the typing pass.
         The generic function's module need not see the instance: the module
         that instantiates it can declare it. *)
-     let (instance, instance_bindings): instance_decl * type_bindings =
-       (match get_instance_from_every_module NoSpan env dispatch_ty typeclass_id with
-        | Some (i, b) -> (i, b)
-        | None ->
-           (* The type checker checks the constraints wherever it binds a type
-              parameter, to a type or to another type parameter (#128, #158). *)
-           internal_err NoSpan ("Typeclass resolution failed. Dispatch type: " ^ (type_string dispatch_ty)))
+     let call: texpr =
+       match get_instance_from_every_module NoSpan env dispatch_ty typeclass_id with
+       | Some (DeclaredInstance (instance, instance_bindings)) ->
+          let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
+          let arguments' = TypeCheckExpr.cast_arguments instance_bindings params' args in
+          let { typarams; _ }: instance_decl = instance in
+          (* The type checker looks up the method of a call on a concrete type; a
+             call on a type parameter is resolved only here. *)
+          let meth_id: ins_meth_id = get_method_of_instance NoSpan env instance (original_name method_name) in
+          let substs = make_substs2 instance_bindings typarams in
+          TMethodCall (span, meth_id, method_name, typarams, arguments', rt, substs, written_order)
+       | Some (PrintableInstanceOfDecimal precision_and_scale) ->
+          PrintableInstanceOfDecimal.call_of_print precision_and_scale args
+       | None ->
+          (* The type checker checks the constraints wherever it binds a type
+             parameter, to a type or to another type parameter (#128, #158). *)
+          internal_err NoSpan ("Typeclass resolution failed. Dispatch type: " ^ (type_string dispatch_ty))
      in
-     let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
-     let arguments' = TypeCheckExpr.cast_arguments instance_bindings params' args in
-     let { typarams; _ }: instance_decl = instance in
-     (* The type checker looks up the method of a call on a concrete type; a
-        call on a type parameter is resolved only here. *)
-     let meth_id: ins_meth_id = get_method_of_instance NoSpan env instance (original_name method_name) in
-     let substs = make_substs2 instance_bindings typarams in
-     let mcall = TMethodCall (meth_id, method_name, typarams, arguments', rt, substs, written_order) in
-     monomorphize_expr env mcall
+     monomorphize_expr env call
   | TFptrCall (name, paramtys, args, ty) ->
      let (paramtys, env) = strip_and_mono_list env paramtys in
      let (args, env) = monomorphize_expr_list env args in
@@ -265,7 +271,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
   | TNegation expr ->
      let (expr, env) = monomorphize_expr env expr in
      (MNegation expr, env)
-  | TArithmeticNegation operand ->
+  | TArithmeticNegation (span, operand) ->
      let ty: ty = TastUtil.get_type NoSpan operand in
      (* The type checker accepted a negatable type, or a type parameter with
         the constraint `TrappingArithmetic`, which this instance replaced with
@@ -276,7 +282,15 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
        | None -> type_error NoSpan (ArithmeticNegationTypeArgumentNotSigned ty)
      in
      let (operand, env) = monomorphize_expr env operand in
-     (MArithmeticNegation (operand, negated), env)
+     (MArithmeticNegation (span, operand, negated), env)
+  | TDecimalAdditive (span, operator, precision_and_scale, lhs, rhs) ->
+     let (lhs, env) = monomorphize_expr env lhs in
+     let (rhs, env) = monomorphize_expr env rhs in
+     (MDecimalAdditive (span, operator, precision_and_scale, lhs, rhs), env)
+  | TDecimalProduct (_, lhs, rhs) ->
+     let (lhs, env) = monomorphize_expr env lhs in
+     let (rhs, env) = monomorphize_expr env rhs in
+     (MDecimalProduct (lhs, rhs), env)
   | TIfExpression (c, t, f) ->
      let (c, env) = monomorphize_expr env c in
      let (t, env) = monomorphize_expr env t in
@@ -311,18 +325,18 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      let (expr, env) = monomorphize_expr env expr in
      let (ty, env) = strip_and_mono env ty in
      (MPointerSlotAccessor (expr, name, ty), env)
-  | TArrayIndex (expr, idx, elem_ty, region, mode) ->
+  | TArrayIndex (span, expr, idx, elem_ty, region, mode) ->
      let (expr, env) = monomorphize_expr env expr in
      let (idx, env) = monomorphize_expr env idx in
      let (elem_ty, env) = strip_and_mono env elem_ty in
      let (region, env) = strip_and_mono env (ty_of_ref_region region) in
-     (MArrayIndex (expr, idx, elem_ty, region, mode), env)
-   | TSpanIndex (expr, idx, elem_ty, region, mode) ->
+     (MArrayIndex (span, expr, idx, elem_ty, region, mode), env)
+   | TSpanIndex (span, expr, idx, elem_ty, region, mode) ->
      let (expr, env) = monomorphize_expr env expr in
      let (idx, env) = monomorphize_expr env idx in
      let (elem_ty, env) = strip_and_mono env elem_ty in
      let (region, env) = strip_and_mono env (ty_of_ref_region region) in
-     (MSpanIndex (expr, idx, elem_ty, region, mode), env)
+     (MSpanIndex (span, expr, idx, elem_ty, region, mode), env)
 
 and monomorphize_expr_list (env: env) (exprs: texpr list): (mexpr list * env) =
   match exprs with
@@ -348,16 +362,8 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
   match stmt with
   | TSkip _ ->
      (MSkip, env)
-  | TLet (_, _, name, ty, body) ->
-     let (ty, env) = strip_and_mono env ty in
-     let (body, env) = monomorphize_stmt env body in
-     (MLet (name, ty, body), env)
-  | TDestructure (span, _, bindings, value, body) ->
-     let (bindings, env) = monomorphize_binding_list env (List.map (fun (TypedBinding { name; ty; rename; }) -> (name, strip_type ty, rename)) bindings) in
-     let (mono_value, env) = monomorphize_expr env value in
-     let (ty, env) = strip_and_mono env (TastUtil.get_type (AtSpan span) value) in
-     let (body, env) = monomorphize_stmt env body in
-     (MDestructure (bindings, mono_value, ty, body), env)
+  | TLet _ | TDestructure _ | TBlock _ ->
+     monomorphize_rest_of_block env stmt Fun.id
   | TAssign (_, lvalue, rvalue) ->
      let (lvalue, env) = monomorphize_expr env lvalue in
      let (rvalue, env) = monomorphize_expr env rvalue in
@@ -393,10 +399,6 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
      let (ref_type, env) = strip_and_mono env ref_type in
      let (body, env) = monomorphize_stmt env body in
      (MBorrow { original = original; rename = rename; region = region; orig_type = orig_type; ref_type = ref_type; body = body; mode = mode; origin = origin }, env)
-  | TBlock (_, a, b) ->
-     let (a, env) = monomorphize_stmt env a in
-     let (b, env) = monomorphize_stmt env b in
-     (MBlock (a, b), env)
   | TDiscarding (_, value) ->
      let (value, env) = monomorphize_expr env value in
      (MDiscarding value, env)
@@ -410,6 +412,25 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
   | TAssignTmp (name, value) ->
      let (value, env) = monomorphize_expr env value in
      (MAssignTmp (name, value), env)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and monomorphize_rest_of_block (env: env) (stmt: tstmt) (finish: mstmt * env -> mstmt * env): (mstmt * env) =
+  match stmt with
+  | TLet (_, _, name, ty, body) ->
+     let (ty, env) = strip_and_mono env ty in
+     monomorphize_rest_of_block env body (fun (body, env) -> finish (MLet (name, ty, body), env))
+  | TDestructure (span, _, bindings, value, body) ->
+     let (bindings, env) = monomorphize_binding_list env (List.map (fun (TypedBinding { name; ty; rename; }) -> (name, strip_type ty, rename)) bindings) in
+     let (mono_value, env) = monomorphize_expr env value in
+     let (ty, env) = strip_and_mono env (TastUtil.get_type (AtSpan span) value) in
+     monomorphize_rest_of_block env body (fun (body, env) -> finish (MDestructure (bindings, mono_value, ty, body), env))
+  | TBlock (_, a, b) ->
+     let (a, env) = monomorphize_stmt env a in
+     monomorphize_rest_of_block env b (fun (b, env) -> finish (MBlock (a, b), env))
+  | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+  | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+     finish (monomorphize_stmt env stmt)
 
 and monomorphize_whens (env: env) (whens: typed_when list): (mtyped_when list * env) =
   match whens with
@@ -556,12 +577,12 @@ let rec monomorphize (env: env) (m: EvaluationOrderOfModule.ordered_module): (en
   let decls: mdecl list = List.filter_map (fun x -> x) declopts in
   (* Recursively collect and instantiate monomorphs until everything's instantiated. *)
   let* (env, decls') = Outcome.catch (fun () -> instantiate_monomorphs_until_exhausted env) in
-  Ok (env, MonoModule (module_name, decls @ decls'))
+  Ok (env, MonoModule (module_name, List.append decls decls'))
 
 and instantiate_monomorphs_until_exhausted (env: env): (env * mdecl list) =
-  instantiate_monomorphs_and_those_they_register no_lineages env
+  instantiate_monomorphs_and_those_they_register no_lineages [] env
 
-and instantiate_monomorphs_and_those_they_register (lineages: lineages) (env: env): (env * mdecl list) =
+and instantiate_monomorphs_and_those_they_register (lineages: lineages) (decls_from_the_last_round_to_the_first: mdecl list list) (env: env): (env * mdecl list) =
   (* Get uninstantiated monomorphs from the environment. *)
   let monos: monomorph list = get_uninstantiated_monomorphs env in
   match monos with
@@ -569,11 +590,10 @@ and instantiate_monomorphs_and_those_they_register (lineages: lineages) (env: en
      (* If there are uninstantiated monomorphs, instantite them, and repeat the
         process. *)
      let ((env, lineages), decls): ((env * lineages) * mdecl list) = instantiate_monomorphs env lineages (first::rest) in
-     let (env, decls') : (env * mdecl list) = instantiate_monomorphs_and_those_they_register lineages env in
-     (env, decls @ decls')
+     instantiate_monomorphs_and_those_they_register lineages (decls :: decls_from_the_last_round_to_the_first) env
   | [] ->
      (* If there are no uninstantiated monomorphs, we're done. *)
-     (env, [])
+     (env, List.concat (List.rev decls_from_the_last_round_to_the_first))
 
 (* Instantiate a list of monomorphs. Each gives its lineage to the monomorphs it
    registers, which stops a generic declaration whose copies would never end
@@ -766,6 +786,7 @@ and mono_to_ty (env: env) (ty: mono_ty): ty =
   | MonoInteger (s, w) -> Integer (s, w)
   | MonoSingleFloat -> SingleFloat
   | MonoDoubleFloat -> DoubleFloat
+  | MonoDecimal precision_and_scale -> Decimal precision_and_scale
   | MonoNamedType mono_id ->
      (* The declared type, over its own type parameters, instantiated with the
         monomorph's type arguments. *)

@@ -1,0 +1,27 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "exact" },
+    {
+      "type": "text",
+      "content": " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/145-literals-inside-an-operand/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 58 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let years: Decimal[9, 0] := exact(days + (7 / 2));" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

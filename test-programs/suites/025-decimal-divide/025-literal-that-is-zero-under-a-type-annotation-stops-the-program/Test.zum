@@ -1,0 +1,9 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let rate: Decimal[9, 4] := divide(1, (0 : Decimal[1, 0]), TowardZero());
+        printLn(rate);
+        return ExitSuccess();
+    end;
+end module body.

@@ -9,7 +9,17 @@
 (** Compiler stages. *)
 
 (** The AST is the CST, but imports are qualified and `let` statements are
-    reshaped. *)
+    reshaped.
+
+    A block of the source is a list of statements. From this stage to the code
+    generator, each statement of a block holds the rest of the block: a `let`
+    and a destructuring `let` as their body, which is the scope of the
+    variables they declare, and any other statement as the second part of an
+    `ABlock`. So a block of N statements is N levels deep. A stage goes down
+    the rest of a block with tail calls only, in a function whose last argument,
+    `finish`, is what is left to do with the statements before. A recursion
+    that returns to each statement would need a stack N frames deep
+    (issue #257). *)
 module Ast = struct
   open Identifier
   open Common
@@ -17,11 +27,15 @@ module Ast = struct
   open Escape
 
   type qtypespec =
-    | QTypeSpecifier of qident * qtypespec list
+    | QTypeSpecifier of qident * qtype_argument list
     | QReadRef of qtypespec * qtypespec
     | QWriteRef of qtypespec * qtypespec
     | QSpan of qtypespec * qtypespec
     | QSpanWrite of qtypespec * qtypespec
+
+  and qtype_argument =
+    | QTypespecArgument of qtypespec
+    | QIntegerLiteralArgument of NumberLiteral.int_literal
 
   type qbinding =
     QBinding of {
@@ -69,9 +83,10 @@ module Ast = struct
     | FloatConstant of NumberLiteral.float_literal
     | StringConstant of escaped_string
     | Variable of qident
-    | FunctionCall of qident * abstract_arglist
-    | ArithmeticExpression of arithmetic_operator * aexpr * aexpr
-    | ArithmeticNegation of aexpr
+    | FunctionCall of span * qident * abstract_arglist
+    | ArithmeticExpression of span * arithmetic_operator * aexpr * aexpr
+    (** The span is the operator's: a trap message shows its line. *)
+    | ArithmeticNegation of span * aexpr
     | Comparison of comparison_operator * aexpr * aexpr
     | Conjunction of aexpr * aexpr
     | Disjunction of aexpr * aexpr
@@ -96,7 +111,8 @@ module Ast = struct
   and path_elem =
     | SlotAccessor of identifier
     | PointerSlotAccessor of identifier
-    | ArrayIndex of aexpr
+    | ArrayIndex of span * aexpr
+    (** The span is that of the whole path. *)
 
   (** The left side of an assignment: a variable and a path into it. *)
   and lvalue = LValue of qident * path_elem list
@@ -200,9 +216,9 @@ module AstLC = struct
     | StringConstant of escaped_string
     | Variable of qident
     | Temporary of identifier
-    | FunctionCall of qident * abstract_arglist
-    | ArithmeticExpression of arithmetic_operator * aexpr * aexpr
-    | ArithmeticNegation of aexpr
+    | FunctionCall of span * qident * abstract_arglist
+    | ArithmeticExpression of span * arithmetic_operator * aexpr * aexpr
+    | ArithmeticNegation of span * aexpr
     | Comparison of comparison_operator * aexpr * aexpr
     | Conjunction of aexpr * aexpr
     | Disjunction of aexpr * aexpr
@@ -227,7 +243,7 @@ module AstLC = struct
   and path_elem =
     | SlotAccessor of identifier
     | PointerSlotAccessor of identifier
-    | ArrayIndex of aexpr
+    | ArrayIndex of span * aexpr
 
   (** The left side of an assignment: a variable and a path into it. *)
   and lvalue = LValue of qident * path_elem list
@@ -287,9 +303,9 @@ module AstDP = struct
     | StringConstant of escaped_string
     | Variable of qident
     | Temporary of identifier
-    | FunctionCall of qident * abstract_arglist
-    | ArithmeticExpression of arithmetic_operator * aexpr * aexpr
-    | ArithmeticNegation of aexpr
+    | FunctionCall of span * qident * abstract_arglist
+    | ArithmeticExpression of span * arithmetic_operator * aexpr * aexpr
+    | ArithmeticNegation of span * aexpr
     | Comparison of comparison_operator * aexpr * aexpr
     | Conjunction of aexpr * aexpr
     | Disjunction of aexpr * aexpr
@@ -304,7 +320,7 @@ module AstDP = struct
     (* Path expressions *)
     | SlotAccessor of aexpr * identifier
     | PointerSlotAccessor of aexpr * identifier
-    | ArrayIndex of aexpr * aexpr
+    | ArrayIndex of span * aexpr * aexpr
 
   and abstract_when =
     | AbstractWhen of qident * qbinding list * astmt
@@ -370,9 +386,9 @@ module AstDB = struct
     | StringConstant of escaped_string
     | Variable of qident
     | Temporary of identifier
-    | FunctionCall of qident * abstract_arglist
-    | ArithmeticExpression of arithmetic_operator * aexpr * aexpr
-    | ArithmeticNegation of aexpr
+    | FunctionCall of span * qident * abstract_arglist
+    | ArithmeticExpression of span * arithmetic_operator * aexpr * aexpr
+    | ArithmeticNegation of span * aexpr
     | Comparison of comparison_operator * aexpr * aexpr
     | Conjunction of aexpr * aexpr
     | Disjunction of aexpr * aexpr
@@ -385,7 +401,7 @@ module AstDB = struct
     (* Path expressions *)
     | SlotAccessor of aexpr * identifier
     | PointerSlotAccessor of aexpr * identifier
-    | ArrayIndex of aexpr * aexpr
+    | ArrayIndex of span * aexpr * aexpr
 
   and abstract_when =
     | AbstractWhen of qident * qbinding list * astmt
@@ -495,6 +511,8 @@ module Tast = struct
     TypedBinding of {
         name: identifier;
         ty: ty;
+        (** The type of the variable. In a [case] on a reference it is a
+            reference to the slot, not the type of the slot. *)
         rename: identifier;
       }
 
@@ -552,16 +570,19 @@ module Tast = struct
     | TBoolConstant of bool
     | TIntConstant of NumberLiteral.int_literal
     | TFloatConstant of NumberLiteral.float_literal
+    | TDecimalConstant of PrecisionAndScaleOfDecimal.t * Z.t
+    (** The number is the coefficient (docs/decimal.md, section 2). *)
     | TStringConstant of escaped_string
-    | TConstVar of qident * ty
+    | TConstVar of constant_id * ty
     | TParamVar of identifier * ty
     | TLocalVar of identifier * ty
     | TFunVar of function_id * ty * type_bindings
     | TTemporary of identifier * ty
     (** Represents accessing a function as a value. *)
     | TFuncall of function_id * qident * texpr list * ty * type_bindings * written_argument_order
-    | TMethodCall of ins_meth_id * qident * typarams * texpr list * ty * type_bindings * written_argument_order
+    | TMethodCall of span * ins_meth_id * qident * typarams * texpr list * ty * type_bindings * written_argument_order
     | TVarMethodCall of {
+        span: span;
         typeclass_id: typeclass_id;
         params: value_parameter list;
         method_name: qident;
@@ -588,9 +609,16 @@ module Tast = struct
     | TConjunction of texpr * texpr
     | TDisjunction of texpr * texpr
     | TNegation of texpr
-    | TArithmeticNegation of texpr
-    (** The type is the operand's: a signed integer type, a float type, or a
-        type parameter with the constraint `TrappingArithmetic`. *)
+    | TArithmeticNegation of span * texpr
+    (** The type is the operand's: a signed integer type, a float type, a
+        Decimal type, or a type parameter with the constraint
+        `TrappingArithmetic`. *)
+    | TDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * texpr * texpr
+    (** Both operands, and the value, have the Decimal type of this precision
+        and scale. *)
+    | TDecimalProduct of PrecisionAndScaleOfDecimal.t * texpr * texpr
+    (** The value has the Decimal type of this precision and scale. The
+        operands can have two other Decimal types. *)
     | TIfExpression of texpr * texpr * texpr
     | TRecordConstructor of ty * (identifier * texpr) list
     | TUnionConstructor of {
@@ -606,8 +634,8 @@ module Tast = struct
         come from the same type arguments. *)
     | TSlotAccessor of texpr * identifier * ty
     | TPointerSlotAccessor of texpr * identifier * ty
-    | TArrayIndex of texpr * texpr * ty * ref_region * borrowing_mode
-    | TSpanIndex of texpr * texpr * ty * ref_region * borrowing_mode
+    | TArrayIndex of span * texpr * texpr * ty * ref_region * borrowing_mode
+    | TSpanIndex of span * texpr * texpr * ty * ref_region * borrowing_mode
     (** The element type, and the region and the mode of the reference to the
         element that the expression is: `get_type` builds that reference type. *)
     | TEmbed of ty * string * texpr list
@@ -642,6 +670,7 @@ end
 
 (** Monomorphic typed AST. *)
 module Mtast = struct
+  open Span
   open Id
   open Identifier
   open Common
@@ -705,8 +734,10 @@ module Mtast = struct
     | MBoolConstant of bool
     | MIntConstant of NumberLiteral.int_literal
     | MFloatConstant of NumberLiteral.float_literal
+    | MDecimalConstant of Z.t
+    (** The coefficient. *)
     | MStringConstant of escaped_string
-    | MConstVar of qident * mono_ty
+    | MConstVar of constant_id * mono_ty
     | MParamVar of identifier * mono_ty
     | MLocalVar of identifier * mono_ty
     | MTemporary of identifier * mono_ty
@@ -716,7 +747,7 @@ module Mtast = struct
     (** Represents a call to a concrete function. *)
     | MGenericFuncall of function_mono_id * mexpr list * mono_ty
     (** Represents a call to a generic function. *)
-    | MConcreteMethodCall of ins_meth_id * qident * mexpr list * mono_ty
+    | MConcreteMethodCall of span * ins_meth_id * qident * mexpr list * mono_ty
     (** Represents a call to an instance method of a concrete instance. *)
     | MGenericMethodCall of ins_meth_id * method_mono_id * mexpr list * mono_ty
     (** Represents a call to an instance method of a generic instance. *)
@@ -728,8 +759,10 @@ module Mtast = struct
     | MConjunction of mexpr * mexpr
     | MDisjunction of mexpr * mexpr
     | MNegation of mexpr
-    | MArithmeticNegation of mexpr * NegatableType.t
+    | MArithmeticNegation of span * mexpr * NegatableType.t
     (** The type of the operand, and of the value. *)
+    | MDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * mexpr * mexpr
+    | MDecimalProduct of mexpr * mexpr
     | MIfExpression of mexpr * mexpr * mexpr
     | MRecordConstructor of mono_ty * (identifier * mexpr) list
     | MUnionConstructor of union_mono_id * identifier * (identifier * mexpr) list
@@ -740,8 +773,8 @@ module Mtast = struct
     | MSizeOf of mono_ty
     | MSlotAccessor of mexpr * identifier * mono_ty
     | MPointerSlotAccessor of mexpr * identifier * mono_ty
-    | MArrayIndex of mexpr * mexpr * mono_ty * mono_ty * borrowing_mode
-    | MSpanIndex of mexpr * mexpr * mono_ty * mono_ty * borrowing_mode
+    | MArrayIndex of span * mexpr * mexpr * mono_ty * mono_ty * borrowing_mode
+    | MSpanIndex of span * mexpr * mexpr * mono_ty * mono_ty * borrowing_mode
     (** The element type, and the region and the mode of the reference to the
         element that the expression is: `get_type` builds that reference type. *)
 

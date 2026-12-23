@@ -1,0 +1,11 @@
+import Vault (Box);
+
+module body Test is
+    function make(): Option[Box[Nat8]] is
+        return Some(value => Box(value => 300));
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

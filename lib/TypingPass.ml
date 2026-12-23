@@ -7,6 +7,7 @@
 *)
 
 open Identifier
+open IdentifierMap
 open Span
 open Common
 open Type
@@ -14,6 +15,7 @@ open TypeSystem
 open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
+open DefinitionOfTypeIsVisibleInModule
 open TypeParser
 open TypeParameter
 open TypeParameters
@@ -41,9 +43,9 @@ let stmt_at (StmtCtx (mn, menv, rm, typarams, rt, outer)) (span: span): stmt_ctx
   StmtCtx (mn, menv, rm, typarams, rt, place_inside outer span)
 
 (* Since the extraction pass has already happened, we can simplify the call to
-   `parse_type` by passing an empty list of local type signatures. *)
+   `parse_type` by passing no local type signatures. *)
 let parse_typespec (place: place) (env: env) (rm: region_map) (typarams: typarams) (ty: qtypespec): ty =
-  parse_type place env [] rm typarams ty
+  parse_type place env IdentifierMap.empty rm typarams ty
 
 let infer_expr (place: place) (module_name: module_name) (env: env) (rm: region_map) (typarams: typarams) (lexenv: lexenv) (expr: aexpr): texpr =
   let ctx: TypeCheckExpr.expr_ctx = TypeCheckExpr.make_ctx place module_name env rm typarams lexenv in
@@ -59,7 +61,7 @@ let check_annotated_expr (place: place) (module_name: module_name) (env: env) (r
 
 let is_boolean = function
   | Boolean -> true
-  | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+  | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
 
 type case_mode =
@@ -149,16 +151,14 @@ let rec augment_stmt (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: 
   match stmt with
   | ASkip span ->
      (TSkip span, lexenv, supply)
-  | ALet (span, mut, name, ty, body) ->
-     augment_let ctx lexenv supply span mut name ty body
+  | ALet _ | ADestructure _ | ABlock _ ->
+     augment_rest_of_block ctx lexenv supply stmt Fun.id
   | LetTmp (name, value) ->
      augment_let_tmp ctx lexenv supply name value
   | LetLoopBound (name, bound, value) ->
      augment_let_loop_bound ctx lexenv supply name bound value
   | AssignTmp (name, value) ->
      augment_assign_tmp ctx lexenv supply name value
-  | ADestructure (span, mut, bindings, value, body) ->
-     augment_destructure ctx lexenv supply span mut bindings value body
   | AAssign (span, lvalue, rvalue) ->
      augment_assign ctx lexenv supply span lvalue rvalue
   | AAssignVar (span, name, rvalue) ->
@@ -177,14 +177,26 @@ let rec augment_stmt (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: 
      augment_for ctx lexenv supply span name initial final body
   | ABorrow { span; original; rename; declared_reference; region; body; mode; } ->
      augment_borrow ctx lexenv supply span original rename declared_reference region body mode
-  | ABlock (span, f, r) ->
-     augment_block ctx lexenv supply span f r
   | ADiscarding (span, e) ->
      augment_discarding ctx lexenv supply span e
   | AReturn (span, e) ->
      augment_return ctx lexenv supply span e
 
-and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (name: identifier) (ty: qtypespec) (body: astmt): tstmt * lexenv * Supply.t =
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and augment_rest_of_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (stmt: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
+  match stmt with
+  | ALet (span, mut, name, ty, body) ->
+     augment_let ctx lexenv supply span mut name ty body finish
+  | ADestructure (span, mut, bindings, value, body) ->
+     augment_destructure ctx lexenv supply span mut bindings value body finish
+  | ABlock (span, f, r) ->
+     augment_block ctx lexenv supply span f r finish
+  | ASkip _ | AAssign _ | AAssignVar _ | AInitialAssign _ | AIf _ | AWhen _ | ACase _ | AWhile _
+  | AFor _ | ABorrow _ | ADiscarding _ | AReturn _ | LetTmp _ | LetLoopBound _ | AssignTmp _ ->
+     finish (augment_stmt ctx lexenv supply stmt)
+
+and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (name: identifier) (ty: qtypespec) (body: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (_, env, rm, typarams, _, place)) = ctx in
   (let _ = check_var_doesnt_collide_with_decl ctx name in
@@ -193,8 +205,8 @@ and augment_let (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span)
          (LiftControlPass). The variable has no value before that statement
          has run, so nothing in it can name the variable. *)
       let lexenv = push_var_awaiting_initial_value place lexenv name ty (VarLocal mut) in
-      let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
-      (TLet (span, mut, name, ty, body'), remove_var lexenv name, supply))
+      augment_rest_of_block ctx lexenv supply body (fun (body', lexenv, supply) ->
+          finish (TLet (span, mut, name, ty, body'), remove_var lexenv name, supply)))
 
 and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: identifier) (value: aexpr): tstmt * lexenv * Supply.t =
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
@@ -216,7 +228,7 @@ and augment_let_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: i
 and augment_let_loop_bound (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name: identifier) (bound: loop_bound) (value: aexpr): tstmt * lexenv * Supply.t =
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
   let expr_ctx: TypeCheckExpr.expr_ctx = TypeCheckExpr.make_ctx place module_name env rm typarams lexenv in
-  let value = TypeCheckExpr.infer_with_expected expr_ctx value index_type in
+  let value = TypeCheckExpr.infer_index expr_ctx value in
   if LiteralTyping.literal_matches place index_type value || equal_ty (get_type place value) index_type then
     (TLetTmp (name, index_type, value), push_var place lexenv name index_type (VarLocal Mutable), supply)
   else
@@ -229,7 +241,7 @@ and augment_assign_tmp (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (name
   let _ = expect_same_type (env, module_name, place) ty (get_type place value) in
   (TAssignTmp (name, value), lexenv, supply)
 
-and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (bindings: qbinding list) (value: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
+and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (mut: mutability) (bindings: qbinding list) (value: aexpr) (body: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
   (let _ =
@@ -251,12 +263,7 @@ and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (spa
                             )
           in
           let typebindings = match_type (env, module_name, place) (signature_type_at_use orig_type) rec_ty in
-          let public: bool =
-            match vis with
-            | TypeVisPublic -> true
-            | TypeVisOpaque | TypeVisPrivate -> false
-          in
-          if public || (module_name = source_module) then
+          if definition_of_type_is_visible_in_module vis source_module module_name then
             (* Find the set of slot names and the set of binding names, and compare them *)
             let binding_names = List.map (fun (Stages.Ast.QBinding { name; _}) -> name) bindings
             and slot_names = List.map (fun (TypedSlot (n, _)) -> n) slots in
@@ -274,19 +281,19 @@ and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (spa
                   bindings''
               in
               let lexenv = push_vars place lexenv newvars in
-              let (body', lexenv, supply) = augment_stmt ctx lexenv supply body in
-              (TDestructure (
-                  span,
-                  mut,
-                  List.map (fun (name, _, ty, rename) -> TypedBinding { name; ty; rename; }) bindings'',
-                  value',
-                  body'
-                ), remove_vars lexenv (List.map (fun (n, _, _) -> n) newvars), supply)
+              augment_rest_of_block ctx lexenv supply body (fun (body', lexenv, supply) ->
+                  finish (TDestructure (
+                      span,
+                      mut,
+                      List.map (fun (name, _, ty, rename) -> TypedBinding { name; ty; rename; }) bindings'',
+                      value',
+                      body'
+                    ), remove_vars lexenv (List.map (fun (n, _, _) -> n) newvars), supply))
             else
               type_error place (DestructureWrongSlots rec_ty)
           else
             type_error place (DestructureNotPublic rec_ty)
-       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _
+       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _
        | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
        | Pointer _ | FnPtr _ ->
           type_error place (DestructureNonRecord rec_ty)))
@@ -302,7 +309,7 @@ and augment_assign (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
           match lvalue_ty with
           | WriteRef (ty, _) ->
              ty
-          | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+          | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
           | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _
           | Pointer _ | FnPtr _ ->
              generic_error place (AssignToNonMutableReference lvalue_ty)
@@ -342,7 +349,7 @@ and augment_assign_var (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span
                  ()
               | VarLexical (VarLocal Immutable) ->
                  generic_error place (CantAssignToImmutableVar name)
-              | VarConstant ->
+              | VarConstant _ ->
                  generic_error place CannotAssignToConstant
               | VarLexical VarParam ->
                  generic_error place CannotAssignToParameter
@@ -405,6 +412,7 @@ and augment_while (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
 and augment_for (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (name: identifier) (initial: aexpr) (final: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
+  let _ = check_var_doesnt_collide_with_decl ctx name in
   (* Both bounds are temporaries of the type Index (augment_let_loop_bound). *)
   (let i' = infer_expr place module_name env rm typarams lexenv initial
       and f' = infer_expr place module_name env rm typarams lexenv final in
@@ -421,7 +429,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
          module that declares it (issue #178). *)
       let original: identifier = local_name borrowed_variable in
       (match get_variable place env lexenv borrowed_variable with
-       | Some (_, VarConstant) ->
+       | Some (_, VarConstant _) ->
           type_error place (CannotBorrowConstant original)
        | Some (orig_ty, VarLexical src) ->
           (* Check we can borrow the variable. *)
@@ -438,7 +446,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
                let is_mut = begin
                  match orig_ty with
                  | WriteRef _ -> true
-                 | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                 | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                  | NamedType _ | RegionTy _ | ReadRef _ | Span _ | SpanMut _
                  | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
                end
@@ -480,7 +488,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
                     match orig_ty with
                     | WriteRef (pointed_ty, _) ->
                        pointed_ty
-                    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                     | NamedType _ | RegionTy _ | ReadRef _ | Span _ | SpanMut _
                     | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
                        generic_error place (ReborrowOfNonMutableReference orig_ty)
@@ -524,7 +532,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
        | None ->
           generic_error place (UnknownName { kind = VariableName; name = original })))
 
-and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (f: astmt) (r: astmt): tstmt * lexenv * Supply.t =
+and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (f: astmt) (r: astmt) (finish: tstmt * lexenv * Supply.t -> tstmt * lexenv * Supply.t): tstmt * lexenv * Supply.t =
   (* A block that `LiftControlPass` made has the span of the statement it
      lifted an expression out of, and the statement that computes the
      expression has none of its own. *)
@@ -535,11 +543,11 @@ and augment_block (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
        only known inside the borrows around `r`. *)
     let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
     let (a, lexenv, supply) = augment_stmt ctx lexenv supply f in
-    (TBlock (span, a, b), lexenv, supply)
+    finish (TBlock (span, a, b), lexenv, supply)
   else
     let (a, lexenv, supply) = augment_stmt ctx lexenv supply f in
-    let (b, lexenv, supply) = augment_stmt ctx lexenv supply r in
-    (TBlock (span, a, b), lexenv, supply)
+    augment_rest_of_block ctx lexenv supply r (fun (b, lexenv, supply) ->
+        finish (TBlock (span, a, b), lexenv, supply))
 
 and augment_discarding (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (e: aexpr): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
@@ -561,6 +569,9 @@ and augment_return (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
 and augment_case (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (expr: aexpr) (whens: abstract_when list): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
+  List.iter (fun (AbstractWhen (_, bindings, _)) ->
+      List.iter (fun (Stages.Ast.QBinding { rename; _ }) -> check_var_doesnt_collide_with_decl ctx rename) bindings)
+    whens;
   (* Type checking a case statement:
 
      1. Ensure the value is of a union type (or reference to a union).
@@ -578,7 +589,7 @@ and augment_case (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span
             (ty, ReadRefCaseMode r)
          | WriteRef (ty, r) ->
             (ty, WriteRefCaseMode r)
-         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | Span _
+         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | Span _
          | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
             type_error place (CaseNotUnionOrReference ty))
       in
@@ -621,19 +632,14 @@ and get_union_type_definition (place: place) (importing_module: module_name) (en
   let (name, tyargs): qident * ty list = (match ty with
                       | NamedType (n, _, a, _) ->
                          (n, a)
-                      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                       | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
                          type_error place (CaseNonUnion ty)) in
   match get_decl_by_name place env (qident_to_sident name) with
   | Some (Union { id; vis; name; mod_id; typarams; universe; _ }) ->
      let module_name = module_name_from_id place env mod_id in
-     let public: bool =
-       match vis with
-       | TypeVisPublic -> true
-       | TypeVisOpaque | TypeVisPrivate -> false
-     in
-     if public || (importing_module = module_name) then
+     if definition_of_type_is_visible_in_module vis module_name importing_module then
        let n = make_qident (module_name, name, name)
        and args = List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams)
        in
@@ -677,36 +683,33 @@ and augment_when (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (typebindin
   let binding_names = List.map (fun (Stages.Ast.QBinding { name; _ }) -> name) bindings
   and slot_names = List.map (fun (TypedSlot (n, _)) -> n) slots in
   if ident_set_eq binding_names slot_names then
-    (* Check the type of each binding matches the type of the slot *)
     let bindings' = group_bindings_slots bindings slots in
-    let bindings'' = List.map (fun (n, ty, actual, rename) -> (n, parse_typespec place menv rm typarams ty, replace_variables typebindings actual, rename)) bindings' in
-    let newvars = List.map (fun (_, user_ty, decl_ty, rename) ->
-                      (* Depending on what 'mode' of case statement this is,
-                         we may have to modify the slot type. If we're just
-                         accessing a union by value, we don't have to do
-                         anything, but if we're accessing a union by
-                         reference, we don't have access to the slot
-                         _values_, we instead get _references_ to those
-                         values. Just like when doing `val->x` with `val`
-                         having a reference-to-record type gives us a
-                         reference to the field `x`, case statements on
-                         references give us references to their interior
-                         values. *)
-                      let decl_ty =
-                        (match mode with
-                         | NormalCaseMode ->
-                            decl_ty
-                         | ReadRefCaseMode r ->
-                            ReadRef (decl_ty, r)
-                         | WriteRefCaseMode r ->
-                            WriteRef (decl_ty, r))
-                      in
-                      if equal_ty decl_ty user_ty then
-                        (rename, decl_ty, VarLocal Immutable)
+    let type_of_binding (slot_ty: ty): ty =
+      (* Depending on what 'mode' of case statement this is, we may have to
+         modify the slot type. If we're just accessing a union by value, we
+         don't have to do anything, but if we're accessing a union by
+         reference, we don't have access to the slot _values_, we instead get
+         _references_ to those values. Just like when doing `val->x` with
+         `val` having a reference-to-record type gives us a reference to the
+         field `x`, case statements on references give us references to their
+         interior values. *)
+      match mode with
+      | NormalCaseMode ->
+         slot_ty
+      | ReadRefCaseMode r ->
+         ReadRef (slot_ty, r)
+      | WriteRefCaseMode r ->
+         WriteRef (slot_ty, r)
+    in
+    let bindings'' = List.map (fun (n, ty, slot_ty, rename) -> (n, parse_typespec place menv rm typarams ty, type_of_binding (replace_variables typebindings slot_ty), rename)) bindings' in
+    (* Check the type of each binding matches the type of the slot *)
+    let newvars = List.map (fun (_, user_ty, binding_ty, rename) ->
+                      if equal_ty binding_ty user_ty then
+                        (rename, binding_ty, VarLocal Immutable)
                       else
                         type_error place (SlotWrongType {
                             name = rename;
-                            expected = decl_ty;
+                            expected = binding_ty;
                             actual = user_ty;
                           }))
                     bindings'' in

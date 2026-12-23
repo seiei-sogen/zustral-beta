@@ -1,0 +1,11 @@
+module body Test is
+    constant digits: Int32 := 7;
+
+    function f(x: Decimal[digits, 2]): Unit is
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

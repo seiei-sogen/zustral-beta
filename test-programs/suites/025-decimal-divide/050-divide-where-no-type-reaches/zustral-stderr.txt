@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has the Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "no type reaches this place" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    { "type": "code", "content": "(divide(a, b, mode) : Decimal[9, 2])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/050-divide-where-no-type-reaches/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 48 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [ 5, "        printLn(divide(total, 3, TowardZero()));" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

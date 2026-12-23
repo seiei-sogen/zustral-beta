@@ -1,0 +1,41 @@
+module body Test is
+    function main(): ExitCode is
+        let x1: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        printLn(x1);
+        let x2: Decimal[38, 0] := -99999999999999999999999999999999999999;
+        printLn(x2);
+        let x3: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        printLn(x3);
+        let x4: Decimal[38, 38] := -0.99999999999999999999999999999999999999;
+        printLn(x4);
+        let x5: Decimal[38, 2] := 999999999999999999999999999999999999.99;
+        printLn(x5);
+        let x6: Decimal[38, 2] := -999999999999999999999999999999999999.99;
+        printLn(x6);
+        let x7: Decimal[38, 0] := 9223372036854775807;
+        printLn(x7);
+        let x8: Decimal[38, 0] := -9223372036854775807;
+        printLn(x8);
+        let x9: Decimal[38, 0] := 9223372036854775808;
+        printLn(x9);
+        let x10: Decimal[38, 0] := -9223372036854775808;
+        printLn(x10);
+        let x11: Decimal[38, 0] := 18446744073709551615;
+        printLn(x11);
+        let x12: Decimal[38, 0] := -18446744073709551615;
+        printLn(x12);
+        let x13: Decimal[38, 0] := 18446744073709551616;
+        printLn(x13);
+        let x14: Decimal[38, 0] := -18446744073709551616;
+        printLn(x14);
+        let x15: Decimal[38, 0] := 18446744073709551617;
+        printLn(x15);
+        let x16: Decimal[38, 0] := -18446744073709551617;
+        printLn(x16);
+        let x17: Decimal[38, 0] := 85070591730234615865843651857942052864;
+        printLn(x17);
+        let x18: Decimal[38, 0] := -85070591730234615865843651857942052864;
+        printLn(x18);
+        return ExitSuccess();
+    end;
+end module body.

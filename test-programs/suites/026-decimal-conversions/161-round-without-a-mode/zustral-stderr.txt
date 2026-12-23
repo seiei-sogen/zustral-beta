@@ -1,0 +1,31 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The callable " },
+    { "type": "code", "content": "round" },
+    { "type": "text", "content": " expects " },
+    { "type": "text", "content": "2" },
+    { "type": "text", "content": " argument" },
+    { "type": "text", "content": "s " },
+    { "type": "text", "content": "but " },
+    { "type": "text", "content": "1" },
+    { "type": "text", "content": " was " },
+    { "type": "text", "content": "given." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/161-round-without-a-mode/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 49 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let short: Decimal[3, 1] := round(price);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

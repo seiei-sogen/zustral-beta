@@ -1,0 +1,1 @@
+Covers the `Decimal` alternative of the second non-reference arm of `augment_pointer_slot_access` (lib/TypeCheckExpr.ml): `x->a` on a value of type `Decimal[7, 2]` is an error, because `->` needs a reference.

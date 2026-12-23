@@ -1,0 +1,22 @@
+module body Test is
+    function printTotals(price: Decimal[9, 2], premium: Bool, member: Bool): Unit is
+        let one_digit: Decimal[1, 0] := 7;
+        let by_branch: Decimal[10, 2] := price * (if premium then 1 else 2);
+        let by_branch_on_the_left: Decimal[11, 2] := (if premium then 10 else 20) * price;
+        let by_nested_branch: Decimal[10, 2] := price * (if premium then (if member then 1 else 3) else -5);
+        let by_negated_branch: Decimal[10, 2] := price * (-(if premium then 4 else 5));
+        let by_value_or_literal: Decimal[10, 2] := price * (if premium then one_digit else 0);
+        printLn(by_branch);
+        printLn(by_branch_on_the_left);
+        printLn(by_nested_branch);
+        printLn(by_negated_branch);
+        printLn(by_value_or_literal);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        printTotals(12.50 : Decimal[9, 2], true, false);
+        printTotals(12.50 : Decimal[9, 2], false, true);
+        return ExitSuccess();
+    end;
+end module body.

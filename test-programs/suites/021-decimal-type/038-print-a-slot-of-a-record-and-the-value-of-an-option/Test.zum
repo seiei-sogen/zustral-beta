@@ -1,0 +1,29 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[9, 2];
+        rate: Decimal[5, 4];
+    end;
+
+    function show(value: Option[Decimal[7, 2]]): Unit is
+        case value of
+            when Some(value as inner: Decimal[7, 2]) do
+                printLn(inner);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let amount: Decimal[9, 2] := -1980;
+        let rate: Decimal[5, 4] := 0.0825;
+        let price: Price := Price(amount => amount, rate => rate);
+        printLn(price.amount);
+        printLn(price.rate);
+        let discount: Decimal[7, 2] := 1.5;
+        show(Some(value => discount));
+        let noDiscount: Option[Decimal[7, 2]] := None();
+        show(noDiscount);
+        return ExitSuccess();
+    end;
+end module body.

@@ -7,7 +7,7 @@
 --
 module body Standard.Order is
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool is
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool is
         case compare(a, b) of
              when Equal do
                   return true;

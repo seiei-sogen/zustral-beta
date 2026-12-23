@@ -1,0 +1,40 @@
+import Zustral.Decimal (NearestEven, NearestAwayFromZero, AwayFromZero, TowardZero, multiply);
+
+module body Test is
+    function main(): ExitCode is
+        let left_0: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let right_0: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        printLn((multiply(left_0, right_0, TowardZero()) : Decimal[38, 0]));
+        let left_1: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let right_1: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        printLn((multiply(left_1, right_1, NearestEven()) : Decimal[38, 0]));
+        let left_2: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let right_2: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        printLn((multiply(left_2, right_2, TowardZero()) : Decimal[38, 37]));
+        let left_3: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        let right_3: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        printLn((multiply(left_3, right_3, TowardZero()) : Decimal[38, 38]));
+        let left_4: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        let right_4: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        printLn((multiply(left_4, right_4, NearestEven()) : Decimal[38, 38]));
+        let left_5: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        let right_5: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        printLn((multiply(left_5, right_5, TowardZero()) : Decimal[38, 38]));
+        let left_6: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        let right_6: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        printLn((multiply(left_6, right_6, AwayFromZero()) : Decimal[38, 38]));
+        let left_7: Decimal[38, 38] := -0.00000000000000000000000000000000000001;
+        let right_7: Decimal[1, 1] := 0.5;
+        printLn((multiply(left_7, right_7, NearestEven()) : Decimal[38, 38]));
+        let left_8: Decimal[38, 38] := -0.00000000000000000000000000000000000001;
+        let right_8: Decimal[1, 1] := 0.5;
+        printLn((multiply(left_8, right_8, NearestAwayFromZero()) : Decimal[38, 38]));
+        let left_9: Decimal[15, 2] := 1234567890123.45;
+        let right_9: Decimal[23, 22] := 1.0123456789012345678901;
+        printLn((multiply(left_9, right_9, NearestEven()) : Decimal[15, 2]));
+        let left_10: Decimal[3, 1] := 12.5;
+        let right_10: Decimal[1, 0] := 8;
+        printLn((multiply(left_10, right_10, TowardZero()) : Decimal[38, 35]));
+        return ExitSuccess();
+    end;
+end module body.

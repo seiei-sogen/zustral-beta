@@ -1,0 +1,1 @@
+Test that `days * (7 / 2)` is an error, and not `days * 3`. The compiler computed `7 / 2` before it had types, so an expression of literals without `/` is an error there too, until the decision on issue #37.

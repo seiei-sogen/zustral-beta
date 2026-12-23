@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot cast to " },
+    { "type": "type", "content": "Option[Decimal[10, 2]]" },
+    { "type": "text", "content": " from " },
+    { "type": "type", "content": "Option[Decimal[9, 2]]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/123-checked-sum-in-an-option-of-another-type/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 60 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2], n: Int32): Unit is" ],
+    [ 5, "        let sum: Option[Decimal[10, 2]] := checkedAdd(x, x);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

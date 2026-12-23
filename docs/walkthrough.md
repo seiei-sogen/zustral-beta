@@ -22,7 +22,7 @@ type check = module_source list -> unit Outcome.t
 - `module_source` は、1つのモジュールのソースである。インターフェースと本体の2つか、本体だけである。それぞれ、ソースの文字列とファイル名を持つ。ファイルを読むのは、呼ぶ側（`cli/CliEngine.ml`）である。呼ぶ側は、UTF-8 でないファイルを、Parse Error で断る（#227）。
 - `entrypoint` は、モジュールの名前と、その中の関数の名前の組である。
 - `Outcome.t` は、`('a, Outcome.errors) result` である。失敗は値で返る。`Outcome.errors` は、1 個以上のエラーの並び（`zustral_error * zustral_error list`）である。失敗したのにエラーがない、という値は作れない。
-- `compile` は、組み込みモジュール（`Zustral.Pervasive`、`Zustral.Memory` の順）をコンパイルし、渡されたモジュールを順にコンパイルし、最後に1回だけ仕上げ（`finish`）を行う。
+- `compile` は、組み込みモジュール（`Zustral.Pervasive`、`Zustral.Memory`、`Zustral.Decimal` の順）をコンパイルし、渡されたモジュールを順にコンパイルし、最後に1回だけ仕上げ（`finish`）を行う。
 - `check` は、コマンドラインの型検査だけのモードが使う。仕上げを行わない。
 
 1つのモジュールは、`compile_mod` が段を順につなぐ。つなぎ方は `Outcome.Syntax` の `let*` である。最初の失敗で止まる。モジュールの名前が分かった後の段が返したエラーには、`lib/Compiler.ml` がその名前を付ける（`in_module`）。
@@ -130,11 +130,21 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
 - 関数ポインタの呼び出しの引数と、その呼び出しの型。関数ポインタは、自分の型引数を持たない。呼び出しの型は、関数ポインタの型の戻り値の型そのものである。
 - 比較の2つの辺と、算術の演算子の2つの辺。片方だけが数値リテラルのとき、リテラルは、もう片方の型になる。その型が型変数なら、エラーである。型変数の位置には、リテラルを書けない（issue #25）。単項のマイナス（`-x`）は、被演算子の型を持つ。型変数の型の値は、型変数に `TrappingArithmetic` の制約があれば受け付ける。単相化が、その型変数に与えられた型が符号付きの整数型か浮動小数点数型であることを確かめる（issue #26、#162）。
 
+  片方の辺が Decimal で、もう片方が自分で型の決まらない式なら、比較と `+` と `-` では、Decimal の型がその式の中へ届く（`infer_operands`、issue #76）。自分で型の決まらない式は、`lib/ExpressionWhoseTypeThePlaceDecides.ml` が答える。規則は `docs/decimal.md` の4.3節にある。`amount + (if premium then 0.05 else 0)` の枝は、`amount` の型になる。整数型と浮動小数点数型は、式の中へは届かない。Decimal どうしの `+` と `-` は、型クラスのメソッドではなく、`TDecimalAdditive` の節になる（`lib/ArithmeticOnDecimals.ml`）。
+
+  `*` では、相手の Decimal の型は届かない。自分で型の決まらない式は、Decimal の隣では、型が届かない位置にある（`docs/decimal.md` の3.2節、issue #77）。その中のリテラルは、`infer_argument_without_type_of_place` が、括弧、単項のマイナス、`if` 式の枝を通して型を付ける。整数のリテラルは `Decimal[値の桁数, 0]` になり、ほかの形のリテラルはエラーになる（`lib/DecimalConstantWhereNoTypeReaches.ml`）。Decimal どうしの `*` は、`TDecimalProduct` の節になる（`lib/ProductOfDecimals.ml`）。
+
+  `Zustral.Decimal` の `divide` と `multiply` と、その `checked` の形は、普通の呼び出しの規則を通らない（`augment_rounded_operation`、issue #78、#63）。結果の型は、位置に届いた型から決まる。2つの被演算子には、位置の型が届かない。型の付いた呼び出しは、このモジュールの本体にある `divideOrStop`、`divideOrNone`、`multiplyOrStop`、`multiplyOrNone` のどれかの呼び出しになる（`lib/RoundedOperationOnDecimals.ml`）。元の宣言の本体は、実行されない。被演算子の中の整数の `/` は、`lib/IntegerDivisionInOperand.ml` が探す。
+
 呼び出しの型は、宣言された戻り値の型に、束縛を当てはめたものである（`handle_return_type_polymorphism`）。戻り値の型に、どの引数の型にも出ない型引数があるときは、呼び出しの位置が、その型引数を決める。位置の求める型を、宣言された戻り値の型の全体と照らすので、位置は、引数が束縛した型引数にも型を与える。その型が、引数の与えた型と違えば、型が合わないというエラーである。束縛は、宣言された戻り値の型に、1回だけ当てはめる。当てはめて入ってきた型の中の型引数は、囲んでいる宣言のもので、置き換えない。自分を呼ぶ呼び出しでは、その型引数が、束縛を持つ型引数と同じ名前を持つ。
 
-数値リテラルだけに当てはまる規則は、`lib/LiteralTyping.ml` にある。
+仮引数の宣言の型は、型引数を含まないとき、引数へ届く（`infer_argument_with_declared_type`、issue #75）。関数、メソッド、関数ポインタの引数と、構成子の欄が、同じ規則に従う。呼び出しに求められる型があるかどうかは、関係ない。`price` が `Decimal[7, 2]` と宣言されていれば、`show(1.5)` の `1.5` は `Decimal[7, 2]` の定数になる。`Int64` と宣言された引数に書いた `if c then 1 else 2` の枝は、`Int64` になる。
 
-整数リテラルは、自分の型を持たない。型が届く位置では、届いた型になり、その型に収まらなければエラーである。型の届かない位置では、既定の型 `Int32` になり、`Int32` に収まらなければエラーである（issue #155）。型の届かない位置とは、型引数に束縛される引数（`printLn(5)`）、リテラルどうしの比較、`@embed` の引数などである。`if` 式に届いた型は、2つの枝に届く（`infer_with_expected`、issue #35）。`let x: Int64 := if c then 1 else 2;` の `1` と `2` は `Int64` になる。片方の枝の型が、もう片方へ届くことはない。条件には届かない。型の届かない `if` 式（`printLn(if c then 1 else 2)`）の枝は、型の届かない位置である。スパンの添字（`s[i]`）は、型が届く位置である。添字は `Index` でなければならず、`check` で `Index` と照らす（issue #158）。リテラルの添字は `Index` になる。ほかの整数型の変数は、添字にできない。枝がリテラルの `if` 式（`s[if b then 0 else 1]`）は、枝のリテラルが `Index` になるので、添字にできる。`infer` は、型の届かない位置の式に使う。整数リテラルを、ここで既定の型に照らす。引数、演算子の片方だけのリテラル、`check` と `check_annotated` に渡した式は、後で位置の型と照らす。位置の型が整数型でないとき、`expect_value_of_type` は、型が合わないというエラーにする。`match_type_with_value` は、型引数をリテラルの既定の型に束縛するので、リテラルを既定の型に照らす。
+位置の求める型も、引数へ届く（`augment_arglist_with_expected`、issue #55）。引数に型を付ける前に、宣言された戻り値の型を、位置の求める型と照らす。型引数を含む仮引数は、そのすべてがこの照合で決まるときだけ、型を引数へ届ける（`lib/TypesOfParametersFixedByPlaceOfCall.ml`）。`let o: Option[Int64] := Some(value => 5);` の `5` は、`Int64` になる。届いた型と違う型の引数が1つでもあれば、すべての引数に、位置の型を届けずに型を付け直す。そのときは、引数が型引数を決める。書き込みの参照を渡す `let r: &[Int32, R] := same(w);` が、この形である。位置の決める `T` は読み取りの参照で、引数の決める `T` は書き込みの参照だが、`let` は、書き込みの参照を読み取りの参照に変えるので、通る。
+
+数値リテラルだけに当てはまる規則は、`lib/LiteralTyping.ml` にある。ただし、Decimal の型が届いたリテラルは、`infer_with_expected` が、その型の定数に変える（`lib/DecimalConstantOfLiteral.ml`、issue #74）。
+
+整数リテラルは、自分の型を持たない。型が届く位置では、届いた型になり、その型に収まらなければエラーである。型の届かない位置では、既定の型 `Int32` になり、`Int32` に収まらなければエラーである（issue #155）。型の届かない位置とは、呼び出しの位置が決めない型引数に束縛される引数（`printLn(5)`）、リテラルどうしの比較、`@embed` の引数などである。`if` 式に届いた型は、2つの枝に届く（`infer_with_expected`、issue #35）。`let x: Int64 := if c then 1 else 2;` の `1` と `2` は `Int64` になる。片方の枝の型が、もう片方へ届くことはない。条件には届かない。型の届かない `if` 式（`printLn(if c then 1 else 2)`）の枝は、型の届かない位置である。スパンの添字（`s[i]`）は、型が届く位置である。添字は `Index` でなければならず、`check` で `Index` と照らす（issue #158）。リテラルの添字は `Index` になる。ほかの整数型の変数は、添字にできない。枝がリテラルの `if` 式（`s[if b then 0 else 1]`）は、枝のリテラルが `Index` になるので、添字にできる。`infer` は、型の届かない位置の式に使う。整数リテラルを、ここで既定の型に照らす。引数、演算子の片方だけのリテラル、`check` と `check_annotated` に渡した式は、後で位置の型と照らす。位置の型が整数型でないとき、`expect_value_of_type` は、型が合わないというエラーにする。`match_type_with_value` は、型引数をリテラルの既定の型に束縛するので、リテラルを既定の型に照らす。
 
 ## 線形性の検査
 
@@ -148,7 +158,7 @@ type check_linearity = Tast.typed_module -> LinearityCheck.checked_module Outcom
 
 規則は、次のとおりである。表には、宇宙を問わず、すべての変数が入る。`Consumed` になり、エラーが出るのは、宇宙が `Linear` か `Type` の変数だけである。例外は、書き込みで借用されている変数を読むエラー（規則 2）、`borrow` 文のエラー（規則 5）、借用されている変数への代入のエラー（規則 8）で、どの宇宙の変数にも出る。
 
-1. 引数を、`Unconsumed` で表に入れる。`let` や `case` の束縛も、同じに入れる。`for` のループの変数も、本体をたどる間、同じに入れる（issue #191）。
+1. 引数を、`Unconsumed` で表に入れる。`let` や `case` の束縛も、同じに入れる。`for` のループの変数も、本体をたどる間、同じに入れる（issue #191）。式が使う変数が表になければ、コンパイラの内部エラーである（issue #247）。
 2. 式を調べるとき、表の変数ごとに、式の中で使われた回数を数える。`if` 式は、2つの枝のどちらかだけを評価するので、枝の回数は足さない。2つの枝で回数が同じなら、その回数を数える。片方の枝だけが使えば、エラーである。`and` と `or` の右辺は、左辺で結果が決まると評価しない。右辺が使えば、エラーである。書き込みの参照と書き込みのスパンは、使わずに捨ててよいので、片方の枝や右辺だけで使える。そのときは、使ったものとして扱う。式の後でもう一度使うと、エラーである。`Unconsumed` の変数を1回使うと、`Consumed` になる。2回以上使うとエラーである。借用されている変数や、もう使った変数を使うのもエラーである。関数ポインタの変数の呼び出し `f(1)` は、その変数を1回使う（issue #216）。書き込みで借用されている変数は、宇宙が `Free` でも、読めない（issue #179）。`if` 式の片方の枝や、`and` と `or` の右辺だけが読むときも、同じである。参照を通して変数が変わりうるので、読んだ値が、評価の順で変わるからである。`show(x, bump(&!x))` は、`x` を読む引数と、`x` を書き込みで借用する引数が同じ文にあるので、エラーである。制御の持ち上げが別の文へ分ける式にも、同じ規則が及ぶ。`for` では下限と上限の間、代入では右辺と、左辺の添字の式の間である。これは、持ち上げの前に、脱糖が調べる（「脱糖」の節、issue #192）。読み取りで借用されている `Free` の変数は、読める。制御の持ち上げが一時変数へ移した式（`for` の下限と上限、代入の右辺）は、元の文の被演算子である。先に評価する式だけを包む借用は、その一時変数の文で終わっている。後に評価する式（`for` の上限、代入の左辺の添字）が使う変数は、その借用が続いているものとして、もう一度確かめる（issue #217）。`for i from r->n to bump(r)` と `sp[bump(r)] := r->n` は、`show(r->n, bump(r))` と同じエラーになる。
 3. ループの本体は、0 回も、何回も回る。本体をたどる前と後で、変数の状態が同じでなければならない。本体で使って代入し直していない変数も、ループの前に使ってあって本体で代入したままの変数も、エラーである。宇宙が `Linear` か `Type` の変数だけを比べる。
 4. `if` は、2つの枝を別々にたどり、両方の表にある変数の状態が同じことを確かめる。宇宙が `Linear` か `Type` の変数だけを比べる。`case` は、すべての枝の表を、1つの枝の表と比べる。どの枝の後でも、変数の状態は同じになる。
@@ -220,6 +230,12 @@ type generate = env -> Supply.t -> Mtast.mono_module -> (c_unit * Supply.t) Outc
 
 `lib/CodeGen.ml` の `gen_module` が、`Mtast` のモジュールから、C の構文木（`lib/CRepr.ml`）の1つの単位を作る。C の変数の番号を、番号の元から取る。この段のコードは、例外を投げる箇所を持たない。型は `Outcome.t` のままである。中で呼ぶ環境の検索が、内部エラーを出しうるためである。
 
+失敗するとプログラムを止める演算は、ソースの位置を文面に出す（issue #58）。
+
+- **木の節。** `Ast` から `Mtast` までの、呼び出し、算術の演算、符号の反転、添字の節が、`span` を持つ。算術の演算の `span` は演算子のもの、添字の `span` は経路の全体のものである。型検査が、算術の演算とメソッドの名前の呼び出しを、`span` を持つメソッドの呼び出しの節にする。
+- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。`divide` と `multiply` では、コード生成ではなく型検査が、位置を文字列の定数の引数にして `divideOrStop` と `multiplyOrStop` へ渡す（`lib/RoundedOperationOnDecimals.ml`、issue #78、#63）。位置の形は、どちらも `Span.file_and_line` が決める。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
+- **文面。** 止まるときだけ、`lib/prelude.c` の `au_abort_at` が、文面と位置を並べて出す。
+
 ## 仕上げ
 
 ```ocaml
@@ -232,7 +248,7 @@ type finish = env -> c_unit list -> entrypoint option -> c_program Outcome.t
 2. 公開する関数の包みを作る（`lib/ExportInstantiation.ml` の `all_wrappers`）。
 3. エントリポイントが与えられていれば、その C を作る（`lib/Entrypoint.ml` の `entrypoint_code`）。
 
-出力の `c_program` は、C の前置き（`lib/prelude.c`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
+出力の `c_program` は、C の前置き（対応する環境の検査 `lib/check-that-the-c-compiler-and-target-are-supported.h`、`lib/prelude.c`、Decimal を出力する `lib/print-the-canonical-text-of-a-decimal.h`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
 
 ## 文字列にする
 

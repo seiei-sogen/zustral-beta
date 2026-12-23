@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The literal " },
+    { "type": "code", "content": "#xFF" },
+    { "type": "text", "content": " cannot be a " },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    {
+      "type": "text",
+      "content": ". Write it in decimal digits without an exponent, as in "
+    },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/132-hexadecimal-literal-in-a-checked-sum/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 62 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2], n: Int32): Unit is" ],
+    [ 5, "        let sum: Option[Decimal[9, 2]] := checkedAdd(x, #xFF);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

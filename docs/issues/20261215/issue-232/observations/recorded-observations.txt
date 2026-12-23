@@ -1,5 +1,5 @@
-#### 2026-12-15、コミット 7f4b129e、Linux x86_64、gcc (GCC) 12.2.0
-#### before は d19e4bc1 の木。after は HEAD 7f4b129e に試作のパッチを当てた木。tests-only は d19e4bc1 の木に、パッチの standard/test/Order.zum だけを当てた木。
+#### 2026-12-23、コミット f6f52480、Linux x86_64、gcc (GCC) 12.2.0
+#### before は 07d6b1d9 の木。after は HEAD f6f52480 の木。tests-only は 07d6b1d9 の木に、パッチの standard/test/Order.zum だけを当てた木。
 
 ## 1. issue #44 の生成スクリプトと、標準ライブラリの6つのファイル
 #### generator_reproduces_the_six_files_of before
@@ -235,6 +235,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat8
@@ -246,6 +247,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat16
@@ -257,6 +259,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat32
@@ -268,6 +271,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat64
@@ -279,6 +283,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int8
@@ -290,6 +295,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int16
@@ -301,6 +307,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int32
@@ -312,6 +319,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int64
@@ -323,6 +331,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Index
@@ -334,6 +343,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: ByteSize
@@ -345,6 +355,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Float32
@@ -606,6 +617,7 @@ Suite: Standard.Buffer
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
+        Assert: Elementa at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
@@ -623,7 +635,6 @@ Suite: Standard.Buffer
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
-        Assert: Elemaent at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
@@ -751,7 +762,7 @@ Error:
   Description:
     Failed to run C compiler.
     
-    Command: `cc '/tmp/nix-shell-9950-1667707713/zustral_bea3a6.c' -fwrapv -lm -o 'test_bin'`
+    Command: `cc '/tmp/nix-shell-32147-464547305/zustral_36307c.c' -fwrapv -lm -o 'test_bin'`
     
     Exit code: 1
     
@@ -901,6 +912,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat8
@@ -912,6 +924,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat16
@@ -923,6 +936,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat32
@@ -934,6 +948,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Nat64
@@ -945,6 +960,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int8
@@ -956,6 +972,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int16
@@ -967,6 +984,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int32
@@ -978,6 +996,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Int64
@@ -989,6 +1008,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Index
@@ -1000,6 +1020,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: ByteSize
@@ -1011,6 +1032,7 @@ Suite: Standard.Order
         Assert: the large value is greater than the small one. ✓
         Assert: compareReturnsEqual() says a value is equal to itself. ✓
         Assert: compareReturnsEqual() says the small value is not equal to the large one. ✓
+        Assert: compareReturnsEqual() says the large value is not equal to the small one. ✓
         Assert: compareReturnsEqual() and equal() agree on a value and itself. ✓
         Assert: compareReturnsEqual() and equal() agree on two different values. ✓
     Test: Float32
@@ -1272,6 +1294,7 @@ Suite: Standard.Buffer
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
+        Assert: Elementa at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
@@ -1289,7 +1312,6 @@ Suite: Standard.Buffer
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
-        Assert: Elemaent at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓
         Assert: Element at index preserved after resizes ✓

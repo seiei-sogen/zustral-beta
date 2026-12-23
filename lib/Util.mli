@@ -16,12 +16,6 @@ val string_explode : string -> char list
 (** Implode a list of characters into a string. *)
 val string_implode : char list -> string
 
-(** Replace all instances of a given character with a string.
-
-    The first argument is the string to search/replace on, the third
-    argument is the string to replace the character with. *)
-val replace_char : string -> char -> string -> string
-
 (** Take the contents of a triple-quoted string, and trim the leading and ending
    empty lines as well as indentation. *)
 val process_triple_string : string -> string

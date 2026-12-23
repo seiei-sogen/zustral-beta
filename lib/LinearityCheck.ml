@@ -110,6 +110,8 @@ let merge_list (l: appearances_by_variable list): appearances_by_variable =
    that last added it or set its state. *)
 type state_row = { row_type: ty; row_state: var_state; row_last_change: int }
 
+module RowsByLastChange = Map.Make (Int)
+
 (* The rows are found by name, so that a lookup does not grow with the number
    of variables in scope (issue #177). When several variables are wrong, the
    checks report them from the one changed last: the order the table had when
@@ -117,6 +119,10 @@ type state_row = { row_type: ty; row_state: var_state; row_last_change: int }
 type state_tbl = {
     rows: state_row IdentifierMap.t;
     last_change: int;
+    linear_rows_by_last_change: (identifier * state_row) RowsByLastChange.t;
+    (* The rows of the variables whose type is not Free, so that what a branch
+       or a loop body changed is found without a look at the rows it did not
+       change (issue #258). *)
     borrows_in_progress: borrow_in_progress list;
     initializers_of_temporaries: initializer_of_temporary IdentifierMap.t;
   }
@@ -138,6 +144,7 @@ and initializer_of_temporary = {
 let empty_tbl: state_tbl = {
     rows = IdentifierMap.empty;
     last_change = 0;
+    linear_rows_by_last_change = RowsByLastChange.empty;
     borrows_in_progress = [];
     initializers_of_temporaries = IdentifierMap.empty;
   }
@@ -152,17 +159,41 @@ let show_state_tbl (tbl: state_tbl): string =
   "Entries:\n"
   ^ (String.concat "\n" (List.map (fun (n, _, v) -> (ident_string n) ^ "\t" ^ (show_var_state v)) (table_rows tbl)))
 
+let remove_row (tbl: state_tbl) (name: identifier): state_tbl =
+  match IdentifierMap.find_opt name tbl.rows with
+  | Some row ->
+     { tbl with
+       rows = IdentifierMap.remove name tbl.rows;
+       linear_rows_by_last_change = RowsByLastChange.remove row.row_last_change tbl.linear_rows_by_last_change }
+  | None ->
+     tbl
+
 (* The table with the variable `name` in the given state, as its latest change. *)
 let set_variable_as_latest_change (tbl: state_tbl) (name: identifier) (ty: ty) (state: var_state): state_tbl =
+  let tbl: state_tbl = remove_row tbl name in
   let change: int = tbl.last_change + 1 in
-  { tbl with rows = IdentifierMap.add name { row_type = ty; row_state = state; row_last_change = change } tbl.rows; last_change = change }
+  let row: state_row = { row_type = ty; row_state = state; row_last_change = change } in
+  { tbl with
+    rows = IdentifierMap.add name row tbl.rows;
+    last_change = change;
+    linear_rows_by_last_change =
+      if universe_linear_ish (type_universe ty) then
+        RowsByLastChange.add change (name, row) tbl.linear_rows_by_last_change
+      else
+        tbl.linear_rows_by_last_change }
+
+(* The variables whose type is not Free that were added to the table, or whose
+   state was set, after it was `before`: from the one changed last. *)
+let linear_rows_changed_since (before: state_tbl) (after: state_tbl): (identifier * state_row) list =
+  RowsByLastChange.to_seq_from (before.last_change + 1) after.linear_rows_by_last_change
+  |> Seq.fold_left (fun rows (_, row) -> row :: rows) []
 
 let get_entry (tbl: state_tbl) (name: identifier): (ty * var_state) option =
   Option.map (fun row -> (row.row_type, row.row_state)) (IdentifierMap.find_opt name tbl.rows)
 
-let get_entry_or_fail (place: place) (tbl: state_tbl) (name: identifier): (ty * var_state) =
-  match get_entry tbl name with
-  | Some p -> p
+let get_state_row_or_fail (place: place) (tbl: state_tbl) (name: identifier): state_row =
+  match IdentifierMap.find_opt name tbl.rows with
+  | Some row -> row
   | None ->
      (* Depends on the stage: the type checker has rejected a use of an
         undeclared variable, and this pass adds each variable to the table where
@@ -171,6 +202,10 @@ let get_entry_or_fail (place: place) (tbl: state_tbl) (name: identifier): (ty * 
           ^ (ident_string name)
           ^ "` not in state table. Table contents: \n\n"
           ^ (show_state_tbl tbl))
+
+let get_entry_or_fail (place: place) (tbl: state_tbl) (name: identifier): (ty * var_state) =
+  let row: state_row = get_state_row_or_fail place tbl name in
+  (row.row_type, row.row_state)
 
 let add_entry (place: place) (tbl: state_tbl) (name: identifier) (ty: ty): state_tbl =
   match get_entry tbl name with
@@ -187,12 +222,9 @@ let need_not_be_consumed (ty: ty): bool =
   match ty with
   | WriteRef _ | SpanMut _ ->
      true
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
   | ReadRef _ | Span _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
-
-let trim_free (tbl: state_tbl): state_tbl =
-  { tbl with rows = IdentifierMap.filter (fun _ row -> universe_linear_ish (type_universe row.row_type)) tbl.rows }
 
 (* A name this pass updates or removes is in the table: the statement that
    declares it added it, and every statement removes only the names it added
@@ -206,7 +238,7 @@ let remove_entry (place: place) (tbl: state_tbl) (name: identifier): state_tbl =
   if not (is_consumed state || need_not_be_consumed ty) && universe_linear_ish (type_universe ty) then
     linearity_error place (ForgotToConsume name)
   else
-    { tbl with rows = IdentifierMap.remove name tbl.rows }
+    remove_row tbl name
 
 let rec remove_entries (place: place) (tbl: state_tbl) (names: identifier list): state_tbl =
   match names with
@@ -214,9 +246,6 @@ let rec remove_entries (place: place) (tbl: state_tbl) (names: identifier list):
      remove_entries place (remove_entry place tbl first) rest
   | [] ->
      tbl
-
-let tbl_to_list (tbl: state_tbl): (identifier * ty * var_state) list =
-  table_rows tbl
 
 (* Counting appearances of variables in expressions *)
 
@@ -230,6 +259,8 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
   | TIntConstant _ ->
      IdentifierMap.empty
   | TFloatConstant _ ->
+     IdentifierMap.empty
+  | TDecimalConstant _ ->
      IdentifierMap.empty
   | TStringConstant _ ->
      IdentifierMap.empty
@@ -246,7 +277,7 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      IdentifierMap.empty
   | TFuncall (_, _, args, _, _, _) ->
      merge_list (List.map c args)
-  | TMethodCall (_, _, _, args, _, _, _) ->
+  | TMethodCall (_, _, _, _, args, _, _, _) ->
      merge_list (List.map c args)
   | TVarMethodCall { args; _ } ->
      merge_list (List.map c args)
@@ -263,8 +294,10 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      combine_by_variable merge (c lhs) (IdentifierMap.map (in_right_operand_evaluated_on_some_paths DisjunctionRightOperand) (c rhs))
   | TNegation e ->
      c e
-  | TArithmeticNegation e ->
+  | TArithmeticNegation (_, e) ->
      c e
+  | TDecimalAdditive (_, _, _, lhs, rhs) | TDecimalProduct (_, lhs, rhs) ->
+     combine_by_variable merge (c lhs) (c rhs)
   | TIfExpression (e, t, f) ->
      combine_by_variable merge (c e) (combine_by_variable merge_if_expression_branches (c t) (c f))
   | TRecordConstructor (_, args) ->
@@ -281,9 +314,9 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      c e
   | TPointerSlotAccessor (e, _, _) ->
      c e
-  | TArrayIndex (e, i, _, _, _) ->
+  | TArrayIndex (_, e, i, _, _, _) ->
      combine_by_variable merge (c e) (c i)
-  | TSpanIndex (e, i, _, _, _) ->
+  | TSpanIndex (_, e, i, _, _, _) ->
      combine_by_variable merge (c e) (c i)
 
 (* Utilities *)
@@ -306,32 +339,33 @@ let partition (n: int): partitions =
 
 (* Table consistency *)
 
-let tables_are_consistent (place: place) (statement: LinearityErrors.branching) (a: state_tbl) (b: state_tbl): unit =
-  let a: state_tbl = trim_free a
-  and b: state_tbl = trim_free b in
-  (* The variables both tables have, each with its state in A and its state
-     in B. *)
-  let common: (identifier * var_state * var_state) list =
-    List.filter_map (fun (name, _, state_a) ->
-        match get_entry b name with
-        | Some (_, state_b) -> Some (name, state_a, state_b)
-        | None -> None)
-      (tbl_to_list a)
+(* The tables after two branches that both began with the table `before`. A
+   variable in a different state after each was changed by one of them. *)
+let tables_are_consistent (place: place) (statement: LinearityErrors.branching) (before: state_tbl) (a: state_tbl) (b: state_tbl): unit =
+  (* The variables both tables have in different states, each with its row in A
+     and its row in B. *)
+  let inconsistent: (identifier * state_row * state_row) list =
+    List.filter_map (fun (name, _) ->
+        match (IdentifierMap.find_opt name a.rows, IdentifierMap.find_opt name b.rows) with
+        | (Some row_a, Some row_b) ->
+           if row_a.row_state <> row_b.row_state then Some (name, row_a, row_b) else None
+        | (None, _) | (_, None) ->
+           None)
+      (List.append (linear_rows_changed_since before a) (linear_rows_changed_since before b))
   in
-  (* Ensure the states are the same. *)
-  List.iter (fun (name, state_a, state_b) ->
-      if state_a <> state_b then
-        linearity_error place (InconsistentBranches { name; statement; state_a = reported_state state_a; state_b = reported_state state_b })
-      else
-        ())
-    common
+  (* The error names the variable changed last in A. *)
+  match List.sort (fun (_, a, _) (_, b, _) -> compare b.row_last_change a.row_last_change) inconsistent with
+  | (name, { row_state = state_a; _ }, { row_state = state_b; _ }) :: _ ->
+     linearity_error place (InconsistentBranches { name; statement; state_a = reported_state state_a; state_b = reported_state state_b })
+  | [] ->
+     ()
 
 (* The branches of a `case` leave every variable in the same state when each
    of them agrees with the first. *)
-let case_branch_tables_are_consistent (place: place) (lst: state_tbl list): unit =
+let case_branch_tables_are_consistent (place: place) (before: state_tbl) (lst: state_tbl list): unit =
   match lst with
   | first :: rest ->
-     List.iter (tables_are_consistent place CaseBranching first) rest
+     List.iter (tables_are_consistent place CaseBranching before first) rest
   | [] ->
      ()
 
@@ -407,12 +441,12 @@ and error_write_borrowed_and_used (place: place) (name: identifier) (ty: ty): st
 (* Checks each variable of the table that the expression uses, from the one
    changed last, so an error names the same variable as when the check went
    through the whole table. A variable that the expression does not use keeps
-   its state. A variable missing from the table is skipped (issue #247). *)
+   its state. A variable missing from the table is an internal error, at its
+   first use: the statement that declares it did not add it (issue #247). *)
 let check_variables_consumed_by_expression (place: place) (tbl: state_tbl) (consumed: appearances_by_variable): state_tbl =
   let used: (state_row * identifier * appearances) list =
     IdentifierMap.bindings consumed
-    |> List.filter_map (fun (name, appearances) ->
-           Option.map (fun row -> (row, name, appearances)) (IdentifierMap.find_opt name tbl.rows))
+    |> List.map (fun (name, appearances) -> (get_state_row_or_fail place tbl name, name, appearances))
     |> List.sort (fun (a, _, _) (b, _, _) -> compare b.row_last_change a.row_last_change)
   in
   Util.iter_with_context (fun tbl (row, name, appearances) -> check_var_in_expr place tbl name row.row_type appearances) tbl used
@@ -451,14 +485,8 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
   match stmt with
   | TSkip _ ->
      tbl
-  | TLet (span, _, name, ty, body) ->
-     let place: place = place_inside place span in
-     (* Add an entry to the table. *)
-     let tbl: state_tbl = add_entry place tbl name ty in
-     let tbl: state_tbl = check_stmt place tbl body in
-     (* Once we leave the scope, remove the variable we added. *)
-     let tbl: state_tbl = remove_entry place tbl name in
-     tbl
+  | TLet _ | TDestructure _ | TBlock _ ->
+     check_rest_of_block place tbl stmt Fun.id
   | TLetTmp (name, ty, expr) ->
      (* Add an entry to the table. *)
      let tbl: state_tbl = add_entry place tbl name ty in
@@ -470,44 +498,17 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      check_variables_consumed_by_expression place tbl consumed
   | TAssignTmp (name, expr) ->
     let tbl: state_tbl = check_expr place tbl expr in
+    let (ty, state) = get_entry_or_fail place tbl name in
     begin
-      match get_entry tbl name with
-      | Some (ty, state) ->
-         begin
-           match state with
-           | Unconsumed | BorrowedRead | BorrowedWrite ->
-              if universe_linear_ish (type_universe ty) then
-                linearity_error place (AssignToUnconsumed name)
-              else
-                tbl
-           | Consumed ->
-              update_tbl place tbl name Unconsumed
-         end
-      | None ->
-         tbl
+      match state with
+      | Unconsumed | BorrowedRead | BorrowedWrite ->
+         if universe_linear_ish (type_universe ty) then
+           linearity_error place (AssignToUnconsumed name)
+         else
+           tbl
+      | Consumed ->
+         update_tbl place tbl name Unconsumed
     end
-  | TDestructure (span, _, bindings, expr, body) ->
-     let place: place = place_inside place span in
-     (* First, check the expression. *)
-     let tbl: state_tbl = check_expr place tbl expr in
-     (* Iterate over the bidings, for each, add an entry to the table. Also,
-        keep track of the names of the variables. *)
-     let linear_names: identifier list =
-       List.filter_map (fun (TypedBinding { rename; _ }) ->
-           Some rename)
-         bindings
-     in
-     let tbl: state_tbl =
-       Util.iter_with_context
-         (fun tbl (TypedBinding { rename; ty; _ }) ->
-           add_entry place tbl rename ty)
-         tbl
-         bindings
-     in
-     let tbl: state_tbl = check_stmt place tbl body in
-     (* Once we leave the scope, remove the linear variables we added. *)
-     let tbl: state_tbl = remove_entries place tbl linear_names in
-     tbl
   | TAssign (span, lvalue, rvalue) ->
      let place: place = place_inside place span in
      check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
@@ -542,13 +543,13 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      let tbl: state_tbl = check_expr place tbl cond in
      let true_tbl: state_tbl = check_stmt place tbl tb in
      let false_tbl: state_tbl = check_stmt place tbl fb in
-     let _ = tables_are_consistent place IfBranching true_tbl false_tbl in
+     let _ = tables_are_consistent place IfBranching tbl true_tbl false_tbl in
      true_tbl
   | TCase (span, expr, _, _, whens, _) ->
      let place: place = place_inside place span in
      let tbl: state_tbl = check_expr place tbl expr in
      let tbls: state_tbl list = check_whens place tbl whens in
-     let _ = case_branch_tables_are_consistent place tbls in
+     let _ = case_branch_tables_are_consistent place tbl tbls in
      (match tbls with
       | first::rest ->
          let _ = rest in
@@ -597,11 +598,6 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      (* Remove the rename from the table. *)
      let tbl: state_tbl = remove_entry place tbl rename in
      tbl
-  | TBlock (span, a, b) ->
-     let place: place = place_inside place span in
-     let tbl: state_tbl = check_stmt place tbl a in
-     let tbl: state_tbl = check_stmt place tbl b in
-     tbl
   | TDiscarding (span, expr) ->
      let place: place = place_inside place span in
      let tbl: state_tbl = check_expr place tbl expr in
@@ -610,17 +606,53 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      let place: place = place_inside place span in
      let tbl: state_tbl = check_expr place tbl expr in
      (* Ensure that all variables are Consumed. *)
-     let _ =
-       List.map (fun (name, ty, state) ->
-           if is_consumed state || need_not_be_consumed ty then
-             ()
-           else if universe_linear_ish (type_universe ty) then
-             linearity_error place (NotConsumedAtReturn name)
-           else
-             ())
-         (tbl_to_list tbl)
-     in
+     List.iter (fun (name, row) ->
+         if is_consumed row.row_state || need_not_be_consumed row.row_type then
+           ()
+         else
+           linearity_error place (NotConsumedAtReturn name))
+       (linear_rows_changed_since empty_tbl tbl);
      tbl
+
+(* `finish` leaves the scopes of the variables declared before this statement:
+   see the rest of a block in Stages. *)
+and check_rest_of_block (place: place) (tbl: state_tbl) (stmt: tstmt) (finish: state_tbl -> state_tbl): state_tbl =
+  match stmt with
+  | TLet (span, _, name, ty, body) ->
+     let place: place = place_inside place span in
+     (* Add an entry to the table. *)
+     let tbl: state_tbl = add_entry place tbl name ty in
+     check_rest_of_block place tbl body (fun tbl ->
+         (* Once we leave the scope, remove the variable we added. *)
+         finish (remove_entry place tbl name))
+  | TDestructure (span, _, bindings, expr, body) ->
+     let place: place = place_inside place span in
+     (* First, check the expression. *)
+     let tbl: state_tbl = check_expr place tbl expr in
+     (* Iterate over the bidings, for each, add an entry to the table. Also,
+        keep track of the names of the variables. *)
+     let linear_names: identifier list =
+       List.filter_map (fun (TypedBinding { rename; _ }) ->
+           Some rename)
+         bindings
+     in
+     let tbl: state_tbl =
+       Util.iter_with_context
+         (fun tbl (TypedBinding { rename; ty; _ }) ->
+           add_entry place tbl rename ty)
+         tbl
+         bindings
+     in
+     check_rest_of_block place tbl body (fun tbl ->
+         (* Once we leave the scope, remove the linear variables we added. *)
+         finish (remove_entries place tbl linear_names))
+  | TBlock (span, a, b) ->
+     let place: place = place_inside place span in
+     let tbl: state_tbl = check_stmt place tbl a in
+     check_rest_of_block place tbl b finish
+  | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+  | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+     finish (check_stmt place tbl stmt)
 
 (* The body of a loop runs zero times or many times, so it leaves every
    variable in the state it found it in. *)
@@ -629,16 +661,16 @@ and check_loop_body (place: place) (tbl: state_tbl) (body: tstmt): state_tbl =
   (* The linear variables whose state the body changed, in one direction. A
      temporary that the body declared is only in the table after it. *)
   let changed_by_body (consumed_before: bool) (consumed_after: bool): identifier list =
-    List.filter_map (fun (name, _, state_after) ->
+    List.filter_map (fun (name, row_after) ->
         match get_entry tbl name with
         | Some (_, state_before) ->
-           if is_consumed state_before = consumed_before && is_consumed state_after = consumed_after then
+           if is_consumed state_before = consumed_before && is_consumed row_after.row_state = consumed_after then
              Some name
            else
              None
         | None ->
            None)
-      (tbl_to_list (trim_free after))
+      (linear_rows_changed_since tbl after)
   in
   match (changed_by_body false true, changed_by_body true false) with
   | (_ :: _ as consumed_in_loop, _) ->

@@ -1,0 +1,13 @@
+import Labels (Labeled);
+
+module body Test is
+    instance Labeled(Decimal[11, 2]) is
+        method label(x: Decimal[11, 2]): Unit is
+            return nil;
+        end;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

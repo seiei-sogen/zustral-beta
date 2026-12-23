@@ -34,7 +34,7 @@ _Avoid_: オーバーフロー、size error
 _Avoid_: 文脈、期待型、型推論
 
 **結果の型を位置から取る演算**:
-結果の型を、引数の型からではなく、書いた位置に届いた型から決める演算。`divide`、`widen`、`exact`、`round`、`parse` と、その `checked` の形。
+結果の型を、引数の型からではなく、書いた位置に届いた型から決める演算。`divide`、`multiply`、`widen`、`exact`、`round`、`parse` と、その `checked` の形。
 _Avoid_: 多相の演算、戻り値型の推論
 
 **リテラルだけの式**:
@@ -166,6 +166,6 @@ _Avoid_: カインド、種
 _Avoid_: 完全修飾名、FQN
 
 **組み込みモジュール**:
-コンパイラに埋め込まれたモジュール。`Zustral.Pervasive` と `Zustral.Memory` である。ソースは `lib/builtin/` にある。
+コンパイラに埋め込まれたモジュール。`Zustral.Pervasive`、`Zustral.Memory`、`Zustral.Decimal` である。ソースは `lib/builtin/` にある。
 _Avoid_: 標準ライブラリ（それは `standard/` のことである）、プレリュード
 

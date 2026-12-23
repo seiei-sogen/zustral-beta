@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The literal " },
+    { "type": "code", "content": "#xFF" },
+    { "type": "text", "content": " cannot be a " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    {
+      "type": "text",
+      "content": ". Write it in decimal digits without an exponent, as in "
+    },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/023-hexadecimal-literal-in-an-argument-of-a-function-pointer/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 23 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function apply(f: Fn[Decimal[7, 2], Unit]): Unit is" ],
+    [ 3, "        return f(#xFF);" ],
+    [ 4, "    end;" ],
+    [ 5, "" ]
+  ]
+}

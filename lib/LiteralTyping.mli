@@ -28,7 +28,7 @@ val fold_integer_arithmetic : Error.place -> Stages.Ast.aexpr -> Stages.Ast.aexp
     `-128` is a literal that fits an [Int8]. The negated literal is written as
     the operand was, so `-#xFF` is still a hexadecimal literal to the type
     checker (issue #38). The arithmetic negation of the operand otherwise. *)
-val negation_of_operand : Stages.Ast.aexpr -> Stages.Ast.aexpr
+val negation_of_operand : Span.span -> Stages.Ast.aexpr -> Stages.Ast.aexpr
 
 (** {1 Operands} *)
 
@@ -38,6 +38,10 @@ val negation_of_operand : Stages.Ast.aexpr -> Stages.Ast.aexpr
 val is_numeric_literal : Stages.AstDB.aexpr -> bool
 
 (** {1 A literal where a type is expected} *)
+
+(** The least and the greatest value of an integer type. [None] for any other
+    type. *)
+val range_of_integer_type : ty -> (Z.t * Z.t) option
 
 (** Whether the rules for literals accept the value where the type is
     expected, whatever the type of the value itself:

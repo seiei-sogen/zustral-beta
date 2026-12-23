@@ -127,7 +127,7 @@ let finish: Pipeline.finish = fun (env: env) (units: c_unit list) (entrypoint: e
        Ok (env, [], None)
   in
   let* (_, wrapper_unit) =
-    with_supply env (fun supply -> gen_module env supply (MonoModule (make_mod_name BuiltInNames.wrappers_module, decls @ entrypoint_decls)))
+    with_supply env (fun supply -> gen_module env supply (MonoModule (make_mod_name BuiltInNames.wrappers_module, List.append decls entrypoint_decls)))
   in
   Ok (CProgram { prelude = CSource prelude_c; units = units @ [wrapper_unit; wrappers]; entrypoint })
 

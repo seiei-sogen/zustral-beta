@@ -2,9 +2,11 @@
   "module": "Test",
   "kind": "Generic Error",
   "text": [
+    { "type": "text", "content": "Another variable named " },
+    { "type": "code", "content": "b" },
     {
       "type": "text",
-      "content": "push_var: var with the name b already exists"
+      "content": " is in scope here. A variable cannot hide another, so give one of the two another name."
     }
   ],
   "span": {

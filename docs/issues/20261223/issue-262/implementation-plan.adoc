@@ -1,0 +1,18 @@
+= #262 テストのディレクトリに残った `README copy.md` を消す
+
+== 目的と、終わりの条件
+
+`test-programs/suites/008-typeclasses/015-foreign-tc-local-type/README copy.md` を消す。テストの振る舞いは変わらない。
+
+== 現状
+
+上流の Austral のコミット `b01073aa` から残っていた、ほかのテストの説明の写しである。中身は、このテストの `README.md` と違う。`runner.py` も、`equivalence.py` も、`tools/refactoring/` のほかの道具も、このファイルを読まない。
+
+== 実行の記録
+
+* スイート `008-typeclasses` は、消した後も全件通る。
+* #242 の `observations/survey-the-files-in-the-test-directories-of-the-suites.py` は、このファイルがただ1つの例外であることを確かめる。いまの木では、その1行が NG になる。過去の時点の記録なので、直さない。
+
+== レビュー
+
+別の作業役が、スイートのテストのディレクトリを検索した。ソース、`runner.py` が読む4つの名前、`README.md` のどれでもないファイルは、もうない。直した所はない。

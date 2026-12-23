@@ -1,0 +1,50 @@
+pragma Unsafe_Module;
+
+module body Test is
+    record Price: Free is
+        taxed: Bool;
+        amount: Decimal[9, 2];
+        rate: Decimal[5, 4];
+    end;
+
+    union Discount: Free is
+        case NoDiscount;
+        case Rate is
+            minimum: Int8;
+            rate: Decimal[5, 4];
+    end;
+
+    function amountOf(coefficient: Int64): Decimal[9, 2] is
+        return @embed(Decimal[9, 2], "$1", coefficient);
+    end;
+
+    function rateOf(coefficient: Int64): Decimal[5, 4] is
+        return @embed(Decimal[5, 4], "$1", coefficient);
+    end;
+
+    function coefficientOfRate(rate: Decimal[5, 4]): Int64 is
+        return @embed(Int64, "$1", rate);
+    end;
+
+    function show(discount: Discount): Unit is
+        case discount of
+            when NoDiscount do
+                printLn("no discount");
+            when Rate(minimum: Int8, rate: Decimal[5, 4]) do
+                printLn(minimum);
+                printLn(coefficientOfRate(rate));
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let price: Price := Price(taxed => true, amount => amountOf(-198000), rate => rateOf(825));
+        let { taxed: Bool, amount: Decimal[9, 2], rate: Decimal[5, 4] } := price;
+        printLn(taxed);
+        printLn(@embed(Int64, "$1", amount));
+        printLn(coefficientOfRate(price.rate));
+        show(NoDiscount());
+        show(Rate(minimum => 3, rate => rateOf(-1)));
+        return ExitSuccess();
+    end;
+end module body.

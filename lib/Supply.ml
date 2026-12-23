@@ -64,11 +64,13 @@ let next_region (supply: t): int * t =
 let next_c_variable (supply: t): int * t =
   (supply.c_variables, { supply with c_variables = supply.c_variables + 1 })
 
-let rec map (f: t -> 'a -> 'b * t) (supply: t) (list: 'a list): 'b list * t =
-  match list with
-  | first :: rest ->
-     let (first, supply) = f supply first in
-     let (rest, supply) = map f supply rest in
-     (first :: rest, supply)
-  | [] ->
-     ([], supply)
+let map (f: t -> 'a -> 'b * t) (supply: t) (list: 'a list): 'b list * t =
+  let (results_from_last_to_first, supply) =
+    List.fold_left
+      (fun (results, supply) element ->
+        let (result, supply) = f supply element in
+        (result :: results, supply))
+      ([], supply)
+      list
+  in
+  (List.rev results_from_last_to_first, supply)

@@ -1,0 +1,13 @@
+module body Test is
+    record A: Free is n: Int32; end;
+
+    function number(a: A): Int32 is
+        return a.n;
+    end;
+
+    record A[T: Free]: Free is value: T; end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

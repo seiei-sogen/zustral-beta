@@ -1,0 +1,1 @@
+Test that hiding a record does not stop the programs that respect it. `Vault` constructs its own opaque records, also in a generic function that `Test` instantiates with a type of its own, and `Test` constructs the public record of `Vault`.

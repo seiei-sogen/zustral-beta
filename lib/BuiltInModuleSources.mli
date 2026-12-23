@@ -8,6 +8,7 @@
 
 (** The built-in modules, in the order the compiler compiles them before the
     given ones: [Zustral.Memory] uses declarations of [Zustral.Pervasive].
+    [Zustral.Decimal] has the operations of docs/decimal.md, section 12.
 
     Each file name is the path of the source in the repository of the
     compiler, so an error in a built-in module names its file, and the command

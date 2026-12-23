@@ -32,15 +32,6 @@ let make_module_body (pragmas_span: Span.span) (name: module_name) (name_span: S
   let kind = if List.mem UnsafeModulePragma pragmas then UnsafeModule else SafeModule in
   ConcreteModuleBody (name, name_span, kind, docstring, imports, defs)
 
-let concrete_decl_name = function
-  | ConcreteConstantDecl (_, n, _, _) -> Some n
-  | ConcreteOpaqueTypeDecl (_, n, _, _, _) -> Some n
-  | ConcreteRecordDecl (ConcreteRecord (_, n, _, _, _, _)) -> Some n
-  | ConcreteUnionDecl (ConcreteUnion (_, n, _, _, _, _)) -> Some n
-  | ConcreteFunctionDecl (_, n, _, _, _, _) -> Some n
-  | ConcreteTypeClassDecl (ConcreteTypeClass (_, n, _, _, _)) -> Some n
-  | ConcreteInstanceDecl _ -> None
-
 let def_name (def: concrete_named_def): identifier =
   match def with
   | ConcreteConstantDef (_, n, _, _, _) -> n
@@ -56,45 +47,6 @@ let def_span (def: concrete_named_def): Span.span =
   | ConcreteUnionDef (ConcreteUnion (span, _, _, _, _, _)) -> span
   | ConcreteFunctionDef (span, _, _, _, _, _, _, _) -> span
   | ConcreteTypeClassDef (ConcreteTypeClass (span, _, _, _, _)) -> span
-
-let get_concrete_decl (ConcreteModuleInterface (_, _, _, decls)) name =
-  let pred decl =
-    match concrete_decl_name decl with
-    | (Some name') ->
-       name = name'
-    | None ->
-       false
-  in
-  List.find_opt pred decls
-
-let get_concrete_def (ConcreteModuleBody (_, _, _, _, _, defs)) name =
-  let pick (def: concrete_def): concrete_named_def option =
-    match def with
-    | ConcreteNamedDef named ->
-       if def_name named = name then Some named else None
-    | ConcreteInstanceDef _ ->
-       None
-  in
-  List.find_map pick defs
-
-let has_instance_decl (ConcreteModuleInterface (_, _, _, decls)) (name: identifier) (typarams: concrete_type_param list) (ty: typespec): bool =
-  let pred = function
-    | ConcreteInstanceDecl (_, name', typarams', ty', _) ->
-       (name = name') && (typarams = typarams') && (ty = ty')
-    | ConcreteConstantDecl _ | ConcreteOpaqueTypeDecl _ | ConcreteRecordDecl _
-    | ConcreteUnionDecl _ | ConcreteFunctionDecl _ | ConcreteTypeClassDecl _ ->
-       false
-  in
-  List.exists pred decls
-
-let get_instance_def (ConcreteModuleBody (_, _, _, _, _, defs)) (name: identifier) (typarams: concrete_type_param list) (ty: typespec): concrete_instance option =
-  let filter = function
-    | ConcreteInstanceDef ci -> Some ci
-    | ConcreteNamedDef _ -> None
-  and pred (ConcreteInstance (_, name', typarams', ty', _, _)) =
-    (name = name') && (typarams = typarams') && (ty = ty')
-  in
-  List.find_opt pred (List.filter_map filter defs)
 
 let make_pragma name args =
   let s = ident_string name in

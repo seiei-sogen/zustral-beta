@@ -1,0 +1,6 @@
+module Example.DepositInterest is
+    """
+    Pays the interest of some days on deposits, and withholds the tax.
+    """
+    function main(): ExitCode;
+end module.

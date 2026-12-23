@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "Int64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/054-type-of-an-int64-does-not-reach-the-branches-of-an-if/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 53 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let y: Int64 := 40;" ],
+    [ 4, "        let z: Int64 := (if y > 0 then 1 else 2) + y;" ],
+    [ 5, "        printLn(z);" ],
+    [ 6, "        return ExitSuccess();" ]
+  ]
+}

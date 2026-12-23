@@ -13,3 +13,9 @@
     the negation of such a constant, so it is written as
     [(-9223372036854775807 - 1)]. *)
 val text_of_value : Z.t -> string
+
+(** The C text of a value of the type [__int128]: [(__int128)150] in
+    parentheses. No constant of C has more than 64 bits, so a larger magnitude
+    is put together from its two halves. The magnitude has to be less than
+    2^127, as that of every coefficient of a Decimal is. *)
+val text_of_128_bit_value : Z.t -> string

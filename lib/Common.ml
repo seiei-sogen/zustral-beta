@@ -14,6 +14,40 @@ type arithmetic_operator =
   | Multiply
   | Divide
 
+(** The operators that take two values of one Decimal type and give a value of
+    that type, or stop the program when it does not fit. *)
+type decimal_additive_operator =
+  | AddDecimals
+  | SubtractDecimals
+
+(** What an operation on Decimals does when it fails. *)
+type decimal_failure =
+  | StopsTheProgram
+  | GivesNone
+
+(** The operators that take two operands and a rounding mode, and round the
+    exact result once: `divide` and `multiply`. `checkedDivide` and
+    `checkedMultiply` are the forms that give `None`. *)
+type decimal_rounded_operator =
+  | DivideAndRound
+  | MultiplyAndRound
+
+(** The conversions of Decimals. `checkedExact` and `checkedRound` are the
+    forms that give `None`. *)
+type decimal_conversion =
+  | Widen
+  | Exact of decimal_failure
+  | Round of decimal_failure
+  | Approximate
+
+(** The operations of the module Zustral.Decimal, which the type checker gives
+    their types. *)
+type decimal_operation =
+  | RoundedOperation of decimal_rounded_operator * decimal_failure
+  | DecimalConversion of decimal_conversion
+  | CheckedSum of decimal_additive_operator
+  | ParseDecimal
+
 (** The comparison operators. *)
 type comparison_operator =
   | Equal

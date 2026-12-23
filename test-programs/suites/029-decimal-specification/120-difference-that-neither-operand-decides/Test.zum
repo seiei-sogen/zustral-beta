@@ -1,0 +1,8 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is
+        printLn(divide(x, 3, TowardZero()) - 1);
+        return nil;
+    end;
+end module body.

@@ -1,0 +1,32 @@
+import Zustral.Decimal (RoundingMode, NearestEven, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardZero, TowardGreater, TowardLesser, divide);
+
+module body Test is
+    function printRow(mode: RoundingMode): Unit is
+        let first: Decimal[3, 2] := divide(2345, 1000, mode);
+        print(first);
+        print(" ");
+        let second: Decimal[3, 2] := divide(2355, 1000, mode);
+        print(second);
+        print(" ");
+        let third: Decimal[3, 2] := divide(-2345, 1000, mode);
+        print(third);
+        print(" ");
+        let fourth: Decimal[3, 2] := divide(2344, 1000, mode);
+        print(fourth);
+        print(" ");
+        let fifth: Decimal[3, 2] := divide(2346, 1000, mode);
+        printLn(fifth);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        printRow(NearestEven());
+        printRow(NearestAwayFromZero());
+        printRow(NearestTowardZero());
+        printRow(AwayFromZero());
+        printRow(TowardZero());
+        printRow(TowardGreater());
+        printRow(TowardLesser());
+        return ExitSuccess();
+    end;
+end module body.

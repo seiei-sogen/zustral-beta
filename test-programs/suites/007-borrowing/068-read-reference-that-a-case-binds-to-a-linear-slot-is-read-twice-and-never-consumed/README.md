@@ -1,0 +1,1 @@
+Test that a `case` on a read reference to a union binds a read reference to the slot, which need not be consumed and can be read twice, when the slot has a linear type (issue #260). Before, the linearity checker took the type of the slot for the type of the binding, so this program was the error "The variable `handle` is consumed multiple times within the same expression".

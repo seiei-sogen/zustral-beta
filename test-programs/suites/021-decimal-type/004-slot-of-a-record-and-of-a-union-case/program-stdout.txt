@@ -1,0 +1,6 @@
+true
+-198000
+825
+no discount
+3
+-1

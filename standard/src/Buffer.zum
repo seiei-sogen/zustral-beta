@@ -254,9 +254,11 @@ module body Standard.Buffer is
 
     generic [T: Free, R: Region]
     function fill(buf: &![Buffer[T], R], element: T): Unit is
-        for i from 0 to buf->size - 1 do
-            storeNth(&~buf, i, element);
-        end for;
+        if buf->size > 0 then
+            for i from 0 to buf->size - 1 do
+                storeNth(&~buf, i, element);
+            end for;
+        end if;
         -- invariants(buf : &[Buffer[T], R]);
         return nil;
     end;

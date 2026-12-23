@@ -1,0 +1,23 @@
+import Zustral.Decimal (AwayFromZero, NearestAwayFromZero, NearestEven, TowardZero, round);
+
+module body Test is
+    function main(): ExitCode is
+        let tenth: Float64 := 0.1;
+        let up: Decimal[2, 1] := round(tenth, AwayFromZero());
+        printLn(up);
+        let digits: Decimal[38, 37] := round(tenth, TowardZero());
+        printLn(digits);
+        printLn((round((0.1 : Float64), NearestEven()) : Decimal[3, 2]));
+        printLn((round((2.675 : Float64), NearestAwayFromZero()) : Decimal[3, 2]));
+        printLn((round((2.5 : Float64), NearestEven()) : Decimal[1, 0]));
+        printLn((round((-2.5 : Float64), NearestAwayFromZero()) : Decimal[1, 0]));
+        printLn((round((-0.0 : Float64), AwayFromZero()) : Decimal[3, 2]));
+        printLn((round((5.0e-324 : Float64), AwayFromZero()) : Decimal[38, 38]));
+        printLn((round((1.0e37 : Float64), TowardZero()) : Decimal[38, 0]));
+        let price: Float64 := 10.0;
+        printLn((round(price * 0.25, NearestEven()) : Decimal[3, 1]));
+        printLn((round(price / (4.0 : Float64), NearestEven()) : Decimal[3, 1]));
+        printLn((round(-(price / (3.0 : Float64)), NearestEven()) : Decimal[3, 1]));
+        return ExitSuccess();
+    end;
+end module body.

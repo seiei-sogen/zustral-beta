@@ -1,0 +1,58 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "widen" },
+    {
+      "type": "text",
+      "content": " converts to a type that holds every value of the type of its operand, and "
+    },
+    { "type": "type", "content": "Decimal[5, 2]" },
+    { "type": "text", "content": " does not hold every " },
+    { "type": "type", "content": "Decimal[7, 3]" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " It has " },
+    { "type": "code", "content": "3" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point, and a value of "
+    },
+    { "type": "type", "content": "Decimal[7, 3]" },
+    { "type": "text", "content": " has up to " },
+    { "type": "code", "content": "4" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " It has " },
+    { "type": "code", "content": "2" },
+    {
+      "type": "text",
+      "content": " digits after the decimal point, and a value of "
+    },
+    { "type": "type", "content": "Decimal[7, 3]" },
+    { "type": "text", "content": " has up to " },
+    { "type": "code", "content": "3" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " Write a wider type, or convert with " },
+    { "type": "code", "content": "exact" },
+    {
+      "type": "text",
+      "content": ", which stops the program when the type does not hold the value, or with "
+    },
+    { "type": "code", "content": "round" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/102-widen-to-less-digits-on-both-sides/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 50 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let narrow: Decimal[5, 2] := widen(price);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

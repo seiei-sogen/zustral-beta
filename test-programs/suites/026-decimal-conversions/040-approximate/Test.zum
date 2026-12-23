@@ -1,0 +1,22 @@
+import Zustral.Decimal (NearestEven, approximate, round);
+
+module body Test is
+    function main(): ExitCode is
+        let tenth: Decimal[3, 1] := 0.1;
+        printLn(approximate(tenth));
+        let nearest: Float64 := approximate(tenth);
+        printLn(nearest = 0.1);
+        printLn(approximate(-tenth) * 2.5);
+        let between: Decimal[16, 0] := 9007199254740993;
+        printLn(approximate(between) = 9007199254740992.0);
+        printLn(approximate(between + 2) = 9007199254740996.0);
+        let zero: Decimal[38, 38] := 0;
+        printLn(approximate(zero));
+        let greatest: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        printLn(approximate(greatest) = 1.0e38);
+        printLn(approximate(3));
+        let through: Decimal[4, 2] := round(approximate(tenth) * 100.0, NearestEven());
+        printLn(through);
+        return ExitSuccess();
+    end;
+end module body.

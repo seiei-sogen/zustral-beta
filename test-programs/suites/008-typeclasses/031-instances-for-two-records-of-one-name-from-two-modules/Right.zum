@@ -1,0 +1,5 @@
+module body Right is
+    function makeRight(): Held is
+        return Held(n => 0);
+    end;
+end module body.

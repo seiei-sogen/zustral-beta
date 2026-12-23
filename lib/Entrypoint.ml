@@ -92,7 +92,7 @@ and root_cap_type_id = function
      if m && n then Some id else None
   | NamedType (_, _, [], (FreeUniverse | TypeUniverse | RegionUniverse))
   | NamedType (_, _, _ :: _, _)
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      None
 
@@ -103,7 +103,7 @@ and exit_code_type_id = function
      if m && n then Some id else None
   | NamedType (_, _, [], (LinearUniverse | TypeUniverse | RegionUniverse))
   | NamedType (_, _, _ :: _, _)
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      None
 

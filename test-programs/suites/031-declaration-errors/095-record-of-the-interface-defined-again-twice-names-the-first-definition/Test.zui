@@ -1,0 +1,4 @@
+module Test is
+    record A: Free is n: Int32; end;
+    function main(): ExitCode;
+end module.

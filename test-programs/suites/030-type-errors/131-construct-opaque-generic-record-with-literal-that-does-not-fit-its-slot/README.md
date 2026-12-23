@@ -1,0 +1,1 @@
+Test that constructing an opaque record outside its module is reported before a literal that does not fit the type that the place gives its slot: the module cannot see the types of the slots. The constructor is itself in a slot whose type the place gives (issue #55).

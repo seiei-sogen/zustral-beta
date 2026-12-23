@@ -1,0 +1,1 @@
+Test that the message has the line where the name of the operation is written, though the statement starts before it and the operands are after it, and that it has the name that the module gives the operation, though the program imports it under another one.

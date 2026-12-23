@@ -1,0 +1,11 @@
+import Vault (Box);
+
+module body Test is
+    function make(): Box[Int32] is
+        return Box(value => 1);
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

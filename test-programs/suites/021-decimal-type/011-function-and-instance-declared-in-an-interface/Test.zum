@@ -1,0 +1,8 @@
+import Prices (Describable, describe, one);
+
+module body Test is
+    function main(): ExitCode is
+        describe(one());
+        return ExitSuccess();
+    end;
+end module body.

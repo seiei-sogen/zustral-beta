@@ -1,0 +1,11 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let total: Decimal[4, 2] := 10.00;
+        let quotient: Decimal[9, 4] := divide((divide(total, 3, TowardZero()) : Decimal[9, 6]), 7, TowardZero());
+        printLn(quotient);
+        printLn(total * (divide(total, 3, TowardZero()) : Decimal[3, 1]));
+        return ExitSuccess();
+    end;
+end module body.

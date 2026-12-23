@@ -1,0 +1,1 @@
+Inexact in exact (Nat8) at test-programs/suites/026-decimal-conversions/066-exact-that-is-inexact-and-out-of-range/Test.zum:6

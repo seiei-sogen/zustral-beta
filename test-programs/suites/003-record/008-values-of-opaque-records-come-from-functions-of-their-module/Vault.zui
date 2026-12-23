@@ -1,0 +1,17 @@
+module Vault is
+    type Secret: Free;
+    type Box[T: Free]: Free;
+
+    record Key: Free is
+        value: Int32;
+    end;
+
+    function makeSecret(key: Key): Secret;
+    function revealSecret(secret: Secret): Int32;
+
+    generic [T: Free]
+    function makeBox(value: T): Box[T];
+
+    generic [T: Free]
+    function openBox(box: Box[T]): T;
+end module.

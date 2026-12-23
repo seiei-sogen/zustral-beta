@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has a Decimal type or an integer type, but this one has the type "
+    },
+    { "type": "type", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/071-divisor-of-a-type-parameter/Test.zum",
+    "startp": { "line": 6, "column": 8 },
+    "end": { "line": 6, "column": 46 }
+  },
+  "context": [
+    [ 4, "    generic [T: Free]" ],
+    [
+      5,
+      "    function calculate(total: Decimal[9, 2], x: T): Decimal[9, 4] is"
+    ],
+    [ 6, "        return divide(total, x, TowardZero());" ],
+    [ 7, "    end;" ],
+    [ 8, "end module body." ]
+  ]
+}

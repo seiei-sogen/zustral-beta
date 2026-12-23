@@ -1,0 +1,1 @@
+Test the type of an integer literal next to `*` (`docs/decimal.md`, section 3.2), through the type of the product: `2`, `100` and `0` of the table, both sides, a sign, leading zeros, a digit separator and parentheses.

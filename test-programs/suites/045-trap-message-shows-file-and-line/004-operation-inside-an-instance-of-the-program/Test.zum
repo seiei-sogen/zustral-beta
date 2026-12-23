@@ -1,0 +1,30 @@
+module body Test is
+    record Money: Free is
+        cents: Int8;
+    end;
+
+    instance TrappingArithmetic(Money) is
+        method trappingAdd(lhs: Money, rhs: Money): Money is
+            return Money(cents => lhs.cents + rhs.cents);
+        end;
+
+        method trappingSubtract(lhs: Money, rhs: Money): Money is
+            return Money(cents => lhs.cents - rhs.cents);
+        end;
+
+        method trappingMultiply(lhs: Money, rhs: Money): Money is
+            return Money(cents => lhs.cents * rhs.cents);
+        end;
+
+        method trappingDivide(lhs: Money, rhs: Money): Money is
+            return Money(cents => lhs.cents / rhs.cents);
+        end;
+    end;
+
+    function main(): ExitCode is
+        let price: Money := Money(cents => 100);
+        let total: Money := trappingAdd(price, price);
+        printLn(total.cents);
+        return ExitSuccess();
+    end;
+end module body.

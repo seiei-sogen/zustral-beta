@@ -1,0 +1,1 @@
+Test that a variable declared before an anonymous borrow (`&i`) can have the name `i_tmp_ref1` (issue #250). Before, this was the name of the reference of the borrow (see 018), and the error was `push_var: var with the name i_tmp_ref1 already exists`.

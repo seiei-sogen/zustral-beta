@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/111-difference-of-an-integer-and-a-decimal/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 23 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [
+      2,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [ 3, "        printLn(n - x);" ],
+    [ 4, "        return nil;" ],
+    [ 5, "    end;" ]
+  ]
+}

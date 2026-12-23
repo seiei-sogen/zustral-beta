@@ -1,0 +1,14 @@
+import Zustral.Decimal (TowardZero, round as roundDecimal);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[5, 2] := 256.00;
+        let count: Nat8 :=
+            roundDecimal(
+                price,
+                TowardZero()
+            );
+        printLn(count);
+        return ExitSuccess();
+    end;
+end module body.

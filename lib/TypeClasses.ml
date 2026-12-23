@@ -17,6 +17,7 @@ open TypeSystem
 open Env
 open EnvTypes
 open EnvUtils
+open HeadOfType
 open Error
 
 let check_instance_argument_has_right_universe (place: place) (universe: universe) (arg: ty): unit =
@@ -34,7 +35,7 @@ let check_instance_argument_has_right_shape (place: place) (typarams: typarams) 
     match ty with
     | TyVar tv ->
        tv
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
        declaration_error place (InstanceArgumentNotATyvar { ty; universe = type_universe ty })
   and all_distinct (tyvars: type_var list): unit =
@@ -52,8 +53,8 @@ let check_instance_argument_has_right_shape (place: place) (typarams: typarams) 
       declaration_error place InstanceLeftoverTypeParameters
   in
   match arg with
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat ->
-     (* A built-in type takes no type arguments, so nothing binds a type
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ ->
+     (* No type is an argument of these built-in types, so nothing binds a type
         parameter of the instance (#175). *)
      no_leftovers 0
   | NamedType (_, _, args, _) ->
@@ -94,94 +95,16 @@ let check_instance_argument_has_right_shape (place: place) (typarams: typarams) 
      let _ = no_leftovers (List.length args') in
      ()
 
+(* Under its head, the argument of an instance has type variables only, all
+   distinct (check_instance_argument_has_right_shape): two arguments of one head
+   have a type in common. *)
 let overlapping_instances (place: place) (a: ty) (b: ty): bool =
   match a with
-  | Unit ->
-     (match b with
-      | Unit -> true
-      | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
-      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ -> false)
-  | Boolean ->
-     (match b with
-      | Boolean -> true
-      | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
-      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ -> false)
-  | Integer (s, w) ->
-     (match b with
-      | Integer (s', w') ->
-         (equal_signedness s s')
-         && (equal_integer_width w w')
-      | Unit | Boolean | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
-      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ ->
-         false)
-  | SingleFloat ->
-     (match b with
-      | SingleFloat -> true
-      | Unit | Boolean | Integer _ | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
-      | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false)
-  | DoubleFloat ->
-     (match b with
-      | DoubleFloat -> true
-      | Unit | Boolean | Integer _ | SingleFloat | NamedType _ | RegionTy _ | ReadRef _
-      | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false)
-  | NamedType (name, _, _, _) ->
-     (match b with
-      | NamedType (name', _, _, _) ->
-         equal_qident name name'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
-      | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
-         false)
-  | RegionTy _ ->
+  | RegionTy _ | TyVar _ ->
      generic_error place InstanceOverlapTypeNotAllowed
-  | ReadRef _ ->
-     (match b with
-      | ReadRef _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ -> false)
-  | WriteRef _ ->
-     (match b with
-      | WriteRef _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ -> false)
-  | Span _ ->
-     (match b with
-      | Span _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | WriteRef _ | SpanMut _ | TyVar _ | Address _
-      | Pointer _ | FnPtr _ -> false)
-  | SpanMut _ ->
-     (match b with
-      | SpanMut _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | TyVar _ | Address _ | Pointer _
-      | FnPtr _ -> false)
-  | TyVar _ ->
-     generic_error place InstanceOverlapTypeNotAllowed
-  | Address _ ->
-     (match b with
-      | Address _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _
-      | FnPtr _ -> false)
-  | Pointer _ ->
-     (match b with
-      | Pointer _ -> true
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
-      | FnPtr _ -> false)
-  | FnPtr (args, _) ->
-     (* The argument of an instance has distinct type variables for arguments,
-        so two function pointer types overlap when they have as many. *)
-     (match b with
-      | FnPtr (args', _) -> List.length args = List.length args'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
-      | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
-      | Pointer _ -> false)
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
+  | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
+     head_of_type a = head_of_type b
 
 let check_instance_locally_unique (place: place) (instances: instance_decl list) (argument: ty): unit =
   let pred (instance: instance_decl): bool =
@@ -213,7 +136,7 @@ and is_type_local (place: place) (decl_place: place) (env: env) (mod_id: mod_id)
             after the instance's. The interface's declarations come first, in
             its order, so the error is where the instance is declared. *)
          declaration_error decl_place (InstanceBeforeType (original_name name)))
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      (* A built-in type belongs to no module, so its instances are in the
         modules of their typeclasses, and two modules cannot both have one

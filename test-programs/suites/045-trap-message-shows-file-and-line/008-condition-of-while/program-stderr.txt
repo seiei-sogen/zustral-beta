@@ -1,0 +1,1 @@
+Overflow in trappingAdd (Int8) at test-programs/suites/045-trap-message-shows-file-and-line/008-condition-of-while/Test.zum:4

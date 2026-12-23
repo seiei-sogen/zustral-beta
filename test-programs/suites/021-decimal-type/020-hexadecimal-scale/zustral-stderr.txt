@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The " },
+    { "type": "text", "content": "scale" },
+    { "type": "text", "content": " of a " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " must be an integer literal in decimal digits, without a sign or digit separators, as in "
+    },
+    { "type": "code", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/020-hexadecimal-scale/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 4, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function f(x: Decimal[7, #x2]): Unit is" ],
+    [ 3, "        return nil;" ],
+    [ 4, "    end;" ],
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ]
+  ]
+}

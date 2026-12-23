@@ -1,0 +1,29 @@
+import Zustral.Decimal (RoundingMode, TowardZero, checkedExact, checkedRound);
+
+module body Test is
+    function amount(): Decimal[5, 2] is
+        printLn("amount");
+        return 12.50;
+    end;
+
+    function mode(): RoundingMode is
+        printLn("mode");
+        return TowardZero();
+    end;
+
+    function show(result: Option[Decimal[3, 1]]): Unit is
+        case result of
+            when Some(value: Decimal[3, 1]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(checkedExact(amount()));
+        show(checkedRound(amount(), mode()));
+        return ExitSuccess();
+    end;
+end module body.

@@ -21,6 +21,7 @@ type stripped_ty =
   | SInteger of signedness * integer_width
   | SSingleFloat
   | SDoubleFloat
+  | SDecimal of PrecisionAndScaleOfDecimal.t
   | SNamedType of qident * Id.type_decl_id * stripped_ty list
   | SRegionTy of region
   | SReadRef of stripped_ty * stripped_ty

@@ -1,1 +1,1 @@
-Array index out of bounds.
+Array index out of bounds at test-programs/suites/016-spans/004-index-span-oob/Test.zum:29

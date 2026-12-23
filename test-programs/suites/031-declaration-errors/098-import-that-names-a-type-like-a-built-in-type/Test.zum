@@ -1,0 +1,11 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Pointer as Int32);
+
+module body Test is
+    function main(): ExitCode is
+        let d: Int32 := 5;
+        printLn(d);
+        return ExitSuccess();
+    end;
+end module body.

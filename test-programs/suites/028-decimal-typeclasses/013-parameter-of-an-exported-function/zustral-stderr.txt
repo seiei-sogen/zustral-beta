@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    {
+      "type": "text",
+      "content": " is not allowed in the signature of an exported function."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/013-parameter-of-an-exported-function/Test.zum",
+    "startp": { "line": 5, "column": 4 },
+    "end": { "line": 7, "column": 8 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    pragma Foreign_Export(External_Name => \"c_function\");" ],
+    [ 5, "    function crossTheBoundary(amount: Decimal[7, 2]): Int32 is" ],
+    [ 6, "        return 0;" ],
+    [ 7, "    end;" ],
+    [ 8, "" ],
+    [ 9, "    function main(): ExitCode is" ]
+  ]
+}

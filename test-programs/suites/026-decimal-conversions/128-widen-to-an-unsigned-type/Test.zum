@@ -1,0 +1,8 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function calculate(digit: Decimal[1, 0]): Unit is
+        let count: Nat64 := widen(digit);
+        return nil;
+    end;
+end module body.

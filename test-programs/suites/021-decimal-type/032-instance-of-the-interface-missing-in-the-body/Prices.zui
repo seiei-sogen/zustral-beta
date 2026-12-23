@@ -1,0 +1,7 @@
+module Prices is
+    typeclass Describable(T: Free) is
+        method describe(x: T): Unit;
+    end;
+
+    instance Describable(Decimal[7, 2]);
+end module.

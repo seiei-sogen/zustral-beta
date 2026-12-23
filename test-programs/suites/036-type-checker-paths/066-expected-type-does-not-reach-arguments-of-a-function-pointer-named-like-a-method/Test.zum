@@ -1,0 +1,12 @@
+module body Test is
+    function countBetween(first: Int32, last: Int32): Nat8 is
+        return if first < last then 2 else 0;
+    end;
+
+    function main(): ExitCode is
+        let trappingAdd: Fn[Int32, Int32, Nat8] := countBetween;
+        let count: Nat8 := trappingAdd(1, 300);
+        printLn(count);
+        return ExitSuccess();
+    end;
+end module body.

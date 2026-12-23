@@ -26,7 +26,7 @@ and try_folding' (place: place) (e: Ast.aexpr): Z.t option =
   match e with
   | Ast.IntConstant i ->
      Some i.value
-  | Ast.ArithmeticExpression (op, lhs, rhs) -> begin
+  | Ast.ArithmeticExpression (_, op, lhs, rhs) -> begin
       match (try_folding' place lhs) with
       | Some lhs -> begin
           match (try_folding' place rhs) with
@@ -53,7 +53,7 @@ and apply_op (place: place) (op: arithmetic_operator) (lhs: Z.t) (rhs: Z.t): Z.t
   | Divide when Z.equal rhs Z.zero -> type_error place DivisorIsZero
   | Divide -> Z.div lhs rhs
 
-let negation_of_operand (operand: Ast.aexpr): Ast.aexpr =
+let negation_of_operand (span: Span.span) (operand: Ast.aexpr): Ast.aexpr =
   match operand with
   | Ast.IntConstant i ->
      Ast.IntConstant (NumberLiteral.negated_int i)
@@ -64,7 +64,7 @@ let negation_of_operand (operand: Ast.aexpr): Ast.aexpr =
   | Ast.Comparison _ | Ast.Conjunction _ | Ast.Disjunction _ | Ast.Negation _
   | Ast.IfExpression _ | Ast.Path _ | Ast.RefPath _ | Ast.Embed _ | Ast.Deref _
   | Ast.Typecast _ | Ast.SizeOf _ | Ast.BorrowExpr _ | Ast.Reborrow _ ->
-     Ast.ArithmeticNegation operand
+     Ast.ArithmeticNegation (span, operand)
 
 (* Operands *)
 
@@ -83,21 +83,30 @@ let is_numeric_literal (e: AstDB.aexpr): bool =
 
 (* A Literal Where a Type Is Expected *)
 
+(* The least and the greatest value of an integer type. *)
+let range (signed: signedness) (width: integer_width): Z.t * Z.t =
+  match signed, width with
+  | Unsigned, Width8        -> (Z.zero, Z.of_string "255")
+  | Unsigned, Width16       -> (Z.zero, Z.of_string "65535")
+  | Unsigned, Width32       -> (Z.zero, Z.of_string "4294967295")
+  | Unsigned, Width64       -> (Z.zero, Z.of_string "18446744073709551615")
+  (* A byte size and an index are both a size_t. TODO: Assuming 64-bit size_t *)
+  | Unsigned, (WidthByteSize | WidthIndex) -> (Z.zero, Z.of_string "18446744073709551615")
+  | Signed, Width8          -> (Z.of_string "-128", Z.of_string "127")
+  | Signed, Width16         -> (Z.of_string "-32768", Z.of_string "32767")
+  | Signed, Width32         -> (Z.of_string "-2147483648", Z.of_string "2147483647")
+  | Signed, Width64         -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807")
+  | Signed, (WidthByteSize | WidthIndex) -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807") (* TODO: Assuming 64-bit ssize_t *)
+
+let range_of_integer_type (ty: ty): (Z.t * Z.t) option =
+  match ty with
+  | Integer (signed, width) -> Some (range signed width)
+  | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
+  | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> None
+
 (* Check the given value fits in the given type. *)
 let fits (signed : signedness) (width : integer_width) (n : Z.t) : bool =
-  let min_bound, max_bound = match signed, width with
-    | Unsigned, Width8        -> (Z.zero, Z.of_string "255")
-    | Unsigned, Width16       -> (Z.zero, Z.of_string "65535")
-    | Unsigned, Width32       -> (Z.zero, Z.of_string "4294967295")
-    | Unsigned, Width64       -> (Z.zero, Z.of_string "18446744073709551615")
-    (* A byte size and an index are both a size_t. TODO: Assuming 64-bit size_t *)
-    | Unsigned, (WidthByteSize | WidthIndex) -> (Z.zero, Z.of_string "18446744073709551615")
-    | Signed, Width8          -> (Z.of_string "-128", Z.of_string "127")
-    | Signed, Width16         -> (Z.of_string "-32768", Z.of_string "32767")
-    | Signed, Width32         -> (Z.of_string "-2147483648", Z.of_string "2147483647")
-    | Signed, Width64         -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807")
-    | Signed, (WidthByteSize | WidthIndex) -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807") (* TODO: Assuming 64-bit ssize_t *)
-  in
+  let min_bound, max_bound = range signed width in
   Z.compare min_bound n <= 0 && Z.compare n max_bound <= 0
 
 let check_int_literal_fits (place: place) (signedness: signedness) (width: integer_width) (literal: NumberLiteral.int_literal): unit =
@@ -114,11 +123,11 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
       | TIntConstant value | TImplicitCast (TIntConstant value, _) ->
          check_int_literal_fits place signedness width value;
          true
-      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
@@ -127,16 +136,16 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
      (match expr with
       | TFloatConstant _ | TImplicitCast (TFloatConstant _, _) ->
          true
-      | TNilConstant | TBoolConstant _ | TIntConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TIntConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
          false)
-  | Unit | Boolean | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
+  | Unit | Boolean | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
   | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
 
@@ -147,11 +156,11 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
       | TIntConstant value ->
          check_int_literal_fits place signedness width value;
          true
-      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
@@ -160,16 +169,16 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
      (match expr with
       | TFloatConstant _ ->
          true
-      | TNilConstant | TBoolConstant _ | TIntConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TIntConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
          false)
-  | Unit | Boolean | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
+  | Unit | Boolean | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
   | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
 

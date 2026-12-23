@@ -15,12 +15,21 @@ open Id
 open LexEnv
 open EnvTypes
 open EnvUtils
+open HeadOfType
 open Error
 
-(** The module environment contains module metadata. *)
-type mod_env = mod_rec list
-
 (* IDs and names are plain data. *)
+module ModulesById = Map.Make (struct type t = mod_id let compare: t -> t -> int = Stdlib.compare end)
+module ModulesByName = Map.Make (struct type t = module_name let compare: t -> t -> int = Stdlib.compare end)
+
+(** The module environment contains module metadata. Each module is in two
+    tables, under its ID and under its name, so that neither lookup looks at
+    every module (#258). *)
+type mod_env = {
+    module_by_id: mod_rec ModulesById.t;
+    module_by_name: mod_rec ModulesByName.t;
+  }
+
 module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -> t -> int = Stdlib.compare end)
 module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
 module FunctionsById = Map.Make (struct type t = function_id let compare: t -> t -> int = Stdlib.compare end)
@@ -70,27 +79,29 @@ let add_declaration (decl: decl) (decls: decl_env): decl_env =
      { decls with typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.add meth.typeclass_id methods_of_the_typeclass decls.typeclass_methods_by_typeclass_id }
 
 module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = Stdlib.compare end)
-module InstancesByTypeclassId = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
+module InstancesByTypeclassIdAndHead = Map.Make (struct type t = typeclass_id * head_of_type let compare: t -> t -> int = Stdlib.compare end)
 
 (** The instance environment contains typeclass instances, which have no name
     and so are not declarations. Each instance is in two tables, so that
-    neither lookup looks at every instance (#228): under its ID, and in the
-    list of the instances of its typeclass, the newest first. *)
+    neither lookup looks at every instance (#228), nor at every instance of a
+    typeclass (#258): under its ID, and in the list of the instances of its
+    typeclass whose argument has the same head, the newest first. *)
 type instance_env = {
     by_id: instance_decl InstancesById.t;
-    by_typeclass_id: instance_decl list InstancesByTypeclassId.t;
+    by_typeclass_id_and_head: instance_decl list InstancesByTypeclassIdAndHead.t;
   }
 
-let instances_of_typeclass_in (instances: instance_env) (typeclass_id: typeclass_id): instance_decl list =
-  Option.value (InstancesByTypeclassId.find_opt typeclass_id instances.by_typeclass_id) ~default:[]
+let instances_of_typeclass_for_head_in (instances: instance_env) (typeclass_id: typeclass_id) (head: head_of_type): instance_decl list =
+  Option.value (InstancesByTypeclassIdAndHead.find_opt (typeclass_id, head) instances.by_typeclass_id_and_head) ~default:[]
 
 let add_instance (instance: instance_decl) (instances: instance_env): instance_env =
+  let head: head_of_type = head_of_type instance.argument in
   {
     by_id = InstancesById.add instance.id instance instances.by_id;
-    by_typeclass_id =
-      InstancesByTypeclassId.add instance.typeclass_id
-        (instance :: instances_of_typeclass_in instances instance.typeclass_id)
-        instances.by_typeclass_id;
+    by_typeclass_id_and_head =
+      InstancesByTypeclassIdAndHead.add (instance.typeclass_id, head)
+        (instance :: instances_of_typeclass_for_head_in instances instance.typeclass_id head)
+        instances.by_typeclass_id_and_head;
   }
 
 module InstanceMethodsById = Map.Make (struct type t = ins_meth_id let compare: t -> t -> int = Stdlib.compare end)
@@ -167,6 +178,7 @@ type env = Env of {
     }
 
 let empty_env: env =
+  let mods: mod_env = { module_by_id = ModulesById.empty; module_by_name = ModulesByName.empty } in
   let monos: mono_env = {
       monomorphs = MonomorphsById.empty;
       record_ids = MonomorphKeyMap.empty;
@@ -185,9 +197,9 @@ let empty_env: env =
       typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.empty;
     }
   in
-  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id = InstancesByTypeclassId.empty } in
+  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id_and_head = InstancesByTypeclassIdAndHead.empty } in
   let methods: ins_meth_env = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_id_and_name = InstanceMethodIdsByInstanceIdAndName.empty } in
-  Env { mods = []; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
+  Env { mods; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
 
 (* The lookups by an ID return what they find, not an option. This is the one
    place that reports a miss.
@@ -212,11 +224,11 @@ let registered (place: place) (what: unit -> string) (found: 'a option): 'a =
 let get_module_by_id (place: place) (env: env) (mod_id: mod_id): mod_rec =
   let (Env { mods; _ }) = env in
   registered place (fun () -> "module with this ID")
-    (List.find_opt (fun (ModRec { id; _ }) -> equal_mod_id mod_id id) mods)
+    (ModulesById.find_opt mod_id mods.module_by_id)
 
 let get_module_by_name (env: env) (mod_name: module_name): mod_rec option =
   let (Env { mods; _ }) = env in
-  List.find_opt (fun (ModRec { name; _ }) -> equal_module_name mod_name name) mods
+  ModulesByName.find_opt mod_name mods.module_by_name
 
 let ensure_no_mod_with_name (env: env) (name: module_name): unit =
   match get_module_by_name env name with
@@ -242,7 +254,12 @@ let add_module (env: env) (input: mod_input): (env * mod_id) =
                imported_symbols;
              }
   in
-  let env = Env { mods = md :: mods; methods; decls; instances; monos; exports; supply } in
+  let mods: mod_env = {
+      module_by_id = ModulesById.add id md mods.module_by_id;
+      module_by_name = ModulesByName.add name md mods.module_by_name;
+    }
+  in
+  let env = Env { mods; methods; decls; instances; monos; exports; supply } in
   (env, id)
 
 let get_decl_by_name (place: place) (env: env) (name: sident): decl option =
@@ -384,9 +401,9 @@ let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_met
   (* The newest declaration is first. *)
   List.rev (typeclass_methods_of_typeclass_in decls typeclass_id)
 
-let instances_of_typeclass (env: env) (typeclass_id: typeclass_id): instance_decl list =
+let instances_of_typeclass_for_head (env: env) (typeclass_id: typeclass_id) (head: head_of_type): instance_decl list =
   let (Env { instances; _ }) = env in
-  instances_of_typeclass_in instances typeclass_id
+  instances_of_typeclass_for_head_in instances typeclass_id head
 
 (* Looks at every instance. There is no table by module: this runs once for
    each import list, not once for each method call. *)
@@ -410,8 +427,7 @@ let get_union_cases (env: env) (id: union_id): union_case_decl list =
      are declared in, which is the order of the tags of the C (#39). *)
   List.rev (union_cases_of_union_in decls id)
 
-let get_callable (place: place) (env: env) (importing_module_name: module_name) (name: sident): callable option =
-  let _ = importing_module_name in
+let get_callable (place: place) (env: env) (name: sident): callable option =
   match get_decl_by_name place env name with
   | Some decl ->
      (match decl with
@@ -451,8 +467,8 @@ let get_variable (place: place) (env: env) (lexenv: lexenv) (name: qident): (ty 
      (match get_decl_by_name place env (qident_to_sident name) with
       | Some decl ->
          (match decl with
-          | Constant { ty; _ } ->
-             Some (ty, VarConstant)
+          | Constant { id; ty; _ } ->
+             Some (ty, VarConstant id)
           | Record _ | Union _ | UnionCase _ | Function _ | TypeClass _
           | TypeClassMethod _ ->
              None)

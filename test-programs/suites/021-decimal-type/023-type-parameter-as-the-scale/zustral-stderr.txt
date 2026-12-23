@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The " },
+    { "type": "text", "content": "scale" },
+    { "type": "text", "content": " of a " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " must be an integer literal in decimal digits, without a sign or digit separators, as in "
+    },
+    { "type": "code", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/023-type-parameter-as-the-scale/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 5, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    generic [S: Free]" ],
+    [ 3, "    function f(x: Decimal[7, S]): Unit is" ],
+    [ 4, "        return nil;" ],
+    [ 5, "    end;" ],
+    [ 6, "" ],
+    [ 7, "    function main(): ExitCode is" ]
+  ]
+}

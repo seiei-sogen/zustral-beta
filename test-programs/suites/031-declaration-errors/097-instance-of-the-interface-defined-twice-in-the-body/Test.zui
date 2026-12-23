@@ -1,0 +1,9 @@
+module Test is
+    typeclass Shown(T: Free) is
+        method shown(value: T): Int32;
+    end;
+
+    instance Shown(Bool);
+
+    function main(): ExitCode;
+end module.

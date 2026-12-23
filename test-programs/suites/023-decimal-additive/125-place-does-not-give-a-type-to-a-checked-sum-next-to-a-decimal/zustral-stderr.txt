@@ -1,0 +1,34 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "checkedAdd" },
+    {
+      "type": "text",
+      "content": " has the Option of a Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "no type reaches this place" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    {
+      "type": "code",
+      "content": "(checkedAdd(a, b) : Option[Decimal[9, 2]])"
+    },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/125-place-does-not-give-a-type-to-a-checked-sum-next-to-a-decimal/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 55 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2]): Unit is" ],
+    [ 5, "        let sum: Decimal[9, 2] := x + checkedAdd(1, 2);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

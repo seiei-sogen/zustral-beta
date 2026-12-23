@@ -1,0 +1,22 @@
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.1;
+    constant STANDARD_RATE: Decimal[3, 2] := TAX_RATE;
+    constant IS_REDUCED: Bool := false;
+    constant CURRENT_RATE: Decimal[3, 2] := if IS_REDUCED then 0.08 else STANDARD_RATE;
+    constant LOWEST: Decimal[9, 2] := -9'999'999.99;
+    constant LIMIT: Option[Decimal[9, 2]] := Some(value => 1000);
+
+    function main(): ExitCode is
+        printLn(TAX_RATE);
+        printLn(STANDARD_RATE);
+        printLn(CURRENT_RATE);
+        printLn(LOWEST);
+        case LIMIT of
+            when Some(value as limit: Decimal[9, 2]) do
+                printLn(limit);
+            when None do
+                printLn("no limit");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

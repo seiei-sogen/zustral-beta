@@ -1,0 +1,1 @@
+Test that a Decimal type from outside reaches both operands of `+` and `-`, when neither has a type of its own, and the operand of a negation. The places are a `let`, an annotation, an assignment, a `return` and a branch.

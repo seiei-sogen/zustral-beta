@@ -1,0 +1,1 @@
+Overflow in exact (Decimal[4, 0]) at test-programs/suites/026-decimal-conversions/067-exact-from-an-integer-overflows/Test.zum:8

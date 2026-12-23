@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "parse" },
+    {
+      "type": "text",
+      "content": " has the Option of a Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "this place expects the type " },
+    { "type": "type", "content": "Reading[Decimal[9, 2]]" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    { "type": "code", "content": "(parse(text) : Option[Decimal[9, 2]])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/027-decimal-parse/025-parse-where-another-type-with-a-decimal-in-it-reaches/Test.zum",
+    "startp": { "line": 11, "column": 8 },
+    "end": { "line": 11, "column": 59 }
+  },
+  "context": [
+    [ 9, "" ],
+    [ 10, "    function calculate(): Unit is" ],
+    [ 11, "        let number: Reading[Decimal[9, 2]] := parse(\"1.5\");" ],
+    [ 12, "        return nil;" ],
+    [ 13, "    end;" ]
+  ]
+}

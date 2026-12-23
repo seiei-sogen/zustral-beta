@@ -1,0 +1,25 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Expected a value of type " },
+    { "type": "type", "content": "Option[Decimal[8, 2]]" },
+    { "type": "text", "content": ", but got a value of type " },
+    { "type": "type", "content": "Option[Decimal[7, 2]]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/027-return-value-of-another-precision-inside-option/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 17 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [
+      2, "    function f(x: Option[Decimal[7, 2]]): Option[Decimal[8, 2]] is"
+    ],
+    [ 3, "        return x;" ],
+    [ 4, "    end;" ],
+    [ 5, "" ]
+  ]
+}

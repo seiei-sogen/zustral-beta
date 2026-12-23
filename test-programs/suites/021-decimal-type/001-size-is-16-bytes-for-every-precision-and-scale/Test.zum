@@ -1,0 +1,10 @@
+module body Test is
+    function main(): ExitCode is
+        printLn(sizeof(Decimal[7, 2]));
+        printLn(sizeof(Decimal[1, 0]));
+        printLn(sizeof(Decimal[1, 1]));
+        printLn(sizeof(Decimal[38, 0]));
+        printLn(sizeof(Decimal[38, 38]));
+        return ExitSuccess();
+    end;
+end module body.

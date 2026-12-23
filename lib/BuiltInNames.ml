@@ -24,6 +24,7 @@ type builtin_type =
   | Index
   | Float32
   | Float64
+  | Decimal
   | Static
   | Fn
 
@@ -43,6 +44,7 @@ let type_name (t: builtin_type): string =
   | Index -> "Index"
   | Float32 -> "Float32"
   | Float64 -> "Float64"
+  | Decimal -> "Decimal"
   | Static -> "Static"
   | Fn -> "Fn"
 
@@ -54,6 +56,7 @@ let builtin_types: builtin_type list = [
     Int8; Int16; Int32; Int64;
     ByteSize; Index;
     Float32; Float64;
+    Decimal;
     Static;
     Fn
   ]
@@ -70,6 +73,7 @@ let span_mut_name: string = "Span!"
 
 let pervasive_module: string = "Zustral.Pervasive"
 let memory_module: string = "Zustral.Memory"
+let decimal_module: string = "Zustral.Decimal"
 
 (* The module the monomorphs of exported functions are generated in, and the
    C unit that holds the wrappers of those functions. *)
@@ -81,14 +85,47 @@ let wrappers_unit_name: string = "Wrappers"
 let address_name: string = "Address"
 let pointer_name: string = "Pointer"
 
+(* Zustral.Decimal *)
+
+let divide_name: string = "divide"
+let checked_divide_name: string = "checkedDivide"
+let multiply_name: string = "multiply"
+let checked_multiply_name: string = "checkedMultiply"
+let widen_name: string = "widen"
+let exact_name: string = "exact"
+let checked_exact_name: string = "checkedExact"
+let round_name: string = "round"
+let checked_round_name: string = "checkedRound"
+let approximate_name: string = "approximate"
+
+let rounded_operation_function_name (operator: decimal_rounded_operator) (failure: decimal_failure): string =
+  match (operator, failure) with
+  | (DivideAndRound, StopsTheProgram) -> "divideOrStop"
+  | (DivideAndRound, GivesNone) -> "divideOrNone"
+  | (MultiplyAndRound, StopsTheProgram) -> "multiplyOrStop"
+  | (MultiplyAndRound, GivesNone) -> "multiplyOrNone"
+
+let checked_add_name: string = "checkedAdd"
+let checked_subtract_name: string = "checkedSubtract"
+
+let checked_sum_function_name (operator: decimal_additive_operator): string =
+  match operator with
+  | AddDecimals -> "addOrNone"
+  | SubtractDecimals -> "subtractOrNone"
+
+let parse_name: string = "parse"
+let parse_function_name: string = "parseOrNone"
+
 (* Zustral.Pervasive *)
 
+let option_name: string = "Option"
 let abort_name: string = "abort"
 let root_capability_name: string = "RootCapability"
 let exit_code_name: string = "ExitCode"
 let exit_success_name: string = "ExitSuccess"
 let exit_failure_name: string = "ExitFailure"
 let trapping_arithmetic_name: string = "TrappingArithmetic"
+let printable_name: string = "Printable"
 
 let arithmetic_method_name (op: arithmetic_operator): string =
   match op with
@@ -97,8 +134,11 @@ let arithmetic_method_name (op: arithmetic_operator): string =
   | Multiply -> "trappingMultiply"
   | Divide -> "trappingDivide"
 
+let modular_divide_method_name: string = "modularDivide"
+let remainder_method_name: string = "rem"
+
 let pervasive_import_names: string list = [
-    "Option";
+    option_name;
     "Some";
     "None";
     "Either";
@@ -137,13 +177,13 @@ let pervasive_import_names: string list = [
     "modularAdd";
     "modularSubtract";
     "modularMultiply";
-    "modularDivide";
+    modular_divide_method_name;
     "BitwiseOperations";
     "bitwiseAnd";
     "bitwiseOr";
     "bitwiseXor";
     "bitwiseNot";
-    "Printable";
+    printable_name;
     "print";
     "PrintableSpanElement";
     "printSpan";
@@ -173,7 +213,7 @@ let pervasive_import_names: string list = [
     "ToFloat64";
     "toFloat64";
     "Remainder";
-    "rem"
+    remainder_method_name
   ]
 
 (* Pragmas *)

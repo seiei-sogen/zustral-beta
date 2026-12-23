@@ -1,0 +1,18 @@
+module body Test is
+    function main(): ExitCode is
+        let largest: Decimal[19, 0] := 9999999999999999999;
+        let square: Decimal[38, 0] := largest * largest;
+        printLn(square);
+        printLn((-largest) * largest);
+        let fraction: Decimal[19, 19] := 0.9999999999999999999;
+        let square_of_fraction: Decimal[38, 38] := fraction * fraction;
+        printLn(square_of_fraction);
+        let of_37_digits: Decimal[37, 2] := 99999999999999999999999999999999999.99;
+        let of_1_digit: Decimal[1, 1] := -0.9;
+        let widest: Decimal[38, 3] := of_37_digits * of_1_digit;
+        printLn(widest);
+        let by_literal: Decimal[38, 2] := of_37_digits * 9;
+        printLn(by_literal);
+        return ExitSuccess();
+    end;
+end module body.

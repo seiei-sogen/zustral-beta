@@ -1,0 +1,1 @@
+Covers the `Decimal` alternative of `is_mut` in `augment_borrow` (lib/TypingPass.ml): a parameter of type `Decimal[7, 2]` borrowed mutably is an error, because only a mutable reference parameter can be.

@@ -20,12 +20,8 @@ let rec lift (supply: Supply.t) (stmt: Ast.astmt): AstLC.astmt * Supply.t =
   match stmt with
   | Ast.ASkip span ->
      (AstLC.ASkip span, supply)
-  | Ast.ALet (span, m, id, qt, name, value, s) ->
-     let (s, supply) = lift supply s in
-     (AstLC.ALet (span, m, id, qt, AstLC.ABlock (empty_span, AstLC.AInitialAssign (name, qt, transform value), s)), supply)
-  | Ast.ADestructure (span, m, qbl, e, s) ->
-     let (s, supply) = lift supply s in
-     (AstLC.ADestructure (span, m, qbl, transform e, s), supply)
+  | Ast.ALet _ | Ast.ADestructure _ | Ast.ABlock _ ->
+     lift_rest_of_block supply stmt Fun.id
   | Ast.AAssign (span, lv, e) ->
      let (tmp, supply): identifier * Supply.t = fresh_ident supply in
      let e = transform e in
@@ -138,14 +134,28 @@ let rec lift (supply: Supply.t) (stmt: Ast.astmt): AstLC.astmt * Supply.t =
   | Ast.ABorrow {span; original; rename; declared_reference; region; body; mode} ->
      let (body, supply) = lift supply body in
      (AstLC.ABorrow {span; original; rename; declared_reference; region; body; mode}, supply)
-  | Ast.ABlock (span, s1, s2) ->
-     let (s2, supply) = lift supply s2 in
-     let (s1, supply) = lift supply s1 in
-     (AstLC.ABlock (span, s1, s2), supply)
   | Ast.ADiscarding (span, e) ->
      (AstLC.ADiscarding (span, transform e), supply)
   | Ast.AReturn (span, e) ->
      (AstLC.AReturn (span, transform e), supply)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and lift_rest_of_block (supply: Supply.t) (stmt: Ast.astmt) (finish: AstLC.astmt * Supply.t -> AstLC.astmt * Supply.t): AstLC.astmt * Supply.t =
+  match stmt with
+  | Ast.ALet (span, m, id, qt, name, value, s) ->
+     lift_rest_of_block supply s (fun (s, supply) ->
+         finish (AstLC.ALet (span, m, id, qt, AstLC.ABlock (empty_span, AstLC.AInitialAssign (name, qt, transform value), s)), supply))
+  | Ast.ADestructure (span, m, qbl, e, s) ->
+     lift_rest_of_block supply s (fun (s, supply) ->
+         finish (AstLC.ADestructure (span, m, qbl, transform e, s), supply))
+  | Ast.ABlock (span, s1, s2) ->
+     lift_rest_of_block supply s2 (fun (s2, supply) ->
+         let (s1, supply) = lift supply s1 in
+         finish (AstLC.ABlock (span, s1, s2), supply))
+  | Ast.ASkip _ | Ast.AAssign _ | Ast.AIf _ | Ast.AWhen _ | Ast.ACase _ | Ast.AWhile _ | Ast.AFor _
+  | Ast.ABorrow _ | Ast.ADiscarding _ | Ast.AReturn _ ->
+     finish (lift supply stmt)
 
 and transform (expr: Ast.aexpr): AstLC.aexpr =
   match expr with
@@ -161,12 +171,12 @@ and transform (expr: Ast.aexpr): AstLC.aexpr =
     AstLC.StringConstant es
   | Ast.Variable q ->
     AstLC.Variable q
-  | Ast.FunctionCall (q, al) ->
-    AstLC.FunctionCall (q, transform_arglist al)
-  | Ast.ArithmeticExpression (ao, e1, e2) ->
-    AstLC.ArithmeticExpression (ao, transform e1, transform e2)
-  | Ast.ArithmeticNegation e ->
-    AstLC.ArithmeticNegation (transform e)
+  | Ast.FunctionCall (span, q, al) ->
+    AstLC.FunctionCall (span, q, transform_arglist al)
+  | Ast.ArithmeticExpression (span, ao, e1, e2) ->
+    AstLC.ArithmeticExpression (span, ao, transform e1, transform e2)
+  | Ast.ArithmeticNegation (span, e) ->
+    AstLC.ArithmeticNegation (span, transform e)
   | Ast.Comparison (co, e1, e2) ->
     AstLC.Comparison (co, transform e1, transform e2)
   | Ast.Conjunction (e1, e2) ->
@@ -217,5 +227,5 @@ and transform_elem (elem: Ast.path_elem): AstLC.path_elem =
     AstLC.SlotAccessor name
   | Ast.PointerSlotAccessor name ->
     AstLC.PointerSlotAccessor name
-  | Ast.ArrayIndex expr ->
-    AstLC.ArrayIndex (transform expr)
+  | Ast.ArrayIndex (span, expr) ->
+    AstLC.ArrayIndex (span, transform expr)

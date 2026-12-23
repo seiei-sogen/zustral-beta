@@ -1,0 +1,27 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "The instance " },
+    { "type": "code", "content": "Shown" },
+    { "type": "text", "content": " with type " },
+    { "type": "code", "content": "Box[T]" },
+    {
+      "type": "text",
+      "content": " has no corresponding body implementation."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/031-declaration-errors/096-instance-of-the-interface-with-another-type-parameter-name-in-the-body/Test.zui",
+    "startp": { "line": 6, "column": 4 },
+    "end": { "line": 7, "column": 27 }
+  },
+  "context": [
+    [ 4, "        method shown(x: T): Int32;" ],
+    [ 5, "    end;" ],
+    [ 6, "    generic [T: Free]" ],
+    [ 7, "    instance Shown(Box[T]);" ],
+    [ 8, "    function main(): ExitCode;" ],
+    [ 9, "end module." ]
+  ]
+}

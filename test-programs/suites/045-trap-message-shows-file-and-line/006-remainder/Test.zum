@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let x: Nat16 := 100;
+        let zero: Nat16 := 0;
+        printLn(rem(x, zero));
+        return ExitSuccess();
+    end;
+end module body.

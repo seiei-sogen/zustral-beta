@@ -1,0 +1,11 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[7, 2];
+    end;
+
+    function main(): ExitCode is
+        let price: Price := Price(amount => #b101);
+        printLn(price.amount);
+        return ExitSuccess();
+    end;
+end module body.

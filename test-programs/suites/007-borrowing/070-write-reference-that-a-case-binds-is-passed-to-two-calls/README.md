@@ -1,0 +1,1 @@
+Test that the write reference that a `case` on a write reference to a union binds cannot be used after a call has consumed it, as the reference of a `borrow` statement cannot, when the slot has a Free type (issue #260). Before, the linearity checker took the type of the slot for the type of the binding, and accepted the second `setX(value)`.

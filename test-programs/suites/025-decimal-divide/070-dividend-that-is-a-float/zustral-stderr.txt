@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has a Decimal type or an integer type, but this one has the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/070-dividend-that-is-a-float/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 74 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(total: Decimal[9, 2], ratio: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(ratio, total, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

@@ -1,0 +1,27 @@
+module body Test is
+    function larger(isFirstLarger: Bool, first: Decimal[38, 4], second: Decimal[38, 4]): Decimal[38, 4] is
+        if isFirstLarger then
+            return first;
+        else
+            return second;
+        end if;
+    end;
+
+    generic [T: Free(Printable)]
+    function printWithTaxRate(value: T): Unit is
+        let rate: Decimal[3, 2] := 0.10;
+        print(value);
+        print(" ");
+        printLn(rate);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let first: Decimal[38, 4] := 9999999999999999999999999999999999.9999;
+        let second: Decimal[38, 4] := -0.0001;
+        printLn(larger(true, first, second));
+        printLn(larger(false, first, second));
+        printWithTaxRate(larger(false, first, second));
+        return ExitSuccess();
+    end;
+end module body.

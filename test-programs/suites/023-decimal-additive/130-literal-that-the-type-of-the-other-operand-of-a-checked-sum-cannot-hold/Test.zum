@@ -1,0 +1,8 @@
+import Zustral.Decimal (checkedAdd);
+
+module body Test is
+    function calculate(rate: Decimal[4, 4]): Unit is
+        let sum: Option[Decimal[5, 4]] := checkedAdd(rate, 1);
+        return nil;
+    end;
+end module body.

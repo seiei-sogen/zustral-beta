@@ -1,0 +1,10 @@
+import Zustral.Decimal (TowardZero, multiply);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 1.00;
+        let rate: Float64 := 0.5;
+        let product: Decimal[9, 2] := multiply(price, rate, TowardZero());
+        return ExitSuccess();
+    end;
+end module body.

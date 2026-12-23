@@ -1,0 +1,25 @@
+module body Test is
+    union Shape: Free is
+        case Circle is
+            radius: Int32;
+        case Rectangle is
+            width: Int32;
+            height: Int32;
+    end;
+
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let shape: Shape := Rectangle(width => 3, height => 4);
+        case shape of
+            when Circle(radius: Int32) do
+                printLn(radius);
+            when Rectangle(width: Int32, height as helper: Int32) do
+                printLn(width);
+                printLn(helper);
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

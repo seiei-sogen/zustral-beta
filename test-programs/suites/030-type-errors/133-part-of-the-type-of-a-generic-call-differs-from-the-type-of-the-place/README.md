@@ -1,0 +1,1 @@
+Test that the error names the two whole types, the type of the place as the expected one, when only a part of the type of a generic call differs from it, and the arguments do not fix the type parameter.

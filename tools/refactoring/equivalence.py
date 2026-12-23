@@ -18,13 +18,13 @@ names of the files it leaves in its working directory.
 A refactoring step must leave the snapshot unchanged. `compare` exits 1 when
 any program differs, and prints a diff of the first few.
 
-The compiler numbers the names it generates (decl_286, mono_13, _t127, tmp4),
+The compiler numbers the names it generates (decl_286, mono_13, _t127, _tmp4),
 each kind on its own, in the order it allocates them. A step that only changes that
 order changes the numbers and nothing else. `--normalize-ids` renumbers each
 kind of generated name by first appearance in the file before comparing. The
 renumbering is one-to-one per kind of name, so two files that use the names
 differently still differ. It also renumbers such names where they appear inside
-a string or as a name the user wrote (`tmp1`), so it can hide a difference
+a string or as a name the user wrote (`mono_1`), so it can hide a difference
 there. Use it only for a step that changes how names are numbered.
 """
 import concurrent.futures
@@ -46,22 +46,33 @@ EXAMPLES = ROOT / "examples"
 CLI_TESTS = ROOT / "test-programs" / "cli"
 CLI_UNSET_VARIABLES = "unset-environment-variables.txt"
 CLI_STDERR_IS_THE_FULL_DEVICE = "stderr-is-the-full-device.txt"
-CLI_NOT_INPUTS = {"args.txt", "expected.txt", "README.md", CLI_UNSET_VARIABLES, CLI_STDERR_IS_THE_FULL_DEVICE}
+CLI_PROGRAMS_AT_THE_FRONT_OF_PATH = "programs-at-the-front-of-path"
+# The limit does not apply here: this script compares what two compilers print, not the stack they use.
+CLI_STACK_LIMIT = "stack-limit-in-kilobytes.txt"
+CLI_NOT_INPUTS = {
+    "args.txt",
+    "expected.txt",
+    "README.md",
+    CLI_UNSET_VARIABLES,
+    CLI_STDERR_IS_THE_FULL_DEVICE,
+    CLI_PROGRAMS_AT_THE_FRONT_OF_PATH,
+    "first-line-of-the-c-compiler-stderr-is-compared.txt",
+    CLI_STACK_LIMIT,
+}
 FILES = ("exit", "out.c", "stdout", "stderr", "files")
 # The slowest program of the repository compiles in a few seconds.
 SECONDS_A_COMPILER_MAY_TAKE = 60
-# Generated names: a fixed prefix or a suffix, then the number.
-GENERATED = re.compile(r"\b(?:(decl_|mono_|meth_|_t|tmp)|([A-Za-z_][A-Za-z0-9_]*?_tmp_ref))(\d+)\b")
+# Generated names: a fixed prefix, then the number.
+GENERATED = re.compile(r"\b(decl_|mono_|meth_|_tmp_ref|_tmp|_t)(\d+)\b")
 
 
 def normalize_ids(text: str) -> str:
     seen: dict[tuple[str, str], int] = {}
 
     def rename(match: re.Match) -> str:
-        kind = match.group(1) or "_tmp_ref"
-        stem = match.group(1) or match.group(2)
-        index = seen.setdefault((kind, match.group(3)), len([k for k in seen if k[0] == kind]))
-        return f"{stem}{index}"
+        kind = match.group(1)
+        index = seen.setdefault((kind, match.group(2)), len([k for k in seen if k[0] == kind]))
+        return f"{kind}{index}"
 
     return GENERATED.sub(rename, text)
 
@@ -143,6 +154,9 @@ def run_one(compiler: str, outdir: pathlib.Path, name: str, words: list[str], in
         unset = inputs / CLI_UNSET_VARIABLES if inputs is not None else None
         names = unset.read_text().split() if unset is not None and unset.exists() else []
         environment = {name: value for name, value in os.environ.items() if name not in names}
+        # A command-line test can bring its own C compiler.
+        if inputs is not None and (inputs / CLI_PROGRAMS_AT_THE_FRONT_OF_PATH).exists():
+            environment["PATH"] = f"{inputs / CLI_PROGRAMS_AT_THE_FRONT_OF_PATH}{os.pathsep}{environment['PATH']}"
         # A compiler that does not finish is a behaviour to compare, like an exit status: the
         # base compiler never finishes the programs that test the fix of issue #176.
         try:

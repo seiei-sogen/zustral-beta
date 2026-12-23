@@ -40,6 +40,16 @@ type reference_difference =
   | DifferentUnderlyingRegion
   | DifferentTypeAndRegion
 
+(** The two arguments of a Decimal type. *)
+type decimal_type_argument =
+  | PrecisionArgument
+  | ScaleArgument
+
+let decimal_type_argument_word (argument: decimal_type_argument): string =
+  match argument with
+  | PrecisionArgument -> "precision"
+  | ScaleArgument -> "scale"
+
 (** What declares a type parameter, as an error names it. An instance has no
     name of its own, so it is named by its typeclass and its argument (#175). *)
 type type_parameter_owner =
@@ -56,6 +66,11 @@ let wording_of_type_parameter_owner (owner: type_parameter_owner): err_text =
 type t =
   | ArithmeticIncompatibleTypes of { lhs: ty; rhs: ty }
   | ArithmeticNotNumeric of ty
+  | DecimalDividedWithOperator of ty
+  | ProductPrecisionAboveLargest of { lhs: ty; rhs: ty; precision: int }
+  | DecimalMultipliedByInteger of { decimal: PrecisionAndScaleOfDecimal.t; integer: ty; digits: int }
+  (** [digits]: of the least Decimal type that holds every value of the integer
+      type. *)
   | ComparisonOperandNotComparable of ty
   | ArithmeticNegationOperandNotSigned of ty
   | ArithmeticNegationTypeArgumentNotSigned of ty
@@ -76,6 +91,7 @@ type t =
   | CastWriteRefToNonRef
   | ConditionNotBoolean of { condition: condition; ty: ty }
   | ConstructorNotNamed of aggregate
+  | ConstructorNotPublic of identifier
   | ConstructorWrongArgs of aggregate
   | DereferenceNonReference of ty
   | DestructureNonRecord of ty
@@ -115,6 +131,32 @@ type t =
   | ArrayIndexNotReference of ty
   | CaseNotUnionOrReference of ty
   | ReferenceRegionNotARegion of ty
+  | IntegerLiteralGivenToTypeOtherThanDecimal of { typename: identifier; literal: NumberLiteral.int_literal }
+  | DecimalTypeArgumentNotPlainIntegerLiteral of decimal_type_argument
+  | DecimalTypeArgumentOutOfRange of PrecisionAndScaleOfDecimal.out_of_range
+  | LiteralNotExactInDecimal of { literal: NumberLiteral.t; precision_and_scale: PrecisionAndScaleOfDecimal.t }
+  | LiteralFormNotDecimal of { literal: NumberLiteral.t; ty: ty }
+  | LiteralWithoutDecimalType of NumberLiteral.t
+  | LiteralExpressionWithoutDecimalType
+  | ComputedIntegerNotDecimal of ty
+  (** The value of an expression of integer literals where a Decimal type is
+      expected. *)
+  | ResultTypeNotFromPlace of { name: identifier; operation: Common.decimal_operation; expected: ty option }
+  (** [expected] is [None] where no type reaches the call. *)
+  | OperandNotDecimalOrInteger of { operation: identifier; ty: ty }
+  | IntegerDivisionInDecimalOperand of identifier
+  | ComputedIntegerInDecimalOperand of identifier
+  | OperandNotRoundable of { operation: identifier; ty: ty }
+  | OperandNotDecimal of { operation: identifier; ty: ty }
+  | WidenedTypeTooNarrow of { operation: identifier; source: ty; integer_digits: int; fraction_digits: int; target: PrecisionAndScaleOfDecimal.t }
+  (** The digits are the most that a value of [source] has before and after the
+      decimal point. *)
+  | IntegerTypeDoesNotHoldDecimal of { operation: identifier; source: ty; target: ty; widest: PrecisionAndScaleOfDecimal.t option }
+  (** [widest] is the widest Decimal type of which [target] holds every value. *)
+  | ConversionWithoutDecimal of { operation: identifier; source: ty; target: ty }
+  | OperandOfCheckedSumNotDecimal of { operation: identifier; ty: ty }
+  | DecimalOperationNamedArgs of identifier
+  | DecimalOperationAsValue of { name: identifier; operation: Common.decimal_operation }
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -136,6 +178,67 @@ let render (error: t): err_text =
        Type ty;
        Text " is not."
      ]
+  | DecimalDividedWithOperator ty ->
+     [
+       Text "The operator ";
+       Code "/";
+       Text " does not divide a value of the type ";
+       Type ty;
+       Text ": the result has to be rounded, and the operator does not say how. Use ";
+       Code "divide";
+       Text ", which takes a rounding mode."
+     ]
+  | ProductPrecisionAboveLargest { lhs; rhs; precision } ->
+     [
+       Text "The product of a ";
+       Type lhs;
+       Text " and a ";
+       Type rhs;
+       Text " has a precision of ";
+       Code (string_of_int precision);
+       Text ", but a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " has at most ";
+       Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
+       Text ". Multiply with ";
+       Code (BuiltInNames.multiply_name ^ "(a, b, mode)");
+       Text ", which rounds the product to the type of its place, or convert one of the two to a type with a lower precision first."
+     ]
+  | DecimalMultipliedByInteger { decimal; integer; digits } ->
+     let largest: text_elem = Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision) in
+     let digits_that_fit: int = PrecisionAndScaleOfDecimal.largest_precision - decimal.precision in
+     let converted (operation: string) (digits: int): text_elem =
+       Code ("(" ^ operation ^ "(x) : Decimal[" ^ string_of_int digits ^ ", 0])")
+     in
+     [
+       Text "A ";
+       Type (Decimal decimal);
+       Text " cannot be multiplied by a value of the integer type ";
+       Type integer;
+       Text ". Convert it to a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " first"
+     ]
+     @ (if digits <= digits_that_fit then
+          [Text ", as in "; converted BuiltInNames.widen_name digits; Text ", a type that holds every "; Type integer; Text "."]
+        else if digits_that_fit > 0 then
+          [
+            Text ", as in ";
+            converted BuiltInNames.exact_name digits_that_fit;
+            Text ". With a type that holds every ";
+            Type integer;
+            Text ", the precision of the product would be above ";
+            largest;
+            Text "."
+          ]
+        else
+          [
+            Text ", and the ";
+            Type (Decimal decimal);
+            Text " to a type with a lower precision: the precision of the product can be at most ";
+            largest;
+            Text "."
+          ])
   | ComparisonOperandNotComparable ty ->
      [
        Text "Values of the type ";
@@ -146,7 +249,7 @@ let render (error: t): err_text =
        Code "Unit";
        Text ", ";
        Code "Bool";
-       Text ", an integer type, a float type, ";
+       Text ", an integer type, a float type, a Decimal type, ";
        Code "Address";
        Text ", ";
        Code "Pointer";
@@ -154,7 +257,7 @@ let render (error: t): err_text =
      ]
   | ArithmeticNegationOperandNotSigned ty ->
      [
-       Text "Only a value of a signed integer type, of a float type, or of a type parameter with the constraint ";
+       Text "Only a value of a signed integer type, of a float type, of a Decimal type, or of a type parameter with the constraint ";
        Code BuiltInNames.trapping_arithmetic_name;
        Text " can be negated, but this value has the type ";
        Type ty;
@@ -294,6 +397,12 @@ let render (error: t): err_text =
        Text "Arguments to ";
        Text (aggregate_word aggregate);
        Text " constructor must be named."
+     ]
+  | ConstructorNotPublic type_name ->
+     [
+       Text "The type ";
+       Code (ident_string type_name);
+       Text " is not a public record and so cannot be constructed."
      ]
   | ConstructorWrongArgs aggregate ->
      [
@@ -608,4 +717,259 @@ let render (error: t): err_text =
        Text " universe, but ";
        Type ty;
        Text " is not a region."
+     ]
+  | IntegerLiteralGivenToTypeOtherThanDecimal { typename; literal } ->
+     [
+       Text "Only ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " takes integer literals as type arguments, but I found ";
+       Code literal.written;
+       Text " among the type arguments of ";
+       Code (ident_string typename);
+       Text "."
+     ]
+  | DecimalTypeArgumentNotPlainIntegerLiteral argument ->
+     [
+       Text "The ";
+       Text (decimal_type_argument_word argument);
+       Text " of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be an integer literal in decimal digits, without a sign or digit separators, as in ";
+       Code "Decimal[7, 2]";
+       Text "."
+     ]
+  | DecimalTypeArgumentOutOfRange (PrecisionOutOfRange precision) ->
+     [
+       Text "The precision of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be from ";
+       Code "1";
+       Text " to ";
+       Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
+       Text ", but it is ";
+       Code (Z.to_string precision);
+       Text "."
+     ]
+  | DecimalTypeArgumentOutOfRange (ScaleOutOfRange { precision; scale }) ->
+     [
+       Text "The scale of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be from ";
+       Code "0";
+       Text " to its precision, ";
+       Code (string_of_int precision);
+       Text ", but it is ";
+       Code (Z.to_string scale);
+       Text "."
+     ]
+  | LiteralNotExactInDecimal { literal; precision_and_scale } ->
+     [
+       Text "The type ";
+       Type (Decimal precision_and_scale);
+       Text " cannot hold the value of the literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " exactly. It holds up to ";
+       Code (string_of_int (precision_and_scale.precision - precision_and_scale.scale));
+       Text " digits before the decimal point and up to ";
+       Code (string_of_int precision_and_scale.scale);
+       Text " after it."
+     ]
+  | LiteralFormNotDecimal { literal; ty } ->
+     [
+       Text "The literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " cannot be a ";
+       Type ty;
+       Text ". Write it in decimal digits without an exponent, as in ";
+       Code "1234.50";
+       Text "."
+     ]
+  | LiteralWithoutDecimalType literal ->
+     [
+       Text "No type reaches the literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " here, so only an integer in decimal digits can be a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text ". Write the type of any other literal, as in ";
+       Code "(0.10 : Decimal[3, 2])";
+       Text ", or use a constant that has a type."
+     ]
+  | LiteralExpressionWithoutDecimalType ->
+     [
+       Text "No type reaches this expression made of number literals, so it cannot be a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text ". Write its value as one literal: an integer in decimal digits, or a literal with its type, as in ";
+       Code "(0.10 : Decimal[3, 2])";
+       Text "."
+     ]
+  | ComputedIntegerNotDecimal ty ->
+     [
+       Text "An expression made of integer literals is computed with integers, so it cannot be a ";
+       Type ty;
+       Text ". Write its value as one literal, as in ";
+       Code "1234.50";
+       Text "."
+     ]
+  | ResultTypeNotFromPlace { name; operation; expected } ->
+     let (kind, arguments, example): string * string * string =
+       match operation with
+       | RoundedOperation (_, StopsTheProgram) -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
+       | RoundedOperation (_, GivesNone) -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
+       | DecimalConversion Widen -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
+       | DecimalConversion Approximate -> ("Decimal type", "x", "Decimal[9, 2]")
+       | DecimalConversion (Exact StopsTheProgram) -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
+       | DecimalConversion (Exact GivesNone) -> ("Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]")
+       | DecimalConversion (Round StopsTheProgram) -> ("Decimal type or the integer type", "x, mode", "Decimal[9, 2]")
+       | DecimalConversion (Round GivesNone) -> ("Option of a Decimal type or of an integer type", "x, mode", "Option[Decimal[9, 2]]")
+       | CheckedSum (AddDecimals | SubtractDecimals) -> ("Option of a Decimal type", "a, b", "Option[Decimal[9, 2]]")
+       | ParseDecimal -> ("Option of a Decimal type", "text", "Option[Decimal[9, 2]]")
+     in
+     [
+       Text "The result of ";
+       Code (ident_string name);
+       Text (" has the " ^ kind ^ " that its place expects, but ")
+     ]
+     @ (match expected with
+        | Some ty -> [Text "this place expects the type "; Type ty]
+        | None -> [Text "no type reaches this place"])
+     @ [
+         Text ". Annotate the call with the type of its result, as in ";
+         Code ("(" ^ ident_string name ^ "(" ^ arguments ^ ") : " ^ example ^ ")");
+         Text "."
+       ]
+  | OperandNotDecimalOrInteger { operation; ty } ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type or an integer type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+  | OperandNotRoundable { operation; ty } ->
+     [
+       Text "The operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, an integer type or the type ";
+       Type DoubleFloat;
+       Text ", but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+     @ (if equal_ty ty SingleFloat then
+          [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text ", which gives an "; Code "Option[Float64]"; Text "."]
+        else
+          [])
+  | OperandNotDecimal { operation; ty } ->
+     [
+       Text "The operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+  | WidenedTypeTooNarrow { operation; source; integer_digits; fraction_digits; target } ->
+     let lacking (where: string) ~(needed: int) ~(held: int): err_text =
+       if needed > held then
+         [
+           Text " It has ";
+           Code (string_of_int held);
+           Text (" digits " ^ where ^ " the decimal point, and a value of ");
+           Type source;
+           Text " has up to ";
+           Code (string_of_int needed);
+           Text "."
+         ]
+       else
+         []
+     in
+     [
+       Code (ident_string operation);
+       Text " converts to a type that holds every value of the type of its operand, and ";
+       Type (Decimal target);
+       Text " does not hold every ";
+       Type source;
+       Text "."
+     ]
+     @ lacking "before" ~needed:integer_digits ~held:(target.precision - target.scale)
+     @ lacking "after" ~needed:fraction_digits ~held:target.scale
+     @ [
+         Text " Write a wider type, or convert with ";
+         Code BuiltInNames.exact_name;
+         Text ", which stops the program when the type does not hold the value, or with ";
+         Code BuiltInNames.round_name;
+         Text "."
+       ]
+  | IntegerTypeDoesNotHoldDecimal { operation; source; target; widest } ->
+     [
+       Code (ident_string operation);
+       Text " converts to a type that holds every value of the type of its operand, and ";
+       Type target;
+       Text " does not hold every ";
+       Type source;
+       Text "."
+     ]
+     @ (match widest with
+        | Some widest -> [Text " The widest Decimal type that it holds is "; Type (Decimal widest); Text "."]
+        | None -> [Text " It holds no negative value."])
+     @ [
+         Text " Convert with ";
+         Code BuiltInNames.exact_name;
+         Text ", which stops the program when the type does not hold the value, or with ";
+         Code BuiltInNames.round_name;
+         Text "."
+       ]
+  | ConversionWithoutDecimal { operation; source; target } ->
+     [
+       Code (ident_string operation);
+       Text " converts from a Decimal type or to one, and not from the type ";
+       Type source;
+       Text " to the type ";
+       Type target;
+       Text "."
+     ]
+  | IntegerDivisionInDecimalOperand operation ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " divides integers with ";
+       Code "/";
+       Text ", which drops the fraction. Divide with ";
+       Code BuiltInNames.divide_name;
+       Text ", or, when the whole part is what you want, give it a name with ";
+       Code "let";
+       Text " first."
+     ]
+  | ComputedIntegerInDecimalOperand operation ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
+     ]
+  | OperandOfCheckedSumNotDecimal { operation; ty } ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+  | DecimalOperationNamedArgs operation ->
+     [
+       Text "The arguments of ";
+       Code (ident_string operation);
+       Text " are given by position, without names."
+     ]
+  | DecimalOperationAsValue { name; operation } ->
+     let source_of_type: string =
+       match operation with
+       | RoundedOperation _ | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal ->
+          " takes the type of its result from the place it is called in"
+       | CheckedSum _ ->
+          " takes the type of its result from its operands"
+       | DecimalConversion Approximate ->
+          " takes a Decimal of any precision and scale"
+     in
+     [
+       Code (ident_string name);
+       Text (source_of_type ^ ", so it can only be called, and is not a value.")
      ]

@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The operator " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": " does not divide a value of the type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    {
+      "type": "text",
+      "content": ": the result has to be rounded, and the operator does not say how. Use "
+    },
+    { "type": "code", "content": "divide" },
+    { "type": "text", "content": ", which takes a rounding mode." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/042-division-of-a-decimal-by-an-integer-literal/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 23 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Decimal[7, 2] := 1;" ],
+    [ 4, "        printLn(x / 3);" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

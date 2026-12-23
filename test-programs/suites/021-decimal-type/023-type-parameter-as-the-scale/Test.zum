@@ -1,0 +1,10 @@
+module body Test is
+    generic [S: Free]
+    function f(x: Decimal[7, S]): Unit is
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,1 @@
+Test that a literal is a Decimal where the type that is expected of the call fixes the type variable of the slot or the parameter (issue #55): a union case, one inside another, a record, a function, and an argument that expects the type of the constructor in it.

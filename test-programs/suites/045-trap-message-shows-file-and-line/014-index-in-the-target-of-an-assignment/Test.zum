@@ -1,0 +1,35 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (
+    Address,
+    Pointer,
+    allocateBuffer,
+    deallocate,
+    nullCheck,
+    spanWrite
+);
+
+module body Test is
+    generic [R: Region]
+    function fill(ref: &![Pointer[Int32], R]): Unit is
+        var elements: Span![Int32, R] := spanWrite(ref, 0, 1);
+        elements[1] :=
+            7;
+        elements[2] :=
+            7;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let address: Address[Int32] := allocateBuffer(2);
+        case nullCheck(address) of
+            when Some(value as allocated: Pointer[Int32]) do
+                var pointer: Pointer[Int32] := allocated;
+                fill(&!pointer);
+                deallocate(pointer);
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

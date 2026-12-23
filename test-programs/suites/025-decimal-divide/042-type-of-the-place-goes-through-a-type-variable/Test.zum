@@ -1,0 +1,34 @@
+import Zustral.Decimal (TowardZero, divide, checkedDivide);
+
+module body Test is
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    function show(quotient: Option[Decimal[5, 2]]): Unit is
+        case quotient of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let some: Option[Decimal[5, 2]] := Some(value => divide(1, 3, TowardZero()));
+        show(some);
+        let returned: Decimal[5, 2] := same(divide(2, 3, TowardZero()));
+        printLn(returned);
+        show(same(checkedDivide(4, 3, TowardZero())));
+        let either: Either[Decimal[5, 2], Decimal[5, 4]] := Right(right => divide(1, 3, TowardZero()));
+        case either of
+            when Left(left: Decimal[5, 2]) do
+                printLn(left);
+            when Right(right: Decimal[5, 4]) do
+                printLn(right);
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

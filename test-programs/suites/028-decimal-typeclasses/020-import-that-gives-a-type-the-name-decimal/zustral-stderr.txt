@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "The name " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " is the name of a built-in type, so a declaration cannot have it."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/020-import-that-gives-a-type-the-name-decimal/Test.zum",
+    "startp": { "line": 1, "column": 0 },
+    "end": { "line": 1, "column": 49 }
+  },
+  "context": [
+    [ 1, "import Zustral.Decimal (RoundingMode as Decimal);" ],
+    [ 2, "" ],
+    [ 3, "module body Test is" ]
+  ]
+}

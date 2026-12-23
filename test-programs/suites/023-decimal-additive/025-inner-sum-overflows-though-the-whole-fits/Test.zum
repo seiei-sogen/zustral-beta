@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        printLn("before");
+        let x: Decimal[3, 2] := 9;
+        printLn((x + 2) - 5);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,22 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let a: Decimal[5, 2] := (divide(1, 3, TowardZero()));
+        printLn(a);
+        let b: Decimal[5, 2] := -divide(1, 3, TowardZero());
+        printLn(b);
+        let few: Bool := false;
+        let c: Decimal[5, 2] := if few then 1.5 else divide(2, 3, TowardZero());
+        printLn(c);
+        let d: Decimal[5, 2] := if few then a else (if few then a else divide(5, 3, TowardZero()));
+        printLn(d);
+        let e: Decimal[5, 2] := divide(1, 3, TowardZero()) + divide(2, 3, TowardZero());
+        printLn(e);
+        let f: Decimal[5, 2] := (divide(1, 3, TowardZero()) - 1) - divide(2, 3, TowardZero());
+        printLn(f);
+        let g: Decimal[5, 2] := 1 + (-divide(1, 3, TowardZero()));
+        printLn(g);
+        return ExitSuccess();
+    end;
+end module body.

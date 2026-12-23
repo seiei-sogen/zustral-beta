@@ -23,6 +23,10 @@ SHAPE は次のどれかである。
 - nested-if、nested-while、nested-for、nested-case、nested-borrow: `main` の中で、その文を N 段の入れ子にする。
 - union-per-type-in-interface: union-per-type の N 個の union を、モジュールのインターフェースで宣言する。
 - typeclass-per-type-in-interface: typeclass-per-type の N 個の型クラスとインスタンスを、モジュールのインターフェースで宣言する。
+
+次の形は、issue #258 で足した。
+
+- ifs-in-main、early-returns-in-main: `main` に `if` 文を N 個並べる。後の方は、`if` の中で `return` する。
 """
 
 import sys
@@ -37,6 +41,11 @@ OPENING_AND_CLOSING_OF_NESTED_STATEMENT = {
     "nested-borrow": ("borrow ref{depth}: &[Box, R{depth}] := &box do\n", "end borrow;\n"),
 }
 
+STATEMENT_REPEATED_IN_MAIN = {
+    "ifs-in-main": "        if total = {i} then total := total + 1; else skip; end if;\n",
+    "early-returns-in-main": "        if total = {i} then return ExitFailure(); end if;\n",
+}
+
 SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE = ("union-per-type-in-interface", "typeclass-per-type-in-interface")
 
 SHAPES = (
@@ -47,6 +56,7 @@ SHAPES = (
     "typeclass-per-type",
     *OPENING_AND_CLOSING_OF_NESTED_STATEMENT,
     *SHAPES_WITH_DECLARATIONS_IN_THE_INTERFACE,
+    *STATEMENT_REPEATED_IN_MAIN,
 )
 
 HEADER = """module body Test is
@@ -146,6 +156,13 @@ def program_with_one_statement_nested_in_itself(shape: str, n: int) -> str:
     return "".join(lines)
 
 
+def program_with_one_statement_repeated_in_main(shape: str, n: int) -> str:
+    lines = ["module body Test is\n    function main(): ExitCode is\n        var total: Int32 := 0;\n"]
+    lines += [STATEMENT_REPEATED_IN_MAIN[shape].format(i=i) for i in range(n)]
+    lines.append("        return ExitSuccess();\n    end;\nend module body.\n")
+    return "".join(lines)
+
+
 def interface_of_program(shape: str, n: int) -> str:
     """`-in-interface` で終わる形の、モジュールのインターフェース。N 個の宣言と、`main` の宣言を持つ。"""
     if shape == "union-per-type-in-interface":
@@ -166,6 +183,8 @@ def program(shape: str, n: int) -> str:
         return program_with_one_typeclass_per_type(n, typeclasses_are_in_the_interface=shape.endswith("-in-interface"))
     if shape in OPENING_AND_CLOSING_OF_NESTED_STATEMENT:
         return program_with_one_statement_nested_in_itself(shape, n)
+    if shape in STATEMENT_REPEATED_IN_MAIN:
+        return program_with_one_statement_repeated_in_main(shape, n)
     lines = [HEADER]
     lines += [f"    record R{i}: Free is n: Int32; end;\n" for i in range(n)]
     if shape == "function-per-type":

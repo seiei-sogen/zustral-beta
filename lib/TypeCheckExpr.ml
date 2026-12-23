@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  *)
 open Identifier
+open IdentifierMap
 open Common
 open BuiltIn
 open Id
@@ -27,6 +28,20 @@ open LexEnv
 open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
+open SignatureOfCallable
+open TypesOfParametersFixedByPlaceOfCall
+open ArgumentsOfCallTypedByItsPlace
+open DefinitionOfTypeIsVisibleInModule
+open ExpressionWhoseTypeThePlaceDecides
+open ArithmeticOnDecimals
+open DecimalConstantWhereNoTypeReaches
+open OperationOfDecimalModule
+open RoundedOperationOnDecimals
+open ConversionOfDecimals
+open IntegerDivisionInOperand
+open TypeInOption
+open ParseOfDecimal
+open CheckedSumOfDecimals
 open Error
 open Util
 
@@ -98,12 +113,6 @@ let ctx_place (ctx: expr_ctx): place =
 
 (* Utilities *)
 
-(** Wrapper around match_type. *)
-let match_type_ctx (ctx: expr_ctx) (expected: ty) (actual: ty): type_bindings =
-  let env: env = ctx_env ctx
-  and module_name: module_name = ctx_module_name ctx in
-  match_type (env, module_name, ctx_place ctx) expected actual
-
 (** Wrapper around match_type_with_value. *)
 let match_type_with_value_ctx (ctx: expr_ctx) (expected: ty) (value: texpr): type_bindings =
   let env: env = ctx_env ctx
@@ -122,13 +131,13 @@ let match_typarams_ctx (ctx: expr_ctx) (typarams: typarams) (type_args: ty list)
 let is_bool (place: place) (e: texpr): bool =
   match get_type place e with
   | Boolean -> true
-  | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+  | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
 
 (* Since the extraction pass has already happened, we can simplify the call to
-   `parse_type` by passing an empty list of local type signatures. *)
+   `parse_type` by passing no local type signatures. *)
 let parse_typespec (ctx: expr_ctx) (ty: qtypespec): ty =
-  parse_type (ctx_place ctx) (ctx_env ctx) [] (ctx_region_map ctx) (ctx_typarams ctx) ty
+  parse_type (ctx_place ctx) (ctx_env ctx) IdentifierMap.empty (ctx_region_map ctx) (ctx_typarams ctx) ty
 
 let get_record_definition (place: place) (env: env) (id: type_decl_id) (ty: ty): (module_name * type_vis * typarams * typed_slot list) =
   match id with
@@ -217,24 +226,73 @@ let no_expected_type (place: place) (name: identifier) (_: ty): type_bindings =
 (* The place expects the type `expected`: the bindings are the ones that make
    the type of the expression that type. *)
 let expected_type (ctx: expr_ctx) (expected: ty) (_: identifier) (generic_ty: ty): type_bindings =
-  match_type_ctx ctx generic_ty expected
+  match_type_of_expression (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) generic_ty expected
 
 (* Type Checking: Function Calls *)
 
-let rec augment_call (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
+(* The parameters of a function pointer, whose type does not keep their names:
+   each has a name that only tells it from the others. *)
+let parameters_of_function_pointer (paramtys: ty list): value_parameter list =
+  List.mapi (fun index paramty -> ValueParameter (make_ident (BuiltInNames.fake_parameter_name ^ string_of_int index), paramty)) paramtys
+
+(* The callable that the environment has under the name. It is an error to name
+   the constructor of a record whose slots the module cannot see. This is before
+   the checks of the arguments, whose errors tell what the slots are. *)
+let callable_that_module_can_use (ctx: expr_ctx) (name: qident): callable option =
+  let place: place = ctx_place ctx and env: env = ctx_env ctx in
+  let callable: callable option = get_callable place env (qident_to_sident name) in
+  (match callable with
+   | Some (RecordConstructor (id, _, _, _)) ->
+      let { mod_id; vis; _ }: record_decl = get_record env id in
+      if not (definition_of_type_is_visible_in_module vis (module_name_from_id place env mod_id) (ctx_module_name ctx)) then
+        type_error place (ConstructorNotPublic (original_name name))
+   | Some (UnionConstructor _ | FunctionCallable _ | MethodCallable _) | None ->
+      ());
+  callable
+
+(* The parameters and the return type of what a call of the name calls, or None
+   when it calls nothing, which `augment_call` reports. A variable hides a
+   callable of its name. *)
+let signature_of_called (ctx: expr_ctx) (name: qident): (value_parameter list * ty) option =
+  match get_var (ctx_lexenv ctx) (local_name name) with
+  | Some (FnPtr (paramtys, rt), _) ->
+     Some (parameters_of_function_pointer paramtys, rt)
+  | Some ((Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
+          | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _), _) ->
+     None
+  | None ->
+     Option.map (signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name) (callable_that_module_can_use ctx name)
+
+(* The operation of Zustral.Decimal that a call of the name does. A variable
+   hides it, as it hides a function. *)
+let decimal_operation_called (ctx: expr_ctx) (name: qident): decimal_operation option =
+  match get_var (ctx_lexenv ctx) (local_name name) with
+  | Some _ -> None
+  | None -> operation_named name
+
+let place_decides_type_of_call (ctx: expr_ctx) (name: qident): bool =
+  Option.fold ~none:false ~some:place_decides_type_of_result (decimal_operation_called ctx name)
+
+let place_decides_type (ctx: expr_ctx) (expr: aexpr): bool =
+  ExpressionWhoseTypeThePlaceDecides.place_decides_type (place_decides_type_of_call ctx) expr
+
+let calls_operation_typed_by_place (ctx: expr_ctx) (expr: aexpr): bool =
+  ExpressionWhoseTypeThePlaceDecides.calls_operation_typed_by_place (place_decides_type_of_call ctx) expr
+
+let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
   match get_var (ctx_lexenv ctx) (local_name name) with
   | Some (ty, _) ->
      augment_fptr_call ctx (local_name name) ty args
   | None ->
-     augment_call_of_declaration ctx name args from_context
+     augment_call_of_declaration ctx span name args from_context
 
 (* A call of the callable that the environment has under the name, whatever
    variable has that name. *)
-and augment_call_of_declaration (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
-  match get_callable (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) (qident_to_sident name) with
+and augment_call_of_declaration (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
+  match callable_that_module_can_use ctx name with
   | Some callable ->
-     augment_callable ctx name callable from_context args
+     augment_callable ctx span name callable from_context args
   | None ->
      generic_error (ctx_place ctx) (UnknownName { kind = CallableName; name = original_name name })
 
@@ -252,14 +310,14 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
   let (paramtys, rt): (ty list * ty) =
     match fn_ptr_ty with
     | FnPtr (paramtys, rt) -> (paramtys, rt)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ ->
        type_error (ctx_place ctx) (CallNonCallable fn_ptr_ty)
   in
   (* Then, we synthesize a parameter list from the function pointer type. The
      parameter names are fake, but this is so we can reuse the arity-checking,
      value parameter list-checking infrastructure we use elsewhere. *)
-  let params: value_parameter list = List.map (fun paramty -> ValueParameter (make_ident BuiltInNames.fake_parameter_name, paramty)) paramtys in
+  let params: value_parameter list = parameters_of_function_pointer paramtys in
   (* Check synthetic parameter list against argument list. A function pointer
      has no type parameters of its own: a type variable in its type is a type
      parameter of the declaration being checked, which stands for itself, so
@@ -270,28 +328,21 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
   let arguments = cast_arguments bindings params args in
   TFptrCall (name, paramtys, arguments, rt)
 
-and augment_callable (ctx: expr_ctx) (name: qident) (callable: callable) (from_context: context_bindings) (args: typed_arglist) =
+and augment_callable (ctx: expr_ctx) (span: Span.span) (name: qident) (callable: callable) (from_context: context_bindings) (args: typed_arglist) =
   (* The call uses the signature of the callable: the arguments and the place
      of the call bind its type parameters. *)
-  let params_at_use: value_parameter list -> value_parameter list =
-    List.map (fun (ValueParameter (n, ty)) -> ValueParameter (n, signature_type_at_use ty))
-  and slots_at_use: typed_slot list -> typed_slot list =
-    List.map (fun (TypedSlot (n, ty)) -> TypedSlot (n, signature_type_at_use ty))
-  in
+  let (params, rt) = signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name callable in
   match callable with
-  | FunctionCallable (id, typarams, params, rt) ->
-     augment_function_call ctx id name typarams (params_at_use params) (signature_type_at_use rt) from_context args
-  | RecordConstructor (id, typarams, universe, slots) ->
-     augment_record_constructor ctx id name typarams universe (slots_at_use slots) from_context args
-  | UnionConstructor { union_id; type_params; universe; case = TypedCase (case_name, slots) } ->
-     let type_name: qident = (let { name; mod_id; _ }: union_decl = get_union (ctx_place ctx) (ctx_env ctx) union_id in
-                                 (* TODO: constructing a fake qident *)
-                                 make_qident (module_name_from_id (ctx_place ctx) (ctx_env ctx) mod_id, name, name))
-     in
-     augment_union_constructor ctx union_id type_name type_params universe (TypedCase (case_name, slots_at_use slots)) from_context args
-  | MethodCallable { typeclass_id; value_parameters; return_type; _ } ->
+  | FunctionCallable (id, typarams, _, _) ->
+     augment_function_call ctx id name typarams params rt from_context args
+  | RecordConstructor (_, typarams, _, _) ->
+     augment_record_constructor ctx name typarams params rt from_context args
+  | UnionConstructor { union_id; type_params; case = TypedCase (case_name, _); _ } ->
+     let type_name: qident = name_of_union (ctx_place ctx) (ctx_env ctx) union_id in
+     augment_union_constructor ctx union_id type_name case_name type_params params rt from_context args
+  | MethodCallable { typeclass_id; _ } ->
      let { param; _ }: typeclass_decl = get_typeclass (ctx_place ctx) (ctx_env ctx) typeclass_id in
-     augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signature_type_at_use return_type) from_context args
+     augment_method_call ctx span typeclass_id param name params rt from_context args
 
 and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params rt (from_context: context_bindings) args =
   (* For simplicity, and to reduce duplication of code, we convert the argument
@@ -309,7 +360,7 @@ and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params
   let substs = make_substs (ctx_place ctx) bindings'' typarams in
   TFuncall (id, name, arguments', rt'', substs, written_order_of_arguments (args, param_names))
 
-and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (typarams: typarams) (universe: universe) (slots: typed_slot list) (from_context: context_bindings) (args: typed_arglist) =
+and augment_record_constructor (ctx: expr_ctx) (name: qident) (typarams: typarams) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist) =
   (* Check: the argument list must be named *)
   let args' = (match args with
                | TPositionalArglist l ->
@@ -320,7 +371,7 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
                | TNamedArglist a ->
                   a) in
   (* Check: the set of slots matches the set of param names *)
-  let slot_names: identifier list = List.map (fun (TypedSlot (name, _)) -> name) slots in
+  let slot_names: identifier list = List.map (fun (ValueParameter (name, _)) -> name) params in
   let argument_names: identifier list = List.map (fun (n, _) -> n) args' in
   if not (ident_set_eq slot_names argument_names) then
     type_error (ctx_place ctx) (ConstructorWrongArgs RecordAggregate)
@@ -328,14 +379,8 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
     (* Convert args to positional *)
     let arguments = arglist_to_positional (ctx_place ctx) (args, slot_names) in
     (* Check the list of params against the list of arguments *)
-    let params = List.map (fun (TypedSlot (n, t)) -> ValueParameter (n, t)) slots in
     let bindings = check_argument_list ctx (original_name name) params arguments in
     (* Use the bindings to get the effective return type *)
-    let rt = signature_type_at_use (NamedType (name,
-                                               RecordTypeId id,
-                                               List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams),
-                                               universe))
-    in
     let (bindings', rt'') = handle_return_type_polymorphism (ctx_place ctx) (local_name name) params rt from_context bindings in
     (* Check: the set of bindings equals the set of type parameters *)
     check_bindings (ctx_place ctx) typarams (merge_bindings (ctx_place ctx) bindings bindings');
@@ -345,7 +390,7 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
        wrote them, which is the order they are evaluated in (#53). *)
     TRecordConstructor (rt'', args')
 
-and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: qident) (typarams: typarams) (universe: universe) (case: typed_case) (from_context: context_bindings) (args: typed_arglist) =
+and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: qident) (case_name: identifier) (typarams: typarams) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist) =
   let args' = (match args with
                | TPositionalArglist l ->
                   if l = [] then
@@ -355,8 +400,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
                | TNamedArglist a ->
                   a) in
   (* Check: the set of slots matches the set of param names *)
-  let (TypedCase (case_name, slots)) = case in
-  let slot_names: identifier list = List.map (fun (TypedSlot (name, _)) -> name) slots in
+  let slot_names: identifier list = List.map (fun (ValueParameter (name, _)) -> name) params in
   let argument_names: identifier list = List.map (fun (n, _) -> n) args' in
   if not (ident_set_eq slot_names argument_names) then
     type_error (ctx_place ctx) (ConstructorWrongArgs UnionAggregate)
@@ -364,11 +408,8 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
     (* Convert args to positional *)
     let arguments = arglist_to_positional (ctx_place ctx) (args, slot_names) in
     (* Check the list of params against the list of arguments *)
-    let params = List.map (fun (TypedSlot (n, t)) -> ValueParameter (n, t)) slots in
     let bindings = check_argument_list ctx case_name params arguments in
     (* Use the bindings to get the effective return type *)
-    let tyargs = List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams) in
-    let rt = signature_type_at_use (NamedType (type_name, UnionTypeId union_id, tyargs, universe)) in
     let (bindings', rt'') = handle_return_type_polymorphism (ctx_place ctx) case_name params rt from_context bindings in
     (* Check: the set of bindings equals the set of type parameters *)
     let bindings'' = merge_bindings (ctx_place ctx) bindings bindings' in
@@ -377,7 +418,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
        bindings in their place. The universe of rt'' is not the declared one
        when that is `Type`: the replacement computed it again from the
        arguments. *)
-    let tyargs = List.map (replace_variables bindings'') tyargs in
+    let tyargs = List.map (bound_type (ctx_place ctx) bindings'') (typarams_as_list typarams) in
     (* As for a record, this universe is compatible with the declared one, and
        the values are in the order the constructor wrote them. *)
     TUnionConstructor {
@@ -389,7 +430,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
         args = args';
       }
 
-and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: type_parameter) (callable_name: qident) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist): texpr =
+and augment_method_call (ctx: expr_ctx) (span: Span.span) (typeclass_id: typeclass_id) (typaram: type_parameter) (callable_name: qident) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist): texpr =
   (* At this point, we know the method's name and the typeclass it belongs
      to. We pull the parameter list from the typeclass, and compare that against
      the argument list. *)
@@ -404,6 +445,19 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
   let bindings'' = merge_bindings (ctx_place ctx) bindings bindings' in
   let written_order: written_argument_order = written_order_of_arguments (args, param_names) in
   let dispatch_ty: ty = bound_type (ctx_place ctx) bindings'' typaram in
+  let call_that_monomorphization_resolves: texpr =
+    TVarMethodCall {
+        span;
+        typeclass_id = typeclass_id;
+        params = params;
+        method_name = callable_name;
+        args = arguments;
+        written_order = written_order;
+        dispatch_ty = dispatch_ty;
+        rt = rt'';
+        bindings = bindings'';
+      }
+  in
      (* Is the dispatch type a type variable? *)
      (match dispatch_ty with
       | TyVar (TypeVariable (typaram, _, _, constraints, _)) ->
@@ -414,36 +468,28 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
               proceed differently. Essentially we can't go on with instance
               resolution, because we don't have a type to resolve an
               instance for. So we have to freeze the process. *)
-           TVarMethodCall {
-               typeclass_id = typeclass_id;
-               params = params;
-               method_name = callable_name;
-               args = arguments;
-               written_order = written_order;
-               dispatch_ty = dispatch_ty;
-               rt = rt'';
-               bindings = bindings'';
-             }
+           call_that_monomorphization_resolves
          else
            (* If it doesn't, that's an error *)
            type_error (ctx_place ctx) (UnconstrainedTypeParameter { typeclass = sident_name tc_name; typaram })
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _
       | Pointer _ | FnPtr _ ->
          (* If it's not a type variable, continue normal instance resolution. *)
-         let (instance, instance_bindings): instance_decl * type_bindings =
-           (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typeclass_id with
-            | Some (i, b) -> (i, b)
-            | None ->
-               let tc_name: sident = get_decl_sident_or_die (ctx_place ctx) (ctx_env ctx) typeclass_id in
-               type_error (ctx_place ctx) (NoSuitableInstance { typeclass = sident_name tc_name; ty = dispatch_ty }))
-         in
-         let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
-         let arguments' = cast_arguments instance_bindings params' arguments in
-         let { typarams; _ }: instance_decl = instance in
-         let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
-         let substs = make_substs (ctx_place ctx) instance_bindings typarams in
-         TMethodCall (meth_id, callable_name, typarams, arguments', rt'', substs, written_order))
+         (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typeclass_id with
+          | Some (DeclaredInstance (instance, instance_bindings)) ->
+             let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
+             let arguments' = cast_arguments instance_bindings params' arguments in
+             let { typarams; _ }: instance_decl = instance in
+             let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
+             let substs = make_substs (ctx_place ctx) instance_bindings typarams in
+             TMethodCall (span, meth_id, callable_name, typarams, arguments', rt'', substs, written_order)
+          | Some (PrintableInstanceOfDecimal _) ->
+             (* It has no method to name here. Monomorphization makes the call. *)
+             call_that_monomorphization_resolves
+          | None ->
+             let tc_name: sident = get_decl_sident_or_die (ctx_place ctx) (ctx_env ctx) typeclass_id in
+             type_error (ctx_place ctx) (NoSuitableInstance { typeclass = sident_name tc_name; ty = dispatch_ty })))
 
 and cast_arguments (bindings: type_bindings) (params: value_parameter list) (arguments: texpr list): texpr list =
   let f (ValueParameter (_, expected)) value =
@@ -452,7 +498,7 @@ and cast_arguments (bindings: type_bindings) (params: value_parameter list) (arg
     | Integer _ ->
        (* Cast integer types *)
        TImplicitCast (value, expected')
-    | Unit | Boolean | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+    | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
     | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        value
   in
@@ -547,13 +593,17 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
      augment_variable ctx name (no_expected_type (ctx_place ctx))
   | Temporary name ->
      augment_temporary ctx name
-  | FunctionCall (name, args) ->
-     let arglist: typed_arglist = augment_arglist ctx args in
-     augment_call ctx name arglist (no_expected_type (ctx_place ctx))
-  | ArithmeticExpression (op, lhs, rhs) ->
-     augment_arithmetic ctx op lhs rhs (no_expected_type (ctx_place ctx))
-  | ArithmeticNegation operand ->
-     augment_arithmetic_negation ctx operand
+  | FunctionCall (span, name, args) ->
+     (match decimal_operation_called ctx name with
+      | Some operation ->
+         augment_decimal_operation ctx span name operation args None
+      | None ->
+         let arglist: typed_arglist = augment_arglist ctx name args in
+         augment_call ctx span name arglist (no_expected_type (ctx_place ctx)))
+  | ArithmeticExpression (span, op, lhs, rhs) ->
+     augment_arithmetic ctx span op lhs rhs (infer_operands_of_arithmetic ctx op lhs rhs) (no_expected_type (ctx_place ctx))
+  | ArithmeticNegation (span, operand) ->
+     augment_arithmetic_negation ctx span (infer ctx operand)
   | Comparison (op, lhs, rhs) ->
      augment_comparison ctx op lhs rhs
   | Conjunction (lhs, rhs) ->
@@ -580,8 +630,8 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
      augment_slot_access ctx expr slot_name
   | PointerSlotAccessor (expr, slot_name) ->
      augment_pointer_slot_access ctx expr slot_name
-  | ArrayIndex (expr, index) ->
-     augment_array_index ctx expr index
+  | ArrayIndex (span, expr, index) ->
+     augment_array_index ctx span expr index
 
 and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   let value: texpr = infer_with_expected ctx expr expected in
@@ -591,21 +641,49 @@ and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
 (* `expr` in a place that expects the type `expected`, before the two types are
    compared. The expected type reaches a variable, a call and an arithmetic
    expression, where it fixes the type variables that the expression does not,
-   and the two branches of an `if` expression (#35). Every other expression is
-   inferred as if nothing were expected, and so are the arguments and the
-   operands of those three, and the condition of the `if` expression. *)
+   the arguments of a call, through the type variables of its signature (#55),
+   and the two branches of an `if` expression (#35). A number literal where a
+   Decimal type is expected becomes a constant of that type here. A Decimal type
+   also reaches the operand of a negation, and both operands of a sum or a
+   difference when neither decides its type (docs/decimal.md, section 4.3). Any
+   type reaches the operand of a negation that calls an operation of
+   Zustral.Decimal which takes its type from its place.
+   Every other expression is inferred as if nothing were expected, and so are
+   the operands of any other arithmetic expression, and the condition of the
+   `if` expression. *)
 and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   match expr with
   | Variable name ->
      augment_variable ctx name (expected_type ctx expected)
-  | FunctionCall (name, args) ->
-     let arglist: typed_arglist = augment_arglist ctx args in
-     augment_call ctx name arglist (expected_type ctx expected)
-  | ArithmeticExpression (op, lhs, rhs) ->
-     augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
+  | FunctionCall (span, name, args) ->
+     (match decimal_operation_called ctx name with
+      | Some operation ->
+         augment_decimal_operation ctx span name operation args (Some expected)
+      | None ->
+         let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
+         augment_call ctx span name arglist (expected_type ctx expected))
+  | ArithmeticExpression (span, op, lhs, rhs) ->
+     let operands: texpr * texpr =
+       if Option.is_some (precision_and_scale_of_type expected) && place_decides_type ctx expr && not (is_made_of_literals expr) then
+         let lhs' = infer_with_expected ctx lhs expected in
+         (lhs', infer_with_expected ctx rhs expected)
+       else
+         infer_operands_of_arithmetic ctx op lhs rhs
+     in
+     augment_arithmetic ctx span op lhs rhs operands (expected_type ctx expected)
+  | ArithmeticNegation (span, operand) when Option.is_some (precision_and_scale_of_type expected) || calls_operation_typed_by_place ctx operand ->
+     augment_arithmetic_negation ctx span (infer_with_expected ctx operand expected)
   | IfExpression (condition, then_branch, else_branch) ->
      augment_if_expr ctx condition then_branch else_branch (fun branch -> infer_branch_with_expected ctx branch expected)
-  | NilConstant | BoolConstant _ | IntConstant _ | FloatConstant _ | StringConstant _
+  | IntConstant literal ->
+     (match precision_and_scale_of_type expected with
+      | Some precision_and_scale -> DecimalConstantOfLiteral.constant_of_literal (ctx_place ctx) precision_and_scale (IntLiteral literal)
+      | None -> TIntConstant literal)
+  | FloatConstant literal ->
+     (match precision_and_scale_of_type expected with
+      | Some precision_and_scale -> DecimalConstantOfLiteral.constant_of_literal (ctx_place ctx) precision_and_scale (FloatLiteral literal)
+      | None -> TFloatConstant literal)
+  | NilConstant | BoolConstant _ | StringConstant _
   | Temporary _ | Comparison _ | Conjunction _ | Disjunction _ | Negation _
   | ArithmeticNegation _ | Embed _ | Deref _ | Typecast _ | SizeOf _
   | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->
@@ -633,6 +711,63 @@ and infer_operand (ctx: expr_ctx) (operand: aexpr) (other_operand: aexpr): texpr
   else
     infer ctx operand
 
+(* An argument of an operation on Decimals that gives it no type
+   (docs/decimal.md, section 3.2): an operand of `*` next to a Decimal, and an
+   argument of `divide` or `multiply`. The literals in it are Decimals or errors, by the rule
+   of DecimalConstantWhereNoTypeReaches, and never integers or floats. What is
+   no literal keeps its own type, for the operation to check. *)
+and infer_argument_without_type_of_place (ctx: expr_ctx) (argument: aexpr): texpr =
+  match argument with
+  | IntConstant literal ->
+     constant_where_no_type_reaches (ctx_place ctx) (IntLiteral literal)
+  | FloatConstant literal ->
+     constant_where_no_type_reaches (ctx_place ctx) (FloatLiteral literal)
+  | ArithmeticExpression _ when is_made_of_literals argument ->
+     type_error (ctx_place ctx) LiteralExpressionWithoutDecimalType
+  | ArithmeticNegation (span, operand) ->
+     augment_arithmetic_negation ctx span (infer_argument_without_type_of_place ctx operand)
+  | IfExpression (condition, then_branch, else_branch) ->
+     augment_if_expr ctx condition then_branch else_branch (infer_argument_without_type_of_place ctx)
+  | ArithmeticExpression _ | NilConstant | BoolConstant _ | StringConstant _ | Variable _
+  | Temporary _ | FunctionCall _ | Comparison _ | Conjunction _ | Disjunction _ | Negation _
+  | Embed _ | Deref _ | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _
+  | ArrayIndex _ ->
+     infer ctx argument
+
+(* The two operands of a comparison, a sum, a difference or a product. When one
+   of them does not decide its type and the other is a Decimal,
+   `infer_next_to_decimal` types it with the type of the other, so the other is
+   typed first. So it does next to any other type when the operand calls an
+   operation that takes its type from its place, as in `count + exact(x)`. *)
+and infer_operands (ctx: expr_ctx) (infer_next_to_decimal: aexpr -> ty -> texpr) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
+  let infer_next_to (operand: aexpr) (other: aexpr) (typed_other: texpr): texpr =
+    let other_ty: ty = get_type (ctx_place ctx) typed_other in
+    if Option.is_some (precision_and_scale_of_type other_ty) || calls_operation_typed_by_place ctx operand then
+      infer_next_to_decimal operand other_ty
+    else
+      infer_operand ctx operand other
+  in
+  if place_decides_type ctx lhs && not (place_decides_type ctx rhs) then
+    let rhs' = infer_operand ctx rhs lhs in
+    (infer_next_to lhs rhs rhs', rhs')
+  else
+    let lhs' = infer_operand ctx lhs rhs in
+    if place_decides_type ctx rhs && not (place_decides_type ctx lhs) then
+      (lhs', infer_next_to rhs lhs lhs')
+    else
+      (lhs', infer_operand ctx rhs lhs)
+
+and infer_operands_of_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
+  match op with
+  | Add | Subtract ->
+     (* The type of the Decimal goes into the other operand (docs/decimal.md, section 4.3). *)
+     infer_operands ctx (infer_with_expected ctx) lhs rhs
+  | Multiply ->
+     infer_operands ctx (fun operand _ -> infer_argument_without_type_of_place ctx operand) lhs rhs
+  | Divide ->
+     let lhs' = infer_operand ctx lhs rhs in
+     (lhs', infer_operand ctx rhs lhs)
+
 (* Type Checking: Internals *)
 
 and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindings): texpr =
@@ -645,8 +780,10 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
     | Some _ -> None
     | None -> get_decl_by_name (ctx_place ctx) env (qident_to_sident name)
   in
-  match declaration with
-  | Some (Function { id; typarams; value_params; rt; _ }) ->
+  match (declaration, operation_named name) with
+  | (Some (Function _), Some operation) ->
+     type_error (ctx_place ctx) (DecimalOperationAsValue { name = original_name name; operation })
+  | (Some (Function { id; typarams; value_params; rt; _ }), None) ->
      let arg_tys: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) value_params in
      let fn_ty: ty = FnPtr (arg_tys, rt) in
      if (typarams_size typarams > 0) then
@@ -660,16 +797,16 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
      else
        (* Function is concrete. *)
        TFunVar (id, fn_ty, empty_bindings)
-  | None | Some (Constant _ | Record _ | Union _ | UnionCase _ | TypeClass _
-      | TypeClassMethod _) ->
+  | ((None | Some (Constant _ | Record _ | Union _ | UnionCase _ | TypeClass _
+      | TypeClassMethod _)), _) ->
      (match get_variable (ctx_place ctx) (ctx_env ctx) (ctx_lexenv ctx) name with
       | Some (ty, src) ->
          (match src with
-          | VarConstant ->
+          | VarConstant id ->
              if is_constant_not_yet_defined ctx name then
                declaration_error (ctx_place ctx) (ConstantNotYetDefined (original_name name))
              else
-               TConstVar (name, ty)
+               TConstVar (id, ty)
           | VarLexical VarParam ->
              TParamVar ((local_name name), ty)
           | VarLexical (VarLocal _) ->
@@ -681,8 +818,7 @@ and augment_temporary (ctx: expr_ctx) (name: identifier): texpr =
   TTemporary (name, get_temporary_type (ctx_place ctx) (ctx_lexenv ctx) name)
 
 and augment_comparison ctx op lhs rhs =
-  let lhs' = infer_operand ctx lhs rhs
-  and rhs' = infer_operand ctx rhs lhs in
+  let (lhs', rhs') = infer_operands ctx (infer_with_expected ctx) lhs rhs in
   let operand_type: ty =
     (* Two types of the body being checked: a type variable stands for itself
        (TypeMatch.expect_same_type), and no literal has its type. *)
@@ -727,9 +863,8 @@ and augment_negation ctx e =
 
 (* `-x` negates in the type of `x`. A literal operand was negated before type
    checking (LiteralTyping.negation_of_operand). *)
-and augment_arithmetic_negation (ctx: expr_ctx) (operand: aexpr): texpr =
-  let operand': texpr = infer ctx operand in
-  let ty: ty = get_type (ctx_place ctx) operand' in
+and augment_arithmetic_negation (ctx: expr_ctx) (span: Span.span) (operand: texpr): texpr =
+  let ty: ty = get_type (ctx_place ctx) operand in
   let trapping_arithmetic: sident =
     make_sident pervasive_module_name (make_ident BuiltInNames.trapping_arithmetic_name)
   in
@@ -742,7 +877,7 @@ and augment_arithmetic_negation (ctx: expr_ctx) (operand: aexpr): texpr =
   in
   if Option.is_some (NegatableType.of_type ty)
      || List.exists is_parameter_with_trapping_arithmetic (typarams_as_list (ctx_typarams ctx)) then
-    TArithmeticNegation operand'
+    TArithmeticNegation (span, operand)
   else
     type_error (ctx_place ctx) (ArithmeticNegationOperandNotSigned ty)
 
@@ -778,7 +913,7 @@ and augment_deref (ctx: expr_ctx) (expr: aexpr): texpr =
           TDeref (expr', ty')
        | LinearUniverse | TypeUniverse | RegionUniverse ->
           linearity_error (ctx_place ctx) (DereferenceNonFree ty'))
-   | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+   | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
    | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
       type_error (ctx_place ctx) (DereferenceNonReference ty))
 
@@ -791,7 +926,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
        (ty, reg, ReadBorrow)
     | WriteRef (ty, reg) ->
        (ty, reg, WriteBorrow)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        generic_error (ctx_place ctx) (RefTransformNeedsRef (get_type (ctx_place ctx) expr))
   in
@@ -800,7 +935,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
       match ty with
       | NamedType (name, id, args, _) ->
          (name, id, args)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          type_error (ctx_place ctx) (CantAccessSlotNotRecord { slot_name; ty })
     end
@@ -808,13 +943,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
   let (source_module, vis, typarams, slots) = get_record_definition (ctx_place ctx) (ctx_env ctx) type_id ty in
   (* We can access that record. *)
   let _ =
-    let public: bool =
-      match vis with
-      | TypeVisPublic -> true
-      | TypeVisOpaque | TypeVisPrivate -> false
-    in
-    if public || ((ctx_module_name ctx) = source_module) then
-      (* The record is public, or it is defined in the same module as we are. *)
+    if definition_of_type_is_visible_in_module vis source_module (ctx_module_name ctx) then
       ()
     else
       type_error (ctx_place ctx) (PathNotPublic { type_name = original_name type_name; slot_name })
@@ -843,7 +972,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
        (ty2, reg)
     | WriteRef (ty2, reg) ->
        (ty2, reg)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        generic_error (ctx_place ctx) (RefTransformNeedsRef (get_type (ctx_place ctx) expr))
   in
@@ -854,7 +983,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
        (ty3, ReadBorrow)
     | WriteRef (ty3, _) ->
        (ty3, WriteBorrow)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        type_error (ctx_place ctx) (PointerAccessNotReference ty2)
   in
@@ -863,7 +992,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
       match ty3 with
       | NamedType (name, id, args, _) ->
          (name, id, args)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          type_error (ctx_place ctx) (CantAccessSlotNotRecord { slot_name; ty = ty3 })
     end
@@ -871,13 +1000,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
   let (source_module, vis, typarams, slots) = get_record_definition (ctx_place ctx) (ctx_env ctx) type_id ty3 in
   (* We can access that record. *)
   let _ =
-    let public: bool =
-      match vis with
-      | TypeVisPublic -> true
-      | TypeVisOpaque | TypeVisPrivate -> false
-    in
-    if public || ((ctx_module_name ctx) = source_module) then
-      (* The record is public, or it is defined in the same module as we are. *)
+    if definition_of_type_is_visible_in_module vis source_module (ctx_module_name ctx) then
       ()
     else
       type_error (ctx_place ctx) (PathNotPublic { type_name = original_name type_name; slot_name })
@@ -896,10 +1019,11 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
   (* Return *)
   TPointerSlotAccessor (expr, slot_name, ty)
 
-and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr =
+and augment_array_index (ctx: expr_ctx) (span: Span.span) (expr: aexpr) (index_expr: aexpr): texpr =
   (* Augment the expression and the index expression. *)
   let expr: texpr = infer ctx expr
-  and index_expr: texpr = check ctx index_expr index_type in
+  and index_expr: texpr = infer_index ctx index_expr in
+  expect_value_of_type_ctx ctx index_type index_expr;
   (* The type of the expression is a read reference, or a span. *)
   match (get_type (ctx_place ctx) expr) with
   | ReadRef (ty, reg) -> begin
@@ -909,34 +1033,44 @@ and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr
            ty
         | SpanMut (ty, _) ->
            ty
-        | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+        | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
         | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _ | Address _ | Pointer _
         | FnPtr _ ->
            type_error (ctx_place ctx) (CantIndexNotSpan ty)
       in
-      TArrayIndex (expr, index_expr, elem_ty, reg, ReadBorrow)
+      TArrayIndex (span, expr, index_expr, elem_ty, reg, ReadBorrow)
     end
   | WriteRef (ty, reg) -> begin
       match ty with
       | Span (elem_ty, _) ->
          (* The write reference is to the variable that holds the span. The
             span is read-only, so its elements are. *)
-         TArrayIndex (expr, index_expr, elem_ty, reg, ReadBorrow)
+         TArrayIndex (span, expr, index_expr, elem_ty, reg, ReadBorrow)
       | SpanMut (elem_ty, _) ->
-         TArrayIndex (expr, index_expr, elem_ty, reg, WriteBorrow)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+         TArrayIndex (span, expr, index_expr, elem_ty, reg, WriteBorrow)
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          type_error (ctx_place ctx) (CantIndexNotSpan ty)
     end
   | Span (ty, reg) ->
-     TSpanIndex (expr, index_expr, ty, reg, ReadBorrow)
+     TSpanIndex (span, expr, index_expr, ty, reg, ReadBorrow)
   | SpanMut (ty, reg) ->
-     TSpanIndex (expr, index_expr, ty, reg, WriteBorrow)
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+     TSpanIndex (span, expr, index_expr, ty, reg, WriteBorrow)
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
   | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      type_error (ctx_place ctx) (ArrayIndexNotReference (get_type (ctx_place ctx) expr))
 
+
+(* A value in a place that takes an Index: the index of an array, or a bound of
+   a `for` loop. The caller compares the types. The place is not one of those
+   that give their type to an operation of Zustral.Decimal (docs/decimal.md,
+   section 4.2). *)
+and infer_index (ctx: expr_ctx) (value: aexpr): texpr =
+  if calls_operation_typed_by_place ctx value then
+    infer ctx value
+  else
+    infer_with_expected ctx value index_type
 
 and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
   (* A type annotation has three uses:
@@ -978,11 +1112,11 @@ and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
             to_same_reference underlying_ty' region' (TCast (expr', target_type))
          | WriteRef (underlying_ty', region') ->
             to_same_reference underlying_ty' region' expr'
-         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
          | RegionTy _ | Span _ | SpanMut _ | TyVar _ | Address _
          | Pointer _ | FnPtr _ ->
             type_error (ctx_place ctx) CastWriteRefToNonRef)
-     | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+     | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
      | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
      | FnPtr _ ->
         (match try_match_type (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) target_type (get_type (ctx_place ctx) expr') with
@@ -994,17 +1128,210 @@ and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
          | Error _ ->
             type_error (ctx_place ctx) (CastInvalid { target = target_type; source = get_type (ctx_place ctx) expr' })))
 
-and augment_arglist (ctx: expr_ctx) (args: abstract_arglist): typed_arglist =
-  match args with
-  | Positional args' ->
-     TPositionalArglist (List.map (fun a -> infer_before_place_types_literal ctx a) args')
-  | Named pairs ->
+(* The arguments of a call where nothing says what type the call has. A list
+   that does not have one argument for each parameter is typed as if no type
+   reached it: the caller reports it. *)
+and augment_arglist (ctx: expr_ctx) (name: qident) (args: abstract_arglist): typed_arglist =
+  let typed_by_parameters: typed_arglist option =
+    Option.bind (signature_of_called ctx name) (fun (params, _) ->
+        arguments_of_call_typed_by_its_place (fun parameter arg -> Some (infer_argument_with_declared_type ctx params parameter arg)) params args)
+  in
+  match (typed_by_parameters, args) with
+  | (Some arglist, _) ->
+     arglist
+  | (None, Positional args) ->
+     TPositionalArglist (List.map (fun a -> infer_before_place_types_literal ctx a) args)
+  | (None, Named pairs) ->
      TNamedArglist (List.map (fun (n, v) -> (n, infer_before_place_types_literal ctx v)) pairs)
 
-and augment_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) (from_context: context_bindings): texpr =
-  (* Augment operands. *)
-  let lhs' = infer_operand ctx lhs rhs
-  and rhs' = infer_operand ctx rhs lhs in
+(* The arguments of a call in a place that expects the type `expected`. The
+   type reaches an argument through the type variables of the signature that it
+   fixes (#55). When an argument has another type than the place gives it, the
+   arguments decide, as they do where no type reaches: they are typed again
+   without the types of the place. A place that expects a read reference
+   accepts such a call, when the call gives a write reference. Every other
+   place reports the type that the call has. *)
+and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract_arglist) (expected: ty): typed_arglist =
+  let typed_by_place: typed_arglist option =
+    Option.bind (signature_of_called ctx name) (fun (params, declared_rt) ->
+        let fixed: (identifier * ty) list = types_of_parameters_fixed_by_place_of_call (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) params ~declared_rt ~expected in
+        let infer_argument (parameter: identifier) (arg: aexpr): texpr option =
+          match List.find_opt (fun (n, _) -> equal_identifier n parameter) fixed with
+          | Some (_, ty) -> infer_argument_with_expected ctx arg ty
+          | None -> Some (infer_argument_with_declared_type ctx params parameter arg)
+        in
+        arguments_of_call_typed_by_its_place infer_argument params args)
+  in
+  match typed_by_place with
+  | Some arglist -> arglist
+  | None -> augment_arglist ctx name args
+
+(* A call of an operation of Zustral.Decimal. `expected` is the type that
+   reaches the call. *)
+and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (operation: decimal_operation) (args: abstract_arglist) (expected: ty option): texpr =
+  match operation with
+  | RoundedOperation (operator, failure) ->
+     augment_rounded_operation ctx span name operator failure args expected
+  | DecimalConversion conversion ->
+     augment_conversion ctx span name conversion args expected
+  | CheckedSum operator ->
+     augment_checked_sum ctx span name operator args expected
+  | ParseDecimal ->
+     augment_parse ctx span name args expected
+
+(* A call of an operation that divides or multiplies Decimals and rounds, which
+   becomes a call of the function that does it. `expected` is the type that
+   reaches the call. No type reaches the two operands (docs/decimal.md, section
+   4.3), and the type that the operation declares for the rounding mode reaches
+   that. *)
+and augment_rounded_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (operator: decimal_rounded_operator) (failure: decimal_failure) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let params: ty list = types_of_parameters_of_called ctx name in
+  let result_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun result -> (result, ty)) (result_at_place failure ty))
+  in
+  match (params, args, result_in_expected) with
+  | ([_; _; type_of_mode], Positional [left; right; mode], Some (result, expected)) ->
+     let left: texpr * int = infer_operand_of_rounded_operation ctx operation left in
+     let right: texpr * int =
+       if operator = DivideAndRound && is_literal_zero right then
+         type_error place DivisorIsZero
+       else
+         infer_operand_of_rounded_operation ctx operation right
+     in
+     let mode: texpr = infer_with_expected ctx mode type_of_mode in
+     let (function_name, arguments): qident * texpr list = call_of_rounded_operation span operator failure result ~left ~right ~mode in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
+  | (_, Positional [_; _; _], _) ->
+     type_error place (ResultTypeNotFromPlace { name = operation; operation = RoundedOperation (operator, failure); expected })
+  | (_, Positional args, _) ->
+     type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
+  | (_, Named _, _) ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+(* An operand of a division or of a rounded product, with its scale. *)
+and infer_operand_of_rounded_operation (ctx: expr_ctx) (operation: identifier) (operand: aexpr): texpr * int =
+  let value: texpr = infer_argument_without_type_of_place ctx operand in
+  let scale: int = scale_of_operand (ctx_place ctx) operation value in
+  check_no_integer_division ctx operation operand;
+  (value, scale)
+
+(* A call of a conversion, which becomes calls of the functions that do it.
+   `expected` is the type that reaches the call. No type reaches the operand, as
+   in a division. *)
+and augment_conversion (ctx: expr_ctx) (span: Span.span) (name: qident) (conversion: decimal_conversion) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let params: ty list = types_of_parameters_of_called ctx name in
+  match (args, conversion_at_place conversion expected) with
+  | (Positional (operand :: mode as args), Some conversion) when List.compare_lengths args params = 0 ->
+     let value: texpr = infer_argument_without_type_of_place ctx operand in
+     (* A `/` of floats keeps the fraction. *)
+     if not (equal_ty (get_type place value) DoubleFloat) then
+       check_no_integer_division ctx operation operand;
+     let mode: texpr list = List.map2 (infer_with_expected ctx) mode (List.tl params) in
+     let call (function_name: string) (arguments: texpr list): texpr =
+       let from_context: context_bindings = Option.fold ~none:(no_expected_type place) ~some:(expected_type ctx) expected in
+       augment_call_of_declaration ctx span (function_of_decimal_module function_name) (TPositionalArglist arguments) from_context
+     in
+     convert place span operation call conversion ~operand:value ~mode
+  | (Positional args, None) when List.compare_lengths args params = 0 ->
+     type_error place (ResultTypeNotFromPlace { name = operation; operation = DecimalConversion conversion; expected })
+  | (Positional args, _) ->
+     type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
+  | (Named _, _) ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+and types_of_parameters_of_called (ctx: expr_ctx) (name: qident): ty list =
+  List.map (fun (ValueParameter (_, ty)) -> ty) (Option.fold ~none:[] ~some:fst (signature_of_called ctx name))
+
+(* Section 5.3 of docs/decimal.md. *)
+and check_no_integer_division (ctx: expr_ctx) (operation: identifier) (operand: aexpr): unit =
+  match integer_division_in_operand operand with
+  | NoDivision -> ()
+  | Division -> type_error (ctx_place ctx) (IntegerDivisionInDecimalOperand operation)
+  | ComputedFromLiterals -> type_error (ctx_place ctx) (ComputedIntegerInDecimalOperand operation)
+
+(* A call of `checkedAdd` or `checkedSubtract`, which becomes a call of the
+   function that does it. A type reaches the operands by the rule of `+`, and
+   the type of the place is the one in the `Option` (docs/decimal.md, section
+   4.3). It has to reach only when neither operand decides its type: the
+   operands give the type of the result. *)
+and augment_checked_sum (ctx: expr_ctx) (span: Span.span) (name: qident) (operator: decimal_additive_operator) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let decimal_of_place: ty option =
+    Option.map (fun precision_and_scale -> Decimal precision_and_scale)
+      (Option.bind (Option.bind expected type_in_option) precision_and_scale_of_type)
+  in
+  match args with
+  | Positional [left; right] ->
+     let (left, right): texpr * texpr =
+       match (place_decides_type ctx left && place_decides_type ctx right, decimal_of_place) with
+       | (true, Some decimal) ->
+          let left = infer_with_expected ctx left decimal in
+          (left, infer_with_expected ctx right decimal)
+       | (true, None) ->
+          type_error place (ResultTypeNotFromPlace { name = operation; operation = CheckedSum operator; expected })
+       | (false, _) ->
+          infer_operands ctx (infer_with_expected ctx) left right
+     in
+     let (function_name, arguments): qident * texpr list = call_of_checked_sum place operation operator left right in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (no_expected_type place)
+  | Positional args ->
+     type_error place (CallWrongArity { name = operation; expected = 2; actual = List.length args })
+  | Named _ ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+(* A call of `parse`, which becomes a call of the function that reads the text.
+   That function declares the type of the text. *)
+and augment_parse (ctx: expr_ctx) (span: Span.span) (name: qident) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and name: identifier = original_name name in
+  let parsed_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun parsed -> (parsed, ty)) (Option.bind (type_in_option ty) precision_and_scale_of_type))
+  in
+  match (args, parsed_in_expected) with
+  | (Positional [text], Some (parsed, expected)) ->
+     let (function_name, arguments): qident * texpr list = call_of_parse parsed (infer ctx text) in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
+  | (Positional [_], None) ->
+     type_error place (ResultTypeNotFromPlace { name; operation = ParseDecimal; expected })
+  | (Positional args, _) ->
+     type_error place (CallWrongArity { name; expected = 1; actual = List.length args })
+  | (Named _, _) ->
+     type_error place (DecimalOperationNamedArgs name)
+
+(* An argument whose type the place of the call does not say. The type that its
+   parameter is declared with reaches it, when that type has no type variables
+   (#75). The caller compares the two types. *)
+and infer_argument_with_declared_type (ctx: expr_ctx) (params: value_parameter list) (parameter: identifier) (arg: aexpr): texpr =
+  let is_declared_without_type_variables (ValueParameter (name, ty): value_parameter): bool =
+    equal_identifier name parameter && TypeVarSet.is_empty (type_variables ty)
+  in
+  match List.find_opt is_declared_without_type_variables params with
+  | Some (ValueParameter (_, ty)) -> infer_with_expected ctx arg ty
+  | None -> infer_before_place_types_literal ctx arg
+
+(* An argument whose parameter the place of the call gives the type `expected`,
+   or None when it does not have that type. A literal that the rules for
+   literals accept takes the type, as in a branch of an `if` expression. *)
+and infer_argument_with_expected (ctx: expr_ctx) (arg: aexpr) (expected: ty): texpr option =
+  let value: texpr = infer_with_expected ctx arg expected in
+  if equal_ty expected (get_type (ctx_place ctx) value) then
+    Some value
+  else if LiteralTyping.literal_matches (ctx_place ctx) expected value then
+    Some (TImplicitCast (value, expected))
+  else
+    None
+
+(* The operands are given twice: as written, which says whether one is a lone
+   literal, and with their types. *)
+and augment_arithmetic (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) ((lhs', rhs'): texpr * texpr) (from_context: context_bindings): texpr =
+  match arithmetic_on_decimals (ctx_place ctx) span op lhs' rhs' with
+  | Some arithmetic ->
+     arithmetic
+  | None ->
+     augment_arithmetic_as_method_call ctx span op lhs rhs (lhs', rhs') from_context
+
+and augment_arithmetic_as_method_call (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) ((lhs', rhs'): texpr * texpr) (from_context: context_bindings): texpr =
   (* Get the types. *)
   let lhs_ty = get_type (ctx_place ctx) lhs'
   and rhs_ty = get_type (ctx_place ctx) rhs'
@@ -1039,7 +1366,7 @@ and augment_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (r
     in
     (* The operator names the method of Pervasive, not a local variable of
        the method's name (#138). *)
-    augment_call_of_declaration ctx op_qname args from_context
+    augment_call_of_declaration ctx span op_qname args from_context
   in
   (* Are the types the same? *)
   if equal_ty lhs_ty rhs_ty then

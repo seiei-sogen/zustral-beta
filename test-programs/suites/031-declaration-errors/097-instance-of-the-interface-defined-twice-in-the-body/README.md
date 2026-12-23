@@ -1,0 +1,1 @@
+Test that the body of a module cannot define twice an instance that its interface declares. Before, the second definition was dropped without a word, and the program printed 1. A module without an interface already had this error (issue #58).

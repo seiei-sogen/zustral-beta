@@ -8,6 +8,7 @@
 This script runs the end-to-end tests of the compiler.
 """
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -230,7 +231,7 @@ def report_fail_details(result: TestFail, stream):
     print("C File:", result.test.c_path, file=stream)
     print("Bin File:", result.test.bin_path, file=stream)
     print("Zustral command:", try_join(result.zustral_cmd), file=stream)
-    print("GCC command:", try_join(result.cc_cmd), file=stream)
+    print("C compiler command:", try_join(result.cc_cmd), file=stream)
     print("Reason:", result.reason, file=stream)
     for key, value in result.outputs:
         print(key, file=stream)
@@ -412,6 +413,20 @@ def _test_cmd(test: Test) -> list[str]:
         ]
 
 
+def _c_compiler_cmd(test: Test) -> list[str]:
+    # The generated C compiles with gcc and with clang (docs/decimal.md, section 2). The
+    # environment names the C compiler in CC, as for make (issue #243). The default is gcc.
+    return [
+        *shlex.split(os.environ.get("CC", "gcc")),
+        "-fwrapv",  # Modular arithmetic semantics
+        "-Wno-builtin-declaration-mismatch",
+        test.c_path,
+        "-lm",  # Math stdlib,
+        "-o",
+        test.bin_path,
+    ]
+
+
 def _run_success_test(test: TestSuccess) -> TestResult:
     # Find the source files.
     expected_output = test.expected_output
@@ -436,34 +451,24 @@ def _run_success_test(test: TestSuccess) -> TestResult:
                 ("ZUSTRAL STDERR", result.stderr.decode("utf-8")),
             ],
         )
-    # The compiler executed successfully. Compile the program with GCC.
-    gcc_cmd: list = [
-        "gcc",
-        "-fwrapv",  # Modular arithmetic semantics
-        "-Wno-builtin-declaration-mismatch",
-        test.c_path,
-        "-lm",  # Math stdlib,
-        "-o",
-        test.bin_path,
-    ]
-    # Call GCC.
+    # The compiler executed successfully. Compile the program with the C compiler.
+    c_compiler_cmd: list[str] = _c_compiler_cmd(test)
     result: subprocess.CompletedProcess = subprocess.run(
-        gcc_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        c_compiler_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
     code: int = result.returncode
     if code != 0:
-        # GCC compilation failed.
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
-            reason="GCC compilation failed, but was expected to succeed.",
+            cc_cmd=c_compiler_cmd,
+            reason="C compilation failed, but was expected to succeed.",
             outputs=[
-                ("GCC STDOUT", result.stdout.decode("utf-8")),
-                ("GCC STDERR", result.stderr.decode("utf-8")),
+                ("C COMPILER STDOUT", result.stdout.decode("utf-8")),
+                ("C COMPILER STDERR", result.stderr.decode("utf-8")),
             ],
         )
-    # GCC compilation succeeded. Run the program.
+    # C compilation succeeded. Run the program.
     result: subprocess.CompletedProcess = subprocess.run(
         [test.bin_path],
         stdout=subprocess.PIPE,
@@ -475,7 +480,7 @@ def _run_success_test(test: TestSuccess) -> TestResult:
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
+            cc_cmd=c_compiler_cmd,
             reason="Program terminated abnormally.",
             outputs=[
                 ("STDOUT", result.stdout.decode("utf-8")),
@@ -498,7 +503,7 @@ def _run_success_test(test: TestSuccess) -> TestResult:
             return TestFail(
                 test=test,
                 zustral_cmd=compile_cmd,
-                cc_cmd=gcc_cmd,
+                cc_cmd=c_compiler_cmd,
                 reason="Program produced the wrong stdout.",
                 outputs=[
                     ("ACTUAL STDOUT", stdout),
@@ -510,7 +515,7 @@ def _run_success_test(test: TestSuccess) -> TestResult:
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
+            cc_cmd=c_compiler_cmd,
             reason="Program produced stdout, which we did not expect.",
             outputs=[
                 ("STDOUT", stdout),
@@ -521,7 +526,7 @@ def _run_success_test(test: TestSuccess) -> TestResult:
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
+            cc_cmd=c_compiler_cmd,
             reason="Program did not produce stdout, but we expected it.",
             outputs=[
                 ("EXPECTED OUTPUT", expected_output),
@@ -611,34 +616,24 @@ def _run_program_failure_test(test: TestProgramFailure) -> TestResult:
                 ("ZUSTRAL STDERR", result.stderr.decode("utf-8")),
             ],
         )
-    # The compiler executed successfully. Compile the program with GCC.
-    gcc_cmd: list[str] = [
-        "gcc",
-        "-fwrapv",  # Modular arithmetic semantics
-        "-Wno-builtin-declaration-mismatch",
-        test.c_path,
-        "-lm",  # Math stdlib,
-        "-o",
-        test.bin_path,
-    ]
-    # Call GCC.
+    # The compiler executed successfully. Compile the program with the C compiler.
+    c_compiler_cmd: list[str] = _c_compiler_cmd(test)
     result: subprocess.CompletedProcess = subprocess.run(
-        gcc_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        c_compiler_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
     code: int = result.returncode
     if code != 0:
-        # GCC compilation failed.
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
-            reason="GCC compilation failed, but was expected to succeed.",
+            cc_cmd=c_compiler_cmd,
+            reason="C compilation failed, but was expected to succeed.",
             outputs=[
-                ("GCC STDOUT", result.stdout.decode("utf-8")),
-                ("GCC STDERR", result.stderr.decode("utf-8")),
+                ("C COMPILER STDOUT", result.stdout.decode("utf-8")),
+                ("C COMPILER STDERR", result.stderr.decode("utf-8")),
             ],
         )
-    # GCC compilation succeeded. Run the program.
+    # C compilation succeeded. Run the program.
     result: subprocess.CompletedProcess = subprocess.run(
         [test.bin_path],
         stdout=subprocess.PIPE,
@@ -650,7 +645,7 @@ def _run_program_failure_test(test: TestProgramFailure) -> TestResult:
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
+            cc_cmd=c_compiler_cmd,
             reason="Program terminated successfully, but we expected a failure.",
             outputs=[
                 ("STDOUT", result.stdout.decode("utf-8")),
@@ -664,7 +659,7 @@ def _run_program_failure_test(test: TestProgramFailure) -> TestResult:
             return TestFail(
                 test=test,
                 zustral_cmd=compile_cmd,
-                cc_cmd=gcc_cmd,
+                cc_cmd=c_compiler_cmd,
                 reason="Program failed as expected, but its stdout was not what we expected",
                 outputs=[
                     ("ACTUAL STDOUT", stdout),
@@ -683,7 +678,7 @@ def _run_program_failure_test(test: TestProgramFailure) -> TestResult:
             return TestFail(
                 test=test,
                 zustral_cmd=compile_cmd,
-                cc_cmd=gcc_cmd,
+                cc_cmd=c_compiler_cmd,
                 reason="Program produced stderr, but it was not what we expected",
                 outputs=[
                     ("ACTUAL STDERR", stderr),
@@ -695,7 +690,7 @@ def _run_program_failure_test(test: TestProgramFailure) -> TestResult:
         return TestFail(
             test=test,
             zustral_cmd=compile_cmd,
-            cc_cmd=gcc_cmd,
+            cc_cmd=c_compiler_cmd,
             reason="Program did not produce stderr, but we expected stderr",
             outputs=[
                 ("EXPECTED STDERR", expected_stderr),

@@ -70,6 +70,8 @@ let rec get_type (place: place) = function
      LiteralTyping.int_literal_default_type
   | TFloatConstant _ ->
      DoubleFloat
+  | TDecimalConstant (precision_and_scale, _) ->
+     Decimal precision_and_scale
   | TStringConstant _ ->
      string_type
   | TConstVar (_, ty) ->
@@ -84,7 +86,7 @@ let rec get_type (place: place) = function
      ty
   | TFuncall (_, _, _, ty, _, _) ->
      ty
-  | TMethodCall (_, _, _, _, ty, _, _) ->
+  | TMethodCall (_, _, _, _, _, ty, _, _) ->
      ty
   | TVarMethodCall { rt; _ } ->
      rt
@@ -100,8 +102,10 @@ let rec get_type (place: place) = function
      Boolean
   | TNegation _ ->
      Boolean
-  | TArithmeticNegation operand ->
+  | TArithmeticNegation (_, operand) ->
      get_type place operand
+  | TDecimalAdditive (_, _, precision_and_scale, _, _) | TDecimalProduct (precision_and_scale, _, _) ->
+     Decimal precision_and_scale
   | TIfExpression (_, t, _) ->
      get_type place t
   | TRecordConstructor (ty, _) ->
@@ -116,8 +120,8 @@ let rec get_type (place: place) = function
      Integer (Unsigned, WidthByteSize)
   | TSlotAccessor (_, _, ty) -> ty
   | TPointerSlotAccessor (_, _, ty) -> ty
-  | TArrayIndex (_, _, elem_ty, region, mode) -> reference_type elem_ty region mode
-  | TSpanIndex (_, _, elem_ty, region, mode) -> reference_type elem_ty region mode
+  | TArrayIndex (_, _, _, elem_ty, region, mode) -> reference_type elem_ty region mode
+  | TSpanIndex (_, _, _, elem_ty, region, mode) -> reference_type elem_ty region mode
 
 let rec is_constant_expression (expr: texpr): bool =
   match expr with
@@ -128,6 +132,8 @@ let rec is_constant_expression (expr: texpr): bool =
   | TIntConstant _ ->
      true
   | TFloatConstant _ ->
+     true
+  | TDecimalConstant _ ->
      true
   | TStringConstant _ ->
      true
@@ -159,7 +165,7 @@ let rec is_constant_expression (expr: texpr): bool =
      (is_constant_expression lhs) && (is_constant_expression rhs)
   | TNegation e ->
      is_constant_expression e
-  | TArithmeticNegation _ ->
+  | TArithmeticNegation _ | TDecimalAdditive _ | TDecimalProduct _ ->
      (* Not constant, as the binary operators, which are method calls. The
         negation of a literal is a literal (TIntConstant, TFloatConstant). *)
      false
@@ -179,7 +185,7 @@ let rec is_constant_expression (expr: texpr): bool =
      true
   | TPointerSlotAccessor _ ->
      true
-  | TArrayIndex (_, idx, _, _, _) ->
+  | TArrayIndex (_, _, idx, _, _, _) ->
      is_constant_expression idx
-  | TSpanIndex (_, idx, _, _, _) ->
+  | TSpanIndex (_, _, idx, _, _, _) ->
      is_constant_expression idx

@@ -1,0 +1,11 @@
+module body Test is
+    function main(): ExitCode is
+        var total: Decimal[11, 2] := 12.5;
+        printLn(total);
+        total := 0;
+        printLn(total);
+        total := -100.05;
+        printLn(total);
+        return ExitSuccess();
+    end;
+end module body.

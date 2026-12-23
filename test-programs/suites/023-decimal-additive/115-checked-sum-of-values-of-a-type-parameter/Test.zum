@@ -1,0 +1,8 @@
+import Zustral.Decimal (checkedAdd);
+
+module body Test is
+    generic [T: Free]
+    function sum(x: T, y: T): Option[T] is
+        return checkedAdd(x, y);
+    end;
+end module body.

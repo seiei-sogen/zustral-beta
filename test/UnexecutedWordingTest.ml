@@ -38,6 +38,31 @@ let test_declaration_wording _ =
   let open DeclarationErrors in
   eq "Typeclass arguments cannot be regions." (wording (Declaration InstanceArgumentRegion))
 
+(* A program shows each of these for some of the operations. `approximate` has
+   the type Float64 everywhere, so nothing raises the first error for it. *)
+let test_wording_of_every_decimal_operation _ =
+  let open Common in
+  let name: identifier = make_ident "operation" in
+  List.iter (fun (operation, kind, arguments, example, source_of_type) ->
+      eq ("The result of `operation` has the " ^ kind ^ " that its place expects, but no type reaches this place. Annotate the call with the type of its result, as in `(operation(" ^ arguments ^ ") : " ^ example ^ ")`.")
+        (wording (Type (TypeErrors.ResultTypeNotFromPlace { name; operation; expected = None })));
+      eq ("`operation` takes " ^ source_of_type ^ ", so it can only be called, and is not a value.")
+        (wording (Type (TypeErrors.DecimalOperationAsValue { name; operation }))))
+    (let from_place = "the type of its result from the place it is called in" and from_operands = "the type of its result from its operands" in
+     [(RoundedOperation (DivideAndRound, StopsTheProgram), "Decimal type", "a, b, mode", "Decimal[9, 2]", from_place);
+      (RoundedOperation (DivideAndRound, GivesNone), "Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]", from_place);
+      (RoundedOperation (MultiplyAndRound, StopsTheProgram), "Decimal type", "a, b, mode", "Decimal[9, 2]", from_place);
+      (RoundedOperation (MultiplyAndRound, GivesNone), "Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]", from_place);
+      (DecimalConversion Widen, "Decimal type or the integer type", "x", "Decimal[9, 2]", from_place);
+      (DecimalConversion (Exact StopsTheProgram), "Decimal type or the integer type", "x", "Decimal[9, 2]", from_place);
+      (DecimalConversion (Exact GivesNone), "Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]", from_place);
+      (DecimalConversion (Round StopsTheProgram), "Decimal type or the integer type", "x, mode", "Decimal[9, 2]", from_place);
+      (DecimalConversion (Round GivesNone), "Option of a Decimal type or of an integer type", "x, mode", "Option[Decimal[9, 2]]", from_place);
+      (DecimalConversion Approximate, "Decimal type", "x", "Decimal[9, 2]", "a Decimal of any precision and scale");
+      (CheckedSum AddDecimals, "Option of a Decimal type", "a, b", "Option[Decimal[9, 2]]", from_operands);
+      (CheckedSum SubtractDecimals, "Option of a Decimal type", "a, b", "Option[Decimal[9, 2]]", from_operands);
+      (ParseDecimal, "Option of a Decimal type", "text", "Option[Decimal[9, 2]]", from_place)])
+
 let test_parse_wording _ =
   eq "Character not allowed in string literal: `\\x00`"
     (wording (Parse (ParseErrors.StringInvalidCharacter "\\x00")))
@@ -128,6 +153,7 @@ let suite =
   "Unexecuted wording" >::: [
       "Generic errors" >:: test_generic_wording;
       "Declaration errors" >:: test_declaration_wording;
+      "Every operation of Zustral.Decimal" >:: test_wording_of_every_decimal_operation;
       "Parse errors" >:: test_parse_wording;
       "Popping a flag of the other kind" >:: test_popping_flag_of_other_kind;
       "Write error" >:: test_write_error_wording;

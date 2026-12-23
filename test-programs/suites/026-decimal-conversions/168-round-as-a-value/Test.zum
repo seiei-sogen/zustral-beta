@@ -1,0 +1,8 @@
+import Zustral.Decimal (RoundingMode, round);
+
+module body Test is
+    function calculate(): Unit is
+        let convert: Fn[Decimal[7, 3], RoundingMode, Decimal[9, 2]] := round;
+        return nil;
+    end;
+end module body.

@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "value" },
+    {
+      "type": "text",
+      "content": " is consumed multiple times within the same expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/007-borrowing/071-write-reference-that-a-case-binds-is-passed-twice-to-one-call/Test.zum",
+    "startp": { "line": 23, "column": 20 },
+    "end": { "line": 23, "column": 42 }
+  },
+  "context": [
+    [ 21, "            case fooref of" ],
+    [ 22, "                when Value(value: &![Rec, R]) do" ],
+    [ 23, "                    setBoth(value, value);" ],
+    [ 24, "            end case;" ],
+    [ 25, "        end borrow;" ]
+  ]
+}

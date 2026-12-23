@@ -1,0 +1,35 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "divide" },
+    { "type": "text", "content": " divides integers with " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": ", which drops the fraction. Divide with " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": ", or, when the whole part is what you want, give it a name with "
+    },
+    { "type": "code", "content": "let" },
+    { "type": "text", "content": " first." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/090-integer-quotient-as-an-operand/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 79 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total, days / 365, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

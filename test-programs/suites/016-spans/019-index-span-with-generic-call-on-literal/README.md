@@ -1,1 +1,1 @@
-Test that a generic call whose argument is a literal cannot be the index of a span: the literal binds the type parameter to `Int32` (issue #158).
+Test that the literal argument of a generic call that is the index of a span takes the type `Index`: the index binds the type parameter through the return type of the call (issue #55).

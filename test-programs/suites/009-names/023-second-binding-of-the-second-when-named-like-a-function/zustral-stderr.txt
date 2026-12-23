@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "helper" },
+    {
+      "type": "text",
+      "content": " collides with the name of a declaration."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/009-names/023-second-binding-of-the-second-when-named-like-a-function/Test.zum",
+    "startp": { "line": 16, "column": 8 },
+    "end": { "line": 22, "column": 17 }
+  },
+  "context": [
+    [ 14, "    function main(): ExitCode is" ],
+    [ 15, "        let shape: Shape := Rectangle(width => 3, height => 4);" ],
+    [ 16, "        case shape of" ],
+    [ 17, "            when Circle(radius: Int32) do" ],
+    [ 18, "                printLn(radius);" ],
+    [
+      19,
+      "            when Rectangle(width: Int32, height as helper: Int32) do"
+    ],
+    [ 20, "                printLn(width);" ],
+    [ 21, "                printLn(helper);" ],
+    [ 22, "        end case;" ],
+    [ 23, "        return ExitSuccess();" ],
+    [ 24, "    end;" ]
+  ]
+}

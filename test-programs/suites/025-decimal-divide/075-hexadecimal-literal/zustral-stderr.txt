@@ -1,0 +1,36 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "No type reaches the literal " },
+    { "type": "code", "content": "#xFF" },
+    {
+      "type": "text",
+      "content": " here, so only an integer in decimal digits can be a "
+    },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": ". Write the type of any other literal, as in "
+    },
+    { "type": "code", "content": "(0.10 : Decimal[3, 2])" },
+    { "type": "text", "content": ", or use a constant that has a type." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/075-hexadecimal-literal/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 73 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total, #xFF, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

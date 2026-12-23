@@ -1,0 +1,13 @@
+module body Test is
+    function main(): ExitCode is
+        let principal: Int8 := 100;
+        let interest: Int8 := 20;
+        let fee: Int8 := 8;
+        printLn(
+            (principal
+             + interest)
+             + fee
+        );
+        return ExitSuccess();
+    end;
+end module body.

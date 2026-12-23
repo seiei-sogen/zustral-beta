@@ -33,6 +33,7 @@ type builtin_type =
   | Index
   | Float32
   | Float64
+  | Decimal
   | Static
   | Fn
 
@@ -53,6 +54,7 @@ val span_mut_name : string
 
 val pervasive_module : string
 val memory_module : string
+val decimal_module : string
 
 (** The module the monomorphs of exported functions are generated in, and the
     C unit that holds the wrappers of those functions. *)
@@ -64,8 +66,38 @@ val wrappers_unit_name : string
 val address_name : string
 val pointer_name : string
 
+(* Zustral.Decimal *)
+
+val divide_name : string
+val checked_divide_name : string
+val multiply_name : string
+val checked_multiply_name : string
+val widen_name : string
+val exact_name : string
+val checked_exact_name : string
+val round_name : string
+val checked_round_name : string
+val approximate_name : string
+
+(** The function in the body of the module that a call of the operation
+    becomes. *)
+val rounded_operation_function_name : decimal_rounded_operator -> decimal_failure -> string
+
+val checked_add_name : string
+val checked_subtract_name : string
+
+(** The function in the body of the module that a call of `checkedAdd` or
+    `checkedSubtract` becomes. *)
+val checked_sum_function_name : decimal_additive_operator -> string
+
+val parse_name : string
+
+(** The function in the body of the module that a call of `parse` becomes. *)
+val parse_function_name : string
+
 (* Zustral.Pervasive *)
 
+val option_name : string
 val abort_name : string
 val root_capability_name : string
 val exit_code_name : string
@@ -74,9 +106,16 @@ val exit_failure_name : string
 
 (** The typeclass of the methods the arithmetic operators are calls to. *)
 val trapping_arithmetic_name : string
+val printable_name : string
 
 (** The method an arithmetic operator is a call to. *)
 val arithmetic_method_name : arithmetic_operator -> string
+
+(** The method of [ModularArithmetic] that divides. *)
+val modular_divide_method_name : string
+
+(** The method of [Remainder]. *)
+val remainder_method_name : string
 
 (** The names every module imports from [Zustral.Pervasive], in the order
     they are imported. *)
@@ -94,5 +133,5 @@ val external_name_argument : string
 (* Names the compiler makes up *)
 
 (** A function pointer type has no parameter names. The type checker gives
-    every parameter this one. *)
+    every parameter this one, followed by its position. *)
 val fake_parameter_name : string

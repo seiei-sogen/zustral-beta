@@ -55,6 +55,7 @@ type ty =
   | Integer of signedness * integer_width
   | SingleFloat
   | DoubleFloat
+  | Decimal of PrecisionAndScaleOfDecimal.t
   | NamedType of qident * Id.type_decl_id * ty list * universe
   (** The name, as the program wrote it, and the ID of the record or union
       it stands for. *)
@@ -85,6 +86,9 @@ val ty_of_ref_region : ref_region -> ty
 (** A region or a type variable of the Region universe as the region of a
     reference or a span; [None] for any other type. *)
 val ref_region_of_ty : ty -> ref_region option
+
+(** The precision and the scale of a Decimal type; [None] for any other type. *)
+val precision_and_scale_of_type : ty -> PrecisionAndScaleOfDecimal.t option
 
 val universe_string : universe -> string
 

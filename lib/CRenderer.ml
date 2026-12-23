@@ -111,7 +111,8 @@ and render_stmt (i: indentation) (stmt: c_stmt) (lines_after_the_statement: line
      let s = (e lvalue) ^ " = " ^ (e value) ^ ";" in
      Line (i, s) :: lines_after_the_statement
   | CDiscarding value ->
-     Line (i, (e value) ^ ";") :: lines_after_the_statement
+     (* Without the cast to void, clang warns that the value is not used. *)
+     Line (i, "(void) " ^ (e value) ^ ";") :: lines_after_the_statement
   | CIf (c, t, f) ->
      Line (i, "if (" ^ (e c) ^ ") {")
      :: render_stmt (indent i) t
@@ -193,9 +194,11 @@ and render_builtin_type = function
   | CIndexType -> "au_index_t"
   | CFloatType -> "float"
   | CDoubleType -> "double"
+  | CDecimalType -> "__int128"
   | CRegionType -> "au_region_t"
   | CSpanType -> "au_span_t"
   | CFnPtrType -> "au_fnptr_t"
+  | CSourcePositionType -> "const char*"
 
 and render_slot (CSlot (n, t)) =
   (render_type t) ^ " " ^ (CIdent.render n) ^ ";"

@@ -1,0 +1,1 @@
+Overflow in trappingAdd (Int8) at test-programs/suites/045-trap-message-shows-file-and-line/009-operation-in-an-imported-module/Interest.zum:3

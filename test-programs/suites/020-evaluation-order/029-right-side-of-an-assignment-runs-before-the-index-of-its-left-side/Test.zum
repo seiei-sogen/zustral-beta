@@ -14,8 +14,8 @@ module body Test is
     function allocateOrDie(): Pointer[Int64] is
         let addr: Address[Int64] := allocateBuffer(2);
         case nullCheck(addr) of
-            when Some(value: Pointer[Int64]) do
-                return value;
+            when Some(value as pointer: Pointer[Int64]) do
+                return pointer;
             when None do
                 abort("Allocation failed.");
         end case;

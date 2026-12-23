@@ -1,0 +1,1 @@
+Test the places of `docs/decimal.md`, section 4.2, that give the quotient its type themselves: `let`, `var`, an assignment to a variable, to a slot and through a reference, a type annotation, `return`, a slot of a record and of a union, and an argument of a function, a method and a function pointer. Every place has another scale, or another value.

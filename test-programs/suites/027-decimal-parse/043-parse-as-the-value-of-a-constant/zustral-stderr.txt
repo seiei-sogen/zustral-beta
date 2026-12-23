@@ -1,0 +1,21 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/027-decimal-parse/043-parse-as-the-value-of-a-constant/Test.zum",
+    "startp": { "line": 4, "column": 4 },
+    "end": { "line": 4, "column": 58 }
+  },
+  "context": [
+    [ 2, "" ],
+    [ 3, "module body Test is" ],
+    [ 4, "    constant RATE: Option[Decimal[9, 2]] := parse(\"0.10\");" ],
+    [ 5, "end module body." ]
+  ]
+}

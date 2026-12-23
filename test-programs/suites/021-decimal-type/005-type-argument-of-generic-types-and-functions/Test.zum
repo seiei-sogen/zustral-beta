@@ -1,0 +1,56 @@
+pragma Unsafe_Module;
+
+module body Test is
+    record Pair[A: Free, B: Free]: Free is
+        first: A;
+        second: B;
+    end;
+
+    generic [A: Free, B: Free]
+    function swap(pair: Pair[A, B]): Pair[B, A] is
+        return Pair(first => pair.second, second => pair.first);
+    end;
+
+    generic [T: Free]
+    function orElse(value: Option[T], default: T): T is
+        case value of
+            when Some(value as inner: T) do
+                return inner;
+            when None do
+                return default;
+        end case;
+    end;
+
+    function cents(coefficient: Int64): Decimal[7, 2] is
+        return @embed(Decimal[7, 2], "$1", coefficient);
+    end;
+
+    function mills(coefficient: Int64): Decimal[7, 3] is
+        return @embed(Decimal[7, 3], "$1", coefficient);
+    end;
+
+    function printCents(x: Decimal[7, 2]): Unit is
+        printLn(@embed(Int64, "$1", x));
+        return nil;
+    end;
+
+    function printMills(x: Decimal[7, 3]): Unit is
+        printLn(@embed(Int64, "$1", x));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let some: Option[Decimal[7, 2]] := Some(value => cents(150));
+        let none: Option[Decimal[7, 3]] := None();
+        printCents(orElse(some, cents(1)));
+        printMills(orElse(none, mills(2)));
+        let pair: Pair[Decimal[7, 2], Decimal[7, 3]] := Pair(first => cents(3), second => mills(4));
+        let swapped: Pair[Decimal[7, 3], Decimal[7, 2]] := swap(pair);
+        printMills(swapped.first);
+        printCents(swapped.second);
+        let nested: Option[Pair[Decimal[7, 2], Decimal[7, 3]]] := Some(value => pair);
+        let inner: Pair[Decimal[7, 2], Decimal[7, 3]] := orElse(nested, pair);
+        printMills(inner.second);
+        return ExitSuccess();
+    end;
+end module body.

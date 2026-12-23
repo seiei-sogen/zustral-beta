@@ -1,0 +1,71 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    record Invoice: Free is
+        amount: Decimal[9, 2];
+    end;
+
+    union Payment: Free is
+        case Cash is
+            amount: Decimal[9, 3];
+        case Nothing;
+    end;
+
+    typeclass Billable(T: Free) is
+        method bill(x: T, amount: Decimal[9, 4]): Unit;
+    end;
+
+    instance Billable(Int32) is
+        method bill(x: Int32, amount: Decimal[9, 4]): Unit is
+            print(x);
+            print(" ");
+            printLn(amount);
+            return nil;
+        end;
+    end;
+
+    function show(amount: Decimal[9, 5]): Unit is
+        printLn(amount);
+        return nil;
+    end;
+
+    function third(): Decimal[9, 6] is
+        return divide(1, 3, TowardZero());
+    end;
+
+    generic [R: Region]
+    function settle(invoice: &![Invoice, R]): Unit is
+        invoice->amount := divide(5, 7, TowardZero());
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let by_let: Decimal[9, 0] := divide(100, 3, TowardZero());
+        printLn(by_let);
+        var by_var: Decimal[9, 1] := divide(100, 3, TowardZero());
+        printLn(by_var);
+        by_var := divide(200, 3, TowardZero());
+        printLn(by_var);
+        printLn(divide(100, 3, TowardZero()) : Decimal[9, 7]);
+        var invoice: Invoice := Invoice(amount => divide(1, 7, TowardZero()));
+        printLn(invoice.amount);
+        invoice.amount := divide(3, 7, TowardZero());
+        printLn(invoice.amount);
+        settle(&!invoice);
+        printLn(invoice.amount);
+        let payment: Payment := Cash(amount => divide(1, 6, TowardZero()));
+        case payment of
+            when Cash(amount: Decimal[9, 3]) do
+                printLn(amount);
+            when Nothing do
+                printLn("nothing");
+        end case;
+        let id: Int32 := 1;
+        bill(id, divide(1, 9, TowardZero()));
+        show(divide(1, 11, TowardZero()));
+        let pointer: Fn[Decimal[9, 5], Unit] := show;
+        pointer(divide(1, 13, TowardZero()));
+        printLn(third());
+        return ExitSuccess();
+    end;
+end module body.

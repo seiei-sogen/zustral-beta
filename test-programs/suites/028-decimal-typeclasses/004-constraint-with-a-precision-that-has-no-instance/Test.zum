@@ -1,0 +1,30 @@
+module body Test is
+    typeclass Labeled(T: Free) is
+        method label(x: T): Unit;
+    end;
+
+    instance Labeled(Decimal[11, 2]) is
+        method label(x: Decimal[11, 2]): Unit is
+            return nil;
+        end;
+    end;
+
+    instance Labeled(Decimal[13, 2]) is
+        method label(x: Decimal[13, 2]): Unit is
+            return nil;
+        end;
+    end;
+
+    generic [T: Free(Labeled)]
+    function labelTwice(x: T): Unit is
+        label(x);
+        label(x);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let amount: Decimal[12, 2] := 1.5;
+        labelTwice(amount);
+        return ExitSuccess();
+    end;
+end module body.

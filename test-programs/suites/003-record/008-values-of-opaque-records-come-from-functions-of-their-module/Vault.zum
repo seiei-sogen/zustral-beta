@@ -1,0 +1,27 @@
+module body Vault is
+    record Secret: Free is
+        value: Int32;
+    end;
+
+    record Box[T: Free]: Free is
+        value: T;
+    end;
+
+    function makeSecret(key: Key): Secret is
+        return Secret(value => key.value);
+    end;
+
+    function revealSecret(secret: Secret): Int32 is
+        return secret.value;
+    end;
+
+    generic [T: Free]
+    function makeBox(value: T): Box[T] is
+        return Box(value => value);
+    end;
+
+    generic [T: Free]
+    function openBox(box: Box[T]): T is
+        return box.value;
+    end;
+end module body.

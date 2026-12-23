@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 (** Stores the lexical environment. *)
+open Id
 open Identifier
 open Common
 open Type
@@ -25,7 +26,7 @@ type var_source =
     environment holds and the lexical environment does not, or a variable of
     the lexical environment. *)
 type variable_source =
-  | VarConstant
+  | VarConstant of constant_id
   | VarLexical of var_source
 
 (** The empty lexenv. *)

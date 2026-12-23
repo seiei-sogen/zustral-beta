@@ -1,0 +1,8 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is
+        let result: Decimal[9, 2] := exact(5.);
+        return nil;
+    end;
+end module body.

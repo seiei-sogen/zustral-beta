@@ -29,4 +29,8 @@ val from_loc : (Lexing.position * Lexing.position) -> span
 
 val position_to_string : position -> string
 
+(* Where a trap message says the operation is: the file as the compiler was given
+   it, and the line the span starts on. *)
+val file_and_line : span -> string
+
 val empty_span : span

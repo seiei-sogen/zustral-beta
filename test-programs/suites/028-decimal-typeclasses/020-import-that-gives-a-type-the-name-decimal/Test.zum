@@ -1,0 +1,4 @@
+import Zustral.Decimal (RoundingMode as Decimal);
+
+module body Test is
+end module body.

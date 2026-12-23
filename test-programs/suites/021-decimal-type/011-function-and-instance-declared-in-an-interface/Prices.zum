@@ -1,0 +1,14 @@
+pragma Unsafe_Module;
+
+module body Prices is
+    instance Describable(Decimal[7, 2]) is
+        method describe(x: Decimal[7, 2]): Unit is
+            printLn(@embed(Int64, "$1", x));
+            return nil;
+        end;
+    end;
+
+    function one(): Decimal[7, 2] is
+        return @embed(Decimal[7, 2], "100");
+    end;
+end module body.

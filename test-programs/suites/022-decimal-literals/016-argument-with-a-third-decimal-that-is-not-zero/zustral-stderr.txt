@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "1.234" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "5" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "2" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/016-argument-with-a-third-decimal-that-is-not-zero/Test.zum",
+    "startp": { "line": 8, "column": 8 },
+    "end": { "line": 8, "column": 20 }
+  },
+  "context": [
+    [ 6, "" ],
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        show(1.234);" ],
+    [ 9, "        return ExitSuccess();" ],
+    [ 10, "    end;" ]
+  ]
+}

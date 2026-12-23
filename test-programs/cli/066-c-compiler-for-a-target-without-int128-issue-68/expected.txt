@@ -1,0 +1,23 @@
+exit: 255
+files: 
+--- stdout
+--- stderr
+Error:
+  Title: C Compiler Error
+  Module:
+    [unknown]
+  Location:
+    [no span available]
+  Description:
+    Failed to run C compiler.
+    
+    Command: `cc '$TMP.c' -fwrapv -lm -o 'hello'`
+    
+    Exit code: 1
+    
+    Standard output:
+    
+    
+    Standard error:
+    $TMP.c:7:2: error: #error "Zustral supports gcc 5 or later, and clang except on its MSVC-compatible targets, and only targets that have __int128. This C compiler or target is not supported."
+$CC_STDERR

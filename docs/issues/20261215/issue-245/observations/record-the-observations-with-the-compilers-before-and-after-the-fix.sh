@@ -8,8 +8,9 @@
 # variants-tried-before-the-plan/ のパッチを1つずつ当てた木で、コンパイラをビルドする。
 # この木の作業ツリーは、変えない。
 #   1. 観察の表を、列ごとのコンパイラで確かめる（check-the-tables-of-observations-of-the-plan.py）。
-#   2. 直す前と、計画の直し方のコンパイラで、リポジトリのすべてのプログラムを比べる
-#      （tools/refactoring/equivalence.py）。差の出たプログラムの名前を書く。
+#   2. 直す前と、計画の直し方のコンパイラで、直す前の木のすべてのプログラムを比べる
+#      （tools/refactoring/equivalence.py）。差の出たプログラムの名前を書く。この木のプログラムは、
+#      修正に合わせて直してあるので、比べない。
 #   3. 計画の直し方の木で、単体テスト（make test）を通す。
 # コミットした後の、変更のない木でだけ実行できる。記録が、どのコミットのものかを言えるようにである。
 set -uo pipefail
@@ -62,10 +63,12 @@ run() { # run <コマンド...>
 }
 
 compare_every_program() {
-  python3 tools/refactoring/equivalence.py snapshot "$work/tree-none/zustral" "$work/snapshot-before" > /dev/null &&
-  python3 tools/refactoring/equivalence.py snapshot "$work/tree-$planned/zustral" "$work/snapshot-after" > /dev/null
+  # equivalence.py は、自分の置かれた木のプログラムを比べる。
+  local equivalence=$work/tree-none/tools/refactoring/equivalence.py
+  python3 "$equivalence" snapshot "$work/tree-none/zustral" "$work/snapshot-before" > /dev/null &&
+  python3 "$equivalence" snapshot "$work/tree-$planned/zustral" "$work/snapshot-after" > /dev/null
   # compare は、差があれば終了コード 1 で終わる。差のあるプログラムの名前の行だけを残す。
-  python3 tools/refactoring/equivalence.py compare "$work/snapshot-before" "$work/snapshot-after" | grep -v '^[-+@ ]'
+  python3 "$equivalence" compare "$work/snapshot-before" "$work/snapshot-after" | grep -v '^[-+@ ]'
   return 0
 }
 

@@ -1,0 +1,11 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let large: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let small: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        let quotient: Decimal[38, 0] := divide(large, small, TowardZero());
+        printLn(quotient);
+        return ExitSuccess();
+    end;
+end module body.

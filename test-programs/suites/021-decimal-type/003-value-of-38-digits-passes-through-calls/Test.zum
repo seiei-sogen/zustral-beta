@@ -1,0 +1,26 @@
+pragma Unsafe_Module;
+
+module body Test is
+    function fromHalves(high: Nat64, low: Nat64): Decimal[38, 4] is
+        return @embed(Decimal[38, 4], "(__int128) $1 * 10000000000000000000ULL + $2", high, low);
+    end;
+
+    function negated(x: Decimal[38, 4]): Decimal[38, 4] is
+        return @embed(Decimal[38, 4], "- $1", x);
+    end;
+
+    function printHalves(x: Decimal[38, 4]): Unit is
+        printLn(@embed(Bool, "$1 < 0", x));
+        printLn(@embed(Nat64, "$1 / 10000000000000000000ULL", x));
+        printLn(@embed(Nat64, "$1 % 10000000000000000000ULL", x));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let largest: Decimal[38, 4] := fromHalves(9999999999999999999, 9999999999999999999);
+        printHalves(largest);
+        printLn(@embed(Bool, "$1 < 0", negated(largest)));
+        printHalves(negated(negated(largest)));
+        return ExitSuccess();
+    end;
+end module body.

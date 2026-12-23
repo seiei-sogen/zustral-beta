@@ -1,0 +1,1 @@
+Test that the message has the line on which the name of the operation is, and not the line of the place or of the operand, for an operation under another name, whose message has the name in the module.

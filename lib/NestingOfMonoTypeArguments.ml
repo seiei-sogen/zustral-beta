@@ -14,7 +14,7 @@ open MonoTypeBindings
    `Option[Option[Int32]]`. The region of a reference or a span does not count. *)
 let rec nesting_of_mono_type (env: env) (ty: mono_ty): int =
   match ty with
-  | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat | MonoRegionTy _ ->
+  | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat | MonoDecimal _ | MonoRegionTy _ ->
      0
   | MonoNamedType id ->
      let { type_arguments; _ } = copy_of_generic_declaration_made_by_monomorph (get_monomorph env id) in

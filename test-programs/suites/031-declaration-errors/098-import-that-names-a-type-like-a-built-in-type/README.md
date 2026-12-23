@@ -1,0 +1,1 @@
+Test that an import cannot give a type the name of a built-in type, as a declaration cannot (issue #51). Before, the import was accepted, `Int32` named the imported type in the whole module, and the error said that `Pointer` expects a type argument.

@@ -1,0 +1,65 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function showInteger(number: Option[Decimal[38, 0]]): Unit is
+        case number of
+            when Some(value: Decimal[38, 0]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function showFraction(number: Option[Decimal[38, 38]]): Unit is
+        case number of
+            when Some(value: Decimal[38, 38]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function showDigit(number: Option[Decimal[1, 0]]): Unit is
+        case number of
+            when Some(value: Decimal[1, 0]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function showTenth(number: Option[Decimal[1, 1]]): Unit is
+        case number of
+            when Some(value: Decimal[1, 1]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        showInteger(parse("99999999999999999999999999999999999999"));
+        showInteger(parse("-99999999999999999999999999999999999999"));
+        showInteger(parse("100000000000000000000000000000000000000"));
+        showInteger(parse("170141183460469231731687303715884105728"));
+        showInteger(parse("340282366920938463463374607431768211456"));
+        showInteger(parse("340282366920938463463374607431768211457"));
+        showInteger(parse("115792089237316195423570985008687907853269984665640564039457584007913129639943"));
+        showFraction(parse("0.99999999999999999999999999999999999999"));
+        showFraction(parse("-0.00000000000000000000000000000000000001"));
+        showFraction(parse("0.000000000000000000000000000000000000001"));
+        showFraction(parse("1"));
+        showDigit(parse("9"));
+        showDigit(parse("-9.0"));
+        showDigit(parse("10"));
+        showDigit(parse("0.9"));
+        showTenth(parse("0.9"));
+        showTenth(parse("1"));
+        showTenth(parse("0"));
+        return ExitSuccess();
+    end;
+end module body.

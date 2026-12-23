@@ -1,0 +1,1 @@
+Test that an integer literal is an operand of `divide`: in parentheses, with a sign, with digit separators and leading zeros, in the branches of an `if` expression, and with 38 digits. A literal with a decimal point is an operand when it has a type annotation.

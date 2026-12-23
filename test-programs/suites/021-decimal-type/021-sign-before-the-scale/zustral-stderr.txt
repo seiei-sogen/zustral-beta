@@ -1,0 +1,16 @@
+{
+  "module": null,
+  "kind": "Parse Error",
+  "text": [ { "type": "text", "content": "Error during parse." } ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/021-sign-before-the-scale/Test.zum",
+    "startp": { "line": 2, "column": 29 },
+    "end": { "line": 2, "column": 30 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function f(x: Decimal[7, -2]): Unit is" ],
+    [ 3, "        return nil;" ],
+    [ 4, "    end;" ]
+  ]
+}

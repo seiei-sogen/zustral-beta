@@ -1,0 +1,15 @@
+import Vault (Key, makeSecret, revealSecret, Box, makeBox, openBox);
+
+module body Test is
+    record Coin: Free is
+        amount: Int32;
+    end;
+
+    function main(): ExitCode is
+        printLn(revealSecret(makeSecret(Key(value => 7))));
+        let box: Box[Coin] := makeBox(Coin(amount => 500));
+        let coin: Coin := openBox(box);
+        printLn(coin.amount);
+        return ExitSuccess();
+    end;
+end module body.

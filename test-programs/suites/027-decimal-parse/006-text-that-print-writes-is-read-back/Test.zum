@@ -1,0 +1,60 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function show0(number: Option[Decimal[9, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[9, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function show1(number: Option[Decimal[5, 0]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 0]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function show2(number: Option[Decimal[4, 4]]): Unit is
+        case number of
+            when Some(value: Decimal[4, 4]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function show3(number: Option[Decimal[38, 19]]): Unit is
+        case number of
+            when Some(value: Decimal[38, 19]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show0(parse("0.00"));
+        show0(parse("-0.01"));
+        show0(parse("1234567.89"));
+        show0(parse("-9999999.99"));
+        show1(parse("0"));
+        show1(parse("7"));
+        show1(parse("-10"));
+        show1(parse("99999"));
+        show2(parse("0.0000"));
+        show2(parse("0.9999"));
+        show2(parse("-0.0825"));
+        show3(parse("1234567890123456789.0987654321098765432"));
+        show3(parse("-0.0000000000000000001"));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,15 @@
+module body Test is
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    function applyToFive(f: Fn[Int64, Int64]): Int64 is
+        return f(5);
+    end;
+
+    function main(): ExitCode is
+        printLn(applyToFive(same));
+        return ExitSuccess();
+    end;
+end module body.

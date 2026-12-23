@@ -1,0 +1,9 @@
+module body Test is
+    function f(x: Option[Decimal[7, 2]]): Option[Decimal[8, 2]] is
+        return x;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,31 @@
+module body Test is
+    record R: Linear is
+        x: Int32;
+    end;
+
+    union Held: Linear is
+        case Holding is
+            held: R;
+    end;
+
+    function consume(rec: R): Int32 is
+        let { x: Int32 } := rec;
+        return x;
+    end;
+
+    function main(): ExitCode is
+        let r: R := R(x => 1);
+        if true then
+            case Holding(held => r) of
+                when Holding(held: R) do
+                    printLn(consume(held));
+            end case;
+        else
+            case Holding(held => r) of
+                when Holding(held: R) do
+                    printLn(consume(held) + 1);
+            end case;
+        end if;
+        return ExitSuccess();
+    end;
+end module body.

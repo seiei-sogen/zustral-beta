@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The callable " },
+    { "type": "code", "content": "divide" },
+    { "type": "text", "content": " expects " },
+    { "type": "text", "content": "3" },
+    { "type": "text", "content": " argument" },
+    { "type": "text", "content": "s " },
+    { "type": "text", "content": "but " },
+    { "type": "text", "content": "2" },
+    { "type": "text", "content": " were " },
+    { "type": "text", "content": "given." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/101-two-arguments/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 56 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [ 5, "        let quotient: Decimal[9, 4] := divide(total, 3);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

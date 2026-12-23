@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/052-negation-as-the-value-of-a-constant/Test.zum",
+    "startp": { "line": 4, "column": 4 },
+    "end": { "line": 4, "column": 43 }
+  },
+  "context": [
+    [ 2, "    constant NET: Decimal[7, 2] := 1;" ],
+    [ 3, "" ],
+    [ 4, "    constant REFUND: Decimal[7, 2] := -NET;" ],
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ]
+  ]
+}

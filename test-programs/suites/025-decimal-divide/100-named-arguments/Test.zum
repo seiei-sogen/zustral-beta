@@ -1,0 +1,8 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function calculate(total: Decimal[9, 2], days: Int32): Unit is
+        let quotient: Decimal[9, 4] := divide(dividend => total, divisor => 3, mode => TowardZero());
+        return nil;
+    end;
+end module body.

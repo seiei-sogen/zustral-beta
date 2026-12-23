@@ -129,6 +129,9 @@ let mono_id_of_method (id: method_mono_id): mono_id =
 let compare_instance_id (DeclId a: instance_id) (DeclId b: instance_id): int =
   compare a b
 
+let constant_id_number (DeclId number: constant_id): int =
+  number
+
 let function_id_number (DeclId number: function_id): int =
   number
 

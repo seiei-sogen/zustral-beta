@@ -1,0 +1,1 @@
+Test the generated C constant of a coefficient. No C integer constant holds more than 64 bits: the coefficients are the largest of `Decimal[38, S]`, the numbers next to 2^63 and 2^64, and the negatives of them.

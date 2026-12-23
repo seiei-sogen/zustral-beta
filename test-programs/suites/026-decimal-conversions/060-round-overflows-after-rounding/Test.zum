@@ -1,0 +1,12 @@
+import Zustral.Decimal (NearestAwayFromZero, TowardZero, round);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[5, 2] := 999.96;
+        let down: Decimal[4, 1] := round(price, TowardZero());
+        printLn(down);
+        let up: Decimal[4, 1] := round(price, NearestAwayFromZero());
+        printLn(up);
+        return ExitSuccess();
+    end;
+end module body.

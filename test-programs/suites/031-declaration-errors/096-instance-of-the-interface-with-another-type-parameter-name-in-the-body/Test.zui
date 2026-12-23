@@ -1,0 +1,9 @@
+module Test is
+    record Box[T: Free]: Free is value: T; end;
+    typeclass Shown(T: Free) is
+        method shown(x: T): Int32;
+    end;
+    generic [T: Free]
+    instance Shown(Box[T]);
+    function main(): ExitCode;
+end module.

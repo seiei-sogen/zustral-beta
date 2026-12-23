@@ -1,0 +1,20 @@
+module body Test is
+    function main(): ExitCode is
+        let nearly: Decimal[3, 2] := 9.98;
+        let step: Decimal[3, 2] := 0.01;
+        printLn(nearly + step);
+        printLn((-nearly) - step);
+        printLn((-nearly) + (-step));
+        printLn(nearly - (-step));
+        let digit: Decimal[1, 0] := 9;
+        printLn(digit + 0);
+        printLn(digit - 9);
+        printLn(0 - digit);
+        let nearly_38: Decimal[38, 0] := 99999999999999999999999999999999999998;
+        printLn(nearly_38 + 1);
+        printLn((-nearly_38) - 1);
+        let nearly_one: Decimal[38, 38] := 0.99999999999999999999999999999999999998;
+        printLn(nearly_one + 0.00000000000000000000000000000000000001);
+        return ExitSuccess();
+    end;
+end module body.

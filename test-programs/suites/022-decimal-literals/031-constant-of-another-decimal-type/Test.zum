@@ -1,0 +1,9 @@
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.1;
+    constant PRECISE_RATE: Decimal[5, 4] := TAX_RATE;
+
+    function main(): ExitCode is
+        printLn(PRECISE_RATE);
+        return ExitSuccess();
+    end;
+end module body.

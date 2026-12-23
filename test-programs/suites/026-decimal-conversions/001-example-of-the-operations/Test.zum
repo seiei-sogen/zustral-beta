@@ -1,0 +1,22 @@
+import Zustral.Decimal (TowardZero, divide, round, widen);
+
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.10;
+
+    function main(): ExitCode is
+        let unit_price: Decimal[9, 0] := 1985;
+        let quantity: Int32 := 3;
+        let discount: Decimal[11, 0] := 100;
+        let gross: Decimal[19, 0] := unit_price * (widen(quantity) : Decimal[10, 0]);
+        let subtotal: Decimal[19, 0] := gross - widen(discount);
+        let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());     -- 円未満切り捨て
+        let per_person: Decimal[11, 0] := divide(subtotal, 3, TowardZero());
+        let total: Decimal[20, 0] := widen(subtotal) + widen(tax);
+        printLn(gross);
+        printLn(subtotal);
+        printLn(tax);
+        printLn(per_person);
+        printLn(total);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/017-constant-that-is-the-result-of-a-call/Test.zum",
+    "startp": { "line": 7, "column": 4 },
+    "end": { "line": 7, "column": 55 }
+  },
+  "context": [
+    [ 5, "    end;" ],
+    [ 6, "" ],
+    [ 7, "    constant TAX_RATE: Decimal[3, 2] := standardRate();" ],
+    [ 8, "" ],
+    [ 9, "    function main(): ExitCode is" ]
+  ]
+}

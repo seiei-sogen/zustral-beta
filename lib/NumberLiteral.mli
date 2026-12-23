@@ -16,6 +16,8 @@ type radix =
   | Binary
   | Octal
   | Character
+  | NotWritten
+  (** Nobody wrote the literal ([of_value]). *)
 
 type int_literal = private {
   written: string;
@@ -33,6 +35,10 @@ type float_literal = private {
   (** How many digits follow the period. *)
   has_exponent: bool;
 }
+
+type t =
+  | IntLiteral of int_literal
+  | FloatLiteral of float_literal
 
 (** {1 Reading a token}
 
@@ -65,6 +71,9 @@ val negated_int : int_literal -> int_literal
 val negated_float : float_literal -> float_literal
 
 (** {1 Printing} *)
+
+(** The field [written] of the literal. *)
+val written_text : t -> string
 
 (** The text the compiler prints for an integer literal in the message that
     says the literal does not fit a type. The generated C has its own text

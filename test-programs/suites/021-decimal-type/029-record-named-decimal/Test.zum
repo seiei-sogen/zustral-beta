@@ -1,0 +1,9 @@
+module body Test is
+    record Decimal: Free is
+        coefficient: Int64;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

@@ -11,24 +11,25 @@ open Error
 type escaped_string = EscapedString of string
 
 let rec escape_string (place: place) s =
-  EscapedString (string_implode (escape_list place (string_explode s)))
+  EscapedString (string_implode (List.rev (escape_list place [] (string_explode s))))
 
-and escape_list place lst =
+(* `escaped` holds the characters before the list, from the last to the first. *)
+and escape_list place escaped lst =
   match lst with
-  | ('\\' :: 'n' :: rest) -> '\n' :: (escape_list place rest)
-  | ('\\' :: 'r' :: rest) -> '\r' :: (escape_list place rest)
-  | ('\\' :: 't' :: rest) -> '\t' :: (escape_list place rest)
-  | ('\\' :: '\'' :: rest) -> '\'' :: (escape_list place rest)
-  | ('\\' :: '"' :: rest) -> '"' :: (escape_list place rest)
-  | ('\\' :: '\\' :: rest) -> '\\' :: (escape_list place rest)
-  | ('\\' :: ' ' :: rest) -> consume_whitespace place (' ' :: rest)
-  | ('\\' :: '\n' :: rest) -> consume_whitespace place (' ' :: rest)
-  | ('\\' :: '\r' :: rest) -> consume_whitespace place (' ' :: rest)
-  | ('\\' :: '\t' :: rest) -> consume_whitespace place (' ' :: rest)
+  | ('\\' :: 'n' :: rest) -> escape_list place ('\n' :: escaped) rest
+  | ('\\' :: 'r' :: rest) -> escape_list place ('\r' :: escaped) rest
+  | ('\\' :: 't' :: rest) -> escape_list place ('\t' :: escaped) rest
+  | ('\\' :: '\'' :: rest) -> escape_list place ('\'' :: escaped) rest
+  | ('\\' :: '"' :: rest) -> escape_list place ('"' :: escaped) rest
+  | ('\\' :: '\\' :: rest) -> escape_list place ('\\' :: escaped) rest
+  | ('\\' :: ' ' :: rest) -> consume_whitespace place escaped (' ' :: rest)
+  | ('\\' :: '\n' :: rest) -> consume_whitespace place escaped (' ' :: rest)
+  | ('\\' :: '\r' :: rest) -> consume_whitespace place escaped (' ' :: rest)
+  | ('\\' :: '\t' :: rest) -> consume_whitespace place escaped (' ' :: rest)
   | ('\\' :: after_backslash) ->
      generic_error place (UnknownEscapeSequence (first_utf8_character_of_bytes after_backslash))
-  | (head :: rest) -> head :: (escape_list place rest)
-  | nil -> nil
+  | (head :: rest) -> escape_list place (head :: escaped) rest
+  | [] -> escaped
 
 (* The first character of the bytes: its first byte and the UTF-8 continuation
    bytes after it. Empty when the backslash ends the string. *)
@@ -43,20 +44,23 @@ and first_utf8_character_of_bytes (bytes: char list): string =
   | first_byte :: rest -> string_implode (first_byte :: leading_continuation_bytes rest)
   | [] -> ""
 
-and consume_whitespace place lst =
+and consume_whitespace place escaped lst =
   match lst with
-  | (' '  :: rest) -> consume_whitespace place rest
-  | ('\n' :: rest) -> consume_whitespace place rest
-  | ('\r' :: rest) -> consume_whitespace place rest
-  | ('\t' :: rest) -> consume_whitespace place rest
-  | ('\\' :: rest) -> escape_list place rest
+  | (' '  :: rest) -> consume_whitespace place escaped rest
+  | ('\n' :: rest) -> consume_whitespace place escaped rest
+  | ('\r' :: rest) -> consume_whitespace place escaped rest
+  | ('\t' :: rest) -> consume_whitespace place escaped rest
+  | ('\\' :: rest) -> escape_list place escaped rest
   | _ -> generic_error place BadWhitespaceEscape
+
+let escaped_string_of_value (value: string): escaped_string =
+  EscapedString value
 
 let escaped_to_string (EscapedString s) =
   s
 
 let rec unescape_string (EscapedString s) =
-  String.concat "" (List.map unescape_char (string_explode s))
+  String.of_seq (Seq.flat_map (fun c -> String.to_seq (unescape_char c)) (String.to_seq s))
 
 and unescape_char = function
   | '\n' -> "\\n"

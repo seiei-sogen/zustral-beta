@@ -37,17 +37,8 @@ let fix_evaluation_order_of_statement (body: tstmt): tstmt =
           (LiftControlPass), so only the path to the assigned place has
           operands. *)
        statement_of_one_expression lvalue (fun lvalue -> TAssign (span, lvalue, value))
-    | TDestructure (span, mutability, bindings, value, body) ->
-       let (steps, value, next_temporary) = fix_evaluation_order_of_expression next_temporary value in
-       let (body, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary body in
-       (statement_after_steps steps (TDestructure (span, mutability, bindings, value, body)), next_temporary)
-    | TLet (span, mutability, name, ty, body) ->
-       let (body, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary body in
-       (TLet (span, mutability, name, ty, body), next_temporary)
-    | TBlock (span, first, second) ->
-       let (first, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary first in
-       let (second, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary second in
-       (TBlock (span, first, second), next_temporary)
+    | TLet _ | TDestructure _ | TBlock _ ->
+       fix_evaluation_order_of_rest_of_block next_temporary stmt Fun.id
     | TBorrow borrow ->
        let (body, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary borrow.body in
        (TBorrow { borrow with body }, next_temporary)
@@ -74,5 +65,24 @@ let fix_evaluation_order_of_statement (body: tstmt): tstmt =
            whens
        in
        (TCase (span, value, union_id, type_arguments, whens, case_ref), next_temporary)
+
+  (* `finish` completes the statements before this one: see the rest of a
+     block in Stages. *)
+  and fix_evaluation_order_of_rest_of_block (next_temporary: int) (stmt: tstmt) (finish: tstmt * int -> tstmt * int): tstmt * int =
+    match stmt with
+    | TDestructure (span, mutability, bindings, value, body) ->
+       let (steps, value, next_temporary) = fix_evaluation_order_of_expression next_temporary value in
+       fix_evaluation_order_of_rest_of_block next_temporary body (fun (body, next_temporary) ->
+           finish (statement_after_steps steps (TDestructure (span, mutability, bindings, value, body)), next_temporary))
+    | TLet (span, mutability, name, ty, body) ->
+       fix_evaluation_order_of_rest_of_block next_temporary body (fun (body, next_temporary) ->
+           finish (TLet (span, mutability, name, ty, body), next_temporary))
+    | TBlock (span, first, second) ->
+       let (first, next_temporary) = fix_evaluation_order_of_nested_statement next_temporary first in
+       fix_evaluation_order_of_rest_of_block next_temporary second (fun (second, next_temporary) ->
+           finish (TBlock (span, first, second), next_temporary))
+    | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+    | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+       finish (fix_evaluation_order_of_nested_statement next_temporary stmt)
   in
   fst (fix_evaluation_order_of_nested_statement 0 body)

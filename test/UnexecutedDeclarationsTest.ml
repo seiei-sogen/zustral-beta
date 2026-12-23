@@ -147,6 +147,7 @@ let one_of_each_kind (record_type_id: Id.type_decl_id): ty list =
     Integer (Signed, Width32);
     SingleFloat;
     DoubleFloat;
+    TestUtil.decimal 7 2;
     NamedType (named "R", record_type_id, [], FreeUniverse);
     region;
     ReadRef (Unit, ref_region);
@@ -333,12 +334,12 @@ let test_only_a_constant_is_a_variable _ =
   let (env, _) =
     Env.register NoSpan env (NewUnionCase { mod_id; union_definition_span = span; vis = VisPublic; union_id; name = make_ident "K"; docstring; slots = [] })
   in
-  let (env, _) =
+  let (env, constant_id) =
     Env.register NoSpan env (NewConstant { mod_id; span; vis = VisPublic; name = make_ident "c"; ty = Boolean; docstring })
   in
   let variable (name: string) = Env.get_variable NoSpan env LexEnv.empty_lexenv (named name) in
   List.iter (fun name -> assert_equal ~msg:name None (variable name)) ["f"; "C"; "m"; "R"; "U"; "K"];
-  assert_equal (Some (Boolean, LexEnv.VarConstant)) (variable "c")
+  assert_equal (Some (Boolean, LexEnv.VarConstant constant_id)) (variable "c")
 
 let test_a_symbol_imported_twice _ =
   let imports = Imports.add_symbol (Imports.empty_map example Common.SafeModule) (named "f") in
@@ -387,16 +388,16 @@ let test_types_across_the_c_boundary _ =
     match (direction, ty) with
     | (_, (Boolean | Integer _ | SingleFloat | DoubleFloat | FnPtr _)) -> true
     | (Import, (Span _ | SpanMut _ | Address _ | Pointer _)) -> true
-    | (Export, Address Boolean) -> true
-    | (Import, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
-    | (Export, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
+    | (Export, Address (Boolean | Decimal _)) -> true
+    | (Import, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
+    | (Export, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                | TyVar _ | Address _ | Pointer _)) -> false
   in
   let address_of_boolean (ty: ty): ty =
     match ty with
     | Address _ -> Address Boolean
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
-    | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
+    | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
   in
   List.iter
     (fun (ty: ty) ->
@@ -435,7 +436,7 @@ let test_overlap_of_every_pair_of_kinds _ =
             match a with
             | RegionTy _ | TyVar _ ->
                Some (Generic InstanceOverlapTypeNotAllowed)
-            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
             | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
                if i = j then Some (Generic OverlappingInstances) else None
           in
@@ -443,6 +444,25 @@ let test_overlap_of_every_pair_of_kinds _ =
             (error_of (fun () -> TypeClasses.check_instance_locally_unique NoSpan [{ instance with argument = b }] a)))
         kinds)
     kinds
+
+let test_equality_and_match_of_every_pair_of_kinds _ =
+  let (env, record_id) = Env.reserve_record_id Env.empty_env in
+  let types: ty list =
+    one_of_each_kind (RecordTypeId record_id) @ [TestUtil.decimal 7 3; TestUtil.decimal 8 2]
+  in
+  List.iteri
+    (fun i a ->
+      List.iteri
+        (fun j b ->
+          let msg = (type_string a) ^ " and " ^ (type_string b) in
+          assert_equal ~msg (i = j) (equal_ty a b);
+          assert_equal ~msg
+            (if i = j then None else Some (Type (TypeMismatch { expected = a; actual = b })))
+            (match TypeMatch.try_match_type (env, example, NoSpan) a b with
+             | Ok _ -> None
+             | Error error -> Some error))
+        types)
+    types
 
 let test_a_region_or_type_variable_is_local_to_no_module _ =
   let (env, mod_id) = add_example Env.empty_env in
@@ -452,6 +472,32 @@ let test_a_region_or_type_variable_is_local_to_no_module _ =
       assert_equal ~msg:(type_string ty) (Some (Generic BrokenOrphanRule))
         (error_of (fun () -> TypeClasses.check_instance_orphan_rules NoSpan NoSpan env mod_id other_id ty)))
     [region; tyvar "T" FreeUniverse]
+
+(* The lookup of an instance looks only among the instances whose argument has
+   the head of the dispatch type: two types of different heads never match. *)
+let test_match_of_every_pair_of_heads _ =
+  let (env, _) = add_example Env.empty_env in
+  let (env, record_id) = Env.reserve_record_id env in
+  let kinds: ty list = one_of_each_kind (RecordTypeId record_id) in
+  let heads_of_the_same_kinds: ty list = [
+      Integer (Unsigned, Width32);
+      Integer (Signed, Width64);
+      NamedType (named "S", RecordTypeId record_id, [], FreeUniverse);
+      FnPtr ([Unit], Unit)
+    ]
+  in
+  let types = List.mapi (fun i ty -> (i, ty)) (kinds @ heads_of_the_same_kinds) in
+  List.iter
+    (fun (i, a) ->
+      List.iter
+        (fun (j, b) ->
+          let msg = (type_string a) ^ " with " ^ (type_string b) in
+          assert_equal ~msg (i = j) (HeadOfType.head_of_type a = HeadOfType.head_of_type b);
+          assert_equal ~msg
+            (if i = j then Ok TypeBindings.empty_bindings else Error (Type (TypeMismatch { expected = a; actual = b })))
+            (TypeMatch.try_match_type (env, example, NoSpan) a b))
+        types)
+    types
 
 (* No program has two instances that match one type: the overlap check of a
    module and the orphan rule reject the second where it is declared. *)
@@ -551,6 +597,7 @@ let test_a_method_call_leaves_out_an_unbound_parameter _ =
   let (env, _) = register_instance_method env instance_id method_id (Some (Stages.Tast.TSkip span)) in
   let call: Stages.Tast.texpr =
     TVarMethodCall {
+        span;
         typeclass_id;
         params = [];
         method_name = named "m";
@@ -576,7 +623,7 @@ let test_a_method_call_binds_no_typeclass_parameter _ =
   let (env, _, _) = register_typeclass_with_method env mod_id in
   let ctx = TypeCheckExpr.make_ctx NoSpan example env RegionMap.empty_region_map TypeParameters.empty_typarams LexEnv.empty_lexenv in
   assert_equal (Some (Generic (NoBindingForParameter (make_ident "T"))))
-    (error_of (fun () -> TypeCheckExpr.infer ctx (Stages.AstDB.FunctionCall (named "m", Stages.AstDB.Positional []))))
+    (error_of (fun () -> TypeCheckExpr.infer ctx (Stages.AstDB.FunctionCall (span, named "m", Stages.AstDB.Positional []))))
 
 (* A method call on a type parameter whose type argument has no instance: the
    type checker checks the constraints wherever it binds a type parameter (#128,
@@ -586,6 +633,7 @@ let test_a_method_call_on_a_type_without_an_instance _ =
   let (env, typeclass_id, _) = register_typeclass_with_method env mod_id in
   let call: Stages.Tast.texpr =
     TVarMethodCall {
+        span;
         typeclass_id;
         params = [];
         method_name = named "m";
@@ -743,8 +791,10 @@ let suite =
       "only a region is the region of a reference" >:: test_only_a_region_is_the_region_of_a_reference;
             "a region instance argument" >:: test_a_region_instance_argument;
       "overlap of every pair of kinds" >:: test_overlap_of_every_pair_of_kinds;
+      "equality and match of every pair of kinds" >:: test_equality_and_match_of_every_pair_of_kinds;
       "types across the C boundary" >:: test_types_across_the_c_boundary;
       "a region or type variable is local to no module" >:: test_a_region_or_type_variable_is_local_to_no_module;
+      "a match of every pair of heads" >:: test_match_of_every_pair_of_heads;
       "two matching instances of one module" >:: test_two_matching_instances_of_one_module;
       "entrypoint types of no declaration" >:: test_entrypoint_types_of_no_declaration;
       "a function monomorph without a body" >:: test_a_function_monomorph_without_a_body;

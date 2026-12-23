@@ -1,0 +1,1 @@
+Test that a module can declare instances of its typeclass for two records that have one name in two other modules, and that a call finds the instance for the record of the value, also when the module imports the record under a nickname and gets the value from a function of the record's module.

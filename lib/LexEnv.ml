@@ -5,6 +5,7 @@
 
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
+open Id
 open Identifier
 open Common
 open Type
@@ -16,7 +17,7 @@ type var_source =
   | VarLocal of mutability
 
 type variable_source =
-  | VarConstant
+  | VarConstant of constant_id
   | VarLexical of var_source
 
 (* The variables in scope, and the names of those whose `let` has not assigned

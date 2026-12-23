@@ -24,11 +24,11 @@ let test_render_string _ =
    that is a C reserved word, and no other (issue #92). *)
 let test_render_identifier _ =
   assert_equal (r_e (CVar (CIdent.generated "decl_1"))) "decl_1";
-  assert_equal (r_e (CVar (CIdent.zustral "x"))) "x";
-  assert_equal (r_e (CVar (CIdent.zustral "double"))) "au_ckw_double";
-  assert_equal (r_e (CVar (CIdent.zustral "doubled"))) "doubled";
-  assert_equal (r_e (CStructAccessor (CVar (CIdent.zustral "x"), CIdent.zustral "double"))) "(x).au_ckw_double";
-  assert_equal (r_e (CFuncall (CIdent.external_name "fork", []))) "fork()"
+  assert_equal (r_e (CVar (CIdent.user_written_name_escaped_if_c_reserved "x"))) "x";
+  assert_equal (r_e (CVar (CIdent.user_written_name_escaped_if_c_reserved "double"))) "au_ckw_double";
+  assert_equal (r_e (CVar (CIdent.user_written_name_escaped_if_c_reserved "doubled"))) "doubled";
+  assert_equal (r_e (CStructAccessor (CVar (CIdent.user_written_name_escaped_if_c_reserved "x"), CIdent.user_written_name_escaped_if_c_reserved "double"))) "(x).au_ckw_double";
+  assert_equal (r_e (CFuncall (CIdent.external_name_left_unescaped "fork", []))) "fork()"
   
   
   let suite =

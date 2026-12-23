@@ -1,0 +1,13 @@
+import Zustral.Decimal (NearestEven, checkedAdd, divide);
+
+module body Test is
+    function calculate(x: Decimal[9, 2], n: Int32): Unit is
+        case checkedAdd(divide(x, 3, NearestEven()), 1) of
+            when Some(value: Decimal[9, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+end module body.

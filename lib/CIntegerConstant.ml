@@ -14,3 +14,13 @@ let text_of_value (value: Z.t): string =
     Z.to_string value ^ "U"
   else
     Z.to_string value
+
+let text_of_128_bit_value (value: Z.t): string =
+  let (high, low): Z.t * Z.t = Z.div_rem (Z.abs value) (Z.shift_left Z.one 64) in
+  let magnitude: string =
+    if Z.equal high Z.zero then
+      "(__int128)" ^ text_of_value low
+    else
+      "(__int128)" ^ text_of_value high ^ " << 64 | " ^ text_of_value low
+  in
+  if Z.sign value < 0 then "(-(" ^ magnitude ^ "))" else "(" ^ magnitude ^ ")"

@@ -15,7 +15,10 @@ Claude Code のクラウド環境では、先に `tools/coding-agent-setup/fetch
 - ビルド: `make`
 - OCaml の単体テスト（`test/`）: `make test`
 - end-to-end テスト（`test-programs/suites`）: `python test-programs/runner.py`
+- end-to-end テストを clang で: `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'`。runner.py は、C コンパイラを環境変数 `CC` から読む。既定は `gcc` である。
 - コマンドラインのテスト: `python test-programs/cli-runner.py`
+- Decimal の実行時の突き合わせ: `python test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py`
+- `docs/decimal.md` の14節のどの行にもテストがあること: `python docs/check-that-every-compile-error-of-decimal-has-a-test.py`。計算で決まる表が正しいこと: `python docs/check-decimal-tables.py`
 - 例と標準ライブラリまで含めた一通りの確認: `./run-tests.sh`
 
 CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/refactoring/` のスクリプトで次を検査する。手元でも同じスクリプトを実行できる。
@@ -24,12 +27,17 @@ CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/re
 - エラーメッセージにはどれもテストがあること。
 - コンパイラのどの行もテストで実行されること（`coverage.sh`）。
 
+CI は、Decimal の実行時も `test-decimal-runtime/` のスクリプトで検査する。突き合わせは、gcc と clang 16 の両方で走らせる。clang を使う検査は、`nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command '...'` の中で実行する。
+
 ## 配置
 
 - `lib/`: コンパイラ本体。組み込みモジュールは `lib/builtin/`。`lib/BuiltInModules.ml` は `concat_builtins.py` が生成するので、手で編集しない。
+- `lib/decimal-runtime/`: Decimal の実行時の C。`concat_builtins.py` が、どのファイルも、生成する C に入れる。入口のファイルの一覧は、`concat_builtins.py` の `decimal_c` にある。
 - `cli/`, `bin/`: コマンドラインの入口。
 - `standard/`: 標準ライブラリ。
+- `test-decimal-runtime/`: Decimal の実行時の検査。`compare-with-exact-arithmetic/` が、Python の分数の計算との突き合わせである。演算の足し方は、そこの `README.md` にある。
 - `docs/`: 仕様（`decimal.md` など）、計画、調査。
+- `spec/lean/`: `docs/decimal.md` の算術の意味論を Lean 4 で形式化したもの。正本は `docs/decimal.md` である。検査は `make -C docs check-decimal-spec-in-lean` で実行する。`lean` は、Nix の環境には入っていない。
 - `tools/coding-agent-setup/`: Claude Code のプラグインとスキルを入れるスクリプト。クラウド環境（Default と zustral）のセットアップスクリプトは、master にある `install-claude-code-plugins-and-skills.sh` を取得して実行する。そのため、このスクリプトへの変更は、master にマージしてから新しく作ったセッションに効く。Default では、ほかのリポジトリのセッションにも効く。
 - `.claude/skills/cc-init-plugin-install/`: 上のスクリプトを実行するスキル。`/cc-init-plugin-install` で呼ぶ。
 - `.claude/skills/zustral-software-factory/`: The Stral Software Factory。issue を2つの作業役に分けて並べ、1件ずつ PR にして、CI が通ったらマージまで回すスキル。調整役の手順が `SKILL.md`、作業役の手順が `worker-takes-each-assigned-issue-from-investigation-to-merge.md` である。`/zustral-software-factory` で呼ぶ。

@@ -1,0 +1,10 @@
+import Zustral.Decimal (approximate);
+
+module body Test is
+    constant LIMIT: Float64 := approximate(5);
+
+    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is
+        printLn(LIMIT);
+        return nil;
+    end;
+end module body.

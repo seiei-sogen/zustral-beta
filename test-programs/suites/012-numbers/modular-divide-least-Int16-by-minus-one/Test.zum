@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let least: Int16 := -32768;
+        let minus_one: Int16 := -1;
+        printLn(modularDivide(least, minus_one));
+        return ExitSuccess();
+    end;
+end module body.

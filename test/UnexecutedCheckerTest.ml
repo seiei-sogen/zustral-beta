@@ -112,6 +112,7 @@ type world = {
     env: Env.env;
     linked: Linked.linked_module;
     mod_id: Id.mod_id;
+    c_id: Id.constant_id;
     f_id: Id.function_id;
     box_id: Id.record_id;
     shape_id: Id.union_id;
@@ -126,7 +127,8 @@ let world: world Lazy.t =
     let (env, linked) = get (front (Lazy.force pervasive) source) in
     let (Linked.LinkedModule { decls; mod_id; _ }) = linked in
     let pick f = match List.find_map (fun (_, decl) -> f decl) decls with Some x -> x | None -> assert_failure "missing declaration" in
-    let f_id = pick (function Linked.LFunction (id, _, _, _, _, _, _, _, _) -> Some id | _ -> None)
+    let c_id = pick (function Linked.LConstant (id, _, _, _, _, _) -> Some id | _ -> None)
+    and f_id = pick (function Linked.LFunction (id, _, _, _, _, _, _, _, _) -> Some id | _ -> None)
     and box_id = pick (function Linked.LRecord (id, _, _, _, _, _, _) -> Some id | _ -> None)
     and shape_id = pick (function Linked.LUnion (id, _, _, _, _, _, _) -> Some id | _ -> None)
     and describe_id = pick (function Linked.LTypeclass (id, _, n, _, _, _) when n = i "Describe" -> Some id | _ -> None)
@@ -139,7 +141,7 @@ let world: world Lazy.t =
     let box: ty = NamedType (q "Box", Id.RecordTypeId box_id, [], FreeUniverse) in
     let env = constant env "generic" tyvar in
     let env = constant env "refref" (ReadRef (ReadRef (box, static), static)) in
-    { env; linked; mod_id; f_id; box_id; shape_id; describe_id; meth_id; tyvar })
+    { env; linked; mod_id; c_id; f_id; box_id; shape_id; describe_id; meth_id; tyvar })
 
 let box (): ty =
   let w = Lazy.force world in
@@ -149,16 +151,18 @@ let box (): ty =
 
 let one: NumberLiteral.int_literal = NumberLiteral.of_decimal "1"
 let half: NumberLiteral.float_literal = NumberLiteral.of_float "0.5"
+let decimal_7_2: PrecisionAndScaleOfDecimal.t =
+  Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int 7) ~scale:(Z.of_int 2))
 
 let every_aexpr: A.aexpr list =
   let x = A.Variable (q "x") in
   [A.NilConstant; A.BoolConstant true; A.IntConstant one; A.FloatConstant half;
    A.StringConstant (Escape.escape_string NoSpan "s"); x; A.Temporary (i "t");
-   A.FunctionCall (q "f", A.Positional []); A.ArithmeticExpression (Add, x, x); A.ArithmeticNegation x;
+   A.FunctionCall (Span.empty_span, q "f", A.Positional []); A.ArithmeticExpression (Span.empty_span, Add, x, x); A.ArithmeticNegation (Span.empty_span, x);
    A.Comparison (Equal, x, x); A.Conjunction (x, x); A.Disjunction (x, x); A.Negation x;
    A.IfExpression (x, x, x); A.Embed (int32_spec, "1", []); A.Deref x; A.Typecast (x, int32_spec);
    A.SizeOf int32_spec; A.SlotAccessor (x, i "value"); A.PointerSlotAccessor (x, i "value");
-   A.ArrayIndex (x, x)]
+   A.ArrayIndex (Span.empty_span, x, x)]
 
 let test_numeric_literal _ =
   List.iter (fun e ->
@@ -166,25 +170,64 @@ let test_numeric_literal _ =
       assert_equal expected (LiteralTyping.is_numeric_literal e))
     every_aexpr
 
+(* The rules of docs/decimal.md, sections 3.3 and 4.3. A program shows the
+   answer only through the type that reaches the expression. *)
+let test_expression_whose_type_the_place_decides _ =
+  let open ExpressionWhoseTypeThePlaceDecides in
+  let place_decides_type = place_decides_type (equal_qident (q "divide")) in
+  let literal = A.IntConstant one and x = A.Variable (q "x") in
+  let negation e = A.ArithmeticNegation (Span.empty_span, e)
+  and arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
+  let branches t e = A.IfExpression (x, t, e) in
+  List.iter (fun e ->
+      let expected = LiteralTyping.is_numeric_literal e in
+      assert_equal expected (is_made_of_literals e);
+      assert_equal expected (place_decides_type e))
+    every_aexpr;
+  List.iter (fun (made_of_literals, decided_by_place, e) ->
+      assert_equal made_of_literals (is_made_of_literals e);
+      assert_equal decided_by_place (place_decides_type e))
+    [(true, true, negation (arithmetic Divide literal (A.FloatConstant half)));
+     (true, true, arithmetic Multiply literal literal);
+     (false, true, arithmetic Subtract literal (branches literal x));
+     (false, true, negation (branches x literal));
+     (false, true, A.FunctionCall (Span.empty_span, q "divide", A.Positional []));
+     (false, false, arithmetic Add literal x);
+     (false, false, arithmetic Multiply literal (branches literal literal));
+     (false, false, branches x x)];
+  let calls_operation_typed_by_place = calls_operation_typed_by_place (equal_qident (q "divide")) in
+  let call = A.FunctionCall (Span.empty_span, q "divide", A.Positional []) in
+  List.iter (fun e -> assert_equal false (calls_operation_typed_by_place e)) every_aexpr;
+  List.iter (fun (expected, e) -> assert_equal expected (calls_operation_typed_by_place e))
+    [(true, call);
+     (true, negation (branches literal call));
+     (true, arithmetic Subtract literal (branches call x));
+     (false, arithmetic Multiply call call);
+     (false, branches literal literal)]
+
+let test_decimal_is_not_numeric _ =
+  assert_equal false (TypeSystem.is_numeric (Decimal decimal_7_2))
+
 (* One expression of each kind the type checker makes. *)
 let every_texpr (): texpr list =
   let w = Lazy.force world in
   let x = TLocalVar (i "x", int32) in
   [TNilConstant; TBoolConstant true; TIntConstant one; TFloatConstant half;
-   TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (q "c", int32);
+   TDecimalConstant (decimal_7_2, Z.of_int 150); TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (w.c_id, int32);
    TParamVar (i "p", int32); x; TFunVar (w.f_id, FnPtr ([], int32), TypeBindings.empty_bindings);
    TTemporary (i "t", int32); TFuncall (w.f_id, q "f", [], int32, TypeBindings.empty_bindings, []);
-   TMethodCall (w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);
-   TVarMethodCall { typeclass_id = w.describe_id; params = [];
+   TMethodCall (Span.empty_span, w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);
+   TVarMethodCall { span = Span.empty_span; typeclass_id = w.describe_id; params = [];
                     method_name = q "describe"; args = []; written_order = []; dispatch_ty = w.tyvar; rt = int32;
                     bindings = TypeBindings.empty_bindings };
    TFptrCall (i "fp", [], [], int32); TCast (x, int32); TImplicitCast (x, int32);
-   TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation x;
+   TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation (Span.empty_span, x);
+   TDecimalAdditive (Span.empty_span, AddDecimals, decimal_7_2, x, x); TDecimalProduct (decimal_7_2, x, x);
    TIfExpression (x, x, x); TRecordConstructor (box (), [(i "value", x)]);
    TUnionConstructor { union_id = w.shape_id; type_name = q "Shape"; tyargs = []; universe = FreeUniverse;
                        case_name = i "Dot"; args = [] };
    TSlotAccessor (x, i "value", int32); TPointerSlotAccessor (x, i "value", int32);
-   TArrayIndex (x, x, int32, static, ReadBorrow); TSpanIndex (x, x, int32, static, ReadBorrow);
+   TArrayIndex (Span.empty_span, x, x, int32, static, ReadBorrow); TSpanIndex (Span.empty_span, x, x, int32, static, ReadBorrow);
    TEmbed (int32, "1", []); TDeref (x, int32); TSizeOf int32]
 
 let int_literals: texpr list =
@@ -272,6 +315,19 @@ let test_name_not_declared _ =
   assert_equal (Internal "variable `y` not in state table. Table contents: \n\nEntries:\nx\tLinearityCheck.Unconsumed")
     (the_error (check_linearity [ValueParameter (i "x", int32)] (TAssignVar (sp, q "y", TNilConstant))))
 
+(* The dump lists the variable changed last first. *)
+let test_dump_of_two_variables _ =
+  assert_equal (Internal "variable `z` not in state table. Table contents: \n\nEntries:\ny\tLinearityCheck.Unconsumed\nx\tLinearityCheck.Unconsumed")
+    (the_error (check_linearity [ValueParameter (i "x", int32); ValueParameter (i "y", int32)] (TAssignVar (sp, q "z", TNilConstant))))
+
+(* An expression that uses a variable no statement added to the table: the
+   statement that declares a variable adds it. Before issue #247, the check
+   skipped such a variable, and a `for` loop's variable, which was not added
+   (issue #191), stopped the check only where it was borrowed. *)
+let test_expression_uses_variable_missing_from_state_table _ =
+  assert_equal (Internal "variable `y` not in state table. Table contents: \n\nEntries:\nx\tLinearityCheck.Unconsumed")
+    (the_error (check_linearity [ValueParameter (i "x", int32)] (TDiscarding (sp, TLocalVar (i "y", int32)))))
+
 let t: identifier = i "t"
 let let_t: tstmt = TLetTmp (t, linear, TNilConstant)
 let use_t: tstmt = TDiscarding (sp, TTemporary (t, linear))
@@ -298,8 +354,9 @@ let test_assign_temporary _ =
   assert_equal unconsumed (the_error (check_linearity [] (block [let_t; borrow_t Write assign_t])));
   assert_equal (Ok ()) (check_linearity [] (block [let_t; use_t; assign_t; use_t]));
   assert_equal (Linearity (AlreadyConsumed t)) (the_error (check_linearity [] (block [let_t; use_t; use_t])));
-  (* A name not in the table is not a variable whose use is checked. *)
-  assert_equal (Ok ()) (check_linearity [] (TAssignTmp (i "elsewhere", TNilConstant)))
+  (* The statement that declares a temporary adds it to the table. *)
+  assert_equal (Internal "variable `elsewhere` not in state table. Table contents: \n\nEntries:\n")
+    (the_error (check_linearity [] (TAssignTmp (i "elsewhere", TNilConstant))))
 
 (* A case statement without a when clause leaves the table as it was. The type
    checker makes none, because a union has a case (#163). *)
@@ -330,10 +387,27 @@ let test_checked_as_inferred _ =
      (A.Conjunction (var "b", var "b"), Boolean); (A.Disjunction (var "b", var "b"), Boolean);
      (A.Negation (var "b"), Boolean)];
   List.iter (fun e -> assert_equal (raised (fun () -> TypeCheckExpr.infer ctx e)) (raised (fun () -> TypeCheckExpr.check ctx e int32)))
-    [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (var "x", A.IntConstant one)]
+    [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (Span.empty_span, var "x", A.IntConstant one)]
+
+(* An expression in a branch next to a Decimal and `*` keeps its own type, or
+   its own error, when it is no literal (docs/decimal.md, section 3.2). The
+   literal in the other branch is a Decimal[1, 0], so the branches never agree. *)
+let test_branch_next_to_a_decimal_and_multiply _ =
+  let ctx = ctx_with [("price", Decimal decimal_7_2); ("x", int32); ("b", Boolean)] in
+  let product_with_branch (branch: A.aexpr): A.aexpr =
+    A.ArithmeticExpression (Span.empty_span, Multiply, var "price", A.IfExpression (var "b", branch, A.IntConstant one))
+  in
+  List.iter (fun e ->
+      let expected: error =
+        match TypeCheckExpr.infer ctx e with
+        | value -> Type (IfInequal { lhs = TastUtil.get_type NoSpan value; rhs = TestUtil.decimal 1 0 })
+        | exception Zustral_error (ZustralError { error; _ }) -> error
+      in
+      assert_equal expected (raised (fun () -> TypeCheckExpr.infer ctx (product_with_branch e))))
+    (List.filter (fun e -> not (LiteralTyping.is_numeric_literal e)) every_aexpr)
 
 let non_references (): ty list =
-  [Unit; Boolean; int32; SingleFloat; DoubleFloat; box (); RegionTy Region.static_region;
+  [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region;
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
 
 (* `->` on an expression that is not a reference. A program's path starts with
@@ -364,7 +438,7 @@ let test_method_of_no_instance _ =
   let call (env: Env.env) (meth: string) (ty: ty): error =
     let lexenv = LexEnv.push_var NoSpan LexEnv.empty_lexenv (i "v") ty (LexEnv.VarLocal Immutable) in
     let ctx = TypeCheckExpr.make_ctx NoSpan test_mod env RegionMap.empty_region_map TypeParameters.empty_typarams lexenv in
-    raised (fun () -> TypeCheckExpr.infer ctx (A.FunctionCall (q meth, A.Positional [var "v"])))
+    raised (fun () -> TypeCheckExpr.infer ctx (A.FunctionCall (Span.empty_span, q meth, A.Positional [var "v"])))
   in
   let no_instance typeclass ty = Type (NoSuitableInstance { typeclass = i typeclass; ty }) in
   List.iter (fun ty -> assert_equal (no_instance "Describe" ty) (call w.env "describe" ty))
@@ -415,6 +489,38 @@ let body_of (decl: typed_decl): tstmt =
   | TFunction (_, _, _, _, _, _, body, _) -> body
   | _ -> assert_failure "not a function"
 
+(* The statements the lifting pass puts before others, and an assignment through
+   a reference, each at the end of a block, where no test program has them. A
+   stage does with it what it does with the statement alone. *)
+let test_statement_at_the_end_of_a_block _ =
+  let module LC = Stages.AstLC in
+  let module DP = Stages.AstDP in
+  List.iter (fun last ->
+      assert_equal (DP.ABlock (sp, DP.ASkip sp, DesugarPaths.transform_stmt last))
+        (DesugarPaths.transform_stmt (LC.ABlock (sp, LC.ASkip sp, last))))
+    [LC.AInitialAssign (q "x", int32_spec, LC.NilConstant); LC.LetTmp (t, LC.NilConstant);
+     LC.LetLoopBound (t, InitialLoopBound, LC.NilConstant); LC.AssignTmp (t, LC.NilConstant)];
+  List.iter (fun last ->
+      let desugar stmt = get (Env.with_supply (Lazy.force world).env (fun supply -> Ok (DesugarBorrows.transform_stmt supply stmt))) in
+      let (env, alone) = desugar last in
+      assert_equal (env, A.ABlock (sp, A.ASkip sp, alone)) (desugar (DP.ABlock (sp, DP.ASkip sp, last))))
+    [DP.AInitialAssign (q "x", int32_spec, DP.NilConstant); DP.LetTmp (t, DP.NilConstant);
+     DP.LetLoopBound (t, InitialLoopBound, DP.NilConstant); DP.AssignTmp (t, DP.NilConstant)];
+  List.iter (fun last ->
+      match typing params last, typing params (A.ABlock (sp, A.ASkip sp, last)) with
+      | Ok alone, Ok in_block ->
+         assert_equal (TBlock (sp, TSkip sp, body_of alone)) (body_of in_block)
+      | alone, in_block ->
+         assert_equal (the_error alone) (the_error in_block))
+    [A.AAssign (sp, var "x", var "x"); A.AInitialAssign (q "x", int32_spec, A.IntConstant one); A.LetTmp (t, var "x");
+     A.LetLoopBound (t, InitialLoopBound, var "x"); A.AssignTmp (t, var "x")];
+  List.iter (fun last ->
+      let in_block: tstmt = block [TSkip sp; last] in
+      assert_equal in_block (EvaluationOrderOfStatement.fix_evaluation_order_of_statement in_block);
+      assert_equal in_block (TypeReplace.replace_tyvars_stmt TypeBindings.empty_bindings in_block);
+      assert_equal (Ok ()) (check_linearity [ValueParameter (i "x", int32)] in_block))
+    [TAssign (sp, TNilConstant, TNilConstant); TInitialAssign (q "x", TNilConstant)]
+
 (* The value of an assignment that is not a temporary is typed where it
    stands, as it is when it is discarded, and has to have the type of the
    variable. The `let` assigns its initial value first: before that, nothing
@@ -444,8 +550,24 @@ let test_assigned_value_in_place _ =
     values
 
 let all_types (): ty list =
-  [Unit; Boolean; int32; SingleFloat; DoubleFloat; box (); RegionTy Region.static_region; ReadRef (int32, static);
+  [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region; ReadRef (int32, static);
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
+
+(* The digits of an integer type are those of its value furthest from zero, so
+   that a Decimal with as many holds every value (docs/decimal.md, section
+   9.2). The type parser makes no signed byte size or index. *)
+let test_digits_of_integer_type _ =
+  let digits = DigitsOfIntegerType.digits_of_integer_type in
+  List.iter (fun (signedness, width, furthest_from_zero) ->
+      assert_equal (Some (String.length furthest_from_zero)) (digits (Integer (signedness, width))))
+    [(Unsigned, Width8, "255"); (Signed, Width8, "128");
+     (Unsigned, Width16, "65535"); (Signed, Width16, "32768");
+     (Unsigned, Width32, "4294967295"); (Signed, Width32, "2147483648");
+     (Unsigned, Width64, "18446744073709551615"); (Signed, Width64, "9223372036854775808");
+     (Unsigned, WidthByteSize, "18446744073709551615"); (Signed, WidthByteSize, "9223372036854775808");
+     (Unsigned, WidthIndex, "18446744073709551615"); (Signed, WidthIndex, "9223372036854775808")];
+  List.iter (fun ty -> assert_equal None (digits ty))
+    (WriteRef (int32, static) :: List.filter (fun ty -> ty <> int32) (all_types ()))
 
 (* An assignment whose lvalue is not a write reference. The lvalue of a
    program's assignment is a path, which is a reference. *)
@@ -495,7 +617,7 @@ let typing_constant (ty: ty) (value: A.aexpr): typed_decl Outcome.t =
    a slot through a reference to a reference is. *)
 let test_constant_values _ =
   assert_equal (Type ExpressionNotConstant)
-    (the_error (typing_constant int32 (A.FunctionCall (q "describe", A.Positional [var "generic"]))));
+    (the_error (typing_constant int32 (A.FunctionCall (Span.empty_span, q "describe", A.Positional [var "generic"]))));
   let slot = A.PointerSlotAccessor (var "refref", i "value") in
   let typed = TypeCheckExpr.infer (ctx ()) slot in
   match get (typing_constant (TastUtil.get_type NoSpan typed) slot) with
@@ -515,9 +637,107 @@ let test_constant_expression_of_every_expression _ =
   assert_equal true (TastUtil.is_constant_expression (TImplicitCast (TNilConstant, int32)));
   assert_equal true (TastUtil.is_constant_expression (TCast (TNilConstant, int32)))
 
+(* The rules of docs/decimal.md, sections 4.3 and 5.3, for every type and every
+   expression that is not the one they look for. *)
+let test_rounded_operation_on_decimals _ =
+  let open RoundedOperationOnDecimals in
+  let divide = i "divide" in
+  List.iter (fun ty ->
+      assert_equal (match ty with Decimal d -> Some d | _ -> None) (result_at_place StopsTheProgram ty);
+      assert_equal None (result_at_place GivesNone ty);
+      let scale () = scale_of_operand NoSpan divide (TLocalVar (i "x", ty)) in
+      match ty with
+      | Decimal { scale = s; _ } -> assert_equal s (scale ())
+      | Integer _ -> assert_equal 0 (scale ())
+      | _ -> assert_equal (Type (OperandNotDecimalOrInteger { operation = divide; ty })) (raised scale))
+    (WriteRef (int32, static) :: all_types ());
+  List.iter (fun e -> assert_equal false (is_literal_zero e)) every_aexpr;
+  assert_equal true (is_literal_zero (A.IntConstant (NumberLiteral.of_decimal "0")))
+
+(* The rules of docs/decimal.md, sections 4.1 and 9.1, for every type of the
+   place and every type of the operand. *)
+let test_rounding_of_every_type _ =
+  let open ConversionOfDecimals in
+  let round = i "round" in
+  let to_type ty = conversion_at_place (Round StopsTheProgram) (Some ty) in
+  let to_decimal = Option.get (to_type (Decimal decimal_7_2)) in
+  List.iter (fun ty ->
+      assert_equal (match ty with Decimal _ | Integer _ -> true | _ -> false) (Option.is_some (to_type ty));
+      let converted () =
+        convert NoSpan Span.empty_span round (fun _ _ -> TNilConstant) to_decimal ~operand:(TLocalVar (i "x", ty)) ~mode:[] in
+      match ty with
+      | Decimal _ | Integer _ | DoubleFloat -> assert_equal TNilConstant (converted ())
+      | _ -> assert_equal (Type (OperandNotRoundable { operation = round; ty })) (raised converted))
+    (WriteRef (int32, static) :: all_types ())
+
+(* The rule of docs/decimal.md, section 9.2, from its definition: a type is
+   widened to an integer type that holds every value of it. *)
+let test_widening_to_every_integer_type _ =
+  let open ConversionOfDecimals in
+  let widen = i "widen" in
+  let accepts (source: ty) (target: ty): bool =
+    let widened () =
+      convert NoSpan Span.empty_span widen (fun _ _ -> TNilConstant) (Option.get (conversion_at_place Widen (Some target))) ~operand:(TLocalVar (i "x", source)) ~mode:[] in
+    match widened () with
+    | TNilConstant -> true
+    | _ -> assert_failure "another expression"
+    | exception Error.Zustral_error _ -> false
+  in
+  let widen_every_type_to (signedness: signedness) (width: integer_width): unit =
+    let target = Integer (signedness, width) in
+    let (least, greatest) = Option.get (LiteralTyping.range_of_integer_type target) in
+    for precision = 1 to PrecisionAndScaleOfDecimal.largest_precision do
+      for scale = 0 to precision do
+        let source = Decimal (Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int precision) ~scale:(Z.of_int scale))) in
+        let greatest_of_source = Z.pred (Z.pow (Z.of_int 10) precision) in
+        let holds = scale = 0 && Z.leq greatest_of_source greatest && Z.leq least (Z.neg greatest_of_source) in
+        assert_equal ~msg:(type_string source ^ " to " ^ type_string target) ~printer:string_of_bool holds (accepts source target)
+      done
+    done;
+    assert_equal false (accepts int32 target)
+  in
+  List.iter (fun width -> widen_every_type_to Signed width; widen_every_type_to Unsigned width)
+    [Width8; Width16; Width32; Width64; WidthByteSize; WidthIndex]
+
+let test_operations_whose_result_the_place_decides _ =
+  List.iter (fun (expected, operation) ->
+      assert_equal expected (OperationOfDecimalModule.place_decides_type_of_result operation))
+    [(true, RoundedOperation (DivideAndRound, StopsTheProgram)); (true, RoundedOperation (DivideAndRound, GivesNone));
+     (true, RoundedOperation (MultiplyAndRound, StopsTheProgram)); (true, RoundedOperation (MultiplyAndRound, GivesNone)); (true, DecimalConversion Widen);
+     (true, DecimalConversion (Exact StopsTheProgram)); (true, DecimalConversion (Exact GivesNone));
+     (true, DecimalConversion (Round StopsTheProgram)); (true, DecimalConversion (Round GivesNone));
+     (true, ParseDecimal); (false, DecimalConversion Approximate);
+     (false, CheckedSum AddDecimals); (false, CheckedSum SubtractDecimals)]
+
+let test_integer_division_in_operand _ =
+  let open IntegerDivisionInOperand in
+  let x = A.Variable (q "x") in
+  let arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
+  let quotient = arithmetic Divide x x and literal n = A.IntConstant n in
+  List.iter (fun e -> assert_equal NoDivision (integer_division_in_operand e))
+    (List.map literal
+       NumberLiteral.[of_decimal "1"; of_hexadecimal "#x1"; of_binary "#b1"; of_octal "#o1"; of_character "'a'" 97]
+     @ every_aexpr);
+  List.iter (fun (found, e) -> assert_equal found (integer_division_in_operand e))
+    [(Division, quotient);
+     (Division, A.ArithmeticNegation (Span.empty_span, quotient));
+     (Division, arithmetic Add x quotient);
+     (Division, arithmetic Subtract quotient x);
+     (Division, arithmetic Multiply x (A.IfExpression (x, x, quotient)));
+     (NoDivision, A.IfExpression (quotient, x, x));
+     (ComputedFromLiterals, arithmetic Multiply x (literal (NumberLiteral.of_value (Z.of_int 3))));
+     (ComputedFromLiterals, arithmetic Add (literal (NumberLiteral.of_value (Z.of_int 3))) x)]
+
 let suite =
   "Unexecuted checker lines" >::: [
       "is_numeric_literal of every expression" >:: test_numeric_literal;
+      "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
+      "the division and the rounded product of Decimals, with every type and every expression" >:: test_rounded_operation_on_decimals;
+      "the rounding of every type" >:: test_rounding_of_every_type;
+      "widening to every integer type" >:: test_widening_to_every_integer_type;
+      "the operations whose result the place decides" >:: test_operations_whose_result_the_place_decides;
+      "the integer division in every operand" >:: test_integer_division_in_operand;
+      "the arithmetic methods do not take a Decimal" >:: test_decimal_is_not_numeric;
       "literal_matches of every expression" >:: test_literal_matches;
       "annotation_types_literal of every expression" >:: test_annotation_types_literal;
       "signed size widths" >:: test_signed_size_widths;
@@ -525,13 +745,18 @@ let suite =
       "an undeclared temporary" >:: test_undeclared_temporary;
       "a name declared twice" >:: test_name_declared_twice;
       "a name not declared" >:: test_name_not_declared;
+      "the dump of the state table lists the variable changed last first" >:: test_dump_of_two_variables;
+      "an expression that uses a variable missing from the state table" >:: test_expression_uses_variable_missing_from_state_table;
       "assigning a temporary" >:: test_assign_temporary;
       "a case without when clauses" >:: test_case_without_when_clauses;
       "checked as inferred" >:: test_checked_as_inferred;
+      "a branch next to a Decimal and `*`" >:: test_branch_next_to_a_decimal_and_multiply;
       "a pointer slot of a non-reference" >:: test_pointer_slot_of_non_reference;
       "a method of no instance" >:: test_method_of_no_instance;
       "the order of a block" >:: test_block_order;
+      "a statement at the end of a block" >:: test_statement_at_the_end_of_a_block;
       "an assigned value in place" >:: test_assigned_value_in_place;
+      "the digits of every type" >:: test_digits_of_integer_type;
       "an assignment through a non-reference" >:: test_assign_through_non_reference;
       "a case on a non-union" >:: test_case_on_non_union;
       "a function with a stored body" >:: test_function_with_stored_body;

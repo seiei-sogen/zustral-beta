@@ -1,0 +1,1 @@
+Test that, when only the `else` branch of an `if` statement consumes several linear variables, the error names the variable whose state changed last before the `if`, and not the one that the branch consumed last.

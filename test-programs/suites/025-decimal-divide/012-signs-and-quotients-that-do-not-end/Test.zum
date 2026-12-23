@@ -1,0 +1,28 @@
+import Zustral.Decimal (RoundingMode, NearestEven, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardZero, TowardGreater, TowardLesser, divide);
+
+module body Test is
+    function printQuotients(dividend: Decimal[7, 2], divisor: Decimal[5, 3]): Unit is
+        let down: Decimal[9, 4] := divide(dividend, divisor, TowardLesser());
+        print(down);
+        print(" ");
+        let nearest: Decimal[9, 4] := divide(dividend, divisor, NearestEven());
+        print(nearest);
+        print(" ");
+        let up: Decimal[9, 4] := divide(dividend, divisor, TowardGreater());
+        printLn(up);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        printQuotients(100, 3);
+        printQuotients(-100, 3);
+        printQuotients(100, -3);
+        printQuotients(-100, -3);
+        printQuotients(0, -3);
+        printQuotients(10.50, 2.1);
+        printQuotients(0.01, 99.999);
+        printQuotients(-0.01, 99.999);
+        printQuotients(99999.99, 1);
+        return ExitSuccess();
+    end;
+end module body.

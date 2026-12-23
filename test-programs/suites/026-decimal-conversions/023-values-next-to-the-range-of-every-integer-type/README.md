@@ -1,0 +1,1 @@
+Test that `checkedExact` and `checkedRound` give `None` for the values just outside the range of every integer type, such as -1 and 256 for `Nat8`, and that `checkedExact` gives the values just inside.

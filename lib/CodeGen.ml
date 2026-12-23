@@ -16,10 +16,10 @@ open MonoTypeBindings
 open Stages.Tast
 open Stages.Mtast
 open CRepr
-open Util
 open Escape
 open Error
 open ForeignType
+open BuiltInMethodThatStopsProgram
 
 (* Codegen implementation notes:
 
@@ -57,10 +57,10 @@ open ForeignType
 
    Is represented like this:
 
-       Optional_Int tmp_0 = e;
-       switch (tmp_0.tag) {
+       Optional_Int _tmp0 = e;
+       switch (_tmp0.tag) {
            case Optional_Int_Tag.PRESENT:
-                int32_t value = tmp_0.data.Present.value;
+                int32_t value = _tmp0.data.Present.value;
 	        f();
                 break;
            case Optional_Int_Tag.ABSENT:
@@ -74,42 +74,31 @@ open ForeignType
 
 let new_variable (supply: Supply.t): CIdent.t * Supply.t =
   let (number, supply) = Supply.next_c_variable supply in
-  let v = "tmp" ^ (string_of_int number) in
+  (* Starts with `_`: a variable of the user cannot have this name, and shadow
+     it or be shadowed by it. *)
+  let v = "_tmp" ^ (string_of_int number) in
   (CIdent.generated v, supply)
 
 (* Identifiers *)
 
-let zustral_prefix: string = ""
-
-let ident_text (i: identifier): string =
-  zustral_prefix ^ (ident_string i)
-
 (* A name the user wrote: a variable, a parameter, a record slot, a union case. *)
 let gen_ident (i: identifier): CIdent.t =
-  CIdent.zustral (ident_text i)
+  CIdent.user_written_name_escaped_if_c_reserved (ident_string i)
 
-let gen_module_name (n: module_name): string =
-  zustral_prefix ^ replace_char (mod_name_string n) '.' "__"
-
-(* A constant where it is used. *)
-let gen_qident (i: qident): CIdent.t =
-  CIdent.zustral ((gen_module_name (source_module_name i)) ^ "____" ^ (ident_text (original_name i)))
-
-(* A constant where it is defined. *)
-let gen_sident (mn: module_name) (i: identifier): CIdent.t =
-  CIdent.zustral ((gen_module_name mn) ^ "____" ^ (ident_text i))
+let gen_constant_id (id: constant_id): CIdent.t =
+  CIdent.generated ("decl_" ^ (string_of_int (constant_id_number id)))
 
 let gen_function_id (id: function_id): CIdent.t =
-  CIdent.generated (zustral_prefix ^ "decl_" ^ (string_of_int (function_id_number id)))
+  CIdent.generated ("decl_" ^ (string_of_int (function_id_number id)))
 
 let mono_id_text (id: mono_id): string =
-  zustral_prefix ^ "mono_" ^ (string_of_int (mono_id_number id))
+  "mono_" ^ (string_of_int (mono_id_number id))
 
 let gen_mono_id (id: mono_id): CIdent.t =
   CIdent.generated (mono_id_text id)
 
 let gen_ins_meth_id (id: ins_meth_id): CIdent.t =
-  CIdent.generated (zustral_prefix ^ "meth_" ^ (string_of_int (ins_meth_id_number id)))
+  CIdent.generated ("meth_" ^ (string_of_int (ins_meth_id_number id)))
 
 (* The members of the struct that represents a union: see the notes above. *)
 let tag_slot: CIdent.t = CIdent.generated "tag"
@@ -148,6 +137,10 @@ let rec gen_type (ty: mono_ty): c_ty =
      CBuiltinType CFloatType
   | MonoDoubleFloat ->
      CBuiltinType CDoubleType
+  | MonoDecimal _ ->
+     (* The precision and the scale are in the type only: the value is the
+        coefficient (docs/decimal.md, section 2). *)
+     CBuiltinType CDecimalType
   | MonoNamedType id ->
      CNamedType (gen_mono_id id)
   | MonoRegionTy _ ->
@@ -210,12 +203,15 @@ let union_tag_enum_name (id: mono_id): CIdent.t =
 (* Given the ID of a union type and the name of a case, returns the name of
    the tag enum's value for that case. *)
 let union_tag_value_name (id: mono_id) (case_name: identifier): CIdent.t =
-  CIdent.generated ((union_tag_enum_text id) ^ "_" ^ (ident_text case_name))
+  CIdent.generated ((union_tag_enum_text id) ^ "_" ^ (ident_string case_name))
 
 (* Given the ID of a union's monomorph and the name of a case, return the
    value of the tag enum for that case. *)
 let union_tag_value (id: union_mono_id) (case_name: identifier): c_expr =
   CVar (union_tag_value_name (mono_id_of_union id) case_name)
+
+let gen_position (span: Span.span): c_expr =
+  CString (escaped_string_of_value (Span.file_and_line span))
 
 let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   let g = gen_exp mn in
@@ -228,6 +224,8 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CInt (CIntegerConstant.text_of_value i.value)
   | MFloatConstant f ->
      CFloat (NumberLiteral.float_text f)
+  | MDecimalConstant coefficient ->
+     CInt (CIntegerConstant.text_of_128_bit_value coefficient)
   | MStringConstant s ->
      CFuncall (
          CIdent.generated "au_make_span_from_string",
@@ -236,8 +234,8 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
            CInt (string_of_int (String.length (escaped_to_string s)))
          ]
        )
-  | MConstVar (n, _) ->
-     CVar (gen_qident n)
+  | MConstVar (id, _) ->
+     CVar (gen_constant_id id)
   | MParamVar (n, _) ->
      CVar (gen_ident n)
   | MLocalVar (n, _) ->
@@ -252,8 +250,14 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CFuncall (gen_function_id id, List.map g args)
   | MGenericFuncall (id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_function id), List.map g args)
-  | MConcreteMethodCall (id, _, args, _) ->
-     CFuncall (gen_ins_meth_id id, List.map g args)
+  | MConcreteMethodCall (span, id, name, args, rt) ->
+     let position: c_expr list =
+       if is_built_in_method_that_stops_program (source_module_name name) (original_name name) rt then
+         [gen_position span]
+       else
+         []
+     in
+     CFuncall (gen_ins_meth_id id, List.map g args @ position)
   | MGenericMethodCall (_, id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_method id), List.map g args)
   | MFptrCall (name, paramtys, args, ty) ->
@@ -268,19 +272,35 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CDisjunction (g lhs, g rhs)
   | MNegation e ->
      CNegation (g e)
-  | MArithmeticNegation (e, negated) ->
-     (* The prelude's functions, which stop the program on the least value of a
-        signed integer type. *)
-     let prelude_function: string =
-       match negated with
-       | NegatableType.NegatableInt8 -> "au_negate_int8"
-       | NegatableType.NegatableInt16 -> "au_negate_int16"
-       | NegatableType.NegatableInt32 -> "au_negate_int32"
-       | NegatableType.NegatableInt64 -> "au_negate_int64"
-       | NegatableType.NegatableFloat32 -> "au_negate_float32"
-       | NegatableType.NegatableFloat64 -> "au_negate_float64"
+  | MArithmeticNegation (span, e, negated) ->
+     (* The prelude's functions stop the program on the least value of a signed
+        integer type. *)
+     let call_prelude_function (name: string): c_expr =
+       CFuncall (CIdent.generated name, [g e; gen_position span])
      in
-     CFuncall (CIdent.generated prelude_function, [g e])
+     (match negated with
+      | NegatableType.NegatableInt8 -> call_prelude_function "au_negate_int8"
+      | NegatableType.NegatableInt16 -> call_prelude_function "au_negate_int16"
+      | NegatableType.NegatableInt32 -> call_prelude_function "au_negate_int32"
+      | NegatableType.NegatableInt64 -> call_prelude_function "au_negate_int64"
+      | NegatableType.NegatableFloat32 -> call_prelude_function "au_negate_float32"
+      | NegatableType.NegatableFloat64 -> call_prelude_function "au_negate_float64"
+      | NegatableType.NegatableDecimal ->
+         (* It cannot fail: the values of a Decimal type are symmetric about 0. *)
+         CEmbed (CBuiltinType CDecimalType, CSource "-$1", [g e]))
+  | MDecimalAdditive (span, operator, precision_and_scale, lhs, rhs) ->
+     let (c_function, name): string * string =
+       match operator with
+       | AddDecimals -> ("au_decimal_add_or_stop", "add")
+       | SubtractDecimals -> ("au_decimal_subtract_or_stop", "subtract")
+     in
+     let operation: string = name ^ " (" ^ type_string (Decimal precision_and_scale) ^ ")" in
+     CFuncall (
+         CIdent.generated c_function,
+         [g lhs; g rhs; CInt (string_of_int precision_and_scale.precision); CString (escaped_string_of_value operation); gen_position span]
+       )
+  | MDecimalProduct (lhs, rhs) ->
+     CFuncall (CIdent.generated "au_decimal_multiply", [g lhs; g rhs])
   | MIfExpression (c, t, f) ->
      CIfExpression (g c, g t, g f)
   | MRecordConstructor (ty, values) ->
@@ -303,20 +323,20 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   | MPointerSlotAccessor (expr, slot, _) ->
      let expr = g expr in
      CAddressOf (CPointerStructAccessor (CDeref expr, gen_ident slot))
-  | MArrayIndex (expr, idx, elem_ty, _, _) ->
+  | MArrayIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
-  | MSpanIndex (expr, idx, elem_ty, _, _) ->
+  | MSpanIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
 
@@ -336,17 +356,8 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
   match stmt with
   | MSkip ->
      (CBlock [], supply)
-  | MLet (n, t, b) ->
-     let l = CLet (gen_ident n, gen_type t, None) in
-     let (b, supply) = gs supply b in
-     (CBlock [l; b], supply)
-  | MDestructure (bs, e, ty, b) ->
-     let (tmp, supply) = new_variable supply in
-     let vardecl = CLet (tmp, gen_type ty, Some (ge e))
-     and bs' = List.map (fun (MonoBinding { name; ty; rename; }) -> CLet (gen_ident rename, gen_type ty, Some (CStructAccessor (CVar tmp, gen_ident name)))) bs
-     and (b', supply) = gs supply b
-     in
-     (CBlock (List.concat [[vardecl]; bs'; [b']]), supply)
+  | MLet _ | MDestructure _ | MBlock _ ->
+     gen_rest_of_block mn supply stmt (fun (statements, supply) -> (CBlock statements, supply))
   | MAssign (lvalue, rvalue) ->
      (CAssign (CDeref (ge lvalue), ge rvalue), supply)
   | MAssignVar (name, rvalue) ->
@@ -378,7 +389,7 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
        (match orig_type with
         | MonoAddress _ ->
            true
-        | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat
+        | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat | MonoDecimal _
         | MonoNamedType _ | MonoRegionTy _ | MonoReadRef _ | MonoWriteRef _
         | MonoSpan _ | MonoSpanMut _ | MonoPointer _ | MonoFnPtr _ ->
            false)
@@ -416,14 +427,31 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
          (CExplicitBlock [l; body], supply)
       | AnonymousBorrow ->
          (CBlock [l; body], supply))
-  | MBlock (a, b) ->
-     let (b, supply) = gs supply b in
-     let (a, supply) = gs supply a in
-     (CBlock [a; b], supply)
   | MDiscarding e ->
      (CDiscarding (ge e), supply)
   | MReturn e ->
      (CReturn (ge e), supply)
+
+(* `finish` receives the statements from this one on, in one list, and puts those
+   before them at its head: see the rest of a block in Stages. *)
+and gen_rest_of_block (mn: module_name) (supply: Supply.t) (stmt: mstmt) (finish: c_stmt list * Supply.t -> c_stmt * Supply.t): c_stmt * Supply.t =
+  match stmt with
+  | MLet (n, t, b) ->
+     let l = CLet (gen_ident n, gen_type t, None) in
+     gen_rest_of_block mn supply b (fun (b, supply) -> finish (l :: b, supply))
+  | MDestructure (bs, e, ty, b) ->
+     let (tmp, supply) = new_variable supply in
+     let vardecl = CLet (tmp, gen_type ty, Some (gen_exp mn e))
+     and bs' = List.map (fun (MonoBinding { name; ty; rename; }) -> CLet (gen_ident rename, gen_type ty, Some (CStructAccessor (CVar tmp, gen_ident name)))) bs in
+     gen_rest_of_block mn supply b (fun (b, supply) -> finish (vardecl :: List.append bs' b, supply))
+  | MBlock (a, b) ->
+     gen_rest_of_block mn supply b (fun (b, supply) ->
+         let (a, supply) = gen_stmt mn supply a in
+         finish (a :: b, supply))
+  | MSkip | MAssign _ | MAssignVar _ | MInitialAssign _ | MIf _ | MCase _ | MWhile _ | MFor _
+  | MBorrow _ | MDiscarding _ | MReturn _ | MLetTmp _ | MAssignTmp _ ->
+     let (stmt, supply) = gen_stmt mn supply stmt in
+     finish ([stmt], supply)
 
 and gen_case (mn: module_name) (supply: Supply.t) (e: mexpr) (id: union_mono_id) (whens: mtyped_when list) (case_ref: case_ref): c_stmt * Supply.t =
   (* Code gen for a case statement: generate a variable, and assign the value
@@ -458,14 +486,7 @@ and when_to_case (mn: module_name) (id: union_mono_id) (var: CIdent.t) (case_ref
        CAddressOf (CStructAccessor (CStructAccessor (CStructAccessor (CDeref (CVar var), data_slot), case_name), gen_ident binding_name))
   in
   let f (MonoBinding { name; ty; rename; }) =
-    let ty =
-      match case_ref with
-      | CasePlain ->
-         gen_type ty
-      | CaseRef ->
-         CPointer (gen_type ty)
-    in
-    CLet (gen_ident rename, ty, Some (get_binding name))
+    CLet (gen_ident rename, gen_type ty, Some (get_binding name))
   in
   let bindings' = List.map f bindings in
   let (body, supply) = gen_stmt mn supply body in
@@ -478,16 +499,25 @@ let gen_params mn params =
   let _ = mn in
   List.map (fun (MValueParameter (n, t)) -> CValueParam (gen_ident n, gen_type t)) params
 
+let gen_method_params (mn: module_name) (typeclass: qident) (method_name: identifier) (params: mvalue_parameter list) (rt: mono_ty): c_param list =
+  let position: c_param list =
+    if is_built_in_method_that_stops_program (source_module_name typeclass) method_name rt then
+      [CValueParam (CIdent.generated "_call_position", CBuiltinType CSourcePositionType)]
+    else
+      []
+  in
+  gen_params mn params @ position
+
 let gen_slots (slots: mono_slot list) =
   List.map (fun (MonoSlot (n, t)) -> CSlot (gen_ident n, gen_type t)) slots
 
 let gen_cases (cases: mono_case list) =
   List.map (fun (MonoCase (n, ss)) -> CSlot (gen_ident n, CStructType (gen_slots ss))) cases
 
-let gen_method (mn: module_name) (supply: Supply.t) (MConcreteMethod (id, _, params, rt, body)) =
+let gen_method (mn: module_name) (typeclass: qident) (supply: Supply.t) (MConcreteMethod (id, name, params, rt, body)) =
   let d = Desc "Method" in
   let (body, supply) = gen_stmt mn supply body in
-  (CFunctionDefinition (d, gen_ins_meth_id id, gen_params mn params, gen_type rt, body), supply)
+  (CFunctionDefinition (d, gen_ins_meth_id id, gen_method_params mn typeclass name params rt, gen_type rt, body), supply)
 
 let rec mono_desc (env: env) (id: mono_id): string =
   let mono = get_monomorph env id in
@@ -508,10 +538,10 @@ and tyargs_string (args: mono_type_bindings): string =
 
 let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_decl list * Supply.t =
   match decl with
-  | MConstant (_, n, _, e) ->
-     let d = Desc "Constant" in
+  | MConstant (id, name, _, e) ->
+     let d = Desc ("Constant: " ^ (ident_string name)) in
      ([
-       CMacro (d, gen_sident mn n, gen_exp mn e)
+       CMacro (d, gen_constant_id id, gen_exp mn e)
      ], supply)
   | MRecord _ ->
      ([], supply)
@@ -569,7 +599,7 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
      let def_d = Desc "Foreign function" in
      let ff_params = List.map (fun (n, t) -> CValueParam (gen_ident n, gen_foreign_type t)) signature.params
      and ff_rt = gen_foreign_return_type signature.rt in
-     let ff_local_decl = CLocalFunctionDeclaration (CIdent.external_name underlying, ff_params, ff_rt, LinkageExternal) in
+     let ff_local_decl = CLocalFunctionDeclaration (CIdent.external_name_left_unescaped underlying, ff_params, ff_rt, LinkageExternal) in
      let make_param ((n, t): identifier * mono_ty foreign_ty) =
        match t with
        | ForeignSpan _ ->
@@ -580,7 +610,7 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
           CVar (gen_ident n)
      in
      let args = List.map make_param signature.params in
-     let funcall = CFuncall (CIdent.external_name underlying, args) in
+     let funcall = CFuncall (CIdent.external_name_left_unescaped underlying, args) in
      let call: c_stmt list =
        match signature.rt with
        | ForeignReturnsNothing ->
@@ -592,8 +622,8 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
      let body = CBlock (ff_local_decl :: call) in
      let def = CFunctionDefinition (def_d, gen_function_id id, gen_params mn params, gen_type rt, body) in
      ([def], supply)
-  | MConcreteInstance (_, _, _, methods) ->
-     Supply.map (gen_method mn) supply methods
+  | MConcreteInstance (_, typeclass, _, methods) ->
+     Supply.map (gen_method mn typeclass) supply methods
   | MMethodMonomorph (id, params, rt, body) ->
      let id = mono_id_of_method id in
      let d = Desc ("Method monomorph: " ^ (mono_desc env id)) in
@@ -618,17 +648,17 @@ and gen_fun_decl mn decl =
   | MForeignFunction (id, _, p, rt, _, _) ->
      let d = Desc "Foreign function forward declaration" in
      Some [CFunctionDeclaration (d, gen_function_id id, gen_params mn p, gen_type rt, LinkageInternal)]
-  | MConcreteInstance (_, _, _, ms) ->
-     Some (List.map (gen_method_decl mn) ms)
+  | MConcreteInstance (_, typeclass, _, ms) ->
+     Some (List.map (gen_method_decl mn typeclass) ms)
   | MMethodMonomorph (id, p, rt, _) ->
      let d = Desc "Method monomorph forward declaration" in
      Some [CFunctionDeclaration (d, gen_mono_id (mono_id_of_method id), gen_params mn p, gen_type rt, LinkageInternal)]
   | MConstant _ | MRecord _ | MRecordMonomorph _ | MUnion _ | MUnionMonomorph _ ->
      None
 
-and gen_method_decl mn (MConcreteMethod (id, _, params, rt, _)) =
+and gen_method_decl mn typeclass (MConcreteMethod (id, name, params, rt, _)) =
   let d = Desc "Method forward declaration" in
-  CFunctionDeclaration (d, gen_ins_meth_id id, gen_params mn params, gen_type rt, LinkageInternal)
+  CFunctionDeclaration (d, gen_ins_meth_id id, gen_method_params mn typeclass name params rt, gen_type rt, LinkageInternal)
 
 (* Codegen a module *)
 

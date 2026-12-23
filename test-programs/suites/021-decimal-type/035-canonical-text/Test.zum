@@ -1,0 +1,29 @@
+module body Test is
+    function main(): ExitCode is
+        let x1: Decimal[7, 2] := 1.5;
+        printLn(x1);
+        let x2: Decimal[7, 2] := -0.05;
+        printLn(x2);
+        let x3: Decimal[7, 2] := 0;
+        printLn(x3);
+        let x4: Decimal[7, 2] := -0.00;
+        printLn(x4);
+        let x5: Decimal[7, 2] := 99999.99;
+        printLn(x5);
+        let x6: Decimal[7, 2] := -99999.99;
+        printLn(x6);
+        let x7: Decimal[7, 0] := 42;
+        printLn(x7);
+        let x8: Decimal[7, 0] := 0;
+        printLn(x8);
+        let x9: Decimal[7, 0] := -42.0;
+        printLn(x9);
+        let x10: Decimal[3, 3] := 0.5;
+        printLn(x10);
+        let x11: Decimal[3, 3] := -0.001;
+        printLn(x11);
+        let x12: Decimal[1, 1] := 0;
+        printLn(x12);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,23 @@
+import Zustral.Decimal (parse as readDecimal);
+
+module body Test is
+    function show(number: Option[Decimal[5, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function parse(text: Span[Nat8, Static]): Index is
+        return spanLength(text);
+    end;
+
+    function main(): ExitCode is
+        printLn(parse("1.5"));
+        show(readDecimal("1.5"));
+        return ExitSuccess();
+    end;
+end module body.

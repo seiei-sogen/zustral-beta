@@ -1,0 +1,25 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Orphan rule broken: typeclass and type are both foreign."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/052-instance-of-printable-declared-for-a-decimal/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 6, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    instance Printable(Decimal[7, 2]) is" ],
+    [ 3, "        method print(value: Decimal[7, 2]): Unit is" ],
+    [ 4, "            return nil;" ],
+    [ 5, "        end;" ],
+    [ 6, "    end;" ],
+    [ 7, "" ],
+    [ 8, "    function main(): ExitCode is" ]
+  ]
+}

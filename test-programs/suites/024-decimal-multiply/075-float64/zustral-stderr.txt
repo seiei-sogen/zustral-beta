@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/075-float64/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 30 }
+  },
+  "context": [
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        let rate: Float64 := 0.5;" ],
+    [ 5, "        printLn(price * rate);" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}

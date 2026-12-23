@@ -16,15 +16,12 @@ open Span
 type acc_rec = { original: qident; rename: qident; mode: borrow_stmt_kind }
 type acc = acc_rec list
 
+(* A name that starts with `_`, so that no variable or declaration the user
+   writes has it (issue #250). *)
 let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
-  let a = source_module_name original
-  and b = original_name original
-  and c = local_name original in
   let (fresh_id, supply) = Supply.next_borrow_rename supply in
-  let id = string_of_int fresh_id in
-  let b = make_ident ((ident_string b) ^ "_tmp_ref" ^ id) in
-  let c = make_ident ((ident_string c) ^ "_tmp_ref" ^ id) in
-  (make_qident (a, b, c), supply)
+  let rename = make_ident ("_tmp_ref" ^ string_of_int fresh_id) in
+  (make_qident (source_module_name original, rename, rename), supply)
 
 let make_mode (mode: borrowing_mode): borrow_stmt_kind =
   match mode with
@@ -50,17 +47,17 @@ let rec lift_borrows (supply: Supply.t) (expr: AstDP.aexpr) (acc: acc): AstDB.ae
     let acc_rec = { original; rename; mode = Reborrow } in
     let renamed_expr = AstDB.Variable rename in
     (renamed_expr, acc_rec :: acc, supply)
-  | AstDP.FunctionCall (id, args) ->
+  | AstDP.FunctionCall (span, id, args) ->
     let (args', acc, supply) = lift_arglist supply args acc in
-    let expr' = AstDB.FunctionCall (id, args') in
+    let expr' = AstDB.FunctionCall (span, id, args') in
     (expr', acc, supply)
-  | AstDP.ArithmeticExpression (op, left, right) ->
+  | AstDP.ArithmeticExpression (span, op, left, right) ->
     let (left', acc, supply) = lift_borrows supply left acc in
     let (right', acc, supply) = lift_borrows supply right acc in
-    (AstDB.ArithmeticExpression (op, left', right'), acc, supply)
-  | AstDP.ArithmeticNegation operand ->
+    (AstDB.ArithmeticExpression (span, op, left', right'), acc, supply)
+  | AstDP.ArithmeticNegation (span, operand) ->
     let (operand', acc, supply) = lift_borrows supply operand acc in
-    (AstDB.ArithmeticNegation operand', acc, supply)
+    (AstDB.ArithmeticNegation (span, operand'), acc, supply)
   | AstDP.Comparison (op, left, right) ->
     let (left', acc, supply) = lift_borrows supply left acc in
     let (right', acc, supply) = lift_borrows supply right acc in
@@ -97,10 +94,10 @@ let rec lift_borrows (supply: Supply.t) (expr: AstDP.aexpr) (acc: acc): AstDB.ae
   | AstDP.PointerSlotAccessor (subpath, name) ->
      let (subpath, acc, supply) = lift_borrows supply subpath acc in
      (AstDB.PointerSlotAccessor (subpath, name), acc, supply)
-  | AstDP.ArrayIndex (subpath, expr) ->
+  | AstDP.ArrayIndex (span, subpath, expr) ->
      let (subpath, acc, supply) = lift_borrows supply subpath acc in
      let (expr, acc, supply) = lift_borrows supply expr acc in
-     (AstDB.ArrayIndex (subpath, expr), acc, supply)
+     (AstDB.ArrayIndex (span, subpath, expr), acc, supply)
 
 and lift_arglist (supply: Supply.t) (args: AstDP.abstract_arglist) (acc: acc): (AstDB.abstract_arglist * acc * Supply.t) =
   match args with
@@ -165,24 +162,8 @@ let rec transform_stmt (supply: Supply.t) (stmt: AstDP.astmt): AstDB.astmt * Sup
   match stmt with
   | AstDP.ASkip span ->
      (AstDB.ASkip span, supply)
-  | AstDP.ALet (span, mutability, name, ty, body) ->
-     let (body, supply) = transform_stmt supply body in
-     let stmt = AstDB.ALet (span, mutability, name, ty, body) in
-     (stmt, supply)
-  | AstDP.ADestructure (span, mutability, bindings, value, body) ->
-     let (value, acc, supply) = lift_borrows supply value [] in
-     let (body, supply) = transform_stmt supply body in
-     (match acc with
-      | [] ->
-         (AstDB.ADestructure (span, mutability, bindings, value, body), supply)
-      | _ :: _ ->
-         (* The statement holds its body. The borrows last while the value is
-            computed and end before the body, as they do for a `let` that
-            declares one variable. A temporary holds the value in between. *)
-         let (destructured_value, supply) = fresh_ident supply in
-         let (borrowed_value, supply) = wrap_stmt_with_borrows_at span supply (AstDB.LetTmp (destructured_value, value)) acc in
-         let stmt = AstDB.ADestructure (span, mutability, bindings, AstDB.Temporary destructured_value, body) in
-         (AstDB.ABlock (empty_span, borrowed_value, stmt), supply))
+  | AstDP.ALet _ | AstDP.ADestructure _ | AstDP.ABlock _ ->
+     transform_rest_of_block supply stmt Fun.id
   | AstDP.AAssign (span, path, value) ->
      let (path, acc, supply) = lift_borrows supply path [] in
      let (value, acc, supply) = lift_borrows supply value acc in
@@ -235,10 +216,6 @@ let rec transform_stmt (supply: Supply.t) (stmt: AstDP.astmt): AstDB.astmt * Sup
      let (body, supply) = transform_stmt supply body in
      let stmt = AstDB.AFor { span; name; initial; final; body } in
      wrap_stmt_with_borrows_at span supply stmt acc
-  | AstDP.ABlock (span, stmt1, stmt2) ->
-     let (stmt1, supply) = transform_stmt supply stmt1 in
-     let (stmt2, supply) = transform_stmt supply stmt2 in
-     (AstDB.ABlock (span, stmt1, stmt2), supply)
   | AstDP.ADiscarding (span, expr) ->
      let (expr, acc, supply) = lift_borrows supply expr [] in
      let stmt = AstDB.ADiscarding (span, expr) in
@@ -250,6 +227,36 @@ let rec transform_stmt (supply: Supply.t) (stmt: AstDP.astmt): AstDB.astmt * Sup
   | AstDP.ABorrow { span; original; rename; declared_reference; region; body; mode } ->
      let (body, supply) = transform_stmt supply body in
      (AstDB.ABorrow { span; original; rename; declared_reference = Some declared_reference; region; body; mode }, supply)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and transform_rest_of_block (supply: Supply.t) (stmt: AstDP.astmt) (finish: AstDB.astmt * Supply.t -> AstDB.astmt * Supply.t): AstDB.astmt * Supply.t =
+  match stmt with
+  | AstDP.ALet (span, mutability, name, ty, body) ->
+     transform_rest_of_block supply body (fun (body, supply) ->
+         finish (AstDB.ALet (span, mutability, name, ty, body), supply))
+  | AstDP.ADestructure (span, mutability, bindings, value, body) ->
+     let (value, acc, supply) = lift_borrows supply value [] in
+     transform_rest_of_block supply body (fun (body, supply) ->
+         match acc with
+         | [] ->
+            finish (AstDB.ADestructure (span, mutability, bindings, value, body), supply)
+         | _ :: _ ->
+            (* The statement holds its body. The borrows last while the value is
+               computed and end before the body, as they do for a `let` that
+               declares one variable. A temporary holds the value in between. *)
+            let (destructured_value, supply) = fresh_ident supply in
+            let (borrowed_value, supply) = wrap_stmt_with_borrows_at span supply (AstDB.LetTmp (destructured_value, value)) acc in
+            let stmt = AstDB.ADestructure (span, mutability, bindings, AstDB.Temporary destructured_value, body) in
+            finish (AstDB.ABlock (empty_span, borrowed_value, stmt), supply))
+  | AstDP.ABlock (span, stmt1, stmt2) ->
+     let (stmt1, supply) = transform_stmt supply stmt1 in
+     transform_rest_of_block supply stmt2 (fun (stmt2, supply) ->
+         finish (AstDB.ABlock (span, stmt1, stmt2), supply))
+  | AstDP.ASkip _ | AstDP.AAssign _ | AstDP.AAssignVar _ | AstDP.AInitialAssign _ | AstDP.AIf _
+  | AstDP.AWhen _ | AstDP.ACase _ | AstDP.AWhile _ | AstDP.AFor _ | AstDP.ABorrow _ | AstDP.ADiscarding _
+  | AstDP.AReturn _ | AstDP.LetTmp _ | AstDP.LetLoopBound _ | AstDP.AssignTmp _ ->
+     finish (transform_stmt supply stmt)
 
 and transform_whens (supply: Supply.t) (whens: AstDP.abstract_when list): AstDB.abstract_when list * Supply.t =
   Supply.map (fun supply (AstDP.AbstractWhen (id, bindings, body)) ->

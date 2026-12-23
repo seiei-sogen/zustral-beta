@@ -1,0 +1,34 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The operand of " },
+    { "type": "code", "content": "checkedRound" },
+    {
+      "type": "text",
+      "content": " has a Decimal type, an integer type or the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": ", but this one has the type " },
+    { "type": "type", "content": "Bool" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/134-checked-round-of-a-boolean/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 79 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let rounded: Option[Decimal[9, 2]] := checkedRound(true, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

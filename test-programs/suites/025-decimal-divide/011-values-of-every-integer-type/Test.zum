@@ -1,0 +1,41 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let q0: Decimal[20, 0] := divide(minimum_int8, 1, TowardZero());
+        printLn(q0);
+        let q1: Decimal[20, 0] := divide(maximum_int8, 1, TowardZero());
+        printLn(q1);
+        let q2: Decimal[20, 0] := divide(maximum_nat8, 1, TowardZero());
+        printLn(q2);
+        let q3: Decimal[20, 0] := divide(minimum_int16, 1, TowardZero());
+        printLn(q3);
+        let q4: Decimal[20, 0] := divide(maximum_nat16, 1, TowardZero());
+        printLn(q4);
+        let q5: Decimal[20, 0] := divide(minimum_int32, 1, TowardZero());
+        printLn(q5);
+        let q6: Decimal[20, 0] := divide(maximum_nat32, 1, TowardZero());
+        printLn(q6);
+        let q7: Decimal[20, 0] := divide(minimum_int64, 1, TowardZero());
+        printLn(q7);
+        let q8: Decimal[20, 0] := divide(maximum_int64, 1, TowardZero());
+        printLn(q8);
+        let q9: Decimal[20, 0] := divide(maximum_nat64, 1, TowardZero());
+        printLn(q9);
+        let q10: Decimal[20, 0] := divide(maximum_index, 1, TowardZero());
+        printLn(q10);
+        let q11: Decimal[20, 0] := divide(maximum_bytesize, 1, TowardZero());
+        printLn(q11);
+        let small: Decimal[38, 38] := divide(1, maximum_nat64, TowardZero());
+        printLn(small);
+        let ratio: Decimal[38, 30] := divide(minimum_int64, maximum_nat64, TowardZero());
+        printLn(ratio);
+        let total: Decimal[11, 2] := 1000;
+        let count: Int32 := 7;
+        let share: Decimal[11, 2] := divide(total, count, TowardZero());
+        printLn(share);
+        let whole: Decimal[11, 2] := divide(count + 1, total, TowardZero());
+        printLn(whole);
+        return ExitSuccess();
+    end;
+end module body.

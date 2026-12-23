@@ -19,6 +19,7 @@ type mono_ty =
   | MonoInteger of signedness * integer_width
   | MonoSingleFloat
   | MonoDoubleFloat
+  | MonoDecimal of PrecisionAndScaleOfDecimal.t
   | MonoNamedType of mono_id
   | MonoRegionTy of region
   | MonoReadRef of mono_ty * mono_ty

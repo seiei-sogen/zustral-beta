@@ -1,0 +1,34 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function show(number: Option[Decimal[7, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[7, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(parse("1.5"));
+        show(parse("1.500"));
+        show(parse("007.50"));
+        show(parse("+1.50"));
+        show(parse("-1.50"));
+        show(parse("5"));
+        show(parse("99999.99"));
+        show(parse("-99999.99"));
+        show(parse("0"));
+        show(parse("-0"));
+        show(parse("-0.00"));
+        show(parse("+0"));
+        show(parse("-0.05"));
+        show(parse("1.234"));
+        show(parse("100000.00"));
+        show(parse("-100000"));
+        show(parse("0.001"));
+        return ExitSuccess();
+    end;
+end module body.

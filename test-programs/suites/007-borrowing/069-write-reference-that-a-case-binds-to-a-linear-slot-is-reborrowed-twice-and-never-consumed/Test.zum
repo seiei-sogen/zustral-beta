@@ -1,0 +1,33 @@
+module body Test is
+    record Handle: Linear is
+        number: Int32;
+    end;
+
+    union Resource: Linear is
+        case Open is
+            handle: Handle;
+    end;
+
+    generic [R: Region]
+    function addOne(handle: &![Handle, R]): Unit is
+        handle->number := handle->number + 1;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var resource: Resource := Open(handle => Handle(number => 5));
+        borrow reference: &![Resource, R] := &!resource do
+            case reference of
+                when Open(handle: &![Handle, R]) do
+                    addOne(&~handle);
+                    addOne(&~handle);
+            end case;
+        end borrow;
+        case resource of
+            when Open(handle: Handle) do
+                let { number: Int32 } := handle;
+                printLn(number);
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

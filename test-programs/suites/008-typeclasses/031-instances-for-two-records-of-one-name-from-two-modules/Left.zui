@@ -1,0 +1,7 @@
+module Left is
+    record Held: Free is
+        n: Int32;
+    end;
+
+    function makeLeft(): Held;
+end module.

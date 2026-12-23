@@ -1,0 +1,7 @@
+a b 8.00
+c d 2.00
+e f false
+g -5.00
+h i j k -4.00
+l m 1.50
+n o 1.50

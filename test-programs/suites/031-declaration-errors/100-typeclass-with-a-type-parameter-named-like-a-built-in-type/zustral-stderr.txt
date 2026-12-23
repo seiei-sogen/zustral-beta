@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "The name " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " is the name of a built-in type, so a declaration cannot have it."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/031-declaration-errors/100-typeclass-with-a-type-parameter-named-like-a-built-in-type/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 4, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    typeclass Shown(Decimal: Free) is" ],
+    [ 3, "        method show(value: Decimal): Unit;" ],
+    [ 4, "    end;" ],
+    [ 5, "end module body." ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Expected a value of type " },
+    { "type": "type", "content": "Option[Int32]" },
+    { "type": "text", "content": ", but got a value of type " },
+    { "type": "type", "content": "Option[Option[T]]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/030-type-errors/133-part-of-the-type-of-a-generic-call-differs-from-the-type-of-the-place/Test.zum",
+    "startp": { "line": 8, "column": 8 },
+    "end": { "line": 8, "column": 47 }
+  },
+  "context": [
+    [ 6, "" ],
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        let x: Option[Int32] := nothingTwice();" ],
+    [ 9, "        case x of" ],
+    [ 10, "            when Some(value: Int32) do" ]
+  ]
+}

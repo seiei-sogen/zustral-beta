@@ -1,0 +1,52 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Address, Pointer, allocateBuffer, nullCheck, deallocate, positiveOffset, store, load, span, spanWrite);
+
+module body Test is
+    function amount(coefficient: Int64): Decimal[11, 2] is
+        return @embed(Decimal[11, 2], "$1", coefficient);
+    end;
+
+    function printCoefficient(x: Decimal[11, 2]): Unit is
+        printLn(@embed(Int64, "$1", x));
+        return nil;
+    end;
+
+    generic [R: Region]
+    function printAll(amounts: Span[Decimal[11, 2], R]): Unit is
+        for i from 0 to 2 do
+            printCoefficient(amounts[i]);
+        end for;
+        return nil;
+    end;
+
+    generic [R: Region]
+    function replaceSecond(amounts: Span![Decimal[11, 2], R]): Unit is
+        var elements: Span![Decimal[11, 2], R] := amounts;
+        elements[1] := amount(-5);
+        return nil;
+    end;
+
+    function allocateThree(): Pointer[Decimal[11, 2]] is
+        let address: Address[Decimal[11, 2]] := allocateBuffer(3);
+        case nullCheck(address) of
+            when Some(value: Pointer[Decimal[11, 2]]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    function main(): ExitCode is
+        var amounts: Pointer[Decimal[11, 2]] := allocateThree();
+        store(amounts, amount(1));
+        store(positiveOffset(amounts, 1), amount(2));
+        store(positiveOffset(amounts, 2), amount(3));
+        printAll(span(&amounts, 0, 2));
+        replaceSecond(spanWrite(&!amounts, 0, 2));
+        printAll(span(&amounts, 0, 2));
+        printCoefficient(load(positiveOffset(amounts, 1)));
+        deallocate(amounts);
+        return ExitSuccess();
+    end;
+end module body.
