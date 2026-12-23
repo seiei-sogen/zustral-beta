@@ -1,0 +1,31 @@
+import Zustral.Decimal (NearestAwayFromZero, TowardZero, checkedRound);
+
+module body Test is
+    function show(result: Option[Decimal[3, 1]]): Unit is
+        case result of
+            when Some(value as amount: Decimal[3, 1]) do
+                printLn(amount);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let price: Decimal[7, 2] := 99.96;
+        show(checkedRound(price, TowardZero()));
+        show(checkedRound(price, NearestAwayFromZero()));
+        show(checkedRound(-price, NearestAwayFromZero()));
+        let count: Int32 := 100;
+        show(checkedRound(count, TowardZero()));
+        show(checkedRound(count - 1, TowardZero()));
+        let zero: Float64 := 0.0;
+        let one: Float64 := 1.0;
+        show(checkedRound(zero / zero, TowardZero()));
+        show(checkedRound(one / zero, TowardZero()));
+        show(checkedRound((-one) / zero, TowardZero()));
+        show(checkedRound(zero, TowardZero()));
+        show(checkedRound((1.0e300 : Float64), TowardZero()));
+        return ExitSuccess();
+    end;
+end module body.

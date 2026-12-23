@@ -1,0 +1,1 @@
+Not finite in round (Decimal[4, 1]) at test-programs/suites/026-decimal-conversions/061-round-of-an-infinity/Test.zum:7

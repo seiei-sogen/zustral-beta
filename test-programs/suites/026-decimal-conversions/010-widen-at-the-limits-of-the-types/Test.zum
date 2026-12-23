@@ -1,0 +1,26 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function main(): ExitCode is
+        let greatest: Decimal[7, 2] := 99999.99;
+        let least: Decimal[7, 2] := -99999.99;
+        let same: Decimal[7, 2] := widen(greatest);
+        printLn(same);
+        let one_more_after: Decimal[8, 3] := widen(least);
+        printLn(one_more_after);
+        let one_more_before: Decimal[8, 2] := widen(greatest);
+        printLn(one_more_before);
+        let most_after: Decimal[38, 33] := widen(least);
+        printLn(most_after);
+        let fraction: Decimal[1, 1] := -0.9;
+        let all_after: Decimal[38, 38] := widen(fraction);
+        printLn(all_after);
+        let widest: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let same_widest: Decimal[38, 0] := widen(widest);
+        printLn(same_widest);
+        let zero: Decimal[1, 0] := 0;
+        let zero_with_digits: Decimal[38, 37] := widen(zero);
+        printLn(zero_with_digits);
+        return ExitSuccess();
+    end;
+end module body.

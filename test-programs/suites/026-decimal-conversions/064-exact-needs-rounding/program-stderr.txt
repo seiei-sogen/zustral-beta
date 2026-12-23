@@ -1,0 +1,1 @@
+Inexact in exact (Decimal[7, 2]) at test-programs/suites/026-decimal-conversions/064-exact-needs-rounding/Test.zum:8

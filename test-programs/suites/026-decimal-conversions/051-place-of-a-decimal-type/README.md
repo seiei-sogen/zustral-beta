@@ -1,0 +1,1 @@
+Test the places that give a conversion a Decimal type: the other operand of `+`, `-` and a comparison, the place of a sum whose operands are both conversions, the operand of a negation, the branches of an `if` expression, an argument, a slot and a type variable. Also a conversion with a type annotation as an operand of a conversion.

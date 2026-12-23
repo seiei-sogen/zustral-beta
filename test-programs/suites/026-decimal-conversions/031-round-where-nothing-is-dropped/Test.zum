@@ -1,0 +1,20 @@
+import Zustral.Decimal (AwayFromZero, TowardZero, round);
+
+module body Test is
+    function main(): ExitCode is
+        let count: Int32 := -12;
+        let from_integer: Decimal[5, 3] := round(count, AwayFromZero());
+        printLn(from_integer);
+        let price: Decimal[4, 2] := 99.99;
+        let same: Decimal[4, 2] := round(price, AwayFromZero());
+        printLn(same);
+        let longer: Decimal[5, 3] := round(price, AwayFromZero());
+        printLn(longer);
+        let small: Decimal[4, 2] := -0.40;
+        let unsigned: Nat8 := round(small, TowardZero());
+        printLn(unsigned);
+        let zero: Decimal[4, 0] := round(small, TowardZero());
+        printLn(zero);
+        return ExitSuccess();
+    end;
+end module body.

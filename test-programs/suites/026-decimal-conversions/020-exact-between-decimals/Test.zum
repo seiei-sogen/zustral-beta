@@ -1,0 +1,19 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 4] := -99.5000;
+        let short: Decimal[3, 1] := exact(price);
+        printLn(short);
+        let long: Decimal[38, 36] := exact(price);
+        printLn(long);
+        let greatest: Decimal[38, 2] := 999.90;
+        let one_digit_after: Decimal[4, 1] := exact(greatest);
+        printLn(one_digit_after);
+        let zero: Decimal[38, 38] := 0.00;
+        let digit: Decimal[1, 0] := exact(zero);
+        printLn(digit);
+        printLn((exact(price * price) : Decimal[6, 2]));
+        return ExitSuccess();
+    end;
+end module body.

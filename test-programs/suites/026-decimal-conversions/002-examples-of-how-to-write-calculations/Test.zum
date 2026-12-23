@@ -1,0 +1,46 @@
+import Zustral.Decimal (NearestAwayFromZero, TowardZero, checkedRound, divide, exact, round);
+
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.10;
+
+    function printStored(stored: Option[Decimal[11, 0]]): Unit is
+        case stored of
+            when Some(value as amount: Decimal[11, 0]) do
+                printLn(amount);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let subtotal: Decimal[19, 0] := 5855;
+        let tax: Decimal[11, 0] := round(subtotal * TAX_RATE, TowardZero());
+        printLn(tax);
+        let nearest: Decimal[11, 0] := round(subtotal * TAX_RATE, NearestAwayFromZero());
+        printLn(nearest);
+
+        let balance: Decimal[11, 0] := 99'999'999'999;
+        let rate: Decimal[5, 4] := 1.0825;
+        let half: Decimal[5, 4] := 0.5000;
+        let stored: Option[Decimal[11, 0]] := checkedRound(balance * rate, TowardZero());
+        printStored(stored);
+        printStored(checkedRound(balance * half, TowardZero()));
+
+        let total: Decimal[11, 0] := 100;
+        let share: Decimal[11, 0] := divide(total, 3, TowardZero());
+        let last: Decimal[11, 0] := (total - share) - share;
+        printLn(share);
+        printLn(last);
+
+        let days: Int32 := 73;
+        let day_count: Decimal[3, 0] := exact(days);
+        let interest: Decimal[11, 0] := divide((balance * day_count) * rate, 365, TowardZero());
+        printLn(interest);
+
+        let amount: Decimal[9, 2] := 1980.55;
+        let smallest_units: Int64 := exact(amount * 100);
+        printLn(smallest_units);
+        return ExitSuccess();
+    end;
+end module body.

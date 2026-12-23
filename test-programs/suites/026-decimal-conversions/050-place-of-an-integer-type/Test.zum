@@ -1,0 +1,50 @@
+import Zustral.Decimal (TowardZero, checkedExact, exact, round);
+
+module body Test is
+    record Line: Free is
+        count: Int16;
+    end;
+
+    function wholePart(amount: Decimal[7, 2]): Int64 is
+        return round(amount, TowardZero());
+    end;
+
+    function printInt32(count: Int32): Unit is
+        printLn(count);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let amount: Decimal[7, 2] := 12.00;
+        let bound: Int32 := exact(amount);
+        printLn(bound);
+        printLn(wholePart(12.99));
+        var assigned: Nat8 := 0;
+        assigned := exact(amount);
+        printLn(assigned);
+        let line: Line := Line(count => exact(amount));
+        printLn(line.count);
+        printInt32(exact(amount));
+        printLn((round(amount, TowardZero()) : Nat64));
+        printLn(bound + exact(amount));
+        printLn(exact(amount) - assigned);
+        printLn(bound + (-exact(amount)));
+        printLn((-exact(amount)) + bound);
+        printLn(bound <= exact(amount));
+        printLn(exact(amount) < bound);
+        let few: Bool := false;
+        let negative: Int32 := -(if few then 1 else exact(amount));
+        printLn(negative);
+        let branch: Int8 := if few then exact(amount) else 7;
+        printLn(branch);
+        printLn(bound - (if few then 1 else round(amount, TowardZero())));
+        let wrapped: Option[Int32] := Some(value => exact(amount));
+        case wrapped of
+            when Some(value as inner: Int32) do
+                printLn(inner);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

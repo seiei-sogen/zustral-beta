@@ -1,0 +1,1 @@
+Test that `round` takes the binary value of a `Float64` as the exact one: 0.1 is a little above 0.1, and 2.675 a little below 2.675. Also a negative zero, the least positive value, the greatest value that fits, and values that arithmetic on `Float64` gives, with a `/` in it.

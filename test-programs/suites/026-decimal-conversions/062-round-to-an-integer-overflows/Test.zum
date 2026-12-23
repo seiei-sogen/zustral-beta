@@ -1,0 +1,10 @@
+import Zustral.Decimal (NearestEven, round);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[5, 2] := 255.50;
+        let count: Nat8 := round(price, NearestEven());
+        printLn(count);
+        return ExitSuccess();
+    end;
+end module body.

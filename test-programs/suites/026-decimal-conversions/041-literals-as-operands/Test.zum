@@ -1,0 +1,31 @@
+import Zustral.Decimal (TowardZero, checkedExact, checkedRound, exact, round, widen);
+
+module body Test is
+    function show(result: Option[Decimal[3, 1]]): Unit is
+        case result of
+            when Some(value as amount: Decimal[3, 1]) do
+                printLn(amount);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let widened: Decimal[7, 2] := widen(100);
+        printLn(widened);
+        let negative: Decimal[7, 2] := widen(-5);
+        printLn(negative);
+        let few: Bool := true;
+        let branch: Decimal[3, 1] := exact(if few then 10 else 20);
+        printLn(branch);
+        let count: Int8 := exact(-128);
+        printLn(count);
+        let rounded: Nat16 := round(1'000, TowardZero());
+        printLn(rounded);
+        show(checkedExact(99));
+        show(checkedExact(100));
+        show(checkedRound(-(if few then 100 else 200), TowardZero()));
+        return ExitSuccess();
+    end;
+end module body.

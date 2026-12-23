@@ -1,0 +1,1 @@
+Test that `approximate` gives the nearest `Float64`, the even one of two that are equally near, and a positive zero. It decides its type itself: it is the argument of `printLn`, an operand of `*` and of a comparison, and the operand of a `round`.

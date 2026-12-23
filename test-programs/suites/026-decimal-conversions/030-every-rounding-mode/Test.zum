@@ -1,0 +1,33 @@
+import Zustral.Decimal (RoundingMode, NearestEven, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardZero, TowardGreater, TowardLesser, round);
+
+module body Test is
+    function printRounded(mode: RoundingMode): Unit is
+        let below_half: Decimal[4, 3] := 2.345;
+        let above_half: Decimal[4, 3] := 2.355;
+        let negative: Decimal[4, 3] := -2.345;
+        let small: Decimal[4, 3] := 2.344;
+        printLn((round(below_half, mode) : Decimal[3, 2]));
+        printLn((round(above_half, mode) : Decimal[3, 2]));
+        printLn((round(negative, mode) : Decimal[3, 2]));
+        printLn((round(small, mode) : Decimal[3, 2]));
+        let two: Decimal[2, 1] := 2.5;
+        let three: Decimal[2, 1] := 3.5;
+        let tenth: Decimal[2, 1] := 0.1;
+        printLn((round(two, mode) : Int32));
+        printLn((round(three, mode) : Nat8));
+        printLn((round(-two, mode) : Int8));
+        printLn((round(tenth, mode) : Index));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        printRounded(NearestEven());
+        printRounded(NearestAwayFromZero());
+        printRounded(NearestTowardZero());
+        printRounded(AwayFromZero());
+        printRounded(TowardZero());
+        printRounded(TowardGreater());
+        printRounded(TowardLesser());
+        return ExitSuccess();
+    end;
+end module body.

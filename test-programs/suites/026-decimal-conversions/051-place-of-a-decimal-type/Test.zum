@@ -1,0 +1,41 @@
+import Zustral.Decimal (TowardZero, checkedRound, exact, round, widen);
+
+module body Test is
+    record Line: Free is
+        amount: Decimal[9, 2];
+    end;
+
+    function printAmount(amount: Decimal[9, 2]): Unit is
+        printLn(amount);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let price: Decimal[4, 2] := 12.34;
+        let count: Int32 := 5;
+        let tax: Decimal[9, 2] := 0.10;
+        printLn(widen(price) + tax);
+        printLn(tax - exact(count));
+        printLn(tax < widen(price));
+        printLn(round(price, TowardZero()) = tax);
+        let sum: Decimal[38, 4] := (widen(price) + widen(count)) + widen(tax);
+        printLn(sum);
+        let negated: Decimal[9, 2] := -widen(price);
+        printLn(negated);
+        let few: Bool := false;
+        let branch: Decimal[9, 2] := if few then 1.5 else widen(count);
+        printLn(branch);
+        printAmount(widen(price));
+        let line: Line := Line(amount => widen(price));
+        printLn(line.amount);
+        let wrapped: Option[Decimal[9, 2]] := Some(value => widen(price));
+        case wrapped of
+            when Some(value as inner: Decimal[9, 2]) do
+                printLn(inner);
+            when None do
+                printLn("none");
+        end case;
+        printLn((round((widen(price) : Decimal[9, 4]), TowardZero()) : Decimal[3, 1]));
+        return ExitSuccess();
+    end;
+end module body.

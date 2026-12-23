@@ -1,0 +1,36 @@
+import Zustral.Decimal (RoundingMode, TowardZero, approximate, checkedExact, checkedRound, exact, round, widen);
+
+module body Test is
+    function amount(text: Span[Nat8, Static]): Decimal[7, 2] is
+        printLn(text);
+        return 12345.00;
+    end;
+
+    function mode(): RoundingMode is
+        printLn("mode");
+        return TowardZero();
+    end;
+
+    function printIsNone(result: Option[Nat8]): Unit is
+        case result of
+            when Some(value as converted: Nat8) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let widened: Decimal[38, 2] := widen(amount("widen"));
+        let moved: Int32 := exact(amount("exact"));
+        let rounded: Decimal[5, 0] := round(amount("round"), mode());
+        let nearest: Float64 := approximate(amount("approximate"));
+        printIsNone(checkedExact(amount("checkedExact")));
+        printIsNone(checkedRound(amount("checkedRound"), mode()));
+        printLn((widened - widened) + widen(rounded));
+        printLn(moved);
+        printLn(nearest);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,12 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[7, 3] := 1.500;
+        let dropped: Decimal[7, 2] := exact(price);
+        printLn(dropped);
+        let needs_rounding: Decimal[7, 2] := exact(price + 0.001);
+        printLn(needs_rounding);
+        return ExitSuccess();
+    end;
+end module body.
