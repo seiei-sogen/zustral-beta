@@ -134,15 +134,8 @@ let rec replace_tyvars_stmt (bindings: type_bindings) (stmt: tstmt): tstmt =
   match stmt with
   | TSkip span ->
      TSkip span
-  | TLet (span, mut, name, ty, body) ->
-     let ty = replace_variables bindings ty
-     and body = replace_tyvars_stmt bindings body in
-     TLet (span, mut, name, ty, body)
-  | TDestructure (span, mut, bs, value, body) ->
-     let bs = List.map (fun (TypedBinding { name; ty; rename; }) -> TypedBinding { name; ty = replace_variables bindings ty; rename = rename; }) bs
-     and value = replace_tyvars_expr bindings value
-     and body = replace_tyvars_stmt bindings body in
-     TDestructure (span, mut, bs, value, body)
+  | TLet _ | TDestructure _ | TBlock _ ->
+     replace_tyvars_rest_of_block bindings stmt Fun.id
   | TAssign (span, lvalue, value) ->
      let lvalue = replace_tyvars_expr bindings lvalue
      and value = replace_tyvars_expr bindings value in
@@ -187,10 +180,6 @@ let rec replace_tyvars_stmt (bindings: type_bindings) (stmt: tstmt): tstmt =
          mode = mode;
          origin = origin
        }
-  | TBlock (span, a, b) ->
-     let a = replace_tyvars_stmt bindings a
-     and b = replace_tyvars_stmt bindings b in
-     TBlock (span, a, b)
   | TDiscarding (span, expr) ->
      let expr = replace_tyvars_expr bindings expr in
      TDiscarding (span, expr)
@@ -204,6 +193,24 @@ let rec replace_tyvars_stmt (bindings: type_bindings) (stmt: tstmt): tstmt =
    | TAssignTmp (name, value) ->
      let value = replace_tyvars_expr bindings value in
      TAssignTmp (name, value)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and replace_tyvars_rest_of_block (bindings: type_bindings) (stmt: tstmt) (finish: tstmt -> tstmt): tstmt =
+  match stmt with
+  | TLet (span, mut, name, ty, body) ->
+     let ty = replace_variables bindings ty in
+     replace_tyvars_rest_of_block bindings body (fun body -> finish (TLet (span, mut, name, ty, body)))
+  | TDestructure (span, mut, bs, value, body) ->
+     let bs = List.map (fun (TypedBinding { name; ty; rename; }) -> TypedBinding { name; ty = replace_variables bindings ty; rename = rename; }) bs
+     and value = replace_tyvars_expr bindings value in
+     replace_tyvars_rest_of_block bindings body (fun body -> finish (TDestructure (span, mut, bs, value, body)))
+  | TBlock (span, a, b) ->
+     let a = replace_tyvars_stmt bindings a in
+     replace_tyvars_rest_of_block bindings b (fun b -> finish (TBlock (span, a, b)))
+  | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+  | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+     finish (replace_tyvars_stmt bindings stmt)
 
 and replace_tyvars_when (bindings: type_bindings) (twhen: typed_when): typed_when =
   let (TypedWhen (name, bs, body)) = twhen in

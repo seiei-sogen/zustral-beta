@@ -109,7 +109,7 @@ lib/TypeMatch.ml	403	5	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0
 lib/TypeParameters.ml	61	2	0	0	0	0	0	0	0	0	0
 lib/TypeParser.ml	341	11	0	0	0	2	0	0	0	0	0
-lib/TypeReplace.ml	212	0	0	0	0	0	0	0	0	0	0
+lib/TypeReplace.ml	219	0	0	0	0	0	0	0	0	0	0
 lib/TypeSignature.ml	23	0	0	0	0	0	0	0	0	0	0
 lib/TypeStripping.ml	85	1	0	0	0	0	0	1	0	0	0
 lib/TypeSystem.ml	109	0	0	0	0	0	0	0	0	0	0
