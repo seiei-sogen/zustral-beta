@@ -6,6 +6,7 @@ Tests of the places where a number literal is a Decimal (issue #75,
 - 016 to 021: a value that the type of the place cannot hold.
 - 022 to 029: a form that cannot be a Decimal, each in another place.
 - 030 to 033: what is not a literal, and a place that no type reaches.
+- 034: a constant, a function and constructors of another module.
 
 The suite `021-decimal-type` has the same errors in a `let` (040 to 051).
 

@@ -1,0 +1,26 @@
+import Prices (BASE_FEE, Price, Discount, NoDiscount, Rate, amountWithFee);
+
+module body Test is
+    constant FEE: Decimal[9, 2] := BASE_FEE;
+    constant FREE_PRICE: Price := Price(amount => 0, rate => 0.05);
+    constant PRICE_WITH_FEE: Price := Price(amount => BASE_FEE, rate => 1);
+
+    function main(): ExitCode is
+        printLn(FEE);
+        let free: Price := FREE_PRICE;
+        printLn(free.amount);
+        printLn(free.rate);
+        let with_fee: Price := PRICE_WITH_FEE;
+        printLn(with_fee.amount);
+        printLn(with_fee.rate);
+        printLn(amountWithFee(1980, BASE_FEE));
+        printLn(amountWithFee(fee => 0.25, amount => if true then 2.75 else BASE_FEE));
+        case Rate(rate => 0.0825) : Discount of
+            when NoDiscount do
+                printLn("no discount");
+            when Rate(rate: Decimal[5, 4]) do
+                printLn(rate);
+        end case;
+        return ExitSuccess();
+    end;
+end module body.
