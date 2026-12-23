@@ -28,6 +28,7 @@ open LexEnv
 open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
+open SignatureOfCallable
 open DefinitionOfTypeIsVisibleInModule
 open Error
 open Util
@@ -223,6 +224,21 @@ let expected_type (ctx: expr_ctx) (expected: ty) (_: identifier) (generic_ty: ty
 
 (* Type Checking: Function Calls *)
 
+(* The callable that the environment has under the name. It is an error to name
+   the constructor of a record whose slots the module cannot see. This is before
+   the checks of the arguments, whose errors tell what the slots are. *)
+let callable_that_module_can_use (ctx: expr_ctx) (name: qident): callable option =
+  let place: place = ctx_place ctx and env: env = ctx_env ctx in
+  let callable: callable option = get_callable place env (qident_to_sident name) in
+  (match callable with
+   | Some (RecordConstructor (id, _, _, _)) ->
+      let { mod_id; vis; _ }: record_decl = get_record env id in
+      if not (definition_of_type_is_visible_in_module vis (module_name_from_id place env mod_id) (ctx_module_name ctx)) then
+        type_error place (ConstructorNotPublic (original_name name))
+   | Some (UnionConstructor _ | FunctionCallable _ | MethodCallable _) | None ->
+      ());
+  callable
+
 let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
   match get_var (ctx_lexenv ctx) (local_name name) with
@@ -234,7 +250,7 @@ let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typ
 (* A call of the callable that the environment has under the name, whatever
    variable has that name. *)
 and augment_call_of_declaration (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
-  match get_callable (ctx_place ctx) (ctx_env ctx) (qident_to_sident name) with
+  match callable_that_module_can_use ctx name with
   | Some callable ->
      augment_callable ctx span name callable from_context args
   | None ->
@@ -275,25 +291,18 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
 and augment_callable (ctx: expr_ctx) (span: Span.span) (name: qident) (callable: callable) (from_context: context_bindings) (args: typed_arglist) =
   (* The call uses the signature of the callable: the arguments and the place
      of the call bind its type parameters. *)
-  let params_at_use: value_parameter list -> value_parameter list =
-    List.map (fun (ValueParameter (n, ty)) -> ValueParameter (n, signature_type_at_use ty))
-  and slots_at_use: typed_slot list -> typed_slot list =
-    List.map (fun (TypedSlot (n, ty)) -> TypedSlot (n, signature_type_at_use ty))
-  in
+  let (params, rt) = signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name callable in
   match callable with
-  | FunctionCallable (id, typarams, params, rt) ->
-     augment_function_call ctx id name typarams (params_at_use params) (signature_type_at_use rt) from_context args
-  | RecordConstructor (id, typarams, universe, slots) ->
-     augment_record_constructor ctx id name typarams universe (slots_at_use slots) from_context args
-  | UnionConstructor { union_id; type_params; universe; case = TypedCase (case_name, slots) } ->
-     let type_name: qident = (let { name; mod_id; _ }: union_decl = get_union (ctx_place ctx) (ctx_env ctx) union_id in
-                                 (* TODO: constructing a fake qident *)
-                                 make_qident (module_name_from_id (ctx_place ctx) (ctx_env ctx) mod_id, name, name))
-     in
-     augment_union_constructor ctx union_id type_name type_params universe (TypedCase (case_name, slots_at_use slots)) from_context args
-  | MethodCallable { typeclass_id; value_parameters; return_type; _ } ->
+  | FunctionCallable (id, typarams, _, _) ->
+     augment_function_call ctx id name typarams params rt from_context args
+  | RecordConstructor (_, typarams, _, _) ->
+     augment_record_constructor ctx name typarams params rt from_context args
+  | UnionConstructor { union_id; type_params; case = TypedCase (case_name, _); _ } ->
+     let type_name: qident = name_of_union (ctx_place ctx) (ctx_env ctx) union_id in
+     augment_union_constructor ctx union_id type_name case_name type_params params rt from_context args
+  | MethodCallable { typeclass_id; _ } ->
      let { param; _ }: typeclass_decl = get_typeclass (ctx_place ctx) (ctx_env ctx) typeclass_id in
-     augment_method_call ctx span typeclass_id param name (params_at_use value_parameters) (signature_type_at_use return_type) from_context args
+     augment_method_call ctx span typeclass_id param name params rt from_context args
 
 and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params rt (from_context: context_bindings) args =
   (* For simplicity, and to reduce duplication of code, we convert the argument
@@ -311,12 +320,7 @@ and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params
   let substs = make_substs (ctx_place ctx) bindings'' typarams in
   TFuncall (id, name, arguments', rt'', substs, written_order_of_arguments (args, param_names))
 
-and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (typarams: typarams) (universe: universe) (slots: typed_slot list) (from_context: context_bindings) (args: typed_arglist) =
-  (* Check: the module can see the slots of the record. This is before the
-     checks of the arguments, whose errors tell what the slots are. *)
-  let { mod_id; vis; _ }: record_decl = get_record (ctx_env ctx) id in
-  if not (definition_of_type_is_visible_in_module vis (module_name_from_id (ctx_place ctx) (ctx_env ctx) mod_id) (ctx_module_name ctx)) then
-    type_error (ctx_place ctx) (ConstructorNotPublic (original_name name));
+and augment_record_constructor (ctx: expr_ctx) (name: qident) (typarams: typarams) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist) =
   (* Check: the argument list must be named *)
   let args' = (match args with
                | TPositionalArglist l ->
@@ -327,7 +331,7 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
                | TNamedArglist a ->
                   a) in
   (* Check: the set of slots matches the set of param names *)
-  let slot_names: identifier list = List.map (fun (TypedSlot (name, _)) -> name) slots in
+  let slot_names: identifier list = List.map (fun (ValueParameter (name, _)) -> name) params in
   let argument_names: identifier list = List.map (fun (n, _) -> n) args' in
   if not (ident_set_eq slot_names argument_names) then
     type_error (ctx_place ctx) (ConstructorWrongArgs RecordAggregate)
@@ -335,14 +339,8 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
     (* Convert args to positional *)
     let arguments = arglist_to_positional (ctx_place ctx) (args, slot_names) in
     (* Check the list of params against the list of arguments *)
-    let params = List.map (fun (TypedSlot (n, t)) -> ValueParameter (n, t)) slots in
     let bindings = check_argument_list ctx (original_name name) params arguments in
     (* Use the bindings to get the effective return type *)
-    let rt = signature_type_at_use (NamedType (name,
-                                               RecordTypeId id,
-                                               List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams),
-                                               universe))
-    in
     let (bindings', rt'') = handle_return_type_polymorphism (ctx_place ctx) (local_name name) params rt from_context bindings in
     (* Check: the set of bindings equals the set of type parameters *)
     check_bindings (ctx_place ctx) typarams (merge_bindings (ctx_place ctx) bindings bindings');
@@ -352,7 +350,7 @@ and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (t
        wrote them, which is the order they are evaluated in (#53). *)
     TRecordConstructor (rt'', args')
 
-and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: qident) (typarams: typarams) (universe: universe) (case: typed_case) (from_context: context_bindings) (args: typed_arglist) =
+and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: qident) (case_name: identifier) (typarams: typarams) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist) =
   let args' = (match args with
                | TPositionalArglist l ->
                   if l = [] then
@@ -362,8 +360,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
                | TNamedArglist a ->
                   a) in
   (* Check: the set of slots matches the set of param names *)
-  let (TypedCase (case_name, slots)) = case in
-  let slot_names: identifier list = List.map (fun (TypedSlot (name, _)) -> name) slots in
+  let slot_names: identifier list = List.map (fun (ValueParameter (name, _)) -> name) params in
   let argument_names: identifier list = List.map (fun (n, _) -> n) args' in
   if not (ident_set_eq slot_names argument_names) then
     type_error (ctx_place ctx) (ConstructorWrongArgs UnionAggregate)
@@ -371,11 +368,8 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
     (* Convert args to positional *)
     let arguments = arglist_to_positional (ctx_place ctx) (args, slot_names) in
     (* Check the list of params against the list of arguments *)
-    let params = List.map (fun (TypedSlot (n, t)) -> ValueParameter (n, t)) slots in
     let bindings = check_argument_list ctx case_name params arguments in
     (* Use the bindings to get the effective return type *)
-    let tyargs = List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams) in
-    let rt = signature_type_at_use (NamedType (type_name, UnionTypeId union_id, tyargs, universe)) in
     let (bindings', rt'') = handle_return_type_polymorphism (ctx_place ctx) case_name params rt from_context bindings in
     (* Check: the set of bindings equals the set of type parameters *)
     let bindings'' = merge_bindings (ctx_place ctx) bindings bindings' in
@@ -384,7 +378,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
        bindings in their place. The universe of rt'' is not the declared one
        when that is `Type`: the replacement computed it again from the
        arguments. *)
-    let tyargs = List.map (replace_variables bindings'') tyargs in
+    let tyargs = List.map (bound_type (ctx_place ctx) bindings'') (typarams_as_list typarams) in
     (* As for a record, this universe is compatible with the declared one, and
        the values are in the order the constructor wrote them. *)
     TUnionConstructor {
