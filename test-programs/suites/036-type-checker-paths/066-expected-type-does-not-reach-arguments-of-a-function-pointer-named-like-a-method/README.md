@@ -1,0 +1,1 @@
+Test that a call of a function pointer whose variable has the name of a method keeps the parameter types of the pointer: the variable hides the method, so the type expected of the call does not reach the arguments through the signature of the method. The literal 300 fits the parameter and not the expected type (issue #55).

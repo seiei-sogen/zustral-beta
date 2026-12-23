@@ -1,0 +1,11 @@
+module body Test is
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    function main(): ExitCode is
+        let x: Int64 := same(1, 2);
+        return ExitSuccess();
+    end;
+end module body.
