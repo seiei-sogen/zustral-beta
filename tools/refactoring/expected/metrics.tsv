@@ -25,7 +25,7 @@ lib/CRenderer.ml	280	0	0	0	0	1	1	0	0	0	0
 lib/CRepr.ml	111	0	0	0	0	0	5	0	0	0	0
 lib/CliErrors.ml	150	0	1	0	0	0	13	0	0	0	0
 lib/CodeGen.ml	717	0	0	0	0	0	0	0	0	0	0
-lib/CombiningPass.ml	398	15	0	0	0	0	0	0	0	0	0
+lib/CombiningPass.ml	400	15	0	0	0	0	0	0	0	0	0
 lib/Common.ml	71	0	0	0	0	0	3	0	0	0	0
 lib/Compiler.ml	147	0	0	0	0	0	0	0	0	0	0
 lib/Cst.ml	189	0	0	0	0	0	2	0	0	0	0

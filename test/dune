@@ -12,6 +12,7 @@
   OutcomeTest
   PrecisionAndScaleOfDecimalTest
   BuiltInNamesTest
+  BuiltInMethodThatStopsProgramTest
   CompilerTest
   TypeCheckExprTest
   TypeMatchTest

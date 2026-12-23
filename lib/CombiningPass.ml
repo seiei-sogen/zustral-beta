@@ -355,11 +355,13 @@ and parse_def (module_name: module_name) (interface: interface_by_name) (body: b
         the instance in the body, so a later one is rejected here: no later
         stage sees it. *)
      if interface_declares_instance interface name typarams argument then
-       match first_definition_of_instance body name typarams argument with
-       | Some first_definition when first_definition != instance ->
-          generic_error (AtSpan span) OverlappingInstances
-       | Some _ | None ->
-          None
+       let is_a_later_definition: bool =
+         Option.fold ~none:false ~some:(fun first_definition -> first_definition != instance) (first_definition_of_instance body name typarams argument)
+       in
+       if is_a_later_definition then
+         generic_error (AtSpan span) OverlappingInstances
+       else
+         None
      else
        Some (private_def module_name im def)
 
