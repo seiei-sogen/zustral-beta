@@ -26,6 +26,7 @@ changes = [
     ("a new line with another bullet", spec, line, line + "* 新しい。\n"),
     ("a new line with a number", spec, line, line + "1. 新しい。\n"),
     ("a new line after a tab", spec, line, line + "\t- 新しい。\n"),
+    ("a new line above the first group", spec, "**型**\n", "- 新しい。\n\n**型**\n"),
     ("a line that goes on below", spec, line, line + "  新しい。\n"),
     ("a new paragraph", spec, line, line + "\n新しい。\n"),
     ("a line that is there twice", spec, line, line * 2),

@@ -6,6 +6,7 @@
 docs/compile-errors-of-decimal-and-the-tests-of-each.txt has the lines of section 14, word for
 word, and under each the directories of its tests. Reports
   - a line of section 14 that the file does not have, or has without a test,
+  - a line of section 14 that is there twice, or that is neither a group nor starts with "- ",
   - a line of the file that section 14 does not have,
   - a test that does not exist, or that does not expect a compile error (zustral-stderr.txt).
 Exits 1 on any finding. Whether a test shows the error of its line is for a person to read.
@@ -20,11 +21,16 @@ tests_file = "compile-errors-of-decimal-and-the-tests-of-each.txt"
 
 spec = (docs / "decimal.md").read_text(encoding="utf-8")
 section = spec[spec.index("\n## 14. ") : spec.index("\n## 15. ")]
-errors = re.findall(r"^ *- (.*)$", section, re.M)
-
+errors: list[str] = []
 findings = []
-if not errors:
-    findings.append("section 14 has no lines")
+# The section starts with an introduction. From the first group or error on, every line is one of the two.
+for line in section[re.search(r"^(\*\*|- )", section, re.M).start() :].splitlines():
+    if line.startswith("- "):
+        if line[2:] in errors:
+            findings.append(f"this line of section 14 is there twice: {line[2:]}")
+        errors.append(line[2:])
+    elif line and not re.fullmatch(r"\*\*.*\*\*", line):
+        findings.append(f'section 14 has a line that is neither a group nor starts with "- ": {line}')
 
 tests_of: dict[str, list[str]] = {}
 current = None

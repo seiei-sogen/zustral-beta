@@ -122,6 +122,9 @@ jobs:
       - name: every compile error of the Decimal specification has a test
         run: nix-shell --command 'python docs/check-that-every-compile-error-of-decimal-has-a-test.py'
 
+      - name: the check of those tests reports every gap
+        run: nix-shell --command 'python docs/test-that-the-check-of-the-compile-errors-of-decimal-reports-every-gap.py'
+
       # The open issues change without a commit, so a difference is reported and does not fail the job.
       - name: the plan agrees with the open issues
         env:

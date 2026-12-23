@@ -57,5 +57,6 @@ run_one_check decimal-with-clang         in_shell_with_clang "CC=clang $COMPARE_
 # docs/decimal.md, compared with what can be computed and with the end-to-end tests.
 run_one_check decimal-tables-are-right   python3 docs/check-decimal-tables.py
 run_one_check decimal-errors-have-tests  python3 docs/check-that-every-compile-error-of-decimal-has-a-test.py
+run_one_check decimal-gaps-are-reported  python3 docs/test-that-the-check-of-the-compile-errors-of-decimal-reports-every-gap.py
 
 exit "$failed"
