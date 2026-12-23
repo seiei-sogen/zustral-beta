@@ -1,0 +1,15 @@
+import Zustral.Decimal (TowardZero, divide as quotient);
+
+module body Test is
+    function main(): ExitCode is
+        let none: Int32 := 0;
+        let rate: Decimal[9, 4] :=
+            quotient(
+                1,
+                none,
+                TowardZero()
+            );
+        printLn(rate);
+        return ExitSuccess();
+    end;
+end module body.

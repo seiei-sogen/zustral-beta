@@ -1,0 +1,1 @@
+Test that `checkedDivide` gives `Some` of the value that `divide` gives, and `None` for a division by zero, for an overflow after rounding, and for a quotient that 128 bits do not hold, in the places that expect an `Option`.

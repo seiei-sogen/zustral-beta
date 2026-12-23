@@ -102,7 +102,7 @@ jobs:
         run: nix-shell --command './standard/test_bin'
 
       # The Decimal runtime (lib/decimal-runtime/, issue #73). Of its files, the generated C holds
-      # only those that print, add, subtract and multiply Decimals, so the end-to-end tests do not run the others.
+      # only those that print, add, subtract, multiply and divide Decimals, so the end-to-end tests do not run the others.
       - name: unsupported C compilers and targets are rejected
         run: nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-decimal-runtime/check-that-unsupported-c-compilers-and-targets-are-rejected.sh'
 

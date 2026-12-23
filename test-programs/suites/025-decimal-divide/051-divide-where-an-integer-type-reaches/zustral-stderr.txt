@@ -1,0 +1,34 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has the Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "this place expects the type " },
+    { "type": "type", "content": "Int32" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    { "type": "code", "content": "(divide(a, b, mode) : Decimal[9, 2])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/051-divide-where-an-integer-type-reaches/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 62 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [ 5, "        let quotient: Int32 := divide(total, 3, TowardZero());" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

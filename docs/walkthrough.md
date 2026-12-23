@@ -22,7 +22,7 @@ type check = module_source list -> unit Outcome.t
 - `module_source` は、1つのモジュールのソースである。インターフェースと本体の2つか、本体だけである。それぞれ、ソースの文字列とファイル名を持つ。ファイルを読むのは、呼ぶ側（`cli/CliEngine.ml`）である。呼ぶ側は、UTF-8 でないファイルを、Parse Error で断る（#227）。
 - `entrypoint` は、モジュールの名前と、その中の関数の名前の組である。
 - `Outcome.t` は、`('a, Outcome.errors) result` である。失敗は値で返る。`Outcome.errors` は、1 個以上のエラーの並び（`zustral_error * zustral_error list`）である。失敗したのにエラーがない、という値は作れない。
-- `compile` は、組み込みモジュール（`Zustral.Pervasive`、`Zustral.Memory` の順）をコンパイルし、渡されたモジュールを順にコンパイルし、最後に1回だけ仕上げ（`finish`）を行う。
+- `compile` は、組み込みモジュール（`Zustral.Pervasive`、`Zustral.Memory`、`Zustral.Decimal` の順）をコンパイルし、渡されたモジュールを順にコンパイルし、最後に1回だけ仕上げ（`finish`）を行う。
 - `check` は、コマンドラインの型検査だけのモードが使う。仕上げを行わない。
 
 1つのモジュールは、`compile_mod` が段を順につなぐ。つなぎ方は `Outcome.Syntax` の `let*` である。最初の失敗で止まる。モジュールの名前が分かった後の段が返したエラーには、`lib/Compiler.ml` がその名前を付ける（`in_module`）。
@@ -133,6 +133,8 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
   片方の辺が Decimal で、もう片方が自分で型の決まらない式なら、比較と `+` と `-` では、Decimal の型がその式の中へ届く（`infer_operands`、issue #76）。自分で型の決まらない式は、`lib/ExpressionWhoseTypeThePlaceDecides.ml` が答える。規則は `docs/decimal.md` の4.3節にある。`amount + (if premium then 0.05 else 0)` の枝は、`amount` の型になる。整数型と浮動小数点数型は、式の中へは届かない。Decimal どうしの `+` と `-` は、型クラスのメソッドではなく、`TDecimalAdditive` の節になる（`lib/ArithmeticOnDecimals.ml`）。
 
   `*` では、相手の Decimal の型は届かない。自分で型の決まらない式は、Decimal の隣では、型が届かない位置にある（`docs/decimal.md` の3.2節、issue #77）。その中のリテラルは、`infer_argument_without_type_of_place` が、括弧、単項のマイナス、`if` 式の枝を通して型を付ける。整数のリテラルは `Decimal[値の桁数, 0]` になり、ほかの形のリテラルはエラーになる（`lib/DecimalConstantWhereNoTypeReaches.ml`）。Decimal どうしの `*` は、`TDecimalProduct` の節になる（`lib/ProductOfDecimals.ml`）。
+
+  `Zustral.Decimal` の `divide` と `checkedDivide` は、普通の呼び出しの規則を通らない（`augment_division`、issue #78）。結果の型は、位置に届いた型から決まる。2つの被演算子には、位置の型が届かない。型の付いた呼び出しは、このモジュールの本体にある `divideOrStop` か `divideOrNone` の呼び出しになる（`lib/DivisionOfDecimals.ml`）。元の宣言の本体は、実行されない。被演算子の中の整数の `/` は、`lib/IntegerDivisionInOperand.ml` が探す。
 
 呼び出しの型は、宣言された戻り値の型に、束縛を当てはめたものである（`handle_return_type_polymorphism`）。戻り値の型に、どの引数の型にも出ない型引数があるときは、呼び出しの位置が、その型引数を決める。位置の求める型を、宣言された戻り値の型の全体と照らすので、位置は、引数が束縛した型引数にも型を与える。その型が、引数の与えた型と違えば、型が合わないというエラーである。束縛は、宣言された戻り値の型に、1回だけ当てはめる。当てはめて入ってきた型の中の型引数は、囲んでいる宣言のもので、置き換えない。自分を呼ぶ呼び出しでは、その型引数が、束縛を持つ型引数と同じ名前を持つ。
 

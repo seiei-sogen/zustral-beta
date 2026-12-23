@@ -174,6 +174,7 @@ let test_numeric_literal _ =
    answer only through the type that reaches the expression. *)
 let test_expression_whose_type_the_place_decides _ =
   let open ExpressionWhoseTypeThePlaceDecides in
+  let place_decides_type = place_decides_type (equal_qident (q "divide")) in
   let literal = A.IntConstant one and x = A.Variable (q "x") in
   let negation e = A.ArithmeticNegation (Span.empty_span, e)
   and arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
@@ -190,6 +191,7 @@ let test_expression_whose_type_the_place_decides _ =
      (true, true, arithmetic Multiply literal literal);
      (false, true, arithmetic Subtract literal (branches literal x));
      (false, true, negation (branches x literal));
+     (false, true, A.FunctionCall (Span.empty_span, q "divide", A.Positional []));
      (false, false, arithmetic Add literal x);
      (false, false, arithmetic Multiply literal (branches literal literal));
      (false, false, branches x x)]
@@ -605,10 +607,47 @@ let test_constant_expression_of_every_expression _ =
   assert_equal true (TastUtil.is_constant_expression (TImplicitCast (TNilConstant, int32)));
   assert_equal true (TastUtil.is_constant_expression (TCast (TNilConstant, int32)))
 
+(* The rules of docs/decimal.md, sections 4.3 and 5.3, for every type and every
+   expression that is not the one they look for. *)
+let test_division_of_decimals _ =
+  let open DivisionOfDecimals in
+  let divide = i "divide" in
+  List.iter (fun ty ->
+      assert_equal (match ty with Decimal d -> Some d | _ -> None) (quotient_of_division DivideOrStop ty);
+      assert_equal None (quotient_of_division DivideOrNone ty);
+      let scale () = scale_of_operand NoSpan divide (TLocalVar (i "x", ty)) in
+      match ty with
+      | Decimal { scale = s; _ } -> assert_equal s (scale ())
+      | Integer _ -> assert_equal 0 (scale ())
+      | _ -> assert_equal (Type (OperandNotDecimalOrInteger { operation = divide; ty })) (raised scale))
+    (WriteRef (int32, static) :: all_types ());
+  List.iter (fun e -> assert_equal false (is_literal_zero e)) every_aexpr;
+  assert_equal true (is_literal_zero (A.IntConstant (NumberLiteral.of_decimal "0")))
+
+let test_integer_division_in_operand _ =
+  let open IntegerDivisionInOperand in
+  let x = A.Variable (q "x") in
+  let arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
+  let quotient = arithmetic Divide x x and literal n = A.IntConstant n in
+  List.iter (fun e -> assert_equal NoDivision (integer_division_in_operand e))
+    (List.map literal
+       NumberLiteral.[of_decimal "1"; of_hexadecimal "#x1"; of_binary "#b1"; of_octal "#o1"; of_character "'a'" 97]
+     @ every_aexpr);
+  List.iter (fun (found, e) -> assert_equal found (integer_division_in_operand e))
+    [(Division, quotient);
+     (Division, A.ArithmeticNegation (Span.empty_span, quotient));
+     (Division, arithmetic Add x quotient);
+     (Division, arithmetic Subtract quotient x);
+     (Division, arithmetic Multiply x (A.IfExpression (x, x, quotient)));
+     (NoDivision, A.IfExpression (quotient, x, x));
+     (ComputedFromLiterals, arithmetic Multiply x (literal (NumberLiteral.of_value (Z.of_int 3))))]
+
 let suite =
   "Unexecuted checker lines" >::: [
       "is_numeric_literal of every expression" >:: test_numeric_literal;
       "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
+      "the division of Decimals, with every type and every expression" >:: test_division_of_decimals;
+      "the integer division in every operand" >:: test_integer_division_in_operand;
       "the arithmetic methods do not take a Decimal" >:: test_decimal_is_not_numeric;
       "literal_matches of every expression" >:: test_literal_matches;
       "annotation_types_literal of every expression" >:: test_annotation_types_literal;

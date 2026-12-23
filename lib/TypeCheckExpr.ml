@@ -35,6 +35,8 @@ open DefinitionOfTypeIsVisibleInModule
 open ExpressionWhoseTypeThePlaceDecides
 open ArithmeticOnDecimals
 open DecimalConstantWhereNoTypeReaches
+open DivisionOfDecimals
+open IntegerDivisionInOperand
 open Error
 open Util
 
@@ -255,6 +257,16 @@ let signature_of_called (ctx: expr_ctx) (name: qident): (value_parameter list * 
      None
   | None ->
      Option.map (signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name) (callable_that_module_can_use ctx name)
+
+(* The division of Zustral.Decimal that a call of the name does. A variable
+   hides it, as it hides a function. *)
+let division_called (ctx: expr_ctx) (name: qident): decimal_division option =
+  match get_var (ctx_lexenv ctx) (local_name name) with
+  | Some _ -> None
+  | None -> division_named name
+
+let place_decides_type (ctx: expr_ctx) (expr: aexpr): bool =
+  ExpressionWhoseTypeThePlaceDecides.place_decides_type (fun name -> Option.is_some (division_called ctx name)) expr
 
 let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
@@ -571,8 +583,12 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
   | Temporary name ->
      augment_temporary ctx name
   | FunctionCall (span, name, args) ->
-     let arglist: typed_arglist = augment_arglist ctx name args in
-     augment_call ctx span name arglist (no_expected_type (ctx_place ctx))
+     (match division_called ctx name with
+      | Some division ->
+         augment_division ctx span name division args None
+      | None ->
+         let arglist: typed_arglist = augment_arglist ctx name args in
+         augment_call ctx span name arglist (no_expected_type (ctx_place ctx)))
   | ArithmeticExpression (span, op, lhs, rhs) ->
      augment_arithmetic ctx span op lhs rhs (infer_operands_of_arithmetic ctx op lhs rhs) (no_expected_type (ctx_place ctx))
   | ArithmeticNegation (span, operand) ->
@@ -627,11 +643,15 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   | Variable name ->
      augment_variable ctx name (expected_type ctx expected)
   | FunctionCall (span, name, args) ->
-     let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
-     augment_call ctx span name arglist (expected_type ctx expected)
+     (match division_called ctx name with
+      | Some division ->
+         augment_division ctx span name division args (Some expected)
+      | None ->
+         let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
+         augment_call ctx span name arglist (expected_type ctx expected))
   | ArithmeticExpression (span, op, lhs, rhs) ->
      let operands: texpr * texpr =
-       if Option.is_some (precision_and_scale_of_type expected) && place_decides_type expr && not (is_made_of_literals expr) then
+       if Option.is_some (precision_and_scale_of_type expected) && place_decides_type ctx expr && not (is_made_of_literals expr) then
          let lhs' = infer_with_expected ctx lhs expected in
          (lhs', infer_with_expected ctx rhs expected)
        else
@@ -713,12 +733,12 @@ and infer_operands (ctx: expr_ctx) (infer_next_to_decimal: aexpr -> ty -> texpr)
     else
       infer_operand ctx operand other
   in
-  if place_decides_type lhs && not (place_decides_type rhs) then
+  if place_decides_type ctx lhs && not (place_decides_type ctx rhs) then
     let rhs' = infer_operand ctx rhs lhs in
     (infer_next_to lhs rhs rhs', rhs')
   else
     let lhs' = infer_operand ctx lhs rhs in
-    if place_decides_type rhs && not (place_decides_type lhs) then
+    if place_decides_type ctx rhs && not (place_decides_type ctx lhs) then
       (lhs', infer_next_to rhs lhs lhs')
     else
       (lhs', infer_operand ctx rhs lhs)
@@ -747,6 +767,8 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
     | None -> get_decl_by_name (ctx_place ctx) env (qident_to_sident name)
   in
   match declaration with
+  | Some (Function _) when Option.is_some (division_named name) ->
+     type_error (ctx_place ctx) (DecimalOperationAsValue (original_name name))
   | Some (Function { id; typarams; value_params; rt; _ }) ->
      let arg_tys: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) value_params in
      let fn_ty: ty = FnPtr (arg_tys, rt) in
@@ -1118,6 +1140,44 @@ and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract
   match typed_by_place with
   | Some arglist -> arglist
   | None -> augment_arglist ctx name args
+
+(* A call of an operation that divides Decimals, which becomes a call of the
+   function that does it. `expected` is the type that reaches the call. No type
+   reaches the two operands (docs/decimal.md, section 4.3), and the type that
+   the operation declares for the rounding mode reaches that. *)
+and augment_division (ctx: expr_ctx) (span: Span.span) (name: qident) (division: decimal_division) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let params: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) (Option.fold ~none:[] ~some:fst (signature_of_called ctx name)) in
+  let quotient_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun quotient -> (quotient, ty)) (quotient_of_division division ty))
+  in
+  match (params, args, quotient_in_expected) with
+  | ([_; _; type_of_mode], Positional [dividend; divisor; mode], Some (quotient, expected)) ->
+     let dividend: texpr * int = infer_operand_of_division ctx operation dividend in
+     let divisor: texpr * int =
+       if is_literal_zero divisor then
+         type_error place DivisorIsZero
+       else
+         infer_operand_of_division ctx operation divisor
+     in
+     let mode: texpr = infer_with_expected ctx mode type_of_mode in
+     let (function_name, arguments): qident * texpr list = call_of_division span division quotient ~dividend ~divisor ~mode in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
+  | (_, Positional [_; _; _], _) ->
+     type_error place (ResultTypeNotFromPlace { operation; division; expected })
+  | (_, Positional args, _) ->
+     type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
+  | (_, Named _, _) ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+(* An operand of a division, with its scale. *)
+and infer_operand_of_division (ctx: expr_ctx) (operation: identifier) (operand: aexpr): texpr * int =
+  let value: texpr = infer_argument_without_type_of_place ctx operand in
+  let scale: int = scale_of_operand (ctx_place ctx) operation value in
+  match integer_division_in_operand operand with
+  | NoDivision -> (value, scale)
+  | Division -> type_error (ctx_place ctx) (IntegerDivisionInDecimalOperand operation)
+  | ComputedFromLiterals -> type_error (ctx_place ctx) (ComputedIntegerInDecimalOperand operation)
 
 (* An argument whose type the place of the call does not say. The type that its
    parameter is declared with reaches it, when that type has no type variables

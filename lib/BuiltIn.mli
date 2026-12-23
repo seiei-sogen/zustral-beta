@@ -14,9 +14,15 @@ val pervasive_module_name : module_name
 
 val pervasive_imports: concrete_import_list
 
+val is_option_type : qident -> bool
+
 (* Zustral.Memory *)
 
 val memory_module_name : module_name
 
 val is_address_type : qident -> bool
 val is_pointer_type : qident -> bool
+
+(* Zustral.Decimal *)
+
+val decimal_module_name : module_name

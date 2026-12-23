@@ -1,0 +1,1 @@
+The 28 values of the table in `docs/decimal.md`, section 7.2, one row for each mode, in the order of the table. The fifth column, 2.346, is not in the table: without it, `NearestTowardZero` and `TowardZero` give the same row. The seven rows differ, so this test fails when the cases of `RoundingMode` are not in the order of the C enumeration.

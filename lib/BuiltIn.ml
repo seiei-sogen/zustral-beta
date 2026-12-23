@@ -20,6 +20,10 @@ let pervasive_imports =
       List.map (fun name -> ConcreteImport (make_ident name, None)) BuiltInNames.pervasive_import_names
     )
 
+let is_option_type (name: qident): bool =
+  equal_module_name (source_module_name name) pervasive_module_name
+  && equal_identifier (original_name name) (make_ident BuiltInNames.option_name)
+
 (* Zustral.Memory *)
 
 let memory_module_name = make_mod_name BuiltInNames.memory_module
@@ -37,3 +41,7 @@ let is_pointer_type (name: qident): bool =
   in
   (equal_module_name s memory_module_name)
   && (equal_identifier o (make_ident BuiltInNames.pointer_name))
+
+(* Zustral.Decimal *)
+
+let decimal_module_name = make_mod_name BuiltInNames.decimal_module

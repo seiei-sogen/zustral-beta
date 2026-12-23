@@ -1,0 +1,23 @@
+import Zustral.Decimal (RoundingMode, NearestEven, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardZero, TowardGreater, TowardLesser, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let third: Decimal[38, 38] := divide(1, 3, TowardZero());
+        printLn(third);
+        let two_thirds: Decimal[38, 38] := divide(2, 3, NearestEven());
+        printLn(two_thirds);
+        let large: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let same: Decimal[38, 0] := divide(large, 1, TowardZero());
+        printLn(same);
+        let one: Decimal[38, 37] := divide(large, large, TowardZero());
+        printLn(one);
+        let nearly_one: Decimal[38, 38] := 0.99999999999999999999999999999999999999;
+        let above: Decimal[38, 37] := divide(1, nearly_one, AwayFromZero());
+        printLn(above);
+        let part: Decimal[38, 1] := divide(large, 17, NearestEven());
+        printLn(part);
+        let tiny: Decimal[38, 38] := divide(1, large, NearestEven());
+        printLn(tiny);
+        return ExitSuccess();
+    end;
+end module body.

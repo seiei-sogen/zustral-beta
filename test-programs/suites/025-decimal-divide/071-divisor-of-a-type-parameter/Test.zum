@@ -1,0 +1,8 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    generic [T: Free]
+    function calculate(total: Decimal[9, 2], x: T): Decimal[9, 4] is
+        return divide(total, x, TowardZero());
+    end;
+end module body.

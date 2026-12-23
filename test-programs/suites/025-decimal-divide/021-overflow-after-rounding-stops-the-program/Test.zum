@@ -1,0 +1,11 @@
+import Zustral.Decimal (NearestEven, TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let down: Decimal[3, 2] := divide(9996, 1000, TowardZero());
+        printLn(down);
+        let nearest: Decimal[3, 2] := divide(9996, 1000, NearestEven());
+        printLn(nearest);
+        return ExitSuccess();
+    end;
+end module body.

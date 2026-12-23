@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The branches of the " },
+    { "type": "code", "content": "if" },
+    { "type": "text", "content": "-expression have different types: " },
+    { "type": "type", "content": "Decimal[2, 0]" },
+    { "type": "text", "content": " and " },
+    { "type": "type", "content": "Decimal[1, 0]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/079-branches-of-one-and-two-digits/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 95 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total, if days > 9 then 10 else 9, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

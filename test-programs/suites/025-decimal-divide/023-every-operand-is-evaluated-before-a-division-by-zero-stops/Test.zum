@@ -1,0 +1,24 @@
+import Zustral.Decimal (RoundingMode, TowardZero, divide);
+
+module body Test is
+    function price(): Decimal[7, 2] is
+        printLn("price");
+        return 10;
+    end;
+
+    function count(): Int32 is
+        printLn("count");
+        return 0;
+    end;
+
+    function mode(): RoundingMode is
+        printLn("mode");
+        return TowardZero();
+    end;
+
+    function main(): ExitCode is
+        let share: Decimal[7, 2] := divide(price(), count(), mode());
+        printLn(share);
+        return ExitSuccess();
+    end;
+end module body.

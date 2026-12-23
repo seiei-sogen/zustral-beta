@@ -50,6 +50,9 @@ let from_loc (start_pos, end_pos): span =
 let position_to_string (Position { line; column }): string =
   "line " ^ (string_of_int line) ^ ", column " ^ (string_of_int column)
 
+let file_and_line (Span { filename; startp = Position { line; _ }; _ }): string =
+  filename ^ ":" ^ (string_of_int line)
+
 let empty_span: span = Span {
                            filename = "";
                            startp = Position {

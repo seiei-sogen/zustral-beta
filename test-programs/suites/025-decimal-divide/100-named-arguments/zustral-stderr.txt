@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The arguments of " },
+    { "type": "code", "content": "divide" },
+    { "type": "text", "content": " are given by position, without names." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/100-named-arguments/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 101 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(dividend => total, divisor => 3, mode => TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

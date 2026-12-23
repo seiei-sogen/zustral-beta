@@ -210,10 +210,8 @@ let union_tag_value_name (id: mono_id) (case_name: identifier): CIdent.t =
 let union_tag_value (id: union_mono_id) (case_name: identifier): c_expr =
   CVar (union_tag_value_name (mono_id_of_union id) case_name)
 
-(* Where a trap message says the operation is: the file as the compiler was given
-   it, and the line the span starts on. *)
-let gen_position (Span.Span { filename; startp = Span.Position { line; _ }; _ }): c_expr =
-  CString (escaped_string_of_value (filename ^ ":" ^ (string_of_int line)))
+let gen_position (span: Span.span): c_expr =
+  CString (escaped_string_of_value (Span.file_and_line span))
 
 let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   let g = gen_exp mn in

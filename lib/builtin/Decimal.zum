@@ -1,0 +1,64 @@
+--
+-- Part of the Zustral project, a fork of Austral.
+-- See LICENSE file for details.
+--
+-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+--
+-- `@embed` is only allowed in an unsafe module.
+pragma Unsafe_Module;
+
+module body Zustral.Decimal is
+    generic [A: Free, B: Free, Q: Free]
+    function divide(dividend: A, divisor: B, mode: RoundingMode): Q is
+        abort("The compiler did not replace a call of divide.");
+    end;
+
+    generic [A: Free, B: Free, Q: Free]
+    function checkedDivide(dividend: A, divisor: B, mode: RoundingMode): Option[Q] is
+        abort("The compiler did not replace a call of checkedDivide.");
+    end;
+
+    -- The functions that do the operations. The scale of an integer is 0, and
+    -- `precision` and `scale` are those of Q.
+
+    generic [A: Free, B: Free, Q: Free]
+    function divideOrStop(
+        dividend: A,
+        dividend_scale: Int32,
+        divisor: B,
+        divisor_scale: Int32,
+        mode: RoundingMode,
+        precision: Int32,
+        scale: Int32,
+        operation: Span[Nat8, Static],
+        position: Span[Nat8, Static]
+    ): Q is
+        return @embed(
+            Q,
+            "au_decimal_divide_or_stop($1, $2, $3, $4, $6, $7, (au_rounding_mode_t) $5.tag, $8.data, $9.data)",
+            dividend, dividend_scale, divisor, divisor_scale, mode, precision, scale, operation, position
+        );
+    end;
+
+    generic [A: Free, B: Free, Q: Free]
+    function divideOrNone(
+        dividend: A,
+        dividend_scale: Int32,
+        divisor: B,
+        divisor_scale: Int32,
+        mode: RoundingMode,
+        precision: Int32,
+        scale: Int32
+    ): Option[Q] is
+        var quotient: Q := @embed(Q, "0");
+        let succeeded: Bool := @embed(
+            Bool,
+            "au_decimal_divide($1, $2, $3, $4, $6, $7, (au_rounding_mode_t) $5.tag, $8) == AU_DECIMAL_SUCCEEDED",
+            dividend, dividend_scale, divisor, divisor_scale, mode, precision, scale, &!quotient
+        );
+        if succeeded then
+            return Some(value => quotient);
+        end if;
+        return None();
+    end;
+end module body.

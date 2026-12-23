@@ -1,0 +1,31 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function main(): ExitCode is
+        let total: Decimal[7, 2] := 1000;
+        let a: Decimal[9, 4] := divide(total, 3, TowardZero());
+        printLn(a);
+        let b: Decimal[9, 4] := divide(total, (3), TowardZero());
+        printLn(b);
+        let c: Decimal[9, 4] := divide(total, -3, TowardZero());
+        printLn(c);
+        let d: Decimal[9, 4] := divide(-(-1'000), 007, TowardZero());
+        printLn(d);
+        let e: Decimal[9, 4] := divide(0, total, TowardZero());
+        printLn(e);
+        let leap: Bool := true;
+        let f: Decimal[9, 4] := divide(total, if leap then 366 else 365, TowardZero());
+        printLn(f);
+        let g: Decimal[9, 4] := divide(total, -(if not leap then 4 else 8), TowardZero());
+        printLn(g);
+        let h: Decimal[9, 4] := divide(if leap then (if leap then 5 else 6) else 7, total, TowardZero());
+        printLn(h);
+        let i: Decimal[2, 1] := divide(99999999999999999999999999999999999999, 99999999999999999999999999999999999999, TowardZero());
+        printLn(i);
+        let j: Decimal[9, 4] := divide(total + 1, total - 1, TowardZero());
+        printLn(j);
+        let k: Decimal[9, 4] := divide((1.50 : Decimal[3, 2]), (0.5 : Decimal[1, 1]), TowardZero());
+        printLn(k);
+        return ExitSuccess();
+    end;
+end module body.

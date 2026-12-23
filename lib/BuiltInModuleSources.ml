@@ -20,5 +20,11 @@ let built_in_module_sources: module_source list = [
         int_code = memory_interface_source;
         body_filename = "lib/builtin/Memory.zum";
         body_code = memory_body_source
+      };
+    TwoFileModuleSource {
+        int_filename = "lib/builtin/Decimal.zui";
+        int_code = decimal_interface_source;
+        body_filename = "lib/builtin/Decimal.zum";
+        body_code = decimal_body_source
       }
   ]

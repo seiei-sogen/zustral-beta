@@ -1,0 +1,8 @@
+import Zustral.Decimal (RoundingMode, divide);
+
+module body Test is
+    function calculate(total: Decimal[9, 2], days: Int32): Unit is
+        let division: Fn[Int32, Int32, RoundingMode, Decimal[9, 4]] := divide;
+        return nil;
+    end;
+end module body.

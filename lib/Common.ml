@@ -20,6 +20,12 @@ type decimal_additive_operator =
   | AddDecimals
   | SubtractDecimals
 
+(** The two forms of the division of Decimals, by what they do when it fails:
+    `divide` stops the program, and `checkedDivide` gives `None`. *)
+type decimal_division =
+  | DivideOrStop
+  | DivideOrNone
+
 (** The comparison operators. *)
 type comparison_operator =
   | Equal

@@ -1,0 +1,34 @@
+import Zustral.Decimal (RoundingMode, TowardZero, checkedDivide);
+
+module body Test is
+    function show(quotient: Option[Decimal[3, 2]]): Unit is
+        case quotient of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function price(): Decimal[7, 2] is
+        printLn("price");
+        return 10;
+    end;
+
+    function count(n: Int32): Int32 is
+        printLn("count");
+        return n;
+    end;
+
+    function mode(): RoundingMode is
+        printLn("mode");
+        return TowardZero();
+    end;
+
+    function main(): ExitCode is
+        show(checkedDivide(price(), count(4), mode()));
+        show(checkedDivide(price(), count(0), mode()));
+        return ExitSuccess();
+    end;
+end module body.
