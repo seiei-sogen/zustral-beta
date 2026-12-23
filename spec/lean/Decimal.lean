@@ -240,42 +240,93 @@ theorem roundDiv_error_lt (m : RoundingMode) (n d : Int) (hd : 0 < d) :
 
 theorem roundDiv_towardLesser (n d : Int) (hd : 0 < d) :
     roundDiv .towardLesser n d * d ≤ n := by
-  sorry
+  have := roundDiv_floor n d hd
+  simp only [roundDiv]; split <;> omega
 
 theorem roundDiv_towardGreater (n d : Int) (hd : 0 < d) :
     n ≤ roundDiv .towardGreater n d * d := by
-  sorry
+  have := roundDiv_floor n d hd
+  simp only [roundDiv]; split <;> omega
+
+/-- 小さい方の目盛りが負になるのは、正確な値が負のときで、そのときに限る。 -/
+theorem roundDiv_floor_neg_iff (n d : Int) (hd : 0 < d) : n / d < 0 ↔ n < 0 := by
+  rw [Int.ediv_lt_iff_lt_mul hd, Int.zero_mul]
 
 /-- 切り捨ては、絶対値を増やさない。 -/
 theorem roundDiv_towardZero (n d : Int) (hd : 0 < d) :
     (roundDiv .towardZero n d * d).natAbs ≤ n.natAbs := by
-  sorry
+  have := roundDiv_floor n d hd
+  have := roundDiv_floor_neg_iff n d hd
+  simp only [roundDiv]; repeat' split
+  · omega
+  · have : (n / d + 1) * d ≤ 0 := Int.mul_nonpos_of_nonpos_of_nonneg (by omega) (by omega)
+    omega
+  · have : 0 ≤ n / d * d := Int.mul_nonneg (by omega) (by omega)
+    omega
 
 /-- 切り上げは、絶対値を減らさない。 -/
 theorem roundDiv_awayFromZero (n d : Int) (hd : 0 < d) :
     n.natAbs ≤ (roundDiv .awayFromZero n d * d).natAbs := by
-  sorry
+  have := roundDiv_floor n d hd
+  simp only [roundDiv]; repeat' split
+  all_goals omega
 
 /-- 3つの「近い方」のモードは、誤差が半目盛り以下である。 -/
 theorem roundDiv_nearest (m : RoundingMode) (n d : Int) (hd : 0 < d)
     (hm : m = .nearestEven ∨ m = .nearestAwayFromZero ∨ m = .nearestTowardZero) :
     2 * (roundDiv m n d * d - n).natAbs ≤ d.natAbs := by
-  sorry
+  have := roundDiv_floor n d hd
+  rcases hm with rfl | rfl | rfl <;> simp only [roundDiv] <;> repeat' split
+  all_goals omega
+
+/-- 目盛りの上にない値の符号を変えると、2つの目盛りは、符号が変わって入れ替わる。 -/
+theorem roundDiv_floor_of_neg (n d : Int) (hd : 0 < d) (hr : n % d ≠ 0) :
+    -n / d = -(n / d + 1) ∧ -n % d = d - n % d := by
+  have := roundDiv_floor n d hd
+  refine (Int.ediv_emod_unique hd).2 ⟨?_, by omega, by omega⟩
+  rw [Int.mul_neg, Int.mul_comm d]; omega
+
+/-- 目盛りの上にある値では、どのモードも符号について対称である。 -/
+theorem roundDiv_neg_of_exact (m m' : RoundingMode) (n d : Int) (hd : 0 < d)
+    (hr : n % d = 0) : roundDiv m (-n) d = -roundDiv m' n d := by
+  obtain ⟨k, rfl⟩ := Int.dvd_of_emod_eq_zero hr
+  rw [Int.mul_comm d k, ← Int.neg_mul, roundDiv_exact _ _ _ hd, roundDiv_exact _ _ _ hd]
 
 /-- 丸めは符号について対称である。対称でないのは `towardGreater` と `towardLesser` だけ。 -/
 theorem roundDiv_neg (m : RoundingMode) (n d : Int) (hd : 0 < d)
     (hm : m ≠ .towardGreater ∧ m ≠ .towardLesser) :
     roundDiv m (-n) d = -roundDiv m n d := by
-  sorry
+  by_cases hr : n % d = 0
+  · exact roundDiv_neg_of_exact m m n d hd hr
+  · have := roundDiv_floor n d hd
+    obtain ⟨hq, hs⟩ := roundDiv_floor_of_neg n d hd hr
+    have hn : n ≠ 0 := by rintro rfl; simp at hr
+    cases m <;> simp at hm <;> simp only [roundDiv, hq, hs] <;> repeat' split
+    all_goals omega
 
 theorem roundDiv_neg_towardGreater (n d : Int) (hd : 0 < d) :
     roundDiv .towardGreater (-n) d = -roundDiv .towardLesser n d := by
-  sorry
+  by_cases hr : n % d = 0
+  · exact roundDiv_neg_of_exact _ _ n d hd hr
+  · have := roundDiv_floor n d hd
+    obtain ⟨hq, hs⟩ := roundDiv_floor_of_neg n d hd hr
+    simp only [roundDiv, hq, hs]; repeat' split
+    all_goals omega
 
 /-- 丸めは単調である。 -/
 theorem roundDiv_mono (m : RoundingMode) (n n' d : Int) (hd : 0 < d) (h : n ≤ n') :
     roundDiv m n d ≤ roundDiv m n' d := by
-  sorry
+  have hq : n / d ≤ n' / d := Int.ediv_le_ediv hd h
+  by_cases he : n / d = n' / d
+  · have := roundDiv_floor n d hd
+    have := roundDiv_floor n' d hd
+    have := roundDiv_floor_neg_iff n d hd
+    have := roundDiv_floor_neg_iff n' d hd
+    cases m <;> simp only [roundDiv, he] at * <;> repeat' split
+    all_goals omega
+  · have := roundDiv_neighbors m n d hd
+    have := roundDiv_neighbors m n' d hd
+    omega
 
 /-! ## 定理4：正準の表記は必ず読める（11節） -/
 
