@@ -26,6 +26,11 @@ type decimal_division =
   | DivideOrStop
   | DivideOrNone
 
+(** The operations of the module Zustral.Decimal, which the type checker gives
+    their types. *)
+type decimal_operation =
+  | DecimalDivision of decimal_division
+
 (** The comparison operators. *)
 type comparison_operator =
   | Equal
