@@ -2,11 +2,14 @@
 
 コンパイラの end-to-end テストである。リポジトリの根で `python3 test-programs/runner.py` を実行すると、`suites/` のテストをすべて実行する。
 
+runner は、生成した C を、環境変数 `CC` の C コンパイラでコンパイルする。`CC` がなければ `gcc` を使う。clang 16 で実行するコマンドは、`run-the-end-to-end-suite-with-the-clang-16-of-nix.sh` の冒頭にある。
+
 ディレクトリの形は、次のとおりである。
 
 ```
 test-programs/
     runner.py          # suites/ のテストを実行する
+    run-the-end-to-end-suite-with-the-clang-16-of-nix.sh  # suites/ のテストを、clang 16 で実行する
     suites/
         XXX-suite/     # スイート。コンパイラの機能ごとの、テストの集まり
             README.md  # スイートの説明。runner は読まない。ないスイートもある
