@@ -47,6 +47,8 @@ CLI_TESTS = ROOT / "test-programs" / "cli"
 CLI_UNSET_VARIABLES = "unset-environment-variables.txt"
 CLI_STDERR_IS_THE_FULL_DEVICE = "stderr-is-the-full-device.txt"
 CLI_PROGRAMS_AT_THE_FRONT_OF_PATH = "programs-at-the-front-of-path"
+# The limit does not apply here: this script compares what two compilers print, not the stack they use.
+CLI_STACK_LIMIT = "stack-limit-in-kilobytes.txt"
 CLI_NOT_INPUTS = {
     "args.txt",
     "expected.txt",
@@ -55,6 +57,7 @@ CLI_NOT_INPUTS = {
     CLI_STDERR_IS_THE_FULL_DEVICE,
     CLI_PROGRAMS_AT_THE_FRONT_OF_PATH,
     "first-line-of-the-c-compiler-stderr-is-compared.txt",
+    CLI_STACK_LIMIT,
 }
 FILES = ("exit", "out.c", "stdout", "stderr", "files")
 # The slowest program of the repository compiles in a few seconds.
