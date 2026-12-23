@@ -51,12 +51,12 @@ lib/EvaluationOrderOfExpression.ml	173	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderOfModule.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderOfStatement.ml	78	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderSteps.ml	33	0	0	0	0	0	0	0	0	0	0
-lib/ExportInstantiation.ml	30	0	0	0	0	0	0	0	0	0	0
+lib/ExportInstantiation.ml	31	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml	31	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml	29	3	0	0	0	0	0	0	0	0	0
 lib/ExternalNameCheck.ml	17	2	0	0	0	0	0	0	0	0	0
 lib/ExtractionPass.ml	670	18	0	0	0	0	0	0	0	0	0
-lib/ForeignType.ml	138	2	0	0	0	0	0	0	0	0	0
+lib/ForeignType.ml	142	2	0	0	0	0	0	0	0	0	0
 lib/GenericDeclarationCopiedByMonomorph.ml	37	0	0	0	0	0	0	0	0	0	0
 lib/GenericErrors.ml	214	0	0	0	0	0	1	0	0	0	0
 lib/HeadOfType.ml	46	0	0	0	0	0	0	0	0	0	0
