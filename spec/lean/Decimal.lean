@@ -211,17 +211,32 @@ theorem widen_int_inRange (t : IntType) (P' S' : Nat) (n : Int)
 /-- 正確な値が目盛りの上にあれば、どのモードでも結果はその値である。 -/
 theorem roundDiv_exact (m : RoundingMode) (k d : Int) (hd : 0 < d) :
     roundDiv m (k * d) d = k := by
-  sorry
+  have hr : k * d % d = 0 := Int.mul_emod_left k d
+  have hq : k * d / d = k := Int.mul_ediv_cancel k (by omega)
+  simp [roundDiv, hr, hq]
 
 /-- 結果は、小さい方の目盛り `n / d` か、大きい方の目盛り `n / d + 1` である。 -/
 theorem roundDiv_neighbors (m : RoundingMode) (n d : Int) (hd : 0 < d) :
     roundDiv m n d = n / d ∨ roundDiv m n d = n / d + 1 := by
-  sorry
+  have _ := hd -- 証明には要らない。`d` の符号によらず成り立つ。
+  cases m <;> simp only [roundDiv] <;> repeat' split
+  all_goals omega
+
+/--
+2つの目盛りと余りの関係。`omega` は変数どうしの積と商を1つの項とみなすので、
+丸めの定理に要る性質を、ここにまとめて渡す。
+-/
+theorem roundDiv_floor (n d : Int) (hd : 0 < d) :
+    n / d * d + n % d = n ∧ 0 ≤ n % d ∧ n % d < d ∧ (n / d + 1) * d = n / d * d + d :=
+  ⟨Int.ediv_mul_add_emod n d, Int.emod_nonneg n (by omega), Int.emod_lt_of_pos n hd,
+    by rw [Int.add_mul, Int.one_mul]⟩
 
 /-- 誤差は1目盛り未満である。 -/
 theorem roundDiv_error_lt (m : RoundingMode) (n d : Int) (hd : 0 < d) :
     (roundDiv m n d * d - n).natAbs < d.natAbs := by
-  sorry
+  have := roundDiv_floor n d hd
+  cases m <;> simp only [roundDiv] <;> repeat' split
+  all_goals omega
 
 theorem roundDiv_towardLesser (n d : Int) (hd : 0 < d) :
     roundDiv .towardLesser n d * d ≤ n := by
