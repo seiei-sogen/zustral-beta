@@ -1,0 +1,8 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function calculate(text: Span[Nat8, Static], x: Decimal[9, 2]): Unit is
+        let read: Fn[Span[Nat8, Static], Option[Decimal[9, 2]]] := parse;
+        return nil;
+    end;
+end module body.

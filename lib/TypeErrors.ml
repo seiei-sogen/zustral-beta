@@ -152,6 +152,7 @@ type t =
   (** The digits are the most that a value of [source] has before and after the
       decimal point. *)
   | ConversionWithoutDecimal of { operation: identifier; source: ty; target: ty }
+  | OperandOfCheckedSumNotDecimal of { operation: identifier; ty: ty }
   | DecimalOperationNamedArgs of identifier
   | DecimalOperationAsValue of { name: identifier; operation: Common.decimal_operation }
 
@@ -815,6 +816,8 @@ let render (error: t): err_text =
        | DecimalConversion (Exact GivesNone) -> ("Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]")
        | DecimalConversion (Round StopsTheProgram) -> ("Decimal type or the integer type", "x, mode", "Decimal[9, 2]")
        | DecimalConversion (Round GivesNone) -> ("Option of a Decimal type or of an integer type", "x, mode", "Option[Decimal[9, 2]]")
+       | CheckedSum (AddDecimals | SubtractDecimals) -> ("Option of a Decimal type", "a, b", "Option[Decimal[9, 2]]")
+       | ParseDecimal -> ("Option of a Decimal type", "text", "Option[Decimal[9, 2]]")
      in
      [
        Text "The result of ";
@@ -920,6 +923,14 @@ let render (error: t): err_text =
        Code (ident_string operation);
        Text " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
      ]
+  | OperandOfCheckedSumNotDecimal { operation; ty } ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
   | DecimalOperationNamedArgs operation ->
      [
        Text "The arguments of ";
@@ -927,11 +938,16 @@ let render (error: t): err_text =
        Text " are given by position, without names."
      ]
   | DecimalOperationAsValue { name; operation } ->
+     let source_of_type: string =
+       match operation with
+       | DecimalDivision _ | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal ->
+          " takes the type of its result from the place it is called in"
+       | CheckedSum _ ->
+          " takes the type of its result from its operands"
+       | DecimalConversion Approximate ->
+          " takes a Decimal of any precision and scale"
+     in
      [
        Code (ident_string name);
-       Text (match operation with
-             | DecimalDivision _ | DecimalConversion (Widen | Exact _ | Round _) ->
-                " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
-             | DecimalConversion Approximate ->
-                " takes a Decimal of any precision and scale, so it can only be called, and is not a value.")
+       Text (source_of_type ^ ", so it can only be called, and is not a value.")
      ]

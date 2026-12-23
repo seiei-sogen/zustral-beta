@@ -1,0 +1,43 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function show(number: Option[Decimal[5, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function text(valid: Bool): Span[Nat8, Static] is
+        printLn("text");
+        return if valid then "1.5" else "1,5";
+    end;
+
+    generic [T: Free]
+    function sumOfTwo(tag: T, left: Span[Nat8, Static], right: Span[Nat8, Static]): Option[Decimal[5, 2]] is
+        let first: Option[Decimal[5, 2]] := parse(left);
+        let second: Option[Decimal[5, 2]] := parse(right);
+        case first of
+            when Some(value as x: Decimal[5, 2]) do
+                case second of
+                    when Some(value as y: Decimal[5, 2]) do
+                        return Some(value => x + y);
+                    when None do
+                        return None();
+                end case;
+            when None do
+                return None();
+        end case;
+    end;
+
+    function main(): ExitCode is
+        show(parse(text(true)));
+        show(parse(text(false)));
+        show(sumOfTwo(true, "1.25", "2.50"));
+        show(sumOfTwo(nil, "1.25", "2,50"));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "checkedAdd" },
+    {
+      "type": "text",
+      "content": " takes the type of its result from its operands, so it can only be called, and is not a value."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/142-checked-sum-as-a-value/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 87 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2], n: Int32): Unit is" ],
+    [
+      5,
+      "        let add: Fn[Decimal[9, 2], Decimal[9, 2], Option[Decimal[9, 2]]] := checkedAdd;"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

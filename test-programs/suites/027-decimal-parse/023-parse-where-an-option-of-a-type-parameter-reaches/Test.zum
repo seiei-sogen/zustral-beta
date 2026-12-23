@@ -1,0 +1,8 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    generic [T: Free]
+    function read(text: Span[Nat8, Static]): Option[T] is
+        return parse(text);
+    end;
+end module body.

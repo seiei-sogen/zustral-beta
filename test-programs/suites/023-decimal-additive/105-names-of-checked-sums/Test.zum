@@ -1,0 +1,37 @@
+import Zustral.Decimal (checkedAdd as sum, checkedSubtract);
+
+module body Test is
+    function show(number: Option[Decimal[3, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function checkedAdd(x: Int32, y: Int32): Int32 is
+        return x + y;
+    end;
+
+    function apply(checkedSubtract: Fn[Int32, Int32, Int32]): Unit is
+        printLn(checkedSubtract(9, 2));
+        return nil;
+    end;
+
+    generic [T: Free]
+    function sumNextTo(tag: T, x: Decimal[3, 2]): Option[Decimal[3, 2]] is
+        return sum(x, x);
+    end;
+
+    function main(): ExitCode is
+        printLn(checkedAdd(1, 2));
+        show(sum(1, 2));
+        apply(checkedAdd);
+        show(sumNextTo(true, 1.25));
+        show(sumNextTo("text", 5));
+        show(checkedSubtract(1, 2));
+        return ExitSuccess();
+    end;
+end module body.

@@ -39,6 +39,9 @@ open OperationOfDecimalModule
 open DivisionOfDecimals
 open ConversionOfDecimals
 open IntegerDivisionInOperand
+open TypeInOption
+open ParseOfDecimal
+open CheckedSumOfDecimals
 open Error
 open Util
 
@@ -777,9 +780,10 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
     | Some _ -> None
     | None -> get_decl_by_name (ctx_place ctx) env (qident_to_sident name)
   in
-  match declaration with
-  | Some (Function { id; typarams; value_params; rt; _ }) ->
-     Option.iter (fun operation -> type_error (ctx_place ctx) (DecimalOperationAsValue { name = original_name name; operation })) (operation_named name);
+  match (declaration, operation_named name) with
+  | (Some (Function _), Some operation) ->
+     type_error (ctx_place ctx) (DecimalOperationAsValue { name = original_name name; operation })
+  | (Some (Function { id; typarams; value_params; rt; _ }), None) ->
      let arg_tys: ty list = List.map (fun (ValueParameter (_, ty)) -> ty) value_params in
      let fn_ty: ty = FnPtr (arg_tys, rt) in
      if (typarams_size typarams > 0) then
@@ -793,8 +797,8 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
      else
        (* Function is concrete. *)
        TFunVar (id, fn_ty, empty_bindings)
-  | None | Some (Constant _ | Record _ | Union _ | UnionCase _ | TypeClass _
-      | TypeClassMethod _) ->
+  | ((None | Some (Constant _ | Record _ | Union _ | UnionCase _ | TypeClass _
+      | TypeClassMethod _)), _) ->
      (match get_variable (ctx_place ctx) (ctx_env ctx) (ctx_lexenv ctx) name with
       | Some (ty, src) ->
          (match src with
@@ -1170,6 +1174,10 @@ and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (
      augment_division ctx span name division args expected
   | DecimalConversion conversion ->
      augment_conversion ctx span name conversion args expected
+  | CheckedSum operator ->
+     augment_checked_sum ctx span name operator args expected
+  | ParseDecimal ->
+     augment_parse ctx span name args expected
 
 (* A call of an operation that divides Decimals, which becomes a call of the
    function that does it. `expected` is the type that reaches the call. No type
@@ -1241,6 +1249,54 @@ and check_no_integer_division (ctx: expr_ctx) (operation: identifier) (operand: 
   | NoDivision -> ()
   | Division -> type_error (ctx_place ctx) (IntegerDivisionInDecimalOperand operation)
   | ComputedFromLiterals -> type_error (ctx_place ctx) (ComputedIntegerInDecimalOperand operation)
+
+(* A call of `checkedAdd` or `checkedSubtract`, which becomes a call of the
+   function that does it. A type reaches the operands by the rule of `+`, and
+   the type of the place is the one in the `Option` (docs/decimal.md, section
+   4.3). It has to reach only when neither operand decides its type: the
+   operands give the type of the result. *)
+and augment_checked_sum (ctx: expr_ctx) (span: Span.span) (name: qident) (operator: decimal_additive_operator) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and operation: identifier = original_name name in
+  let decimal_of_place: ty option =
+    Option.map (fun precision_and_scale -> Decimal precision_and_scale)
+      (Option.bind (Option.bind expected type_in_option) precision_and_scale_of_type)
+  in
+  match args with
+  | Positional [left; right] ->
+     let (left, right): texpr * texpr =
+       match (place_decides_type ctx left && place_decides_type ctx right, decimal_of_place) with
+       | (true, Some decimal) ->
+          let left = infer_with_expected ctx left decimal in
+          (left, infer_with_expected ctx right decimal)
+       | (true, None) ->
+          type_error place (ResultTypeNotFromPlace { name = operation; operation = CheckedSum operator; expected })
+       | (false, _) ->
+          infer_operands ctx (infer_with_expected ctx) left right
+     in
+     let (function_name, arguments): qident * texpr list = call_of_checked_sum place operation operator left right in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (no_expected_type place)
+  | Positional args ->
+     type_error place (CallWrongArity { name = operation; expected = 2; actual = List.length args })
+  | Named _ ->
+     type_error place (DecimalOperationNamedArgs operation)
+
+(* A call of `parse`, which becomes a call of the function that reads the text.
+   That function declares the type of the text. *)
+and augment_parse (ctx: expr_ctx) (span: Span.span) (name: qident) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and name: identifier = original_name name in
+  let parsed_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun parsed -> (parsed, ty)) (Option.bind (type_in_option ty) precision_and_scale_of_type))
+  in
+  match (args, parsed_in_expected) with
+  | (Positional [text], Some (parsed, expected)) ->
+     let (function_name, arguments): qident * texpr list = call_of_parse parsed (infer ctx text) in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
+  | (Positional [_], None) ->
+     type_error place (ResultTypeNotFromPlace { name; operation = ParseDecimal; expected })
+  | (Positional args, _) ->
+     type_error place (CallWrongArity { name; expected = 1; actual = List.length args })
+  | (Named _, _) ->
+     type_error place (DecimalOperationNamedArgs name)
 
 (* An argument whose type the place of the call does not say. The type that its
    parameter is declared with reaches it, when that type has no type variables

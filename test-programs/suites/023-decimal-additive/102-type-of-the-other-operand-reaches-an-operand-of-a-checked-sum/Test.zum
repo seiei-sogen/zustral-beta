@@ -1,0 +1,28 @@
+import Zustral.Decimal (NearestEven, checkedAdd, checkedSubtract, divide);
+
+module body Test is
+    function show(number: Option[Decimal[5, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let x: Decimal[5, 2] := 12.5;
+        let positive: Bool := true;
+        show(checkedAdd(x, 1));
+        show(checkedAdd(1, x));
+        show(checkedSubtract(x, 0.25));
+        show(checkedSubtract(0.25, x));
+        show(checkedSubtract(100, (if positive then 0.05 else x)));
+        show(checkedAdd(-(if positive then 1 else 0), x));
+        show(checkedAdd(divide(10, 3, NearestEven()), x));
+        show(checkedSubtract(x, divide(10, 3, NearestEven()) + 1));
+        show(checkedAdd(x + 987.49, 0.01));
+        return ExitSuccess();
+    end;
+end module body.

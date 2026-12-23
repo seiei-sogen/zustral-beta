@@ -1,0 +1,52 @@
+import Zustral.Decimal (NearestEven, checkedAdd, checkedSubtract, divide);
+
+module body Test is
+    function show(number: Option[Decimal[5, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    record Row: Free is
+        rate: Option[Decimal[5, 4]];
+    end;
+
+    function difference(): Option[Decimal[5, 2]] is
+        return checkedSubtract(1, 0.25);
+    end;
+
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    function main(): ExitCode is
+        let positive: Bool := true;
+        let sum: Option[Decimal[5, 2]] := checkedAdd(1, 2);
+        show(sum);
+        show(difference());
+        show(checkedAdd(999.99, 0.01));
+        show(checkedAdd(divide(1, 3, NearestEven()), divide(2, 3, NearestEven())));
+        show(checkedSubtract((if positive then 1 else 2), divide(1, 3, NearestEven()) + 1));
+        show(if positive then checkedAdd(1, 2.5) else None());
+        show(same(checkedAdd(1, 1)));
+        let row: Row := Row(rate => checkedAdd(1, 0.0825));
+        case row.rate of
+            when Some(value: Decimal[5, 4]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        case (checkedSubtract(1, 2) : Option[Decimal[2, 1]]) of
+            when Some(value: Decimal[2, 1]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,49 @@
+import Zustral.Decimal (checkedAdd, checkedSubtract);
+
+module body Test is
+    record Line: Free is
+        amount: Decimal[5, 2];
+    end;
+
+    generic [R: Region]
+    function addTo(line: &[Line, R], amount: Decimal[5, 2]): Option[Decimal[5, 2]] is
+        return checkedAdd(!(&(line->amount)), amount);
+    end;
+
+    function main(): ExitCode is
+        let x: Decimal[5, 2] := 12.5;
+        let y: Decimal[5, 2] := 0.75;
+        case checkedAdd(x, y) of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        case checkedSubtract(x, y) of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        case checkedSubtract(1, y) of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        case checkedAdd(x * 2, 0.5) of
+            when Some(value: Decimal[6, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        let line: Line := Line(amount => 999.99);
+        case addTo(&line, 0.01) of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

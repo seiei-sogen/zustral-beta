@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "checkedAdd" },
+    {
+      "type": "text",
+      "content": " has a Decimal type, but this one has the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/136-checked-sum-of-sums-of-float-literals/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 76 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2], n: Int32): Unit is" ],
+    [
+      5,
+      "        let sum: Option[Decimal[9, 2]] := checkedAdd(0.5 + 0.25, 1.5 + 0.5);"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

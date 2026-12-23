@@ -44,6 +44,8 @@ type decimal_conversion =
 type decimal_operation =
   | DecimalDivision of decimal_division
   | DecimalConversion of decimal_conversion
+  | CheckedSum of decimal_additive_operator
+  | ParseDecimal
 
 (** The comparison operators. *)
 type comparison_operator =

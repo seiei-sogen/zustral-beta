@@ -1,0 +1,5 @@
+import Zustral.Decimal (checkedAdd);
+
+module body Test is
+    constant THREE: Option[Decimal[9, 2]] := checkedAdd(1, 2);
+end module body.

@@ -54,6 +54,7 @@ decimal_c: str = "\n".join(inline_included_files(path, files_inlined_for_decimal
     "lib/decimal-runtime/conversion-to-integer/round-to-integer.h",
     "lib/decimal-runtime/conversion-with-float64/round-from-float64.h",
     "lib/decimal-runtime/conversion-with-float64/approximate.h",
+    "lib/decimal-runtime/text/parse.h",
 ])
 
 # The string of a module source is exactly its file, so that an error in a

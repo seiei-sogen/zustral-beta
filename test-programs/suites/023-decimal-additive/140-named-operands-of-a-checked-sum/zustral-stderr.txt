@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The arguments of " },
+    { "type": "code", "content": "checkedAdd" },
+    { "type": "text", "content": " are given by position, without names." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/140-named-operands-of-a-checked-sum/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 76 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(x: Decimal[9, 2], n: Int32): Unit is" ],
+    [
+      5,
+      "        let sum: Option[Decimal[9, 2]] := checkedAdd(left => x, right => x);"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The arguments of " },
+    { "type": "code", "content": "parse" },
+    { "type": "text", "content": " are given by position, without names." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/027-decimal-parse/040-named-argument/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 64 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(text: Span[Nat8, Static], x: Decimal[9, 2]): Unit is"
+    ],
+    [ 5, "        let value: Option[Decimal[9, 2]] := parse(text => text);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

@@ -1,0 +1,1 @@
+Test that `parse` gives `None` for a text of any other form: an empty text, a sign alone, `.5`, `5.`, separators of digits, exponents, spaces, two signs, other radixes, and digits, a minus sign and a space that are not ASCII.

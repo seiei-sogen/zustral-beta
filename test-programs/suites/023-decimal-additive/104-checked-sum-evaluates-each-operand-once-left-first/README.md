@@ -1,0 +1,1 @@
+Test that `checkedAdd` and `checkedSubtract` evaluate each operand once, the left one first, when they give a value and when they give `None`, whichever operand has the type. The same test of `checkedDivide` is `025-decimal-divide/031-checked-divide-evaluates-each-operand-once-in-order`.

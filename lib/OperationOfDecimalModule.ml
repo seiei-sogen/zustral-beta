@@ -18,6 +18,9 @@ let operation_of_name (name: string): decimal_operation option =
       (BuiltInNames.round_name, DecimalConversion (Round StopsTheProgram));
       (BuiltInNames.checked_round_name, DecimalConversion (Round GivesNone));
       (BuiltInNames.approximate_name, DecimalConversion Approximate);
+      (BuiltInNames.checked_add_name, CheckedSum AddDecimals);
+      (BuiltInNames.checked_subtract_name, CheckedSum SubtractDecimals);
+      (BuiltInNames.parse_name, ParseDecimal);
     ]
 
 let operation_named (name: qident): decimal_operation option =
@@ -28,5 +31,5 @@ let operation_named (name: qident): decimal_operation option =
 
 let place_decides_type_of_result (operation: decimal_operation): bool =
   match operation with
-  | DecimalDivision (DivideOrStop | DivideOrNone) | DecimalConversion (Widen | Exact _ | Round _) -> true
-  | DecimalConversion Approximate -> false
+  | DecimalDivision (DivideOrStop | DivideOrNone) | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal -> true
+  | DecimalConversion Approximate | CheckedSum (AddDecimals | SubtractDecimals) -> false
