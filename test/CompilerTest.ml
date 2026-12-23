@@ -208,13 +208,23 @@ end module body.
   in
   assert_bool "the position is not a string of C" (contains c {|"we\"i\\rd.zum:4"|})
 
+(* clang warns, with no flag given, that the value of a cast is not used, and an
+   `@embed` is written as a cast. The built-in modules have one where each
+   operation stops the program (issue #58), so the C of every program would
+   give dozens of the warnings. *)
+let test_discarded_embed_in_c _ =
+  let c: string = render (compile numbered_names) in
+  assert_bool "a discarded @embed has no cast to void" (contains c "        (void) ((au_unit_t)(au_abort_at(");
+  assert_bool "a discarded @embed is a statement as it is" (not (contains c "        ((au_unit_t)(au_abort_at("))
+
 let suite =
   "Compiler" >::: [
       "the same program twice gives the same C" >:: test_same_c_twice;
       "the generated names have the numbers the stages hand out, in their order" >:: test_numbers_in_order;
       "the same failing program twice gives the same error" >:: test_same_error_twice;
       "a literal from 2^63 up, or -2^63, is a constant of C with no warning" >:: test_64_bit_literals_in_c;
-      "a file name with a quote and a backslash is a string of C" >:: test_file_name_in_c_string
+      "a file name with a quote and a backslash is a string of C" >:: test_file_name_in_c_string;
+      "a discarded @embed is C with no warning" >:: test_discarded_embed_in_c
     ]
 
 let _ = run_test_tt_main suite

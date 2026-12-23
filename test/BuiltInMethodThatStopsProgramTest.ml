@@ -33,8 +33,16 @@ let other_types: mono_ty list =
    MonoAddress int32; MonoPointer int32; MonoFnPtr ([], int32)]
 
 let test_only_on_number_types _ =
-  List.iter (fun ty -> assert_bool (show_mono_ty ty) (stops "Zustral.Pervasive" "trappingAdd" ty)) number_types;
-  List.iter (fun ty -> assert_bool (show_mono_ty ty) (not (stops "Zustral.Pervasive" "trappingAdd" ty))) other_types
+  List.iter (fun ty -> assert_bool (show_mono_ty ty) (stops "Zustral.Pervasive" "trappingDivide" ty)) number_types;
+  List.iter (fun ty -> assert_bool (show_mono_ty ty) (not (stops "Zustral.Pervasive" "trappingDivide" ty))) other_types
+
+(* The sum, the difference and the product of floats are infinite where they
+   overflow. *)
+let test_of_float_methods_only_division_can_fail _ =
+  List.iter (fun name ->
+      assert_bool name (not (stops "Zustral.Pervasive" name MonoSingleFloat));
+      assert_bool name (not (stops "Zustral.Pervasive" name MonoDoubleFloat)))
+    ["trappingAdd"; "trappingSubtract"; "trappingMultiply"]
 
 let test_only_methods_of_pervasive_that_can_fail _ =
   List.iter (fun name -> assert_bool name (stops "Zustral.Pervasive" name int32))
@@ -45,6 +53,7 @@ let test_only_methods_of_pervasive_that_can_fail _ =
 let suite =
   "BuiltInMethodThatStopsProgram" >::: [
       "only the instances for number types take the position" >:: test_only_on_number_types;
+      "of the methods for floats only the division takes the position" >:: test_of_float_methods_only_division_can_fail;
       "only the methods of Pervasive that can fail take the position" >:: test_only_methods_of_pervasive_that_can_fail
     ]
 
