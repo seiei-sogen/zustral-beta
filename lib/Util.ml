@@ -12,7 +12,7 @@ let string_explode (s: string): char list =
   List.init (String.length s) (String.get s)
 
 let string_implode (l: char list): string =
-  String.init (List.length l) (List.nth l)
+  String.of_seq (List.to_seq l)
 
 let remove_leading (s: string) (n: int): string =
   String.sub s n ((String.length s) - n)
