@@ -1,0 +1,11 @@
+module body Test is
+    function show(amount: Decimal[7, 2]): Unit is
+        printLn(amount);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(1.5e3);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "An expression made of integer literals is computed with integers, so it cannot be a "
+    },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": ". Write its value as one literal, as in " },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/030-division-of-two-integer-literals-in-an-argument/Test.zum",
+    "startp": { "line": 8, "column": 8 },
+    "end": { "line": 8, "column": 20 }
+  },
+  "context": [
+    [ 6, "" ],
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        show(7 / 2);" ],
+    [ 9, "        return ExitSuccess();" ],
+    [ 10, "    end;" ]
+  ]
+}

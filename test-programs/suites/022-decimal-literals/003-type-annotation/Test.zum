@@ -1,0 +1,12 @@
+module body Test is
+    function main(): ExitCode is
+        printLn(1.5 : Decimal[7, 2]);
+        printLn(5 : Decimal[7, 2]);
+        printLn(1.5);
+        printLn(5);
+        let c: Bool := true;
+        printLn((if c then 1.5 else 2) : Decimal[7, 2]);
+        printLn(if c then 1.5 else 2.5);
+        return ExitSuccess();
+    end;
+end module body.

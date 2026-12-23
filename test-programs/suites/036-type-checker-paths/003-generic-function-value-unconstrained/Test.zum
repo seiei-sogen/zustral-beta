@@ -4,12 +4,13 @@ module body Test is
         return x;
     end;
 
-    function apply(f: Fn[Int32, Int32], x: Int32): Int32 is
-        return f(x);
+    generic [T: Free]
+    function ignore(x: T): Unit is
+        return nil;
     end;
 
     function main(): ExitCode is
-        let y: Int32 := apply(identity, 3);
+        ignore(identity);
         return ExitSuccess();
     end;
 end module body.

@@ -1,0 +1,18 @@
+module body Test is
+    record Account: Free is
+        balance: Decimal[13, 2];
+    end;
+
+    generic [R: Region]
+    function close(account: &![Account, R]): Unit is
+        account->balance := 0;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var account: Account := Account(balance => 250.75 : Decimal[13, 2]);
+        close(&!account);
+        printLn(account.balance);
+        return ExitSuccess();
+    end;
+end module body.

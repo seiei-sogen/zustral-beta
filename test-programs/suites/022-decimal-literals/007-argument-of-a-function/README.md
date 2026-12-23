@@ -1,0 +1,1 @@
+Test that a literal argument is a Decimal of the type the parameter is declared with: in a positional and in a named argument, where a type is expected of the call and where none is, in a call inside an argument, next to arguments that are calls, and for the parameter of a generic function that is declared without its type parameter.

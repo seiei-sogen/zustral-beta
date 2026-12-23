@@ -1,0 +1,14 @@
+module body Test is
+    function taxRate(isReduced: Bool): Decimal[3, 2] is
+        if isReduced then
+            return 0.08;
+        end if;
+        return 0.1;
+    end;
+
+    function main(): ExitCode is
+        printLn(taxRate(true));
+        printLn(taxRate(false));
+        return ExitSuccess();
+    end;
+end module body.
