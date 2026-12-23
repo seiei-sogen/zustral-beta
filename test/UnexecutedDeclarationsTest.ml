@@ -334,12 +334,12 @@ let test_only_a_constant_is_a_variable _ =
   let (env, _) =
     Env.register NoSpan env (NewUnionCase { mod_id; union_definition_span = span; vis = VisPublic; union_id; name = make_ident "K"; docstring; slots = [] })
   in
-  let (env, _) =
+  let (env, constant_id) =
     Env.register NoSpan env (NewConstant { mod_id; span; vis = VisPublic; name = make_ident "c"; ty = Boolean; docstring })
   in
   let variable (name: string) = Env.get_variable NoSpan env LexEnv.empty_lexenv (named name) in
   List.iter (fun name -> assert_equal ~msg:name None (variable name)) ["f"; "C"; "m"; "R"; "U"; "K"];
-  assert_equal (Some (Boolean, LexEnv.VarConstant)) (variable "c")
+  assert_equal (Some (Boolean, LexEnv.VarConstant constant_id)) (variable "c")
 
 let test_a_symbol_imported_twice _ =
   let imports = Imports.add_symbol (Imports.empty_map example Common.SafeModule) (named "f") in

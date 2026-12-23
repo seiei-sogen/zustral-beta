@@ -116,6 +116,7 @@ val compare_instance_id : instance_id -> instance_id -> int
 (** The number of an ID. It is for the name that the generated C gives to what
     the ID identifies, and for nothing else. *)
 
+val constant_id_number : constant_id -> int
 val function_id_number : function_id -> int
 val ins_meth_id_number : ins_meth_id -> int
 val mono_id_number : mono_id -> int

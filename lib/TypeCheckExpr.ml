@@ -673,11 +673,11 @@ and augment_variable (ctx: expr_ctx) (name: qident) (from_context: context_bindi
      (match get_variable (ctx_place ctx) (ctx_env ctx) (ctx_lexenv ctx) name with
       | Some (ty, src) ->
          (match src with
-          | VarConstant ->
+          | VarConstant id ->
              if is_constant_not_yet_defined ctx name then
                declaration_error (ctx_place ctx) (ConstantNotYetDefined (original_name name))
              else
-               TConstVar (name, ty)
+               TConstVar (id, ty)
           | VarLexical VarParam ->
              TParamVar ((local_name name), ty)
           | VarLexical (VarLocal _) ->

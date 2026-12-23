@@ -561,7 +561,7 @@ module Tast = struct
     | TIntConstant of NumberLiteral.int_literal
     | TFloatConstant of NumberLiteral.float_literal
     | TStringConstant of escaped_string
-    | TConstVar of qident * ty
+    | TConstVar of constant_id * ty
     | TParamVar of identifier * ty
     | TLocalVar of identifier * ty
     | TFunVar of function_id * ty * type_bindings
@@ -716,7 +716,7 @@ module Mtast = struct
     | MIntConstant of NumberLiteral.int_literal
     | MFloatConstant of NumberLiteral.float_literal
     | MStringConstant of escaped_string
-    | MConstVar of qident * mono_ty
+    | MConstVar of constant_id * mono_ty
     | MParamVar of identifier * mono_ty
     | MLocalVar of identifier * mono_ty
     | MTemporary of identifier * mono_ty

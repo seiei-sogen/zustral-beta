@@ -453,8 +453,8 @@ let get_variable (place: place) (env: env) (lexenv: lexenv) (name: qident): (ty 
      (match get_decl_by_name place env (qident_to_sident name) with
       | Some decl ->
          (match decl with
-          | Constant { ty; _ } ->
-             Some (ty, VarConstant)
+          | Constant { id; ty; _ } ->
+             Some (ty, VarConstant id)
           | Record _ | Union _ | UnionCase _ | Function _ | TypeClass _
           | TypeClassMethod _ ->
              None)

@@ -112,6 +112,7 @@ type world = {
     env: Env.env;
     linked: Linked.linked_module;
     mod_id: Id.mod_id;
+    c_id: Id.constant_id;
     f_id: Id.function_id;
     box_id: Id.record_id;
     shape_id: Id.union_id;
@@ -126,7 +127,8 @@ let world: world Lazy.t =
     let (env, linked) = get (front (Lazy.force pervasive) source) in
     let (Linked.LinkedModule { decls; mod_id; _ }) = linked in
     let pick f = match List.find_map (fun (_, decl) -> f decl) decls with Some x -> x | None -> assert_failure "missing declaration" in
-    let f_id = pick (function Linked.LFunction (id, _, _, _, _, _, _, _, _) -> Some id | _ -> None)
+    let c_id = pick (function Linked.LConstant (id, _, _, _, _, _) -> Some id | _ -> None)
+    and f_id = pick (function Linked.LFunction (id, _, _, _, _, _, _, _, _) -> Some id | _ -> None)
     and box_id = pick (function Linked.LRecord (id, _, _, _, _, _, _) -> Some id | _ -> None)
     and shape_id = pick (function Linked.LUnion (id, _, _, _, _, _, _) -> Some id | _ -> None)
     and describe_id = pick (function Linked.LTypeclass (id, _, n, _, _, _) when n = i "Describe" -> Some id | _ -> None)
@@ -139,7 +141,7 @@ let world: world Lazy.t =
     let box: ty = NamedType (q "Box", Id.RecordTypeId box_id, [], FreeUniverse) in
     let env = constant env "generic" tyvar in
     let env = constant env "refref" (ReadRef (ReadRef (box, static), static)) in
-    { env; linked; mod_id; f_id; box_id; shape_id; describe_id; meth_id; tyvar })
+    { env; linked; mod_id; c_id; f_id; box_id; shape_id; describe_id; meth_id; tyvar })
 
 let box (): ty =
   let w = Lazy.force world in
@@ -171,7 +173,7 @@ let every_texpr (): texpr list =
   let w = Lazy.force world in
   let x = TLocalVar (i "x", int32) in
   [TNilConstant; TBoolConstant true; TIntConstant one; TFloatConstant half;
-   TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (q "c", int32);
+   TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (w.c_id, int32);
    TParamVar (i "p", int32); x; TFunVar (w.f_id, FnPtr ([], int32), TypeBindings.empty_bindings);
    TTemporary (i "t", int32); TFuncall (w.f_id, q "f", [], int32, TypeBindings.empty_bindings, []);
    TMethodCall (Span.empty_span, w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);

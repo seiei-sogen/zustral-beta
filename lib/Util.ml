@@ -14,15 +14,6 @@ let string_explode (s: string): char list =
 let string_implode (l: char list): string =
   String.init (List.length l) (List.nth l)
 
-let replace_char (s: string) (c: char) (r: string): string =
-  let replace char =
-    if char = c then
-      string_explode r
-    else
-      [char]
-  in
-  string_implode (List.concat (List.map replace (string_explode s)))
-
 let remove_leading (s: string) (n: int): string =
   String.sub s n ((String.length s) - n)
 
