@@ -1,0 +1,17 @@
+module body Test is
+    generic [T: Free]
+    function nothingTwice(): Option[Option[T]] is
+        return None();
+    end;
+
+    function main(): ExitCode is
+        let x: Option[Int32] := nothingTwice();
+        case x of
+            when Some(value: Int32) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.
