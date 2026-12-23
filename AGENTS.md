@@ -31,7 +31,7 @@ CI は、Decimal の実行時も `test-decimal-runtime/` のスクリプトで�
 ## 配置
 
 - `lib/`: コンパイラ本体。組み込みモジュールは `lib/builtin/`。`lib/BuiltInModules.ml` は `concat_builtins.py` が生成するので、手で編集しない。
-- `lib/decimal-runtime/`: Decimal の実行時の C。生成する C には、まだ入れていない（issue #74 が入れる）。
+- `lib/decimal-runtime/`: Decimal の実行時の C。生成する C に入れているのは、`print` が使うファイルだけである（`lib/print-the-canonical-text-of-a-decimal.h`）。ほかは、演算をコンパイラに足す issue（#76 から #81）が入れる。
 - `cli/`, `bin/`: コマンドラインの入口。
 - `standard/`: 標準ライブラリ。
 - `test-decimal-runtime/`: Decimal の実行時の検査。`compare-with-exact-arithmetic/` が、Python の分数の計算との突き合わせである。演算の足し方は、そこの `README.md` にある。

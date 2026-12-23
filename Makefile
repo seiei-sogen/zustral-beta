@@ -5,7 +5,7 @@ PREFIX ?= /usr/local
 .PHONY: all
 all: $(BIN)
 
-lib/BuiltInModules.ml: lib/builtin/*.zui lib/builtin/*.zum lib/check-that-the-c-compiler-and-target-are-supported.h lib/prelude.c lib/decimal-runtime/*/*.h concat_builtins.py
+lib/BuiltInModules.ml: lib/builtin/*.zui lib/builtin/*.zum lib/check-that-the-c-compiler-and-target-are-supported.h lib/prelude.c lib/print-the-canonical-text-of-a-decimal.h lib/decimal-runtime/*/*.h concat_builtins.py
 	python3 concat_builtins.py
 
 $(BIN): $(SRC)

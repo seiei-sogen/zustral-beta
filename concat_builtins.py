@@ -17,8 +17,8 @@ def read_file_to_string(path: str) -> str:
 
 def inline_included_files(path: str, already_inlined: set[str]) -> str:
     """
-    The text of a file of the Decimal runtime, with the text of each file it
-    includes in the place of the #include, once per file.
+    The text of a C file, with the text of each file it includes in the place
+    of the #include, once per file.
     """
     path = os.path.normpath(path)
     if path in already_inlined:
@@ -37,8 +37,8 @@ memory_int: str = read_file_to_string("lib/builtin/Memory.zui")
 memory_body: str = read_file_to_string("lib/builtin/Memory.zum")
 environment_check_c: str = read_file_to_string("lib/check-that-the-c-compiler-and-target-are-supported.h")
 prelude_c: str = read_file_to_string("lib/prelude.c")
-# The generated C calls no other file of lib/decimal-runtime/ yet.
-decimal_runtime_c: str = inline_included_files("lib/decimal-runtime/text/print-canonical-text.h", set())
+# With the files of lib/decimal-runtime/ that it needs. The generated C calls no others yet.
+printing_of_a_decimal_c: str = inline_included_files("lib/print-the-canonical-text-of-a-decimal.h", set())
 
 # The string of a module source is exactly its file, so that an error in a
 # built-in module gives the line of the file (issue #172).
@@ -55,7 +55,7 @@ let memory_body_source: string = {{code|{memory_body}|code}}
 
 let prelude_c: string = {{code|{environment_check_c}
 {prelude_c}
-{decimal_runtime_c}
+{printing_of_a_decimal_c}
 |code}}
 """
 

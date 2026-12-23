@@ -19,6 +19,6 @@ val memory_interface_source: string
 val memory_body_source: string
 
 (** The C that every program starts with: the check of the C compiler and the
-    target, prelude.c, and the files of decimal-runtime/ that the generated C
-    calls. *)
+    target, prelude.c, and what prints a Decimal, with the files of
+    decimal-runtime/ that it needs. *)
 val prelude_c: string
