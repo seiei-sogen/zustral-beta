@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "checkedExact" },
+    {
+      "type": "text",
+      "content": " has a Decimal type or an integer type, but this one has the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/161-checked-exact-of-a-float/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 61 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [ 5, "        let result: Option[Decimal[9, 2]] := checkedExact(f);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

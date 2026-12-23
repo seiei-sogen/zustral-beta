@@ -9,7 +9,8 @@
 # shell fetches clang 16.
 #
 # The equivalence check with the base branch is not here: it compares two commits, and a bug
-# fix differs on purpose.
+# fix differs on purpose. The comparison of the plan with the open issues is not here either:
+# those change without a commit, and it only warns.
 
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -52,5 +53,10 @@ run_one_check unsupported-c-is-rejected  in_shell_with_clang test-decimal-runtim
 run_one_check decimal-calls-no-muloti4   in_shell_with_clang test-decimal-runtime/check-that-clang-calls-no-muloti4-on-aarch64.sh
 run_one_check decimal-with-gcc           env CC=gcc $COMPARE_DECIMAL
 run_one_check decimal-with-clang         in_shell_with_clang "CC=clang $COMPARE_DECIMAL"
+
+# docs/decimal.md, compared with what can be computed and with the end-to-end tests.
+run_one_check decimal-tables-are-right   python3 docs/check-decimal-tables.py
+run_one_check decimal-errors-have-tests  python3 docs/check-that-every-compile-error-of-decimal-has-a-test.py
+run_one_check decimal-gaps-are-reported  python3 docs/test-that-the-check-of-the-compile-errors-of-decimal-reports-every-gap.py
 
 exit "$failed"

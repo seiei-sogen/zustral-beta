@@ -1,0 +1,4 @@
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.10;
+    constant PENALTY_RATE: Decimal[3, 3] := 1.5;   -- コンパイルエラー
+end module body.

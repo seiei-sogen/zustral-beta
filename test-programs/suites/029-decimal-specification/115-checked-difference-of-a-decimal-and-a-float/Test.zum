@@ -1,0 +1,8 @@
+import Zustral.Decimal (checkedSubtract);
+
+module body Test is
+    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is
+        let result: Option[Decimal[9, 2]] := checkedSubtract(x, f);
+        return nil;
+    end;
+end module body.

@@ -1,0 +1,36 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "checkedDivide" },
+    { "type": "text", "content": " divides integers with " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": ", which drops the fraction. Divide with " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": ", or, when the whole part is what you want, give it a name with "
+    },
+    { "type": "code", "content": "let" },
+    { "type": "text", "content": " first." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/140-integer-quotient-as-an-operand-of-checked-divide/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 85 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let result: Option[Decimal[9, 2]] := checkedDivide(x, n / 365, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

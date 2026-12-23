@@ -1,0 +1,6 @@
+module body Test is
+    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is
+        printLn(n - x);
+        return nil;
+    end;
+end module body.

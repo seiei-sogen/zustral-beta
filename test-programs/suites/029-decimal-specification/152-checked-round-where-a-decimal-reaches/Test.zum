@@ -1,0 +1,9 @@
+import Zustral.Decimal (TowardZero, checkedRound);
+
+module body Test is
+    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is
+        let result: Decimal[9, 2] := checkedRound(x, TowardZero());
+        printLn(result);
+        return nil;
+    end;
+end module body.

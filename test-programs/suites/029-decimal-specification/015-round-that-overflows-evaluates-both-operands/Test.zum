@@ -1,0 +1,19 @@
+import Zustral.Decimal (RoundingMode, TowardZero, round);
+
+module body Test is
+    function amount(): Decimal[5, 2] is
+        printLn("amount");
+        return 100;
+    end;
+
+    function mode(): RoundingMode is
+        printLn("mode");
+        return TowardZero();
+    end;
+
+    function main(): ExitCode is
+        let short: Decimal[3, 1] := round(amount(), mode());
+        printLn(short);
+        return ExitSuccess();
+    end;
+end module body.

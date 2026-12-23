@@ -1,0 +1,5 @@
+module body Test is
+    function Decimal(): Int32 is
+        return 1;
+    end;
+end module body.

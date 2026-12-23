@@ -1,0 +1,11 @@
+module body Test is
+    function show(name: Span[Nat8, Static], x: Decimal[5, 2]): Decimal[5, 2] is
+        printLn(name);
+        return x;
+    end;
+
+    function main(): ExitCode is
+        printLn(show("left", -999.99) - show("right", 0.01));
+        return ExitSuccess();
+    end;
+end module body.

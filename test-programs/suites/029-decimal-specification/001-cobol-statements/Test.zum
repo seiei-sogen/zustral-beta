@@ -1,0 +1,45 @@
+import Zustral.Decimal (RoundingMode, NearestAwayFromZero, TowardZero, checkedRound, exact, round);
+
+module body Test is
+    function computeOnSizeError(a: Decimal[5, 2], b: Decimal[3, 2]): Unit is
+        let checked: Option[Decimal[4, 2]] := checkedRound(a * b, TowardZero());
+        case checked of
+            when Some(value as x: Decimal[4, 2]) do
+                printLn(x);
+            when None do
+                printLn("size error");
+        end case;
+        return nil;
+    end;
+
+    function move(a: Decimal[7, 3], mode: RoundingMode): Unit is
+        var b: Decimal[5, 2] := 0;
+        b := round(a, mode);
+        printLn(b);
+        return nil;
+    end;
+
+    function moveExactly(a: Decimal[7, 3]): Unit is
+        var b: Decimal[5, 2] := 0;
+        b := exact(a);
+        printLn(b);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        -- The product is 12.9570.
+        let a: Decimal[5, 2] := 12.34;
+        let b: Decimal[3, 2] := 1.05;
+        var x: Decimal[7, 2] := 0;
+        x := round(a * b, TowardZero());
+        printLn(x);
+        x := round(a * b, NearestAwayFromZero());
+        printLn(x);
+        computeOnSizeError(12.34, 1.05);
+        computeOnSizeError(100.00, 1.05);
+        move(12.345, TowardZero());
+        move(12.345, NearestAwayFromZero());
+        moveExactly(12.340);
+        return ExitSuccess();
+    end;
+end module body.

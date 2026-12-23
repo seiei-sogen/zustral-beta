@@ -18,6 +18,7 @@ Claude Code のクラウド環境では、先に `tools/coding-agent-setup/fetch
 - end-to-end テストを clang で: `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'`。runner.py は、C コンパイラを環境変数 `CC` から読む。既定は `gcc` である。
 - コマンドラインのテスト: `python test-programs/cli-runner.py`
 - Decimal の実行時の突き合わせ: `python test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py`
+- `docs/decimal.md` の14節のどの行にもテストがあること: `python docs/check-that-every-compile-error-of-decimal-has-a-test.py`。計算で決まる表が正しいこと: `python docs/check-decimal-tables.py`
 - 例と標準ライブラリまで含めた一通りの確認: `./run-tests.sh`
 
 CI（`.github/workflows/build-and-test.yml`）は、これ以外にも `tools/refactoring/` のスクリプトで次を検査する。手元でも同じスクリプトを実行できる。
