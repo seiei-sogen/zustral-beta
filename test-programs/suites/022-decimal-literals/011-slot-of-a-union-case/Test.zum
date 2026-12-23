@@ -1,0 +1,26 @@
+module body Test is
+    union Discount: Free is
+        case NoDiscount;
+        case Rate is
+            minimum: Decimal[9, 2];
+            rate: Decimal[5, 4];
+    end;
+
+    function show(discount: Discount): Unit is
+        case discount of
+            when NoDiscount do
+                printLn("no discount");
+            when Rate(minimum: Decimal[9, 2], rate: Decimal[5, 4]) do
+                printLn(minimum);
+                printLn(rate);
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(Rate(minimum => 100, rate => 0.05));
+        let discount: Discount := Rate(rate => 1, minimum => 0.01);
+        show(discount);
+        return ExitSuccess();
+    end;
+end module body.

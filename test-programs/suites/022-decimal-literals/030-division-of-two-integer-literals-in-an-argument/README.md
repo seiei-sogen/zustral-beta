@@ -1,0 +1,1 @@
+Test that `7 / 2` is not a Decimal in an argument, as in a `let` (`021-decimal-type/050-division-of-two-integer-literals`). The compiler computes it with integers before it knows that a Decimal is expected (issue #37).

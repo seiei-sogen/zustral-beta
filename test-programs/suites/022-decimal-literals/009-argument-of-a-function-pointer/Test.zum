@@ -1,0 +1,17 @@
+module body Test is
+    function amountAtRate(rate: Decimal[5, 4], amount: Decimal[9, 2]): Decimal[9, 2] is
+        printLn(rate);
+        return amount;
+    end;
+
+    function callWithLiterals(f: Fn[Decimal[5, 4], Decimal[9, 2], Decimal[9, 2]]): Decimal[9, 2] is
+        let result: Decimal[9, 2] := f(0.0825, 1980);
+        printLn(result);
+        return f(-1, 0.05);
+    end;
+
+    function main(): ExitCode is
+        printLn(callWithLiterals(amountAtRate));
+        return ExitSuccess();
+    end;
+end module body.

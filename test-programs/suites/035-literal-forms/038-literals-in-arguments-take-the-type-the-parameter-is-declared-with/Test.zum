@@ -1,0 +1,37 @@
+module body Test is
+    record Total: Free is
+        count: Int64;
+        share: Float32;
+    end;
+
+    function showCount(count: Int64): Unit is
+        printLn(count);
+        return nil;
+    end;
+
+    function showOption(option: Option[Int64]): Unit is
+        case option of
+            when Some(value: Int64) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function apply(f: Fn[Int64, Unit], b: Bool): Unit is
+        return f(if b then 5000000003 else 3);
+    end;
+
+    function main(): ExitCode is
+        let c: Bool := true;
+        showCount(if c then 5000000001 else 1);
+        showOption(Some(value => 5000000002));
+        showOption(None());
+        apply(showCount, c);
+        let total: Total := Total(count => if c then 5000000004 else 4, share => if c then 1.5 else 2.5);
+        printLn(total.count);
+        printLn(total.share);
+        return ExitSuccess();
+    end;
+end module body.

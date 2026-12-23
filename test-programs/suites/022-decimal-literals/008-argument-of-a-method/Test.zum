@@ -1,0 +1,24 @@
+module body Test is
+    typeclass Billable(T: Free) is
+        method bill(item: T, fee: Decimal[7, 2]): Decimal[7, 2];
+    end;
+
+    instance Billable(Int32) is
+        method bill(item: Int32, fee: Decimal[7, 2]): Decimal[7, 2] is
+            printLn(item);
+            return fee;
+        end;
+    end;
+
+    generic [T: Free(Billable)]
+    function billWithFixedFee(item: T): Decimal[7, 2] is
+        return bill(item, 3.5);
+    end;
+
+    function main(): ExitCode is
+        let quantity: Int32 := 4;
+        printLn(bill(quantity, 100));
+        printLn(billWithFixedFee(quantity));
+        return ExitSuccess();
+    end;
+end module body.

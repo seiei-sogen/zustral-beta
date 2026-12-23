@@ -1,0 +1,26 @@
+module body Test is
+    function announcedRate(rate: Decimal[5, 4]): Decimal[5, 4] is
+        printLn("rate");
+        return rate;
+    end;
+
+    function amountOfLine(number: Int32, amount: Decimal[9, 2], rate: Decimal[5, 4]): Decimal[9, 2] is
+        printLn(number);
+        printLn(rate);
+        return amount;
+    end;
+
+    generic [T: Free]
+    function amountWithNote(note: T, amount: Decimal[9, 2]): Decimal[9, 2] is
+        return amount;
+    end;
+
+    function main(): ExitCode is
+        printLn(amountOfLine(1, 1980, 0.0825));
+        let named: Decimal[9, 2] := amountOfLine(rate => 0, number => 2, amount => -0.5);
+        printLn(named);
+        printLn(amountOfLine(3, 12.5, announcedRate(0.05)));
+        printLn(amountWithNote(true, 7.25));
+        return ExitSuccess();
+    end;
+end module body.

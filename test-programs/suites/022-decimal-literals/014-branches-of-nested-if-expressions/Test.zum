@@ -1,0 +1,38 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[9, 2];
+    end;
+
+    function rateFor(isPremium: Bool): Decimal[5, 4] is
+        return if isPremium then 0.05 else 0.0825;
+    end;
+
+    function show(amount: Decimal[9, 2]): Unit is
+        printLn(amount);
+        return nil;
+    end;
+
+    function apply(f: Fn[Decimal[9, 2], Unit], b: Bool): Unit is
+        f(if b then 40 else 40.5);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let yes: Bool := true;
+        let no: Bool := false;
+        let nested: Decimal[9, 2] := if yes then (if no then 1 else (2.5)) else 3;
+        printLn(nested);
+        var assigned: Decimal[9, 2] := 0;
+        assigned := if no then 1 else -1.25;
+        printLn(assigned);
+        printLn(rateFor(yes));
+        printLn(rateFor(no));
+        show(if no then 10 else (if yes then 20.75 else nested));
+        show(if yes then nested else 0);
+        let price: Price := Price(amount => if no then 30 else -(30.5));
+        printLn(price.amount);
+        apply(show, yes);
+        apply(show, no);
+        return ExitSuccess();
+    end;
+end module body.

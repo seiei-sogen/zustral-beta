@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The literal " },
+    { "type": "code", "content": "#x10" },
+    { "type": "text", "content": " cannot be a " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    {
+      "type": "text",
+      "content": ". Write it in decimal digits without an exponent, as in "
+    },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/028-hexadecimal-literal-in-a-branch/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 42 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        var total: Decimal[7, 2] := 0;" ],
+    [ 4, "        total := if true then 1 else #x10;" ],
+    [ 5, "        printLn(total);" ],
+    [ 6, "        return ExitSuccess();" ]
+  ]
+}

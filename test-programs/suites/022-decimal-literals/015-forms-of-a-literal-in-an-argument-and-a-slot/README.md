@@ -1,0 +1,1 @@
+Test every form of a literal that can be a Decimal (`docs/decimal.md` section 3.1) in an argument and in a slot: a sign, digit separators, leading zeros, no digits after the decimal point, and zeros at the end that the type does not hold. `021-decimal-type/034-forms-of-a-literal` has them in a `let`.

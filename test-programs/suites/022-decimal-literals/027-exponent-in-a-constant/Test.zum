@@ -1,0 +1,8 @@
+module body Test is
+    constant LIMIT: Decimal[7, 2] := 1.0e3;
+
+    function main(): ExitCode is
+        printLn(LIMIT);
+        return ExitSuccess();
+    end;
+end module body.

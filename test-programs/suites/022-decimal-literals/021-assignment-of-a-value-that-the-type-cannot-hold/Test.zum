@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        var total: Decimal[7, 2] := 0;
+        total := 0.005;
+        printLn(total);
+        return ExitSuccess();
+    end;
+end module body.
