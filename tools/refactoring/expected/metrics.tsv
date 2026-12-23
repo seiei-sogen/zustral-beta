@@ -105,10 +105,10 @@ lib/Supply.ml	74	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	189	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	308	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
-lib/TypeCheckExpr.ml	1107	45	0	0	0	1	0	0	0	0	0
+lib/TypeCheckExpr.ml	1101	45	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	163	12	0	0	0	0	0	0	0	0	0
 lib/TypeErrors.ml	710	0	0	0	0	0	0	0	0	0	0
-lib/TypeMatch.ml	419	5	0	0	0	0	0	1	0	0	0
+lib/TypeMatch.ml	431	6	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0
 lib/TypeParameters.ml	61	2	0	0	0	0	0	0	0	0	0
 lib/TypeParser.ml	341	11	0	0	0	2	0	0	0	0	0

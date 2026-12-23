@@ -40,6 +40,11 @@ val expect_value_of_type : ctx -> ty -> texpr -> unit
     itself and no other type. *)
 val match_type : ctx -> ty -> ty -> type_bindings
 
+(** {!match_type} for the type of an expression, whose type variables are not
+    bound yet, and the type that its place expects. The error for a mismatch
+    names the two whole types, the second as the expected one. *)
+val match_type_of_expression : ctx -> ty -> ty -> type_bindings
+
 (** [match_type] with a failure returned as a value, the error that reports
     it. For a caller that goes on when the types do not match. *)
 val try_match_type : ctx -> ty -> ty -> (type_bindings, Error.error) result

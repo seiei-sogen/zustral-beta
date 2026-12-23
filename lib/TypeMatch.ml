@@ -38,14 +38,22 @@ type instance_scope =
      constraints where the function was called, in a module that can see
      instances that the module of the function cannot (#128). *)
 
-(* What the matcher works with: a `ctx` that says the scope. *)
-type scoped_ctx = env * instance_scope * place
+(* What the matcher works with. *)
+type match_ctx = {
+    env: env;
+    scope: instance_scope;
+    place: place;
+    mismatch: ty -> ty -> TypeErrors.t;
+    (* The error for a part of the type that has the variables, and the part of
+       the other type that differs from it. *)
+  }
 
-let ctx_env (env, _, _) = env
+let ctx_place ((_, _, place): ctx): place = place
 
-let ctx_scope ((_, scope, _): scoped_ctx): instance_scope = scope
-
-let ctx_place (_, _, place) = place
+(* The type that has the variables is the one that is expected: the type of a
+   parameter or of a slot. *)
+let type_with_variables_is_expected (expected: ty) (actual: ty): TypeErrors.t =
+  TypeMismatch { expected; actual }
 
 open Outcome.Syntax
 
@@ -72,7 +80,7 @@ let printable: sident =
    reports it. Two callers go on after a failure. The instance lookup tries
    the next instance, and a cast reports an error of its own. Every other
    caller uses the raising functions after this group. *)
-let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error) result =
+let rec try_match_type (ctx: match_ctx) (a: ty) (b: ty): (type_bindings, error) result =
   match a with
   | Unit ->
      (match b with
@@ -81,7 +89,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | Boolean ->
      (match b with
       | Boolean ->
@@ -89,25 +97,25 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | Integer (s, w) ->
      (match b with
       | Integer (s', w') ->
          if (s = s') && (w = w') then
            Ok empty_bindings
          else
-           Error (Type (TypeMismatch { expected = a; actual = b }))
+           Error (Type (ctx.mismatch a b))
       | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | SingleFloat ->
      (match b with
       | SingleFloat ->
          Ok empty_bindings
       | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | DoubleFloat ->
      (match b with
       | DoubleFloat ->
@@ -115,18 +123,18 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | Decimal precision_and_scale ->
      (match b with
       | Decimal precision_and_scale' ->
          if PrecisionAndScaleOfDecimal.equal precision_and_scale precision_and_scale' then
            Ok empty_bindings
          else
-           Error (Type (TypeMismatch { expected = a; actual = b }))
+           Error (Type (ctx.mismatch a b))
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | NamedType (n, _, args, _) ->
      (match b with
       | NamedType (n', _, args', _) ->
@@ -136,21 +144,21 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
          if equal_qident n n' then
            try_match_type_list ctx args args'
          else
-           Error (Type (TypeMismatch { expected = a; actual = b }))
+           Error (Type (ctx.mismatch a b))
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | RegionTy r ->
      (match b with
       | RegionTy r' ->
          if r = r' then
            Ok empty_bindings
          else
-           Error (Type (TypeMismatch { expected = a; actual = b }))
+           Error (Type (ctx.mismatch a b))
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | ReadRef (t, r) ->
      (match b with
       | ReadRef (t', r') ->
@@ -160,7 +168,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | WriteRef (t, r) ->
      (match b with
       | WriteRef (t', r') ->
@@ -170,7 +178,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | Span (t, r) ->
      (match b with
       | Span (t', r') ->
@@ -180,7 +188,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | SpanMut (t, r) ->
      (match b with
       | SpanMut (t', r') ->
@@ -190,7 +198,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | TyVar tyvar ->
      try_match_type_var ctx tyvar b
   | Address t ->
@@ -200,7 +208,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | Pointer t ->
      (match b with
       | Pointer t' ->
@@ -208,7 +216,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
   | FnPtr (args, rt) ->
      (match b with
       | FnPtr (args', rt') when List.length args = List.length args' ->
@@ -216,9 +224,9 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ | FnPtr _ ->
-         Error (Type (TypeMismatch { expected = a; actual = b })))
+         Error (Type (ctx.mismatch a b)))
 
-and try_match_type_var (ctx: scoped_ctx) (tv: type_var) (ty: ty): (type_bindings, error) result =
+and try_match_type_var (ctx: match_ctx) (tv: type_var) (ty: ty): (type_bindings, error) result =
   let (TypeVariable (_, _, _, constraints, matching)) = tv in
   match matching with
   | StandsForItself ->
@@ -229,7 +237,7 @@ and try_match_type_var (ctx: scoped_ctx) (tv: type_var) (ty: ty): (type_bindings
      if equal_ty (TyVar tv) ty then
        Ok empty_bindings
      else
-       Error (Type (TypeMismatch { expected = TyVar tv; actual = ty }))
+       Error (Type (ctx.mismatch (TyVar tv) ty))
   | BoundAtUse ->
      (match ty with
       | TyVar (TypeVariable (_, _, _, constraints', _)) ->
@@ -252,7 +260,7 @@ and try_match_type_var (ctx: scoped_ctx) (tv: type_var) (ty: ty): (type_bindings
          (* If the constraints are satisfied, add a straightforward binding. *)
          try_add_binding empty_bindings (tyvar_to_typaram tv) ty)
 
-and check_type_implements_constraints (ctx: scoped_ctx) (tv: type_var) (ty: ty) (constraints: sident list): (unit, error) result =
+and check_type_implements_constraints (ctx: match_ctx) (tv: type_var) (ty: ty) (constraints: sident list): (unit, error) result =
   (* If there are no constraints, do nothing. *)
   if constraints = [] then
     Ok ()
@@ -267,10 +275,10 @@ and check_type_implements_constraints (ctx: scoped_ctx) (tv: type_var) (ty: ty) 
       (Ok ())
       (List.of_seq (SIdentSet.to_seq constraints))
 
-and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: sident): (unit, error) result =
+and try_constraint (ctx: match_ctx) (tv: type_var) (ty: ty) (typeclass_name: sident): (unit, error) result =
   (* get_decl_by_name raises when the module of the name is not in the
      environment. The miss is returned here, before it can. *)
-  match get_module_by_name (ctx_env ctx) (sident_module_name typeclass_name) with
+  match get_module_by_name ctx.env (sident_module_name typeclass_name) with
   | None ->
      Error (Declaration (DeclarationErrors.UnknownModule (sident_module_name typeclass_name)))
   | Some _ ->
@@ -278,9 +286,9 @@ and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: si
      named its owner there, so this lookup does not miss (#128, #175). *)
   let (TypeVariable (_, _, declaration, _, _)) = tv in
   let owner = TypeErrors.DeclarationNamed (original_name declaration) in
-  let* id = TypeclassNamedByConstraint.typeclass_named_by_constraint (ctx_place ctx) (ctx_env ctx) owner tv typeclass_name in
+  let* id = TypeclassNamedByConstraint.typeclass_named_by_constraint ctx.place ctx.env owner tv typeclass_name in
   (* Try to find an instance for the given typeclass name that implements this type. *)
-  let* instance = try_get_instance (ctx_place ctx) (ctx_env ctx) (ctx_scope ctx) ty id in
+  let* instance = try_get_instance ctx.place ctx.env ctx.scope ty id in
   (match instance with
    | Some _ ->
       Ok ()
@@ -317,7 +325,7 @@ and try_get_declared_instance (place: place) (env: env) (scope: instance_scope) 
    the instance's type parameters is looked up in the same scope. *)
 and try_get_instance_among (place: place) (env: env) (scope: instance_scope) (instances: instance_decl list) (dispatch_ty: ty): ((instance_decl * type_bindings) option, error) result =
   let pred (decl: instance_decl): (instance_decl * type_bindings) option =
-    match try_match_type (env, scope, place) (signature_type_at_use decl.argument) dispatch_ty with
+    match try_match_type { env; scope; place; mismatch = type_with_variables_is_expected } (signature_type_at_use decl.argument) dispatch_ty with
     | Ok bindings ->
        Some (decl, bindings)
     | Error _ ->
@@ -343,7 +351,7 @@ and try_get_instance_among (place: place) (env: env) (scope: instance_scope) (in
   | [] ->
      Ok None
 
-and try_match_type_list (ctx: scoped_ctx) (tys: ty list) (tys': ty list): (type_bindings, error) result =
+and try_match_type_list (ctx: match_ctx) (tys: ty list) (tys': ty list): (type_bindings, error) result =
   (* Every pair is matched before any bindings are merged, so a pair that does
      not match is reported before two pairs that bind one parameter to
      different types. *)
@@ -357,8 +365,12 @@ and try_match_type_list (ctx: scoped_ctx) (tys: ty list) (tys': ty list): (type_
 
 (* The matchers of the type checker, which checks the types of a module: a
    constraint is looked up among the instances visible from that module. *)
-let scoped_to_module ((env, module_name, place): ctx): scoped_ctx =
-  (env, InstancesVisibleFrom module_name, place)
+let scoped_to_module ((env, module_name, place): ctx): match_ctx =
+  { env; scope = InstancesVisibleFrom module_name; place; mismatch = type_with_variables_is_expected }
+
+let match_type_of_expression (ctx: ctx) (ty: ty) (expected: ty): type_bindings =
+  let mismatch (_: ty) (_: ty): TypeErrors.t = TypeMismatch { expected; actual = ty } in
+  ok_or_raise (ctx_place ctx) (try_match_type { (scoped_to_module ctx) with mismatch } ty expected)
 
 let try_match_type (ctx: ctx) (a: ty) (b: ty): (type_bindings, error) result =
   try_match_type (scoped_to_module ctx) a b

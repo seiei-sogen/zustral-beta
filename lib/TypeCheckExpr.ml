@@ -103,12 +103,6 @@ let ctx_place (ctx: expr_ctx): place =
 
 (* Utilities *)
 
-(** Wrapper around match_type. *)
-let match_type_ctx (ctx: expr_ctx) (expected: ty) (actual: ty): type_bindings =
-  let env: env = ctx_env ctx
-  and module_name: module_name = ctx_module_name ctx in
-  match_type (env, module_name, ctx_place ctx) expected actual
-
 (** Wrapper around match_type_with_value. *)
 let match_type_with_value_ctx (ctx: expr_ctx) (expected: ty) (value: texpr): type_bindings =
   let env: env = ctx_env ctx
@@ -222,7 +216,7 @@ let no_expected_type (place: place) (name: identifier) (_: ty): type_bindings =
 (* The place expects the type `expected`: the bindings are the ones that make
    the type of the expression that type. *)
 let expected_type (ctx: expr_ctx) (expected: ty) (_: identifier) (generic_ty: ty): type_bindings =
-  match_type_ctx ctx generic_ty expected
+  match_type_of_expression (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) generic_ty expected
 
 (* Type Checking: Function Calls *)
 
