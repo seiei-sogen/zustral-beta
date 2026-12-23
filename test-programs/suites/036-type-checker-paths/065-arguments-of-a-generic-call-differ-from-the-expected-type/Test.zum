@@ -1,0 +1,12 @@
+module body Test is
+    generic [T: Free]
+    function choose(a: T, b: T): T is
+        return a;
+    end;
+
+    function main(): ExitCode is
+        let a: Int32 := 1;
+        let x: Int64 := choose(5, a);
+        return ExitSuccess();
+    end;
+end module body.

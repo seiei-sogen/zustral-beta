@@ -1,0 +1,23 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    { "type": "text", "content": "Wrong number of arguments. Expected " },
+    { "type": "code", "content": "1" },
+    { "type": "text", "content": " and got " },
+    { "type": "code", "content": "2" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/036-type-checker-paths/067-wrong-number-of-arguments-where-the-place-gives-their-type/Test.zum",
+    "startp": { "line": 8, "column": 8 },
+    "end": { "line": 8, "column": 35 }
+  },
+  "context": [
+    [ 6, "" ],
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        let x: Int64 := same(1, 2);" ],
+    [ 9, "        return ExitSuccess();" ],
+    [ 10, "    end;" ]
+  ]
+}

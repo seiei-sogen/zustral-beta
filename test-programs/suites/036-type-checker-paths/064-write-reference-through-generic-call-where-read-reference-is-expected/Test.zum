@@ -1,0 +1,20 @@
+module body Test is
+    generic [T: Type]
+    function same(x: T): T is
+        return x;
+    end;
+
+    generic [T: Type, U: Free]
+    function first(x: T, y: U): T is
+        return x;
+    end;
+
+    function main(): ExitCode is
+        var x: Int32 := 5;
+        borrow w: &![Int32, R] := &!x do
+            let r: &[Int32, R] := same(first(w, 7));
+            printLn(!r);
+        end borrow;
+        return ExitSuccess();
+    end;
+end module body.
