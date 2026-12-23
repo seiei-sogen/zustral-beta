@@ -51,7 +51,7 @@ issue の「期待する動き」は、2つのモジュールの公開する名�
 
 この issue は、コンパイラを変えない。表の2つの列は、同じコンパイラで、標準ライブラリだけを替えて取った。「直す前」は `d19e4bc1` の `standard/src` で、「直した後（試作）」は、試作のパッチを当てた写しの `standard/src` である。試作のパッチは、`observations/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch` にある。issue #44 の生成スクリプトを直し、それを実行して3つのファイルを書き出し直したものである。試作は捨てる。単位 1 と単位 2 で、テストを先にして書き直す。
 
-観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、コミット `7f4b129e` の、変更のない木で取った。その後のコミットが変えたのは、この計画と、記録のファイルだけである。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
+観察 1 から観察 8 は、`observations/record-the-observations-before-and-after-the-rename.sh` が、まとめて実行し直す。出力は、`observations/recorded-observations.txt` にある。観察の番号は、記録の節の番号と同じである。記録は、2026-12-23 に、直した後のコミット `5367a966` の、変更のない木で取り直した。だから、記録の「直した後」は、試作ではなく、実装した木である。観察 9 は、試作の木で CI の検査を実行したもので、出力は `observations/ci-checks-and-equivalence-on-the-prototype-tree.txt` にある。計画が2つの記録から写した数と版は、`observations/check-that-numbers-in-the-plan-are-in-the-records.py` が、記録と突き合わせる。
 
 表を確かめるスクリプトと、数を突き合わせるスクリプトは、初回から通った。表の1行と、計画の「14 個とも」をわざと変えると、どちらも、変えた所を `NG` と出して、終了コード 1 で終わった。変えた所は戻した。
 
@@ -236,34 +236,34 @@ base との比較（`tools/refactoring/check.sh d19e4bc1 --quick`）は、14 個
 
 === 単位 1: 落ちるテストを、生成スクリプトに書いて書き出す
 
-* [ ] 生成スクリプトの `order_test` を直す。
+* [x] 生成スクリプトの `order_test` を直す。
 ** `Standard.Order` の取り込みの `equal` を、`compareReturnsEqual` にする。
 ** `import Standard.Equality (Equality, equal);` を足す。
 ** `assertTotalOrderOfSmallAndLargeValue` の2つの確かめを、`compareReturnsEqual` を呼ぶ形にする。文面の `equal()` も替える。
 ** 汎用の関数 `assertCompareReturnsEqualAgreesWithEqualityEqual` を足す。制約は `T: Type(TotalOrder, Equality)` で、自分との比較と、違う値との比較で、`compareReturnsEqual` と `equal` が同じ答えを返すことを確かめる。
 ** `TotalOrder` を持つ型の確かめの一覧（`asserts`）に、この関数を足す。
-* [ ] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard tests-only` で書き出す。
-* [ ] 検査。`git diff --stat` で、変わったのが生成スクリプトと `standard/test/Order.zum` だけである。`standard/test/Equality.zum` は変わらない。
-* [ ] 検査。`make -C standard` が、``No declaration with the name `compareReturnsEqual` in the module `Standard.Order``` で止まる（観察 5 と同じ）。
-* [ ] 生成スクリプトと `standard/test/Order.zum` だけをコミットする。落ちるテストが、修正より先に履歴に入る。
+* [x] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard tests-only` で書き出す。
+* [x] 検査。`git diff --stat` で、変わったのが生成スクリプトと `standard/test/Order.zum` だけである。`standard/test/Equality.zum` は変わらない。
+* [x] 検査。`make -C standard` が、``No declaration with the name `compareReturnsEqual` in the module `Standard.Order``` で止まる（観察 5 と同じ）。
+* [x] 生成スクリプトと `standard/test/Order.zum` だけをコミットする。落ちるテストが、修正より先に履歴に入る。
 
 新しいファイルは作らない。テストは、既存の `standard/test/Order.zum` に、生成スクリプトを通して足す。
 
 === 単位 2: 関数の名前を変えて、6つのファイルを書き出し直す
 
-* [ ] 生成スクリプトの `order_zui` の宣言を `compareReturnsEqual` にし、文書文字列を足す。`order_zum` の本体の名前も替える。生成スクリプトの文書文字列の1行目に、issue #232 の名前であることを足す（行は増やさない）。
-* [ ] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard` で書き出す。
-* [ ] 検査。`git diff --stat` で、この単位で変わったのが、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけである。
-* [ ] 検査。`make -C standard clean && make -C standard` と `./standard/test_bin` が、終了コード 0 で終わる。
-* [ ] 検査。生成スクリプトを写しに実行して、木の6つのファイルと同じである（観察 1 の形。記録のスクリプトの 1 節が行う）。
-* [ ] 検査。`git grep -n 'function equal(' standard/` が、何も出さない。直す前は、`standard/src/Order.zui` と `standard/src/Order.zum` の2行を出す。
+* [x] 生成スクリプトの `order_zui` の宣言を `compareReturnsEqual` にし、文書文字列を足す。`order_zum` の本体の名前も替える。生成スクリプトの文書文字列の1行目に、issue #232 の名前であることを足す（行は増やさない）。
+* [x] `python3 docs/issues/20261201/issue-44/generate-equality-and-order-instances-of-builtin-types.py standard` で書き出す。
+* [x] 検査。`git diff --stat` で、この単位で変わったのが、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけである。
+* [x] 検査。`make -C standard clean && make -C standard` と `./standard/test_bin` が、終了コード 0 で終わる。
+* [x] 検査。生成スクリプトを写しに実行して、木の6つのファイルと同じである（観察 1 の形。記録のスクリプトの 1 節が行う）。
+* [x] 検査。`git grep -n 'function equal(' standard/` が、何も出さない。直す前は、`standard/src/Order.zui` と `standard/src/Order.zum` の2行を出す。
 
 === 単位 3: 観察を記録し直し、検査を通す
 
-* [ ] 記録のスクリプトの「直した後」を、HEAD の木で取り直す。スクリプトは、HEAD の `Standard.Order` が関数 `equal` を宣言していなければ、パッチを当てずに HEAD の木を使う。コミットした後の、変更のない木で、`nix-shell --command 'docs/issues/20261215/issue-232/observations/record-the-observations-before-and-after-the-rename.sh'` を実行する。終了コード 0 で、記録を `observations/recorded-observations.txt` に置く。
-* [ ] 検査。観察の表の1行をわざと変えると、表を確かめるスクリプトが、その行を `NG` と出して、終了コード 1 で終わる。変えた所は戻す。
-* [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
-* [ ] 検査。`tools/refactoring/check.sh 07d6b1d --quick` で、違うプログラムがない。
+* [x] 記録のスクリプトの「直した後」を、HEAD の木で取り直す。スクリプトは、HEAD の `Standard.Order` が関数 `equal` を宣言していなければ、パッチを当てずに HEAD の木を使う。コミットした後の、変更のない木で、`nix-shell --command 'docs/issues/20261215/issue-232/observations/record-the-observations-before-and-after-the-rename.sh'` を実行する。終了コード 0 で、記録を `observations/recorded-observations.txt` に置く。
+* [x] 検査。観察の表の1行をわざと変えると、表を確かめるスクリプトが、その行を `NG` と出して、終了コード 1 で終わる。変えた所は戻す。
+* [x] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
+* [x] 検査。`tools/refactoring/check.sh 07d6b1d --quick` で、違うプログラムがない。
 
 == 別の issue にするもの
 
@@ -326,8 +326,17 @@ issue の「期待する動き」を満たさない。標準ライブラリの2�
 
 === 実行の記録
 
-（後で埋める）
+2026-12-23 に、`07d6b1d9` の上で実装した。
+
+* 単位 1。`tests-only` で書き出すと、変わったのは生成スクリプトと `standard/test/Order.zum` だけだった。`make -C standard` は、終了コード 2 で、観察 5 と同じ文面で止まった。この形でコミットした。
+* 単位 2。変わったのは、生成スクリプトと `standard/src/Order.zui` と `standard/src/Order.zum` だけだった。ビルドとテストは、終了コード 0 だった。足した確かめは、11 の型で2つずつ、22 回実行された。生成スクリプトを写しに実行すると、`standard/` の全体が木と同じだった。`git grep -n 'function equal(' standard/` は、何も出さなかった。
+* 単位 3。記録のスクリプトは、17 個のコマンドが、どれも期待の終了コードで終わった。前の記録との違いは、日付、コミット、一時ファイルのパスだけだった。表の `P03` の行を変えると、スクリプトは `NG` を出して終了コード 1 で終わった。変えた所は戻した。
+* `tools/refactoring/run-every-ci-check-locally.sh` は、14 個とも `ok` だった。
+* `tools/refactoring/check.sh 07d6b1d --quick` は、プログラム 3172 本のうち、違うものが 0 本だった。
 
 === セルフレビュー
 
-（後で埋める）
+* 終わりの条件の 1 から 6 を満たした。
+* 試作のパッチと、実装の差分は、同じである。
+* コンパイラ、スイート、例、`Standard.Equality` は、変えていない。
+* `README.md` の「次にやること」の #232 の行は、調整役が統合のときに直す。
