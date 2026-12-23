@@ -19,7 +19,8 @@ let rec depends_on_evaluation_order (expr: texpr): bool =
   | TCast (operand, _) | TImplicitCast (operand, _) | TNegation operand | TDeref (operand, _)
   | TSlotAccessor (operand, _, _) | TPointerSlotAccessor (operand, _, _) ->
      depends operand
-  | TComparison (_, left, right) | TConjunction (left, right) | TDisjunction (left, right) ->
+  | TComparison (_, left, right) | TConjunction (left, right) | TDisjunction (left, right)
+  | TDecimalProduct (_, left, right) ->
      depends left || depends right
   | TIfExpression (condition, if_true, if_false) ->
      depends condition || depends if_true || depends if_false

@@ -287,6 +287,10 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      let (lhs, env) = monomorphize_expr env lhs in
      let (rhs, env) = monomorphize_expr env rhs in
      (MDecimalAdditive (span, operator, precision_and_scale, lhs, rhs), env)
+  | TDecimalProduct (_, lhs, rhs) ->
+     let (lhs, env) = monomorphize_expr env lhs in
+     let (rhs, env) = monomorphize_expr env rhs in
+     (MDecimalProduct (lhs, rhs), env)
   | TIfExpression (c, t, f) ->
      let (c, env) = monomorphize_expr env c in
      let (t, env) = monomorphize_expr env t in

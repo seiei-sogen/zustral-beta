@@ -20,7 +20,7 @@ module body Test is
     end;
 
     function main(): ExitCode is
-        var line: Line := Line(price => 12.50, count => 4);
+        var line: Line := Line(price => 12.50 : Decimal[9, 2], count => 4 : Decimal[4, 0]);
         printLn(line.price * line.count);
         line.count := 5;
         printLn(gross(&line));

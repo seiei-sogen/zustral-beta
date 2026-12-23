@@ -606,6 +606,9 @@ module Tast = struct
     | TDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * texpr * texpr
     (** Both operands, and the value, have the Decimal type of this precision
         and scale. *)
+    | TDecimalProduct of PrecisionAndScaleOfDecimal.t * texpr * texpr
+    (** The value has the Decimal type of this precision and scale. The
+        operands can have two other Decimal types. *)
     | TIfExpression of texpr * texpr * texpr
     | TRecordConstructor of ty * (identifier * texpr) list
     | TUnionConstructor of {
@@ -749,6 +752,7 @@ module Mtast = struct
     | MArithmeticNegation of span * mexpr * NegatableType.t
     (** The type of the operand, and of the value. *)
     | MDecimalAdditive of span * decimal_additive_operator * PrecisionAndScaleOfDecimal.t * mexpr * mexpr
+    | MDecimalProduct of mexpr * mexpr
     | MIfExpression of mexpr * mexpr * mexpr
     | MRecordConstructor of mono_ty * (identifier * mexpr) list
     | MUnionConstructor of union_mono_id * identifier * (identifier * mexpr) list
