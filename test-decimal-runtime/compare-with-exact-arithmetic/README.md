@@ -6,6 +6,7 @@
 nix-shell --command 'python3 test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py'
 ```
 
+- 比べる前に、失敗した演算が `docs/decimal.md` の 8.1節のメッセージで止まることを確かめる。件は `failed_operation_stops_the_program.py` にある。どの演算も、同じ `outcome/stop-unless-succeeded.h` で止まる。
 - 引数に演算の名前（`add divide` など）を書くと、その演算だけを比べる。
 - C コンパイラは、環境変数 `CC` で選ぶ。既定は `cc` である。clang は、`nix-shell --arg withClang16ForChecksThatCompileCWithClang true` の中で `CC=clang` にする。nix の clang でなければ、止まる。
 - 成功すると、最後の2行が `match N / mismatch 0` と `mutants detected N / not detected 0` になる。
