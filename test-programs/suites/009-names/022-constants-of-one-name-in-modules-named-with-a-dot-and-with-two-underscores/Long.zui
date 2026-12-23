@@ -1,0 +1,3 @@
+module M____a is
+    constant b: Int32;
+end module.

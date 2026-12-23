@@ -1,0 +1,3 @@
+module body M____a is
+    constant b: Int32 := 4;
+end module body.
