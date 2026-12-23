@@ -185,10 +185,8 @@ let set_variable_as_latest_change (tbl: state_tbl) (name: identifier) (ty: ty) (
 (* The variables whose type is not Free that were added to the table, or whose
    state was set, after it was `before`: from the one changed last. *)
 let linear_rows_changed_since (before: state_tbl) (after: state_tbl): (identifier * state_row) list =
-  RowsByLastChange.to_rev_seq after.linear_rows_by_last_change
-  |> Seq.take_while (fun (change, _) -> change > before.last_change)
-  |> Seq.map snd
-  |> List.of_seq
+  RowsByLastChange.to_seq_from (before.last_change + 1) after.linear_rows_by_last_change
+  |> Seq.fold_left (fun rows (_, row) -> row :: rows) []
 
 let get_entry (tbl: state_tbl) (name: identifier): (ty * var_state) option =
   Option.map (fun row -> (row.row_type, row.row_state)) (IdentifierMap.find_opt name tbl.rows)
