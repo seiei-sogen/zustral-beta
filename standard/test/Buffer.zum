@@ -68,6 +68,7 @@ module body Standard.Test.Buffer is
         reverseOddNumberTest();
         insertCapacityResizeTest();
         capacityGrowthTest();
+        bufferInitializedWithSixteenElementsGrowsTest();
         edgeCaseInvariantsTest();
         
         return nil;
@@ -559,6 +560,27 @@ module body Standard.Test.Buffer is
         end for;
         
         destroyFree(b);
+        return nil;
+    end;
+
+    function bufferInitializedWithSixteenElementsGrowsTest(): Unit is
+        testHeading("a buffer initialized with 16 elements grows, and leaves another buffer alone");
+        var grown: Buffer[Int32] := initialize(16, 1);
+        let other: Buffer[Int32] := initialize(16, 2);
+
+        for i from 1 to 16 do
+            insertBack(&!grown, 3);
+        end for;
+
+        assertLength(&grown, 32);
+        for i from 0 to 15 do
+            assertTrue(nth(&grown, i) = 1, "Element given to initialize preserved");
+            assertTrue(nth(&grown, i + 16) = 3, "Inserted element preserved");
+            assertTrue(nth(&other, i) = 2, "Element of the other buffer unchanged");
+        end for;
+
+        destroyFree(grown);
+        destroyFree(other);
         return nil;
     end;
 
