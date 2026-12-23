@@ -27,6 +27,8 @@ MUTANTS = [
            "bits_below_half ? AU_DROPPED_ABOVE_HALF : AU_DROPPED_HALF", "AU_DROPPED_HALF"),
     Mutant("round-from-float64-drops-the-product-above-128-bits", RUNTIME_FILE,
            "+ (low_product >> 64);", "+ (low_product >> 64); high = (unsigned long long)high;"),
+    Mutant("round-from-float64-keeps-a-coefficient-past-the-limit", RUNTIME_FILE,
+           " || kept >= au_decimal_power_of_ten(38)", ""),
     Mutant("round-from-float64-takes-infinity-and-nan-for-numbers", RUNTIME_FILE,
            "if (biased_exponent == 0x7ff) return AU_DECIMAL_NOT_FINITE;", ""),
 ]

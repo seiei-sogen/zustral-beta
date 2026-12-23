@@ -32,8 +32,8 @@ def halves_at_scale(rng: random.Random, scale: int):
 def floats_and_decimal_types(rng: random.Random, random_cases: int):
     """A finite Float64, and the precision and scale it is rounded to.
 
-    The edges are every power of two, the exact halves, the limit of the Decimal and half a unit
-    below it, one unit and a half, zero, and their neighbours."""
+    The edges are every power of two, the exact halves, the coefficient 3 * 10^38, the limit of the
+    Decimal and half a unit below it, one unit and a half, zero, and their neighbours."""
     for exponent in range(-1074, 1024):
         for value in with_neighbours(math.ldexp(1.0, exponent)):
             yield value, *rng.choice([(MAX_PRECISION, 0), (MAX_PRECISION, MAX_PRECISION), random_type(rng)])
@@ -41,6 +41,9 @@ def floats_and_decimal_types(rng: random.Random, random_cases: int):
         for half in halves_at_scale(rng, scale):
             for value in with_neighbours(half):
                 yield value, MAX_PRECISION, scale
+        # As a signed number of 128 bits, this coefficient would be negative, with a magnitude below 10^38.
+        for value in with_neighbours(3 * 10.0 ** (MAX_PRECISION - scale)):
+            yield value, MAX_PRECISION, scale
     for precision, scale in edge_types():
         limit, unit = Fraction(10 ** (precision - scale)), Fraction(1, 10**scale)
         for exact in (Fraction(0), unit / 2, unit, limit - unit, limit - unit / 2, limit, limit + unit):
