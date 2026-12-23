@@ -1,0 +1,101 @@
+import Zustral.Decimal (TowardZero, checkedAdd, checkedExact, divide, exact, round);
+
+-- What the compiler lets through when a program keeps the product in the 11 digits of COBOL.
+-- Each entry point makes the products of three accounts for 182 days. The second product has 12 digits.
+module body OverflowInElevenDigits is
+    constant DAY_COUNT: Decimal[3, 0] := 182;
+    constant DAYS: Index := 182;
+    constant ELEVEN_DIGITS: Decimal[12, 0] := 100000000000;
+
+    function multiplied(balance: Decimal[11, 0]): Decimal[11, 0] is
+        var product: Decimal[11, 0] := 0;
+        product := product + exact(balance * DAY_COUNT);
+        return product;
+    end;
+
+    -- As the table of docs/decimal.md ports COMPUTE X = A * B.
+    function rounded(balance: Decimal[11, 0]): Decimal[11, 0] is
+        var product: Decimal[11, 0] := 0;
+        product := product + round(balance * DAY_COUNT, TowardZero());
+        return product;
+    end;
+
+    function added(balance: Decimal[11, 0]): Decimal[11, 0] is
+        var product: Decimal[11, 0] := 0;
+        for day from 1 to DAYS do
+            product := product + balance;
+        end for;
+        return product;
+    end;
+
+    function multipliedOrNone(balance: Decimal[11, 0]): Option[Decimal[11, 0]] is
+        return checkedExact(balance * DAY_COUNT);
+    end;
+
+    function addedOrNone(balance: Decimal[11, 0]): Option[Decimal[11, 0]] is
+        var product: Decimal[11, 0] := 0;
+        for day from 1 to DAYS do
+            case checkedAdd(product, balance) of
+                when Some(value: Decimal[11, 0]) do
+                    product := value;
+                when None do
+                    return None();
+            end case;
+        end for;
+        return Some(value => product);
+    end;
+
+    function report(product: Option[Decimal[11, 0]]): Unit is
+        case product of
+            when Some(value: Decimal[11, 0]) do
+                printLn(value);
+            when None do
+                printLn("OVERFLOW");
+        end case;
+        return nil;
+    end;
+
+    function stopInExact(): ExitCode is
+        printLn(multiplied(1000000));
+        printLn(multiplied(999999999));
+        printLn(multiplied(2000000));
+        return ExitSuccess();
+    end;
+
+    function stopInRound(): ExitCode is
+        printLn(rounded(1000000));
+        printLn(rounded(999999999));
+        printLn(rounded(2000000));
+        return ExitSuccess();
+    end;
+
+    function stopInAdding(): ExitCode is
+        printLn(added(1000000));
+        printLn(added(999999999));
+        printLn(added(2000000));
+        return ExitSuccess();
+    end;
+
+    function skipInExact(): ExitCode is
+        report(multipliedOrNone(1000000));
+        report(multipliedOrNone(999999999));
+        report(multipliedOrNone(2000000));
+        return ExitSuccess();
+    end;
+
+    function skipInAdding(): ExitCode is
+        report(addedOrNone(1000000));
+        report(addedOrNone(999999999));
+        report(addedOrNone(2000000));
+        return ExitSuccess();
+    end;
+
+    -- The two lines that drop the high digits like COBOL.
+    function dropHighDigits(): ExitCode is
+        let balance: Decimal[11, 0] := 999999999;
+        let high_digits: Decimal[3, 0] := divide(balance * DAY_COUNT, ELEVEN_DIGITS, TowardZero());
+        let product: Decimal[11, 0] := exact((balance * DAY_COUNT) - exact(high_digits * ELEVEN_DIGITS));
+        printLn(product);
+        return ExitSuccess();
+    end;
+end module body.

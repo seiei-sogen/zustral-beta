@@ -1,0 +1,27 @@
+import Standard.IO (acquireTerminal, releaseTerminal, TerminalCapability);
+import Standard.IO.Terminal (StandardInput, acquireInput, releaseInput, readLine);
+import Standard.String (String, destroyString, length);
+
+-- Counts the accounts that a program sees when it reads with readLine until a line is empty.
+module body AccountsReadWithReadLine is
+    function main(root: RootCapability): ExitCode is
+        var mutRoot: RootCapability := root;
+        var terminal: TerminalCapability := acquireTerminal(&!mutRoot);
+        var input: StandardInput := acquireInput(&!terminal);
+        var accounts: Index := 0;
+        var reading: Bool := true;
+        while reading do
+            let line: String := readLine(&!input);
+            reading := length(&line) > 0;
+            if reading then
+                accounts := accounts + 1;
+            end if;
+            destroyString(line);
+        end while;
+        printLn(accounts);
+        releaseInput(input);
+        releaseTerminal(terminal);
+        surrenderRoot(mutRoot);
+        return ExitSuccess();
+    end;
+end module body.
