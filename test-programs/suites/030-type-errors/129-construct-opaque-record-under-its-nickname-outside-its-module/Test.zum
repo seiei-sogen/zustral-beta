@@ -1,0 +1,8 @@
+import Vault (Secret as Known);
+
+module body Test is
+    function main(): ExitCode is
+        let s: Known := Known(value => 1);
+        return ExitSuccess();
+    end;
+end module body.

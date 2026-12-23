@@ -1,0 +1,8 @@
+import Vault (Secret);
+
+module body Test is
+    function main(): ExitCode is
+        let s: Secret := Secret(guess => 1);
+        return ExitSuccess();
+    end;
+end module body.
