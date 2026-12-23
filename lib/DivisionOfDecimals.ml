@@ -12,14 +12,9 @@ open Stages.Tast
 open Error
 
 let quotient_of_division (division: decimal_division) (expected: ty): PrecisionAndScaleOfDecimal.t option =
-  match (division, expected) with
-  | (DivideOrStop, _) ->
-     precision_and_scale_of_type expected
-  | (DivideOrNone, NamedType (name, _, [value], _)) when BuiltIn.is_option_type name ->
-     precision_and_scale_of_type value
-  | (DivideOrNone, (Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
-                   | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _)) ->
-     None
+  match division with
+  | DivideOrStop -> precision_and_scale_of_type expected
+  | DivideOrNone -> Option.bind (TypeInOption.type_in_option expected) precision_and_scale_of_type
 
 let is_literal_zero (divisor: Stages.AstDB.aexpr): bool =
   match divisor with

@@ -95,6 +95,9 @@ let division_function_name (division: decimal_division): string =
   | DivideOrStop -> "divideOrStop"
   | DivideOrNone -> "divideOrNone"
 
+let parse_name: string = "parse"
+let parse_function_name: string = "parseOrNone"
+
 (* Zustral.Pervasive *)
 
 let option_name: string = "Option"

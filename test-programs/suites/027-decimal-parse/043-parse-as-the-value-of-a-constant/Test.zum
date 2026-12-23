@@ -1,0 +1,5 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    constant RATE: Option[Decimal[9, 2]] := parse("0.10");
+end module body.

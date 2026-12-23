@@ -18,6 +18,11 @@ module body Zustral.Decimal is
         abort("The compiler did not replace a call of checkedDivide.");
     end;
 
+    generic [R: Region, Q: Free]
+    function parse(text: Span[Nat8, R]): Option[Q] is
+        abort("The compiler did not replace a call of parse.");
+    end;
+
     -- The functions that do the operations. The scale of an integer is 0, and
     -- `precision` and `scale` are those of Q.
 
@@ -58,6 +63,20 @@ module body Zustral.Decimal is
         );
         if succeeded then
             return Some(value => quotient);
+        end if;
+        return None();
+    end;
+
+    generic [R: Region, Q: Free]
+    function parseOrNone(text: Span[Nat8, R], precision: Int32, scale: Int32): Option[Q] is
+        var parsed: Q := @embed(Q, "0");
+        let succeeded: Bool := @embed(
+            Bool,
+            "au_decimal_parse($1.data, $1.size, $2, $3, $4)",
+            text, precision, scale, &!parsed
+        );
+        if succeeded then
+            return Some(value => parsed);
         end if;
         return None();
     end;

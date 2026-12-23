@@ -130,7 +130,7 @@ let rec first_appearances (seen: string list) (words: string list): string list 
 (* The numbers follow the order the stages visit the statements in, which is
    not the order of the source: the last statement of a block first. They go on
    from the numbers of the built-in modules, so a change to those modules
-   shifts `_t131`, and this list is written again then. The base compiler of
+   shifts `_t132`, and this list is written again then. The base compiler of
    the refactoring gives the same numbers (compared when this test was written). *)
 let test_numbers_in_order _ =
   let c: string list = words (test_unit (render (compile numbered_names))) in
@@ -138,7 +138,7 @@ let test_numbers_in_order _ =
     prefix_and_number "_t" word || prefix_and_number "_tmp" word || prefix_and_number "_tmp_ref" word
   in
   assert_equal ~printer:(String.concat " ")
-    ["_tmp_ref3"; "_t131"; "_tmp2"; "_t132"; "_t133"; "_tmp1"; "_tmp_ref2"]
+    ["_tmp_ref4"; "_t132"; "_tmp2"; "_t133"; "_t134"; "_tmp1"; "_tmp_ref3"]
     (first_appearances [] (List.filter numbered c));
   List.iter
     (fun (prefix: string) ->

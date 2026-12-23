@@ -804,6 +804,7 @@ let render (error: t): err_text =
        match operation with
        | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
        | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
+       | ParseDecimal -> ("Option of a Decimal type", "text", "Option[Decimal[9, 2]]")
      in
      [
        Text "The result of ";

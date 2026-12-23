@@ -27,4 +27,7 @@ module Zustral.Decimal is
 
     generic [A: Free, B: Free, Q: Free]
     function checkedDivide(dividend: A, divisor: B, mode: RoundingMode): Option[Q];
+
+    generic [R: Region, Q: Free]
+    function parse(text: Span[Nat8, R]): Option[Q];
 end module.

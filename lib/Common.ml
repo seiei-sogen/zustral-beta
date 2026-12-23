@@ -30,6 +30,7 @@ type decimal_division =
     their types. *)
 type decimal_operation =
   | DecimalDivision of decimal_division
+  | ParseDecimal
 
 (** The comparison operators. *)
 type comparison_operator =

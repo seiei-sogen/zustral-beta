@@ -38,6 +38,8 @@ open DecimalConstantWhereNoTypeReaches
 open OperationOfDecimalModule
 open DivisionOfDecimals
 open IntegerDivisionInOperand
+open TypeInOption
+open ParseOfDecimal
 open Error
 open Util
 
@@ -1153,6 +1155,8 @@ and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (
   match operation with
   | DecimalDivision division ->
      augment_division ctx span name division args expected
+  | ParseDecimal ->
+     augment_parse ctx span name args expected
 
 (* A call of an operation that divides Decimals, which becomes a call of the
    function that does it. `expected` is the type that reaches the call. No type
@@ -1191,6 +1195,24 @@ and infer_operand_of_division (ctx: expr_ctx) (operation: identifier) (operand: 
   | NoDivision -> (value, scale)
   | Division -> type_error (ctx_place ctx) (IntegerDivisionInDecimalOperand operation)
   | ComputedFromLiterals -> type_error (ctx_place ctx) (ComputedIntegerInDecimalOperand operation)
+
+(* A call of `parse`, which becomes a call of the function that reads the text.
+   That function declares the type of the text. *)
+and augment_parse (ctx: expr_ctx) (span: Span.span) (name: qident) (args: abstract_arglist) (expected: ty option): texpr =
+  let place: place = ctx_place ctx and name: identifier = original_name name in
+  let parsed_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun parsed -> (parsed, ty)) (Option.bind (type_in_option ty) precision_and_scale_of_type))
+  in
+  match (args, parsed_in_expected) with
+  | (Positional [text], Some (parsed, expected)) ->
+     let (function_name, arguments): qident * texpr list = call_of_parse parsed (infer ctx text) in
+     augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
+  | (Positional [_], None) ->
+     type_error place (ResultTypeNotFromPlace { name; operation = ParseDecimal; expected })
+  | (Positional args, _) ->
+     type_error place (CallWrongArity { name; expected = 1; actual = List.length args })
+  | (Named _, _) ->
+     type_error place (DecimalOperationNamedArgs name)
 
 (* An argument whose type the place of the call does not say. The type that its
    parameter is declared with reaches it, when that type has no type variables

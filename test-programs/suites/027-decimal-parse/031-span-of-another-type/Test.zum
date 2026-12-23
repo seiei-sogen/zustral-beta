@@ -1,0 +1,8 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function calculate(numbers: Span[Int32, Static]): Unit is
+        let value: Option[Decimal[9, 2]] := parse(numbers);
+        return nil;
+    end;
+end module body.

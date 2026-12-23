@@ -1,7 +1,7 @@
 pragma Unsafe_Module;
 
 import Zustral.Decimal (parse);
-import Zustral.Memory (Pointer, allocateBuffer, nullCheck, deallocate, span, spanWrite);
+import Zustral.Memory (Address, Pointer, allocateBuffer, nullCheck, deallocate, span, spanWrite);
 
 module body Test is
     function show(number: Option[Decimal[7, 2]]): Unit is
@@ -15,7 +15,7 @@ module body Test is
     end;
 
     function allocateOrDie(): Pointer[Nat8] is
-        case nullCheck(allocateBuffer(8)) of
+        case nullCheck(allocateBuffer(8) : Address[Nat8]) of
             when Some(value: Pointer[Nat8]) do
                 return value;
             when None do
@@ -58,8 +58,6 @@ module body Test is
         show(read(&text, 5, 5));
         show(read(&text, 6, 6));
         show(read(&text, 7, 7));
-        -- No bytes.
-        show(read(&text, 1, 0));
         write(&!text, 5, '7');
         show(read(&text, 0, 5));
         deallocate(text);

@@ -75,6 +75,11 @@ val checked_divide_name : string
     becomes. *)
 val division_function_name : decimal_division -> string
 
+val parse_name : string
+
+(** The function in the body of the module that a call of `parse` becomes. *)
+val parse_function_name : string
+
 (* Zustral.Pervasive *)
 
 val option_name : string
