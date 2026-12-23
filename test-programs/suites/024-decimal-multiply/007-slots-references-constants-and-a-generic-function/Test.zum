@@ -11,11 +11,16 @@ module body Test is
         return line->price * line->count;
     end;
 
+    generic [T: Free]
+    function amountOf(label: T, amount: Decimal[9, 2]): Decimal[9, 2] is
+        return amount;
+    end;
+
     generic [T: Free(Printable)]
     function printTwice(label: T, amount: Decimal[9, 2]): Unit is
         print(label);
         print(" ");
-        printLn((amount * 2) * TAX_RATE);
+        printLn((amountOf(label, amount) * 2) * TAX_RATE);
         return nil;
     end;
 

@@ -380,30 +380,26 @@ let test_checked_as_inferred _ =
   List.iter (fun e -> assert_equal (raised (fun () -> TypeCheckExpr.infer ctx e)) (raised (fun () -> TypeCheckExpr.check ctx e int32)))
     [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (Span.empty_span, var "x", A.IntConstant one)]
 
+(* An expression in a branch next to a Decimal and `*` keeps its own type, or
+   its own error, when it is no literal (docs/decimal.md, section 3.2). The
+   literal in the other branch is a Decimal[1, 0], so the branches never agree. *)
+let test_branch_next_to_a_decimal_and_multiply _ =
+  let ctx = ctx_with [("price", Decimal decimal_7_2); ("x", int32); ("b", Boolean)] in
+  let product_with_branch (branch: A.aexpr): A.aexpr =
+    A.ArithmeticExpression (Span.empty_span, Multiply, var "price", A.IfExpression (var "b", branch, A.IntConstant one))
+  in
+  List.iter (fun e ->
+      let expected: error =
+        match TypeCheckExpr.infer ctx e with
+        | value -> Type (IfInequal { lhs = TastUtil.get_type NoSpan value; rhs = TestUtil.decimal 1 0 })
+        | exception Zustral_error (ZustralError { error; _ }) -> error
+      in
+      assert_equal expected (raised (fun () -> TypeCheckExpr.infer ctx (product_with_branch e))))
+    (List.filter (fun e -> not (LiteralTyping.is_numeric_literal e)) every_aexpr)
+
 let non_references (): ty list =
   [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region;
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
-
-(* An operand of `*` next to a Decimal. The literal in it is a Decimal of the
-   digits it has, and any other expression has the type, or the error, that it
-   has where no type reaches. *)
-let test_operand_next_to_decimal _ =
-  let ctx = ctx_with [("x", int32); ("t", int32); ("price", TestUtil.decimal 7 2); ("digit", TestUtil.decimal 1 0); ("b", Boolean)] in
-  let branches one_digit e = A.IfExpression (var "b", e, one_digit) in
-  let product e = A.ArithmeticExpression (Span.empty_span, Multiply, var "price", e) in
-  List.iter (fun e ->
-      assert_equal (raised (fun () -> TypeCheckExpr.infer ctx (branches (var "digit") e)))
-        (raised (fun () -> TypeCheckExpr.infer ctx (product (branches (A.IntConstant one) e)))))
-    (List.filter (fun e -> not (LiteralTyping.is_numeric_literal e)) every_aexpr)
-
-(* The signed widths of sizes and indices, which no program has, and the types
-   that a program would need one wrong product each for. *)
-let test_digits_of_integer_type _ =
-  let digits ty = DigitsOfIntegerType.digits_of_integer_type ty in
-  List.iter (fun width -> assert_equal (Some 19) (digits (Integer (Signed, width)))) [Width64; WidthByteSize; WidthIndex];
-  List.iter (fun ty -> assert_equal None (digits ty))
-    (List.filter (fun ty -> ty <> int32) (non_references ())
-     @ [ReadRef (int32, static); WriteRef (int32, static); (Lazy.force world).tyvar])
 
 (* `->` on an expression that is not a reference. A program's path starts with
    a borrow, which is one. *)
@@ -548,6 +544,22 @@ let all_types (): ty list =
   [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region; ReadRef (int32, static);
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
 
+(* The digits of an integer type are those of its value furthest from zero, so
+   that a Decimal with as many holds every value (docs/decimal.md, section
+   9.2). The type parser makes no signed byte size or index. *)
+let test_digits_of_integer_type _ =
+  let digits = DigitsOfIntegerType.digits_of_integer_type in
+  List.iter (fun (signedness, width, furthest_from_zero) ->
+      assert_equal (Some (String.length furthest_from_zero)) (digits (Integer (signedness, width))))
+    [(Unsigned, Width8, "255"); (Signed, Width8, "128");
+     (Unsigned, Width16, "65535"); (Signed, Width16, "32768");
+     (Unsigned, Width32, "4294967295"); (Signed, Width32, "2147483648");
+     (Unsigned, Width64, "18446744073709551615"); (Signed, Width64, "9223372036854775808");
+     (Unsigned, WidthByteSize, "18446744073709551615"); (Signed, WidthByteSize, "9223372036854775808");
+     (Unsigned, WidthIndex, "18446744073709551615"); (Signed, WidthIndex, "9223372036854775808")];
+  List.iter (fun ty -> assert_equal None (digits ty))
+    (WriteRef (int32, static) :: List.filter (fun ty -> ty <> int32) (all_types ()))
+
 (* An assignment whose lvalue is not a write reference. The lvalue of a
    program's assignment is a path, which is a reference. *)
 let test_assign_through_non_reference _ =
@@ -669,13 +681,13 @@ let suite =
       "assigning a temporary" >:: test_assign_temporary;
       "a case without when clauses" >:: test_case_without_when_clauses;
       "checked as inferred" >:: test_checked_as_inferred;
-      "an operand of a product next to a Decimal" >:: test_operand_next_to_decimal;
-      "the digits of an integer type" >:: test_digits_of_integer_type;
+      "a branch next to a Decimal and `*`" >:: test_branch_next_to_a_decimal_and_multiply;
       "a pointer slot of a non-reference" >:: test_pointer_slot_of_non_reference;
       "a method of no instance" >:: test_method_of_no_instance;
       "the order of a block" >:: test_block_order;
       "a statement at the end of a block" >:: test_statement_at_the_end_of_a_block;
       "an assigned value in place" >:: test_assigned_value_in_place;
+      "the digits of every type" >:: test_digits_of_integer_type;
       "an assignment through a non-reference" >:: test_assign_through_non_reference;
       "a case on a non-union" >:: test_case_on_non_union;
       "a function with a stored body" >:: test_function_with_stored_body;
