@@ -5,14 +5,14 @@
 
 開いている issue と PR のうち、所有者が決めないと進めないものを、1枚にまとめた。問いごとに、解説、選択肢、推す案を書く。
 
-どの問いも、いまのコンパイラか試作で事実を確かめ、別の作業役が反証を試みた。確かめていないことは、「推測」「推論」「見込み」と書いてある。Decimal の問いは、Decimal がコンパイラにまだないので、仕様と試作だけで調べたものがある。
+どの問いも、いまのコンパイラか試作で事実を確かめ、別の作業役が反証を試みた。確かめていないことは、「推測」「推論」「見込み」と書いてある。Decimal の問いにある例は、Decimal の演算が入った後のコンパイラで、動かし直した。
 
 == 答え方
 
 番号と記号だけで答えられる。たとえば「1A 2A 3B、残りは推す案で」と書けば、そのとおりに進める。
 
 * どの問いも、答えなければ、いまのまま動く。何かが壊れることはない。
-* 急ぐのは、最初の節の問いだけである。Decimal の実装（D3 から先）が、この答えを待っている。
+* 急ぐのは、問い 1 だけである。Decimal の演算は、リテラルだけの式（`pass:c[1 + 2]`、`+7 / 100+`）のほかは、全部入った。残った部分が、この答えを待っている。
 * 推す案は、エージェントの見立てである。理由が弱いときは、弱いと書いてある。
 * 選択肢にない答えでもよい。
 
@@ -26,31 +26,31 @@
 |リテラルだけの `+/+` を型検査へ伝える方法
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/37[#37]
-|D3（link:https://github.com/seiei-sogen/zustral-beta/issues/75[#75]）と、その先の D4 から D11
+|D3（link:https://github.com/seiei-sogen/zustral-beta/issues/75[#75]）の残り。D5（link:https://github.com/seiei-sogen/zustral-beta/issues/77[#77]）、D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）、D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）も、これで閉じられる
 
 |<<question-2,2>>
 |整数の `+/+` の検査が届く範囲
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224]
-|D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）、D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）
+|仕様の5.3節と、いまある検査の直し
 
 |<<question-3,3>>
 |整数の割り算をわざと使うときの案内
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224]
-|D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）、D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）
+|仕様の5.3節の案内と、エラーの文面
 
 |<<question-4,4>>
 |エラーが2つ当たるときに出す1つ
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224]
-|D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）、D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）
+|仕様の14節の文面と、D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）
 
 |<<question-5,5>>
 |Decimal の演算の名前付き引数
 |A
 |link:https://github.com/seiei-sogen/zustral-beta/issues/67[#67]
-|D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）から D9（link:https://github.com/seiei-sogen/zustral-beta/issues/81[#81]）
+|演算の引数の検査と、仕様の12節
 
 |<<question-6,6>>
 |Lean の形式化に残る、前の規則のリテラルの型
@@ -224,20 +224,24 @@
 
 == 先に答えてほしいもの
 
-Decimal の実装が、この答えを待っている。最初の1つが決まれば、D3（#75）を始められる。残りは、D6（#78）と D7（#79）の前に決まっていればよい。
+Decimal の実装の残りが、問い 1 の答えを待っている。問い 2 から 5 は、いまの仕様の文のとおりに実装してある。答えが変われば、そこだけを直す。どれも小さい直しである。
 
 [#question-1]
 === 1. リテラルだけの `/` を型検査へ伝える方法
 
 *問い。* リテラルだけの式に `+/+` があったことを、型検査へどう伝えるか。（link:https://github.com/seiei-sogen/zustral-beta/issues/37[#37]）
 
-*解説。* いまのコンパイラは、整数のリテラルだけの式を型検査の前に計算する。`+4 / 3+` は、型検査には `+1+` と書いたリテラルに見える。Decimal の仕様（3.3節）は、Decimal の位置の `+4 / 3+` をコンパイルエラーにすると決めている。だから、Decimal のリテラルを仕上げる D3（link:https://github.com/seiei-sogen/zustral-beta/issues/75[#75]）の前に、`+/+` があったことを型検査へ届ける必要がある。`+divide+` などの引数にある整数の `+/+` を止める検査（5.3節、D6 と D7）も、同じ情報を使う。整数の式の結果は、いまと変えないと issue が決めている。案Aと案Bを試作し、リポジトリの全プログラムで比べたところ、案Aは何も変わらず、案Bで変わったのはゼロ除算のエラーが指す範囲だけだった。README と `+docs/plan.md+` が、これは所有者が決めると書いているので、手を付けていない。
+*解説。* いまのコンパイラは、整数のリテラルだけの式を型検査の前に計算する。`+4 / 3+` は、型検査には `+1+` と書いたリテラルに見える。Decimal の仕様（3.3節）は、Decimal の位置の `+4 / 3+` をコンパイルエラーにすると決めている。だから、Decimal の位置でリテラルだけの式を計算するには、`+/+` があったことを型検査へ届ける必要がある。それまでは、`pass:c[1 + 2]` のように仕様では通る式も含めて、Decimal の位置のリテラルだけの式を、全部コンパイルエラーにしてある。間違った値になる形はない。`+divide+` などの引数にある整数の `+/+` を止める検査（5.3節、D6 と D7）も、同じ情報を使う。整数の式の結果は、いまと変えないと issue が決めている。案Aと案Bを試作し、リポジトリの全プログラムで比べたところ、案Aは何も変わらず、案Bで変わったのはゼロ除算のエラーが指す範囲だけだった。README と `+docs/plan.md+` が、これは所有者が決めると書いているので、手を付けていない。
 
 [source]
 ----
 let x: Int64 := 4 / 3;    -- いま: 通る。1 になる
 let y: Nat8 := 600 / 3;   -- いま: 通る。200 になる
 let z: Int64 := 7 / 0;    -- いま: The divisor of this division is zero.（割り算の式を指す）
+
+let a: Decimal[4, 4] := 1 - 0.0825;   -- いま: エラー。仕様では 0.9175 になる
+let b: Decimal[7, 2] := 1 + 2;        -- いま: エラー。仕様では 3 になる
+let c: Decimal[7, 2] := 4 / 3;        -- いま: エラー。仕様でもエラー
 ----
 
 [cols="^1,5,8"]
@@ -259,9 +263,9 @@ let z: Int64 := 7 / 0;    -- いま: The divisor of this division is zero.（割
 
 |===
 
-*推す案は A。* いま通るプログラムもエラーの表示も変えずに、D3 に要る情報を渡せる。案Bとの差は内部の作りだけなので、選び直しても利用者には影響しない。弱い点は、`+1 - 0.0825+` のような小数点のある式の計算が型検査の側に要り、計算する場所が2つになることである。
+*推す案は A。* いま通るプログラムもエラーの表示も変えずに、要る情報を渡せる。案Bとの差は内部の作りだけなので、選び直しても利用者には影響しない。弱い点は、`+1 - 0.0825+` のような小数点のある式の計算が型検査の側に要り、計算する場所が2つになることである。
 
-*決まると進むもの。* docs/plan.md の L5、D3（link:https://github.com/seiei-sogen/zustral-beta/issues/75[#75]）と、それに続く D4 から D11。
+*決まると進むもの。* docs/plan.md の L5 と、D3（link:https://github.com/seiei-sogen/zustral-beta/issues/75[#75]）の残り。演算の引数に書いたリテラルだけの式（`pass:c[price * (1 + 2)]`）も通るようになり、link:https://github.com/seiei-sogen/zustral-beta/issues/77[#77]、link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]、link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79] を閉じられる。
 
 [#question-2]
 === 2. 整数の `/` の検査が届く範囲
@@ -274,7 +278,8 @@ let z: Int64 := 7 / 0;    -- いま: The divisor of this division is zero.（割
 ----
 -- days: Int32、値は 200
 let y: Int32 := (days / 365) : Int32;                     -- いま: 通る。0 になる
-let years: Decimal[5, 2] := exact((days / 365) : Int32);  -- Decimal の実装後: 案A、B はエラー、案C は 0.00
+let years: Decimal[5, 2] := exact(days / 365);            -- いま: エラー
+let years: Decimal[5, 2] := exact((days / 365) : Int32);  -- いま: 通る。0.00 になる。案A、B はエラー、案C は 0.00 のまま
 ----
 
 [cols="^1,5,8"]
@@ -291,21 +296,21 @@ let years: Decimal[5, 2] := exact((days / 365) : Int32);  -- Decimal の実装�
 |規則は最も短い。案Aが止める間違いに加えて、金額に影響しない添字や条件の割り算もエラーになり、先に `+let+` で変数へ入れる手間が増える。後から案Aへ緩めても、既存のコードは壊れない。
 
 |*C*
-|挙げてある経路だけを調べ、型注釈の中は調べない。
+|挙げてある経路だけを調べ、型注釈の中は調べない。いまの実装は、この形である。
 |`+: Int32+` と書くことが、整数の割り算をわざと使う印になる。型注釈はほかの目的でも書くので、検査を外したつもりがないまま 0 になる。後から案Aへ厳しくすると、通っていたコードが壊れる。
 
 |===
 
 *推す案は A。* 黙って間違った金額になる経路を塞ぎ、金額にならない割り算は止めない。5.3節が検査を置いた理由と合う。反論は、案Bから始めれば後で緩められるが、案Aから案Bへは厳しくできないことである。ただ、案Bだけが止める式は、切り捨てた値が金額に混ざらないので、後で厳しくしたくなる理由は見当たらない。
 
-*決まると進むもの。* D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）と D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）の、引数の整数の `+/+` の検査とそのテスト、仕様の5.3節と14節の文面。
+*決まると進むもの。* 仕様の5.3節と14節の文面。案A と案B は、いまある検査を数行直し、テストを足す。
 
 [#question-3]
 === 3. 整数の割り算をわざと使うときの案内
 
 *問い。* 整数の割り算をわざと使いたい人に、仕様はどの書き方を案内するか。（link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224]）
 
-*解説。* 5.3節は、わざと整数の割り算を使うときは、先に `+let+` で変数へ入れてから渡す、と案内している。変数に入れると検査に当たらないので、`+days+` が 200 なら黙って 0 になる。これは、検査が防ぎたい間違いと同じ形である。検査は引数の式だけを見るので、`+let+` の変数や定数を通す書き方は、どちらの案でもコンパイルを通る。決めるのは、仕様がそれを勧めるかどうかである。`+divide(days, 365, TowardZero())+` を小数部のない Decimal で受ければ、切り捨てることが式から読める。
+*解説。* 5.3節は、わざと整数の割り算を使うときは、先に `+let+` で変数へ入れてから渡す、と案内している。変数に入れると検査に当たらないので、`+days+` が 200 なら黙って 0 になる。これは、検査が防ぎたい間違いと同じ形である。検査は引数の式だけを見るので、`+let+` の変数や定数を通す書き方は、どちらの案でもコンパイルを通る。決めるのは、仕様がそれを勧めるかどうかである。いまのエラーの文面も、5.3節のとおり、`+let+` で名前を付けることを勧めている。`+divide(days, 365, TowardZero())+` を小数部のない Decimal で受ければ、切り捨てることが式から読める。
 
 [source]
 ----
@@ -329,14 +334,14 @@ constant YEAR_FRACTION: Int32 := 31 / 365;   -- いま: 通る。0 になる
 
 *推す案は A。* 仕様が、自分で防いでいる間違いの書き方を勧めるのは筋が通らない。文書だけの変更で済む。整数型で受ける `+divide+`（link:https://github.com/seiei-sogen/zustral-beta/issues/70[#70] の2 の案A）を入れれば、`+let whole_years: Int32 := divide(days, 365, TowardZero());+` と、もっと短く案内できる。
 
-*決まると進むもの。* 仕様の5.3節の最後の文、D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）と D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）の、この検査のエラーの文面。
+*決まると進むもの。* 仕様の5.3節の最後の文と、この検査のエラーの文面（1か所）。
 
 [#question-4]
 === 4. エラーが2つ当たるときに出す1つ
 
 *問い。* 1つの式が14節の2つの行に当たるとき、どちらのエラーを出すかを、どう決めるか。（link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224]）
 
-*解説。* 仕様の14節は、コンパイルエラーを1行ずつ並べた一覧である。`pass:c[balance_days + (balance * day_count)]` のように、2つの行に同時に当たる式がある。どの式もコンパイルエラーになることは決まっている。変わるのは、エラーの文面と、一覧とテストを突き合わせる D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）で、どの行のテストに数えるかである。いまのコンパイラは、内側の式を先に、左の式を先に調べ、最初に見つけたエラーを1つ出す。もう1つ、文面の食い違いがある。4節の冒頭では、積は届いた型を使わない。5.2節では、積の型を届いた型と比べる。
+*解説。* 仕様の14節は、コンパイルエラーを1行ずつ並べた一覧である。`pass:c[balance_days + (balance * day_count)]` のように、2つの行に同時に当たる式がある。どの式もコンパイルエラーになることは決まっている。変わるのは、エラーの文面と、一覧とテストを突き合わせる D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）で、どの行のテストに数えるかである。いまのコンパイラは、内側の式を先に、左の式を先に調べ、最初に見つけたエラーを1つ出す。下の5つの式を動かすと、2つ目を除いて、案A のとおりのエラーが出た。2つ目は、問い 1 を待つ、リテラルだけの式のエラーになる。もう1つ、文面の食い違いがある。4節の冒頭では、積は届いた型を使わない。5.2節では、積の型を届いた型と比べる。
 
 [source]
 ----
@@ -369,16 +374,16 @@ count + widen(x)                      -- 届いた Int32 が `widen` の求め�
 
 |===
 
-*推す案は A。* 規則1つで全部が決まり、いまの調べ方とも合う。ただし影響は小さい。どの案でも通るプログラムは同じで、後から変えても既存のコードは壊れない。答えを待たずに案Aで実装を進めても、取り返しがつく。
+*推す案は A。* 規則1つで全部が決まり、いまの調べ方とも合う。ただし影響は小さい。どの案でも通るプログラムは同じで、後から変えても既存のコードは壊れない。コンパイラは、もう案A のとおりに動いている。
 
-*決まると進むもの。* D4 から D7 のエラーの文面と、期待する出力のテスト、D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の、14節とテストの対応表。
+*決まると進むもの。* 仕様の14節の2行の直しと、D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の、14節とテストの対応表。
 
 [#question-5]
 === 5. Decimal の演算の名前付き引数
 
 *問い。* `+divide(dividend => a, divisor => b, mode => m)+` のように、Decimal の演算を名前付きの引数で呼べるようにするか。（link:https://github.com/seiei-sogen/zustral-beta/issues/67[#67]）
 
-*解説。* 普通の関数は、引数の名前を書いて、好きな順で呼べる。組み込みの関数と型クラスのメソッドも同じである。名前で呼べないのは、いまは関数ポインタの呼び出しだけである。Decimal の演算は、仕様が、位置で渡す引数しか受けないと決めている。`+divide(a, b, m)+` は、どちらが割る数かを取り違えやすく、取り違えてもコンパイルは通る。master にはまだ演算がないので、いまなら実装と一緒に入れられる。名前を公開すると、後から変えたときに利用者のコードが壊れる。
+*解説。* 普通の関数は、引数の名前を書いて、好きな順で呼べる。組み込みの関数と型クラスのメソッドも同じである。名前で呼べないのは、いまは関数ポインタの呼び出しだけである。Decimal の演算は、仕様が、位置で渡す引数しか受けないと決めている。`+divide(a, b, m)+` は、どちらが割る数かを取り違えやすく、取り違えてもコンパイルは通る。いまは、名前を書くと「The arguments of `+divide+` are given by position, without names.」というエラーになる。名前を公開すると、後から変えたときに利用者のコードが壊れる。
 
 [cols="^1,5,8"]
 |===
@@ -387,10 +392,10 @@ count + widen(x)                      -- 届いた Int32 が `widen` の求め�
 |*A* +
 （推す案）
 |位置でも名前でも呼べるようにする。名前は、`+divide+` が `+dividend+`、`+divisor+`、`+mode+`、変換が `+value+`、`+mode+`、`+checkedAdd+` と `+checkedSubtract+` が `+lhs+`、`+rhs+`、`+parse+` が `+text+` とする。
-|普通の関数と同じ書き方になる。割る数の取り違えを、書く人が防げるが、名前を書かなければ防げない。演算の実装に小さな作業が加わり、名前は後から変えにくい。
+|普通の関数と同じ書き方になる。割る数の取り違えを、書く人が防げるが、名前を書かなければ防げない。作業は小さく、名前は後から変えにくい。
 
 |*B*
-|仕様どおり、位置だけにする。
+|仕様どおり、位置だけにする。いまの実装は、この形である。
 |作業は増えない。Decimal の演算を名前で呼ぶと、エラーになる。後から A にしても、既存のコードは壊れない。
 
 |*C*
@@ -401,9 +406,7 @@ count + widen(x)                      -- 届いた Int32 が `widen` の求め�
 
 *推す案は A。* ほかの関数で書ける形が Decimal で書けないのは、README の「驚き最小」に反する。作業も小さい。ただし急がない。B で始めて後から A にしても、失うものはない。後から選べなくなるのは C だけなので、C にしたいなら、いま決める必要がある。
 
-*決まると進むもの。* 演算の引数の検査の作り（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]、link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]、link:https://github.com/seiei-sogen/zustral-beta/issues/80[#80]、link:https://github.com/seiei-sogen/zustral-beta/issues/81[#81]）、`+docs/decimal.md+` の 12 節と 14 節の書き直し。
-
-*先に要るもの。* D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）の実装より前に決まるとよい。
+*決まると進むもの。* 演算の引数の検査と、`+docs/decimal.md+` の 12 節と 14 節の書き直し。
 
 [#question-6]
 === 6. Lean の形式化に残る、前の規則のリテラルの型
@@ -520,7 +523,7 @@ constant C: Int64 := -A;      -- いま: 同じエラー
 
 *決まると進むもの。* docs/plan.md の E11 のうち、Decimal の定数の式、仕様の4.2節と14節の、定数の初期値の規則。
 
-*先に要るもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/59[#59] の答え（定数の式をコンパイル時に計算するか）、D3 から D5 の実装。案B と案C は D1、D6、D7 も要る。
+*先に要るもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/59[#59] の答え（定数の式をコンパイル時に計算するか）。
 
 [#question-9]
 === 9. 整数型で受ける `divide` の入力
@@ -552,14 +555,12 @@ constant C: Int64 := -A;      -- いま: 同じエラー
 
 *決まると進むもの。* docs/plan.md の E9、5.3節の案内を、整数型で受ける `+divide+` の例にすること（link:https://github.com/seiei-sogen/zustral-beta/issues/224[#224] の1の案内の文）。
 
-*先に要るもの。* D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）と D7（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）の実装。計画では、その後に着手する。
-
 [#question-10]
 === 10. 足す除算の種類
 
 *問い。* 割り切れなければ失敗する除算と、商と剰余を返す除算を、両方とも足すか。（link:https://github.com/seiei-sogen/zustral-beta/issues/62[#62]）
 
-*解説。* Decimal の除算は、丸めモードを取る `+divide+` と、失敗を `+None+` で返す `+checkedDivide+` だけである。ここでの Decimal は仕様の話で、コンパイラにはまだ実装がない。「割り切れる」とは、商が結果の型のスケールで正確に表せることである。それを確かめるには、いまは丸めて割ってから、掛け戻して比べる。端数の円を1円ずつ配るには剰余が要り、`+total - exact(share * 3)+` と書く。スケールの違う値では、途中の型を自分で計算して `+widen+` を挟む必要がある。仕様の7.3節は、COBOL の `+ROUNDED MODE IS PROHIBITED+` に `+exact+` を当てているが、割り算の結果が割り切れたかどうかは `+exact+` では調べられない。どの案も、後から足して既存のコードは壊れない。
+*解説。* Decimal の除算は、丸めモードを取る `+divide+` と、失敗を `+None+` で返す `+checkedDivide+` だけである。「割り切れる」とは、商が結果の型のスケールで正確に表せることである。それを確かめるには、いまは丸めて割ってから、掛け戻して比べる。端数の円を1円ずつ配るには剰余が要り、`+total - exact(share * 3)+` と書く。商のスケールを割られる数より細かくすると、途中の型を自分で計算して `+(widen(total) : Decimal[13, 2]) - exact(share * 3)+` と書く。`+widen+` を忘れると、実行時に止まる。仕様の7.3節は、COBOL の `+ROUNDED MODE IS PROHIBITED+` に `+exact+` を当てているが、割り算の結果が割り切れたかどうかは `+exact+` では調べられない。どの案も、後から足して既存のコードは壊れない。
 
 [cols="^1,5,8"]
 |===
@@ -587,8 +588,6 @@ constant C: Int64 := -A;      -- いま: 同じエラー
 *推す案は A。* `+divideExact+` は、丸めないことを名前で示す `+exact+` と同じ考えで、仕様の COBOL 対応表の穴も埋まる。剰余は按分の土台で、按分は link:https://github.com/seiei-sogen/zustral-beta/issues/21[#21] が最初に出す機能に挙げている。ただし、最初のデモの最有力の候補（普通預金の利息計算）に按分は要らないので、剰余を急ぐ理由は弱い。
 
 *決まると進むもの。* 次の「剰余の定義」の決定、link:https://github.com/seiei-sogen/zustral-beta/issues/62[#62] の実装（`+docs/plan.md+` の E4）、link:https://github.com/seiei-sogen/zustral-beta/issues/21[#21] の按分の設計。
-
-*先に要るもの。* 実装には、Decimal の本体（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] から link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）が要る。決めるのは先でよい。
 
 [#question-11]
 === 11. 剰余の定義
@@ -686,8 +685,6 @@ let { quotient: Decimal[11, 0], remainder: Decimal[1, 0] } := divideWithRemainde
 
 *決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/63[#63] の残り（C なら、次の `+multiply+` を足し、書き方を載せれば閉じられる）、`+docs/plan.md+` の E7。
 
-*先に要るもの。* 実装には、Decimal の本体（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] から link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）が要る。決めるのは先でよい。
-
 [#question-13]
 === 13. 丸めの単位に書けるもの
 
@@ -697,7 +694,7 @@ let { quotient: Decimal[11, 0], remainder: Decimal[1, 0] } := divideWithRemainde
 
 [source]
 ----
-いまの仕様での書き方（まだ動かない）:
+いまの書き方（動く。1234567 が 1234000 になる）:
 let taxable: Decimal[13, 0] := exact((divide(base, 1000, TowardZero()) : Decimal[10, 0]) * 1000);
 
 足した場合の案:
@@ -727,8 +724,6 @@ let taxable: Decimal[13, 0] := roundToMultiple(base, 1000, TowardZero());
 
 *決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/65[#65] の実装（`+docs/plan.md+` の E6）。
 
-*先に要るもの。* 実装には、Decimal の本体（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] から link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）が要る。決めるのは先でよい。
-
 [#question-14]
 === 14. 絶対値、最小、最大
 
@@ -740,7 +735,7 @@ let taxable: Decimal[13, 0] := roundToMultiple(base, 1000, TowardZero());
 ----
 if next() < 0 then -(next()) else next()   -- next は "next" を出力して -3 を返す
 
-いまのコンパイラ（Int64）: "next" が2回出力され、結果は 3
+いまのコンパイラ（Int64 でも Decimal でも）: "next" が2回出力され、結果は 3
 ----
 
 [cols="^1,5,8"]
@@ -766,14 +761,12 @@ if next() < 0 then -(next()) else next()   -- next は "next" を出力して -3
 
 *決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/66[#66] の実装（`+docs/plan.md+` の E8）。
 
-*先に要るもの。* 実装には、Decimal の本体（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] から link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）が要る。決めるのは先でよい。
-
 [#question-15]
 === 15. どの Decimal でも受ける関数
 
 *問い。* どの精度とスケールの Decimal でも受ける関数を書けるようにする機能を、ベータ版に入れるか、入れるならどの形にするか。（link:https://github.com/seiei-sogen/zustral-beta/issues/61[#61]）
 
-*解説。* 仕様では、`+Decimal[P, S]+` の `+P+` と `+S+` は整数リテラルだけである。そのため、最大値や合計を求める関数を、`+P+` と `+S+` を変数にして書くことはできない。ただし、型クラスを使う回り道がある。利用者が「足す」「比べる」を持つ型クラスを宣言し、使う Decimal の型ごとに短いインスタンスを書けば、合計や最大値の関数は1つで済む。整数型で同じ形を書いて、いまのコンパイラで動いた。`+P+` と `+S+` を型変数にする機能が重くなるのは、積の型 `pass:c[P1 + P2]` のように、型の中で足し算をするときである。設計の地図（link:https://github.com/seiei-sogen/zustral-beta/issues/9[#9]）は、この機能を Decimal の範囲の外に置き、後から足しても既存のコードは壊れないとしている。B と C は、issue には挙がっていない形である。
+*解説。* 仕様では、`+Decimal[P, S]+` の `+P+` と `+S+` は整数リテラルだけである。そのため、最大値や合計を求める関数を、`+P+` と `+S+` を変数にして書くことはできない。ただし、型クラスを使う回り道がある。利用者が「足す」「比べる」を持つ型クラスを宣言し、使う Decimal の型ごとに短いインスタンスを書けば、合計や最大値の関数は1つで済む。`+Decimal[11, 2]+` と `+Decimal[13, 0]+` の2つで書いて、いまのコンパイラで動いた。`+P+` と `+S+` を型変数にする機能が重くなるのは、積の型 `pass:c[P1 + P2]` のように、型の中で足し算をするときである。設計の地図（link:https://github.com/seiei-sogen/zustral-beta/issues/9[#9]）は、この機能を Decimal の範囲の外に置き、後から足しても既存のコードは壊れないとしている。B と C は、issue には挙がっていない形である。
 
 [cols="^1,5,8"]
 |===
@@ -832,14 +825,12 @@ if next() < 0 then -(next()) else next()   -- next は "next" を出力して -3
 
 *決まると進むもの。* `+docs/plan.md+` の E1 と E2 の順、デモの入出力の設計。
 
-*先に要るもの。* B と C は、D1（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73]）の文字の表記と、D6（link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]）の `+Zustral.Decimal+` の後である。
-
 [#question-17]
 === 17. Decimal のメモリ上の並び
 
 *問い。* C のコードが Decimal の中身を直接読み書きできるように、メモリ上の並びを約束するか。（link:https://github.com/seiei-sogen/zustral-beta/issues/69[#69]）
 
-*解説。* Decimal は 16 バイトの整数として持つが、仕様は、バイトの並びを約束していない。そのため、C の側は、ポインタを受け取っても中身を読んではいけない。C へ金額を渡すには、`+Int64+` の整数に直す。1つの `+Int64+` に確実に入るのは 18 桁までである。それより大きい金額は、10 の 18 乗で割った商と残りの2つに分ければ、仕様の演算だけで渡せる見込みである（推論）。並びを約束すると、その表現を後から変えられなくなる。COBOL のパック10進のファイルを読む話は、並びとは別で、変換の関数を書く話である。対応する環境は link:https://github.com/seiei-sogen/zustral-beta/issues/68[#68] で決まったので、もう待つ理由はない。
+*解説。* Decimal は 16 バイトの整数として持つが、仕様は、バイトの並びを約束していない。そのため、C の側は、ポインタを受け取っても中身を読んではいけない。C へ金額を渡すには、`+Int64+` の整数に直す。1つの `+Int64+` に確実に入るのは 18 桁までである。それより大きい金額は、10 の 18 乗で割った商と残りの2つに分ければ、仕様の演算だけで渡せる。36 桁の金額を2つの `+Int64+` に分けて、いまのコンパイラで動かした。並びを約束すると、その表現を後から変えられなくなる。COBOL のパック10進のファイルを読む話は、並びとは別で、変換の関数を書く話である。対応する環境は link:https://github.com/seiei-sogen/zustral-beta/issues/68[#68] で決まったので、もう待つ理由はない。
 
 [cols="^1,5,8"]
 |===
@@ -1250,7 +1241,7 @@ README の「本実装へ切り替える条件」と、開いている PR と、
 
 *問い。* 本実装へ切り替える条件の1つである「金額型のルール」を、ベータ版でどう確かめるか。（link:https://github.com/seiei-sogen/zustral-beta/issues/21[#21]）
 
-*解説。* README は、切り替えの条件に「金額型のルールが確定している」を挙げる。中身は3つある。通貨の違う金額の足し算は型エラー、金額×金額は禁止、金額×利率は明示的な丸めで金額に戻す、である。ところが `+docs/plan.md+` には、これを扱う項目がなく、専用の issue もない。Decimal だけでは、円とドルを区別できず、金額×金額も断れない。一方、最初の2つは、いまのコンパイラでもライブラリとして書ける。通貨を型引数に持つレコード `+Money[JPY]+` を作ると、`+Money[USD]+` を足す行も、`+Money+` どうしの `+*+` も、型エラーになった。ただし、レコードには `pass:c[+]` も使えず、`+add(a, b)+` と書くことになる。
+*解説。* README は、切り替えの条件に「金額型のルールが確定している」を挙げる。中身は3つある。通貨の違う金額の足し算は型エラー、金額×金額は禁止、金額×利率は明示的な丸めで金額に戻す、である。ところが `+docs/plan.md+` には、これを扱う項目がなく、専用の issue もない。Decimal だけでは、円とドルを区別できず、金額×金額も断れない。一方、3つとも、いまのコンパイラでライブラリとして書ける。通貨を型引数に持つレコード `+Money[JPY]+` を作ると、`+Money[USD]+` を足す行も、`+Money+` どうしの `+*+` も、型エラーになった。金額×利率は、`+round+` を使う関数で書けた（金額の型を `+Decimal[13, 0]+` に固定した形）。ただし、レコードには `pass:c[+]` も使えず、`+add(a, b)+` と書くことになる。
 
 [source]
 ----
@@ -1258,7 +1249,7 @@ let s: Money[JPY] := add(y, d);  -- d は Money[USD]
 
 The type parameter `C` cannot be bound to both `JPY` and `USD`
 
-（Int64 の欄を持つ Money[C] を使い、いまのコンパイラで実行した結果）
+（Decimal[13, 0] の欄を持つ Money[C] を使い、いまのコンパイラで実行した結果）
 ----
 
 [cols="^1,5,8"]
@@ -1268,7 +1259,7 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 |*A* +
 （推す案）
 |通貨と金額の型を型引数に持つ `+Money+` を、ライブラリのモジュールとして書く。
-|コンパイラを変えずに3つのルールを確かめられ、作業は小さい見込みである。演算は `pass:c[+]` ではなく関数で書き、円は小数0桁、ドルは小数2桁のように通貨ごとに違う Decimal を使えるが、足し算などの短い定義を Decimal の型ごとに1回書く。別のモジュールから `+Money(amount => ...)+` と直接作れてしまう不具合は、この作業で直すので、作り方をモジュールの中に絞れる。
+|コンパイラを変えずに3つのルールを確かめられ、作業は小さい見込みである。演算は `pass:c[+]` ではなく関数で書き、円は小数0桁、ドルは小数2桁のように通貨ごとに違う Decimal を使えるが、足し算などの短い定義を Decimal の型ごとに1回書く。別のモジュールから `+Money(amount => ...)+` と直接作れてしまう不具合は、この作業で直したので、作り方をモジュールの中に絞れる。
 
 |*B*
 |`+Money+` を組み込みの型にする。
@@ -1284,11 +1275,9 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 |===
 
-*推す案は A。* ベータ版の目的は、少ない手間でルールを確かめることである。通貨の区別と、金額×金額の禁止は、いまの言語で動くと確かめた。A で書きにくさが問題になれば、それが B を選ぶ根拠になる。
+*推す案は A。* ベータ版の目的は、少ない手間でルールを確かめることである。3つのルールは、いまの言語で書けると確かめた。A で書きにくさが問題になれば、それが B を選ぶ根拠になる。
 
 *決まると進むもの。* `+docs/plan.md+` に金額型の項目を足すこと、本実装へ切り替える条件の1つ。
-
-*先に要るもの。* 金額×利率のルールは、Decimal の乗算、除算、変換（link:https://github.com/seiei-sogen/zustral-beta/issues/77[#77]、link:https://github.com/seiei-sogen/zustral-beta/issues/78[#78]、link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）の後である。通貨の区別だけなら、いまでも書ける。
 
 [#question-28]
 === 28. デモで COBOL と何を比べるか
@@ -1320,7 +1309,7 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 *決まると進むもの。* デモの設計（`+docs/plan.md+` の E2）、元になる COBOL のプログラムを書くこと。
 
-*先に要るもの。* Decimal の実装（link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] から link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）が終わるまで、デモは動かせない。COBOL の側は先に書ける。
+*先に要るもの。* ない。デモに要る Decimal の演算は、もう入っている。
 
 [#question-29]
 === 29. 按分、消費税、利息の部品
@@ -1474,7 +1463,7 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 *決まると進むもの。* 開いている PR の整理。
 
-*先に要るもの。* 検査を足す作業（link:https://github.com/seiei-sogen/zustral-beta/issues/243[#243] と link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73]）が先に入ると、検査の数と表を1回で直せる。
+*先に要るもの。* ない。この作業で検査が増えたので（link:https://github.com/seiei-sogen/zustral-beta/issues/243[#243]、link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] など）、スキルの表には、その分も足す。
 
 == 判断が要らないと分かったので、問いにしなかったもの
 
@@ -1490,7 +1479,7 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/55[#55]
 |`Option[Decimal[7, 2]]` の位置の `+Some(value => 1.23)+` を、型注釈なしで通すか
-|通す。issue の本文がそう求めていて、`docs/plan.md` の E10 は、先に決定が要らないとしている。`docs/decimal.md` の4節を、これに合わせる。link:https://github.com/seiei-sogen/zustral-beta/issues/23[#23] の決定6は変わる。その理由（引数が型変数を決める向きを保つ）は、守っている
+|通す。issue の本文がそう求めていて、`docs/plan.md` の E10 は、先に決定が要らないとしている。`docs/decimal.md` の4節を、これに合わせた。link:https://github.com/seiei-sogen/zustral-beta/issues/23[#23] の決定6は変わる。その理由（引数が型変数を決める向きを保つ）は、守っている
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/252[#252]
 |`TMPDIR` の名前に UTF-8 でないバイトがあるとき、断るか
