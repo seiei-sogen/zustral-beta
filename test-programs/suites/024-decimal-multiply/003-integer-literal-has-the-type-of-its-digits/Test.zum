@@ -1,0 +1,26 @@
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 12.50;
+        let by_2: Decimal[10, 2] := price * 2;
+        let by_100: Decimal[12, 2] := price * 100;
+        let by_0: Decimal[10, 2] := price * 0;
+        printLn(by_2);
+        printLn(by_100);
+        printLn(by_0);
+        let on_the_left: Decimal[10, 2] := 3 * price;
+        let of_two_digits: Decimal[11, 2] := 10 * price;
+        let negative: Decimal[10, 2] := price * (-9);
+        let twice_negative: Decimal[10, 2] := price * (-(-9));
+        let with_leading_zeros: Decimal[10, 2] := price * 007;
+        let separated: Decimal[13, 2] := price * 1'000;
+        let in_parentheses: Decimal[11, 2] := ((99)) * price;
+        printLn(on_the_left);
+        printLn(of_two_digits);
+        printLn(negative);
+        printLn(twice_negative);
+        printLn(with_leading_zeros);
+        printLn(separated);
+        printLn(in_parentheses);
+        return ExitSuccess();
+    end;
+end module body.
