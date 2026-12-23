@@ -1,0 +1,21 @@
+module body Test is
+    record Pair: Free is
+        first: Int32;
+        second: Int32;
+    end;
+
+    function sumOfLast(unused: Pair, last: Pair): Int32 is
+        let tmp1: Pair := last;
+        let tmp2: Pair := unused;
+        if tmp2.first = 1 then
+            let { first: Int32, second: Int32 } := tmp1;
+            return first + second;
+        end if;
+        return 0;
+    end;
+
+    function main(): ExitCode is
+        printLn(sumOfLast(Pair(first => 1, second => 2), Pair(first => 30, second => 4)));
+        return ExitSuccess();
+    end;
+end module body.
