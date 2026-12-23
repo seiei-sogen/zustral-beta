@@ -1,0 +1,1 @@
+Covers the `Decimal` alternative of the non-record arm of `augment_slot_access` (lib/TypeCheckExpr.ml): the reference transform `&(x.a)` on `x: &[Decimal[7, 2], R]` is an error, because the pointed-to type is not a record.

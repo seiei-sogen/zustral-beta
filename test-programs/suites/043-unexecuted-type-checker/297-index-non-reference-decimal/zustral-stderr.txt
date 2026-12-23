@@ -1,0 +1,23 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Expected the head of an array indexing operator to be a reference, but found the type "
+    },
+    { "type": "type", "content": "Decimal[7, 2]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/043-unexecuted-type-checker/297-index-non-reference-decimal/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 16 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function probe(x: Decimal[7, 2]): Unit is" ],
+    [ 3, "        &(x[0]);" ],
+    [ 4, "        return nil;" ],
+    [ 5, "    end;" ]
+  ]
+}

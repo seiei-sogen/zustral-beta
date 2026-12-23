@@ -445,6 +445,25 @@ let test_overlap_of_every_pair_of_kinds _ =
         kinds)
     kinds
 
+let test_equality_and_match_of_every_pair_of_kinds _ =
+  let (env, record_id) = Env.reserve_record_id Env.empty_env in
+  let types: ty list =
+    one_of_each_kind (RecordTypeId record_id) @ [TestUtil.decimal 7 3; TestUtil.decimal 8 2]
+  in
+  List.iteri
+    (fun i a ->
+      List.iteri
+        (fun j b ->
+          let msg = (type_string a) ^ " and " ^ (type_string b) in
+          assert_equal ~msg (i = j) (equal_ty a b);
+          assert_equal ~msg
+            (if i = j then None else Some (Type (TypeMismatch { expected = a; actual = b })))
+            (match TypeMatch.try_match_type (env, example, NoSpan) a b with
+             | Ok _ -> None
+             | Error error -> Some error))
+        types)
+    types
+
 let test_a_region_or_type_variable_is_local_to_no_module _ =
   let (env, mod_id) = add_example Env.empty_env in
   let (env, other_id) = Env.add_module env { name = make_mod_name "Other"; body_name_span = span; imported_instances = InstanceIdSet.empty; imported_symbols = [] } in
@@ -744,6 +763,7 @@ let suite =
       "only a region is the region of a reference" >:: test_only_a_region_is_the_region_of_a_reference;
             "a region instance argument" >:: test_a_region_instance_argument;
       "overlap of every pair of kinds" >:: test_overlap_of_every_pair_of_kinds;
+      "equality and match of every pair of kinds" >:: test_equality_and_match_of_every_pair_of_kinds;
       "types across the C boundary" >:: test_types_across_the_c_boundary;
       "a region or type variable is local to no module" >:: test_a_region_or_type_variable_is_local_to_no_module;
       "two matching instances of one module" >:: test_two_matching_instances_of_one_module;
