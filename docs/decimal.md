@@ -559,6 +559,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 ## 14. コンパイルエラーの一覧
 
 この仕様が定めるコンパイルエラーを、1か所にまとめる。
+各行を確かめるテストは、`docs/compile-errors-of-decimal-and-the-tests-of-each.txt` にある。行を変えたら、この対応表も変える。
 
 **型**
 

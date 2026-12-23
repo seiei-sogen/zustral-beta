@@ -1,0 +1,32 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/115-checked-difference-of-a-decimal-and-a-float/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 67 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let result: Option[Decimal[9, 2]] := checkedSubtract(x, f);"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

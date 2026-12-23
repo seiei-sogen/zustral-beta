@@ -1,0 +1,304 @@
+# docs/decimal.md の14節（コンパイルエラーの一覧）の行と、それを確かめるテストの対応表。
+# docs/check-that-every-compile-error-of-decimal-has-a-test.py が、14節とテストに照らす。
+#
+# 「- 」の行は、14節の行の写しである。14節の行を変えたら、ここも変える。
+# その下の行は、test-programs/suites/ の中のテストである。その行のエラーを確かめるものだけを書く。
+# 「#37待ち」は、リテラルだけの式のテストで、期待するエラーの文面が、issue #37 の後で変わるものである。
+
+# 型
+
+- `Decimal[P, S]` の引数が2つでない。引数が、符号も桁区切りもない整数リテラルでない。
+  021-decimal-type/016-one-argument
+  021-decimal-type/017-no-arguments
+  021-decimal-type/018-three-arguments
+  021-decimal-type/019-digit-separator-in-the-precision
+  021-decimal-type/020-hexadecimal-scale
+  021-decimal-type/021-sign-before-the-scale
+  021-decimal-type/022-constant-as-the-precision
+  021-decimal-type/023-type-parameter-as-the-scale
+
+- P が 1 から 38 の外にある。S が 0 から P の外にある。
+  021-decimal-type/012-precision-above-38
+  021-decimal-type/013-precision-of-0
+  021-decimal-type/014-precision-that-no-machine-integer-holds
+  021-decimal-type/015-scale-above-the-precision
+
+- 利用者が `Decimal` という名前の型を宣言した。
+  021-decimal-type/029-record-named-decimal
+  028-decimal-typeclasses/016-union-named-decimal
+
+# リテラル
+
+- 届いた型で、値を正確に表せない。
+  021-decimal-type/040-literal-with-a-third-decimal-that-is-not-zero
+  021-decimal-type/041-literal-with-too-many-digits-before-the-decimal-point
+  021-decimal-type/042-negative-integer-literal-with-too-many-digits
+  021-decimal-type/043-literal-one-above-the-largest-of-38-digits
+  021-decimal-type/044-literal-1-for-a-scale-equal-to-the-precision
+  022-decimal-literals/016-argument-with-a-third-decimal-that-is-not-zero
+  022-decimal-literals/017-slot-of-a-record-with-too-many-digits-before-the-decimal-point
+  022-decimal-literals/018-option-with-a-third-decimal-that-is-not-zero
+  022-decimal-literals/019-constant-too-large-for-its-type
+  022-decimal-literals/020-branch-in-an-argument-that-the-type-cannot-hold
+  022-decimal-literals/021-assignment-of-a-value-that-the-type-cannot-hold
+  023-decimal-additive/037-literal-on-the-right-that-the-type-cannot-hold
+  023-decimal-additive/038-literal-on-the-left-with-too-many-decimals
+  023-decimal-additive/040-literal-in-a-branch-that-the-type-cannot-hold
+  023-decimal-additive/130-literal-that-the-type-of-the-other-operand-of-a-checked-sum-cannot-hold
+  023-decimal-additive/131-literal-that-the-option-of-the-place-cannot-hold
+  029-decimal-specification/100-constant-rate-written-as-a-percentage
+
+- Decimal として読まれる位置に、指数表記、16進、2進、8進、文字のリテラルがある。
+  021-decimal-type/045-literal-with-an-exponent
+  021-decimal-type/046-hexadecimal-literal
+  021-decimal-type/047-binary-literal
+  021-decimal-type/048-octal-literal
+  021-decimal-type/049-character-literal
+  022-decimal-literals/022-exponent-in-an-argument
+  022-decimal-literals/023-hexadecimal-literal-in-an-argument-of-a-function-pointer
+  022-decimal-literals/024-binary-literal-in-a-slot-of-a-record
+  022-decimal-literals/025-octal-literal-in-an-option
+  022-decimal-literals/026-character-literal-in-a-return
+  022-decimal-literals/027-exponent-in-a-constant
+  022-decimal-literals/028-hexadecimal-literal-in-a-branch
+  022-decimal-literals/029-exponent-under-a-type-annotation
+  023-decimal-additive/039-hexadecimal-literal-next-to-a-decimal
+  023-decimal-additive/132-hexadecimal-literal-in-a-checked-sum
+  024-decimal-multiply/042-literal-with-an-exponent
+  024-decimal-multiply/043-hexadecimal-literal
+  024-decimal-multiply/044-binary-literal
+  024-decimal-multiply/045-octal-literal
+  024-decimal-multiply/046-character-literal
+  025-decimal-divide/075-hexadecimal-literal
+
+- Decimal の演算の引数で、型が届かない位置（3.2節）に、小数点を書いたリテラルがある。リテラルだけの式でも同じである。
+  024-decimal-multiply/040-literal-with-a-decimal-point
+  024-decimal-multiply/041-literal-that-ends-in-a-decimal-point
+  024-decimal-multiply/048-literal-with-a-decimal-point-in-a-branch
+  025-decimal-divide/073-literal-with-a-decimal-point
+  025-decimal-divide/074-literal-with-a-decimal-point-and-no-decimals
+  026-decimal-conversions/140-literal-with-a-decimal-point-as-the-operand-of-round
+  026-decimal-conversions/141-literal-with-a-decimal-point-as-the-operand-of-exact
+  026-decimal-conversions/142-literal-with-a-decimal-point-as-the-operand-of-widen
+  026-decimal-conversions/143-literal-with-a-decimal-point-as-the-operand-of-approximate
+  029-decimal-specification/130-literal-with-a-decimal-point-as-an-operand-of-checked-divide
+  029-decimal-specification/131-literal-with-a-decimal-point-as-the-operand-of-checked-exact
+  029-decimal-specification/132-literal-with-a-decimal-point-as-the-operand-of-checked-round
+  024-decimal-multiply/052-sum-with-a-decimal-point #37待ち
+  024-decimal-multiply/053-negated-sum-of-floats-in-a-branch #37待ち
+
+- その位置の整数のリテラルが、38桁に収まらない。
+  024-decimal-multiply/047-integer-literal-of-39-digits
+  025-decimal-divide/076-integer-literal-of-39-digits
+
+- Decimal として読まれる位置の、リテラルだけの式に `/` がある。
+  021-decimal-type/050-division-of-two-integer-literals #37待ち
+  022-decimal-literals/030-division-of-two-integer-literals-in-an-argument #37待ち
+  023-decimal-additive/045-sum-of-integer-literals-next-to-a-decimal #37待ち
+  023-decimal-additive/135-checked-sum-of-a-quotient-of-integer-literals #37待ち
+  024-decimal-multiply/051-quotient-of-integer-literals #37待ち
+  025-decimal-divide/078-quotient-of-literals #37待ち
+  026-decimal-conversions/144-expression-made-of-literals #37待ち
+
+# 演算子
+
+- `+`、`-`、比較、`checkedAdd`、`checkedSubtract` の両辺の型が違う。片方が整数型か `Float64` である場合を含む。
+  023-decimal-additive/030-sum-of-types-that-differ-in-precision
+  023-decimal-additive/031-difference-of-types-that-differ-in-scale
+  023-decimal-additive/032-comparison-of-types-that-differ-in-scale
+  023-decimal-additive/120-checked-sum-of-types-that-differ-in-precision
+  029-decimal-specification/114-checked-difference-of-types-that-differ-in-precision
+  023-decimal-additive/033-sum-of-a-decimal-and-an-integer
+  029-decimal-specification/111-difference-of-an-integer-and-a-decimal
+  023-decimal-additive/035-comparison-of-an-integer-and-a-decimal
+  029-decimal-specification/112-checked-sum-of-a-decimal-and-an-integer
+  023-decimal-additive/121-checked-difference-of-a-decimal-and-an-integer
+  023-decimal-additive/122-checked-difference-of-an-integer-and-a-decimal
+  029-decimal-specification/110-sum-of-a-decimal-and-a-float
+  023-decimal-additive/034-difference-of-a-float-and-a-decimal
+  023-decimal-additive/036-comparison-of-a-decimal-and-a-float
+  029-decimal-specification/113-checked-sum-of-a-float-and-a-decimal
+  029-decimal-specification/115-checked-difference-of-a-decimal-and-a-float
+
+- `+`、`-`、比較、`checkedAdd`、`checkedSubtract` の両辺とも自分で型が決まらず、外からも型が届かず、どちらかに結果の型を位置から取る演算がある。
+  025-decimal-divide/058-sum-that-neither-operand-decides
+  029-decimal-specification/120-difference-that-neither-operand-decides
+  025-decimal-divide/059-comparison-that-neither-operand-decides
+  023-decimal-additive/133-quotient-next-to-a-literal-where-no-type-reaches
+  029-decimal-specification/121-checked-difference-that-neither-operand-decides
+  026-decimal-conversions/119-sum-of-two-conversions-to-an-integer
+  026-decimal-conversions/120-sum-of-a-conversion-and-a-literal-to-an-integer
+
+- `if` 式の2つの枝の型が違う。
+  022-decimal-literals/032-branch-next-to-a-decimal-where-no-type-reaches
+  023-decimal-additive/048-quotient-of-integers-in-a-branch
+  023-decimal-additive/049-branches-with-no-type-from-the-place
+  024-decimal-multiply/049-branches-of-one-and-two-digits
+  024-decimal-multiply/054-integer-value-and-integer-literal-in-the-branches
+  025-decimal-divide/079-branches-of-one-and-two-digits
+  026-decimal-conversions/146-branches-of-one-and-two-digits
+
+- `*` で、P1 + P2 が 38 を超える。
+  024-decimal-multiply/037-precision-of-39
+  024-decimal-multiply/038-precision-of-39-with-a-literal
+
+- `*` の結果の型が、届いた型と違う。
+  024-decimal-multiply/030-product-in-a-type-one-digit-short
+  024-decimal-multiply/031-product-in-a-type-one-digit-wider
+  024-decimal-multiply/032-literal-2-has-one-digit
+  024-decimal-multiply/033-literal-100-has-three-digits
+  024-decimal-multiply/034-literal-0-has-one-digit
+
+- `*` の片方が Decimal の式で、もう片方が整数型の値である。整数のリテラルと、整数のリテラルだけの式は除く。
+  024-decimal-multiply/060-nat8
+  024-decimal-multiply/061-int8
+  024-decimal-multiply/062-nat16
+  024-decimal-multiply/063-int16
+  024-decimal-multiply/064-nat32
+  024-decimal-multiply/065-int32
+  024-decimal-multiply/066-int64
+  024-decimal-multiply/067-nat64
+  024-decimal-multiply/068-index
+  024-decimal-multiply/069-byte-size
+  024-decimal-multiply/070-int32-that-leaves-9-digits
+  024-decimal-multiply/071-int32-that-leaves-no-digits
+  024-decimal-multiply/072-sum-of-an-integer-and-a-literal
+  024-decimal-multiply/073-literal-annotated-with-an-integer-type
+  024-decimal-multiply/074-sum-of-a-literal-and-branches-of-literals
+  024-decimal-multiply/078-int32-that-leaves-1-digit
+
+- `*` か `divide` に、`Float64` の値を渡した。
+  024-decimal-multiply/075-float64
+  025-decimal-divide/070-dividend-that-is-a-float
+
+- Decimal に `/` を使った。
+  023-decimal-additive/041-division-with-the-operator
+  023-decimal-additive/042-division-of-a-decimal-by-an-integer-literal
+  025-decimal-divide/094-quotient-of-decimals-with-the-operator
+
+- Decimal の演算の引数に、整数の `/` がある。
+  025-decimal-divide/090-integer-quotient-as-an-operand
+  025-decimal-divide/091-integer-quotient-inside-a-sum
+  025-decimal-divide/092-integer-quotient-in-a-branch
+  029-decimal-specification/140-integer-quotient-as-an-operand-of-checked-divide
+  026-decimal-conversions/150-integer-quotient-as-the-operand-of-exact
+  026-decimal-conversions/151-integer-quotient-as-the-operand-of-round
+  026-decimal-conversions/152-integer-quotient-as-the-operand-of-widen
+  026-decimal-conversions/153-integer-quotient-as-the-operand-of-checked-exact
+  026-decimal-conversions/154-integer-quotient-as-the-operand-of-checked-round
+
+- `divide` と `checkedDivide` の割る数が、値が 0 のリテラルである。
+  025-decimal-divide/080-divisor-that-is-the-literal-zero
+  025-decimal-divide/081-divisor-that-is-a-zero-with-a-sign-and-more-digits
+  025-decimal-divide/082-checked-divide-by-the-literal-zero
+  025-decimal-divide/083-divisor-made-of-literals-whose-value-is-zero
+
+# 型が届く位置
+
+- 結果の型を位置から取る演算を、型が届かない位置に書いた。
+  025-decimal-divide/050-divide-where-no-type-reaches
+  025-decimal-divide/055-checked-divide-in-a-case-statement
+  025-decimal-divide/056-divide-as-an-operand-of-divide
+  025-decimal-divide/057-divide-as-an-operand-of-a-product
+  025-decimal-divide/063-argument-of-a-parameter-with-a-type-variable
+  026-decimal-conversions/110-widen-where-no-type-reaches
+  026-decimal-conversions/112-exact-where-no-type-reaches
+  026-decimal-conversions/117-round-where-no-type-reaches
+  026-decimal-conversions/118-checked-round-in-a-case-statement
+  026-decimal-conversions/121-exact-as-an-operand-of-a-product-of-integers
+  026-decimal-conversions/122-exact-as-an-index
+  026-decimal-conversions/123-round-as-a-bound-of-a-loop
+  026-decimal-conversions/124-conversion-as-the-operand-of-a-conversion
+  027-decimal-parse/020-parse-where-no-type-reaches
+  029-decimal-specification/150-checked-exact-where-no-type-reaches
+
+- 届いた型が、その演算の求める形（4.1節）でない。
+  025-decimal-divide/051-divide-where-an-integer-type-reaches
+  025-decimal-divide/052-divide-where-an-option-reaches
+  025-decimal-divide/053-checked-divide-where-a-decimal-reaches
+  025-decimal-divide/054-checked-divide-where-an-option-of-an-integer-reaches
+  025-decimal-divide/061-divide-next-to-an-integer
+  025-decimal-divide/062-divide-where-the-type-variable-of-the-place-is-an-integer
+  025-decimal-divide/064-checked-divide-where-another-type-around-a-decimal-reaches
+  026-decimal-conversions/111-widen-where-an-integer-type-reaches
+  026-decimal-conversions/113-exact-where-a-float-reaches
+  026-decimal-conversions/114-exact-where-an-option-reaches
+  026-decimal-conversions/115-checked-exact-where-a-decimal-reaches
+  026-decimal-conversions/116-checked-exact-where-an-option-of-a-float-reaches
+  026-decimal-conversions/125-widen-next-to-a-float
+  029-decimal-specification/151-round-where-a-float-reaches
+  029-decimal-specification/152-checked-round-where-a-decimal-reaches
+  027-decimal-parse/021-parse-where-a-decimal-reaches
+  027-decimal-parse/022-parse-where-an-option-of-an-integer-reaches
+  027-decimal-parse/023-parse-where-an-option-of-a-type-parameter-reaches
+  027-decimal-parse/024-parse-next-to-a-decimal
+
+# 変換
+
+- `widen` の元と先の型が、通る条件（9.2節）を満たさない。
+  026-decimal-conversions/100-widen-to-one-digit-less-after-the-point
+  026-decimal-conversions/101-widen-to-one-digit-less-before-the-point
+  026-decimal-conversions/102-widen-to-less-digits-on-both-sides
+  026-decimal-conversions/103-widen-nat8-to-one-digit-less
+  026-decimal-conversions/104-widen-int16-to-one-digit-less
+  026-decimal-conversions/105-widen-int32-to-one-digit-less
+  026-decimal-conversions/106-widen-int64-to-one-digit-less
+  026-decimal-conversions/107-widen-nat64-to-one-digit-less
+  026-decimal-conversions/108-widen-index-to-one-digit-less
+
+- 演算の引数が、5節の表の入力の型でない。`exact` と `widen` に `Float64` を渡した、`approximate` に整数型を渡した、など。
+  025-decimal-divide/070-dividend-that-is-a-float
+  025-decimal-divide/071-divisor-of-a-type-parameter
+  029-decimal-specification/160-checked-divide-of-a-float
+  026-decimal-conversions/130-widen-of-a-float
+  026-decimal-conversions/131-exact-of-a-float
+  029-decimal-specification/161-checked-exact-of-a-float
+  026-decimal-conversions/132-approximate-of-an-integer
+  026-decimal-conversions/134-checked-round-of-a-boolean
+  023-decimal-additive/113-checked-sum-of-integers
+  023-decimal-additive/114-checked-difference-of-floats
+  023-decimal-additive/115-checked-sum-of-values-of-a-type-parameter
+  027-decimal-parse/030-argument-that-is-an-integer
+  027-decimal-parse/031-span-of-another-type
+
+- `exact` か `round` で、元も先も Decimal でない。
+  026-decimal-conversions/135-exact-from-an-integer-to-an-integer
+  026-decimal-conversions/136-round-from-an-integer-to-an-integer
+  026-decimal-conversions/137-round-from-a-float-to-an-integer
+
+- `round` の元が `Float32` である。
+  026-decimal-conversions/133-round-of-a-float32
+
+# その他
+
+- 定数の初期値に、リテラル、リテラルだけの式、同じ型の他の定数の名前のどれでもない式を書いた。
+  023-decimal-additive/051-sum-as-the-value-of-a-constant
+  023-decimal-additive/052-negation-as-the-value-of-a-constant
+  023-decimal-additive/143-checked-sum-as-the-value-of-a-constant
+  024-decimal-multiply/036-product-as-the-value-of-a-constant
+  025-decimal-divide/103-quotient-as-the-value-of-a-constant
+  025-decimal-divide/104-checked-quotient-as-the-value-of-a-constant
+  026-decimal-conversions/164-conversion-as-the-value-of-a-constant
+  026-decimal-conversions/165-approximate-as-the-value-of-a-constant
+  027-decimal-parse/043-parse-as-the-value-of-a-constant
+  028-decimal-typeclasses/017-constant-that-is-the-result-of-a-call
+
+- 外部関数の引数か戻り値に、Decimal を値で書いた。
+  028-decimal-typeclasses/011-parameter-of-an-imported-function
+  028-decimal-typeclasses/012-return-type-of-an-imported-function
+  028-decimal-typeclasses/013-parameter-of-an-exported-function
+  028-decimal-typeclasses/014-return-type-of-an-exported-function
+
+- 利用者が、他のモジュールの型クラスのインスタンスを Decimal の型に宣言した。`Printable` を含む。
+  021-decimal-type/052-instance-of-printable-declared-for-a-decimal
+  028-decimal-typeclasses/006-instance-of-a-typeclass-of-another-module
+
+- 演算の呼び出しに、名前付きの引数を使った。演算を関数の値として使った。
+  023-decimal-additive/140-named-operands-of-a-checked-sum
+  025-decimal-divide/100-named-arguments
+  026-decimal-conversions/160-named-arguments
+  027-decimal-parse/040-named-argument
+  023-decimal-additive/142-checked-sum-as-a-value
+  025-decimal-divide/102-divide-as-a-value
+  026-decimal-conversions/163-approximate-as-a-value
+  027-decimal-parse/042-parse-as-a-value

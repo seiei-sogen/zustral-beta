@@ -1,0 +1,13 @@
+import Zustral.Decimal (checkedExact);
+
+module body Test is
+    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is
+        case checkedExact(x) of
+            when Some(value: Decimal[3, 1]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+end module body.

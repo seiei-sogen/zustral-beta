@@ -1,0 +1,37 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "No type reaches the literal " },
+    { "type": "code", "content": "0.5" },
+    {
+      "type": "text",
+      "content": " here, so only an integer in decimal digits can be a "
+    },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": ". Write the type of any other literal, as in "
+    },
+    { "type": "code", "content": "(0.10 : Decimal[3, 2])" },
+    { "type": "text", "content": ", or use a constant that has a type." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/029-decimal-specification/130-literal-with-a-decimal-point-as-an-operand-of-checked-divide/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 81 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(x: Decimal[9, 2], y: Decimal[8, 2], n: Int32, f: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let result: Option[Decimal[9, 2]] := checkedDivide(x, 0.5, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}
