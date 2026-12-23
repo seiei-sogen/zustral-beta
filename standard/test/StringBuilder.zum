@@ -31,6 +31,7 @@ module body Standard.Test.StringBuilder is
     function stringBuilderTestSuite(): Unit is
         suiteHeading("Standard.StringBuilder");
         basicTest();
+        writeEmptyStringTest();
         return nil;
     end;
 
@@ -51,6 +52,18 @@ module body Standard.Test.StringBuilder is
         assertTrue(nthByte(&last, 4) = 'e', "[4] = e");
         assertTrue(nthByte(&last, 5) = 'f', "[5] = f");
         destroyString(str);
+        destroyString(last);
+        return nil;
+    end;
+
+    function writeEmptyStringTest(): Unit is
+        testHeading("write an empty string");
+        var sb: StringBuilder := makeStringBuilder();
+        let empty: String := fromLiteral("");
+        writeString(&!sb, &empty);
+        let last: String := finalize(sb);
+        assertLength(&last, 0);
+        destroyString(empty);
         destroyString(last);
         return nil;
     end;
