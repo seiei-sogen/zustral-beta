@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "helper" },
+    {
+      "type": "text",
+      "content": " collides with the name of a declaration."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/009-names/016-for-variable-named-like-a-function/Test.zum",
+    "startp": { "line": 7, "column": 8 },
+    "end": { "line": 9, "column": 16 }
+  },
+  "context": [
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ],
+    [ 7, "        for helper from 0 to 2 do" ],
+    [ 8, "            printLn(helper);" ],
+    [ 9, "        end for;" ],
+    [ 10, "        return ExitSuccess();" ],
+    [ 11, "    end;" ]
+  ]
+}
