@@ -6,6 +6,8 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 
+open StringSet
+
 type t = {
     name: string;
     (* Whether the reserved-word escape applies when the name is rendered. *)
@@ -22,8 +24,9 @@ let external_name_left_unescaped (name: string): t =
   { name; escape = false }
 
 (* https://en.cppreference.com/w/c/keyword, and asm and fortran, which C
-   compilers reserve. *)
-let c_reserved_words: string list = [
+   compilers reserve. A set: every name the user wrote is looked up in it
+   when it is rendered (#258). *)
+let c_reserved_words: StringSet.t = StringSet.of_list [
     "alignas"; "alignof"; "auto"; "bool"; "break"; "case"; "char"; "const"; "constexpr";
     "continue"; "default"; "do"; "double"; "else"; "enum"; "extern"; "false"; "float";
     "for"; "goto"; "if"; "inline"; "int"; "long"; "nullptr"; "register"; "restrict";
@@ -35,7 +38,7 @@ let c_reserved_words: string list = [
   ]
 
 let is_c_reserved_word (name: string): bool =
-  List.mem name c_reserved_words
+  StringSet.mem name c_reserved_words
 
 let render (ident: t): string =
   if ident.escape && is_c_reserved_word ident.name then
