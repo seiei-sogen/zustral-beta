@@ -40,11 +40,13 @@ if ((keep)); then echo "logs: $temporary_work_directory"; else trap 'rm -rf "$te
 # Background jobs ignore SIGINT in a script, so stop the CBMC runs ourselves.
 trap 'trap - INT TERM; kill 0; exit 130' INT TERM
 
-# add_loop_invariants <include dir>: rewrites the long division of <include dir>/decimal-runtime.
+# add_loop_invariants <include dir>: rewrites the long division and the Float64 conversions of
+# <include dir>/decimal-runtime.
 add_loop_invariants() {
   local division=$1/decimal-runtime/arithmetic/divide.h
   python3 "$headroom_check_directory/inject-long-division-loop-invariant.py" "$division" > "$1/divide.h" &&
-  mv "$1/divide.h" "$division"
+  mv "$1/divide.h" "$division" &&
+  python3 "$headroom_check_directory/inject-float64-conversion-loop-invariants.py" "$1/decimal-runtime"
 }
 
 copy_runtime_into() { mkdir -p "$1" && cp -r "$runtime" "$1/decimal-runtime"; }
