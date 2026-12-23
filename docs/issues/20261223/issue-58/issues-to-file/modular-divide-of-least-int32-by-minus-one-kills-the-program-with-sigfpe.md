@@ -34,3 +34,4 @@ zustral compile Test.zum --entrypoint=Test:main --output=test
 ## 経緯
 
 issue #58 で、プログラムが止まる所を洗い出したときに見つけた。
+直した。`Int32` と `Int64` で、最小値を -1 で割るときは、割らずに最小値を返す。4つの型を、スイート `012-numbers` の `modular-divide-least-*-by-minus-one` で固定した。

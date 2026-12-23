@@ -619,6 +619,10 @@ module body Zustral.Pervasive is
             if rhs = 0 then
                 @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int32)");
             end if;
+            --- The quotient does not fit, and dividing in C is undefined.
+            if (lhs = minimum_int32) and (rhs = -1) then
+                return lhs;
+            end if;
             return @embed(Int32, "$1 / $2", lhs, rhs);
         end;
     end;
@@ -660,6 +664,10 @@ module body Zustral.Pervasive is
         method modularDivide(lhs: Int64, rhs: Int64): Int64 is
             if rhs = 0 then
                 @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int64)");
+            end if;
+            --- The quotient does not fit, and dividing in C is undefined.
+            if (lhs = minimum_int64) and (rhs = -1) then
+                return lhs;
             end if;
             return @embed(Int64, "$1 / $2", lhs, rhs);
         end;
