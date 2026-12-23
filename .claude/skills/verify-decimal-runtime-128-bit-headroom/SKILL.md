@@ -23,15 +23,15 @@ nix-shell --command 'tools/formal-verification/decimal-runtime-128-bit-headroom/
 クラウド環境では、先に `tools/coding-agent-setup/fetch-pinned-nixpkgs-with-git.sh` を1回実行する（AGENTS.md）。
 
 - 期待する出力は、ハーネスごとの `verified <ハーネス> <秒>` と、最後の `all checks as expected` である。終了コードは 0 である。
-- ハーネスは、コアの数だけ並べて実行する。下の表の CPU 時間の合計が、約 11 分である。どれも 2026-12-23 に、ほかの作業で混んだ 4 コアの機械で測ったので、経過時間は書かない。
-- `--mutants` を付けると、実行時をわざと壊した 18 個の変種でも実行し、どれも検出されることを確かめる。検証やハーネスを変えたときは、必ず付けて実行する。変種も含めた CPU 時間の合計は、約 16 分である。
+- ハーネスは、コアの数だけ並べて実行する。下の表の CPU 時間の合計が、約 12 分である。どれも 2026-12-23 に、ほかの作業で混んだ 4 コアの機械で測ったので、経過時間は書かない。
+- `--mutants` を付けると、実行時をわざと壊した 20 個の変種でも実行し、どれも検出されることを確かめる。検証やハーネスを変えたときは、必ず付けて実行する。変種も含めた CPU 時間の合計は、約 18 分である。
 - `--keep` を付けると、CBMC のログを消さずに、その場所を表示する。
 - `--runtime <ディレクトリ>` で、`lib/decimal-runtime/` と同じ形の、別のディレクトリを検証する。
 
 ## 対象と記録
 
 **同期したコミット：`6d4eb852b2cd4aa424f746bb9fb0b39d1a535948`。**
-このコミットで、下の表の関数を読み、検証がそのとおりに書かれていることを確かめた。
+このコミットで、下の表の関数を読み、検証がそのとおりに書かれていることを確かめた。`multiply-and-round.c` と、その2つの変種は、後から足した（2026-12-23、issue #63）。
 
 | ハーネス（`harnesses/`） | 検証する関数（`lib/decimal-runtime/`） | 確かめること | CPU 時間 |
 |---|---|---|---|
@@ -114,4 +114,4 @@ git log --oneline 6d4eb852b2cd4aa424f746bb9fb0b39d1a535948..HEAD -- lib/decimal-
 
 ## 検証が失敗しうることの確認
 
-`--mutants` は、`lib/decimal-runtime/` の断片を1つずつ置き換えた 18 個の変種を作り、それぞれ決めたハーネスが失敗することを確かめる。どれかが検出されなければ、終了コードは 0 にならない。たとえば、`divide-multiplies-remainder-by-ten` は余りを 10 倍して 128 ビットを折り返させ、`divide-appends-digits-past-the-limit` は商の早めの打ち切りを消す。
+`--mutants` は、`lib/decimal-runtime/` の断片を1つずつ置き換えた 20 個の変種を作り、それぞれ決めたハーネスが失敗することを確かめる。どれかが検出されなければ、終了コードは 0 にならない。たとえば、`divide-multiplies-remainder-by-ten` は余りを 10 倍して 128 ビットを折り返させ、`divide-appends-digits-past-the-limit` は商の早めの打ち切りを消す。

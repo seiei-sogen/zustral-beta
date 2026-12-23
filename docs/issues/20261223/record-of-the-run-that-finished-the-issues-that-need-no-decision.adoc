@@ -267,7 +267,7 @@ issue を立てていない。::
 調整役が、統合した木（`afd89e9b`）で走らせたもの。
 
 * CI と同じ検査（`tools/refactoring/run-every-ci-check-locally.sh`）。22 個が、全部通った。スイートは 2,076 件で、gcc 12 と clang 16 の両方で走る。
-* CBMC。`lib/decimal-runtime/` の 14 個のハーネスが通り、わざと壊した 18 個の変種が、どれも検出された（`6d4eb852` の木）。検証した C は、その後、変えていない。`multiply` のハーネス `multiply-and-round.c` は、その後に足し、これも通った。そのほかに足したのは、検証した関数を呼び、失敗なら文面を出して止まるだけの3つのファイル（`arithmetic/` の `add-or-stop.h`、`subtract-or-stop.h`、`divide-or-stop.h`）である。
+* CBMC。`lib/decimal-runtime/` の 14 個のハーネスが通り、わざと壊した 18 個の変種が、どれも検出された（`6d4eb852` の木）。検証した C は、その後、変えていない。`multiply` のハーネス `multiply-and-round.c` は、その後に足した。これも通り、2つの変種も検出された。そのほかに足したのは、検証した関数を呼び、失敗なら文面を出して止まるだけの3つのファイル（`arithmetic/` の `add-or-stop.h`、`subtract-or-stop.h`、`divide-or-stop.h`）である。
 * Lean。定理 29 本を、`sorry` も公理の追加もなしに検査した。
 
 作業役とレビューの役が、手元で走らせたもの。スクリプトは、リポジトリに入れていない。
