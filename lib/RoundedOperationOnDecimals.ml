@@ -12,10 +12,10 @@ open Stages.Tast
 open Error
 open ArgumentsOfDecimalModuleFunction
 
-let quotient_of_division (division: decimal_division) (expected: ty): PrecisionAndScaleOfDecimal.t option =
-  match division with
-  | DivideOrStop -> precision_and_scale_of_type expected
-  | DivideOrNone -> Option.bind (TypeInOption.type_in_option expected) precision_and_scale_of_type
+let result_at_place (failure: decimal_failure) (expected: ty): PrecisionAndScaleOfDecimal.t option =
+  match failure with
+  | StopsTheProgram -> precision_and_scale_of_type expected
+  | GivesNone -> Option.bind (TypeInOption.type_in_option expected) precision_and_scale_of_type
 
 let is_literal_zero (divisor: Stages.AstDB.aexpr): bool =
   match divisor with
@@ -37,14 +37,19 @@ let scale_of_operand (place: place) (operation: identifier) (operand: texpr): in
     | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _) as ty ->
      type_error place (OperandNotDecimalOrInteger { operation; ty })
 
-let call_of_division (span: Span.span) (division: decimal_division) (quotient: PrecisionAndScaleOfDecimal.t) ~dividend:((dividend, dividend_scale): texpr * int) ~divisor:((divisor, divisor_scale): texpr * int) ~(mode: texpr): qident * texpr list =
+let name_of_operator (operator: decimal_rounded_operator): string =
+  match operator with
+  | DivideAndRound -> BuiltInNames.divide_name
+  | MultiplyAndRound -> BuiltInNames.multiply_name
+
+let call_of_rounded_operation (span: Span.span) (operator: decimal_rounded_operator) (failure: decimal_failure) (result: PrecisionAndScaleOfDecimal.t) ~left:((left, left_scale): texpr * int) ~right:((right, right_scale): texpr * int) ~(mode: texpr): qident * texpr list =
   let what_a_failure_reports: texpr list =
-    match division with
-    | DivideOrStop ->
-       arguments_that_say_what_stopped span BuiltInNames.divide_name (Decimal quotient)
-    | DivideOrNone ->
+    match failure with
+    | StopsTheProgram ->
+       arguments_that_say_what_stopped span (name_of_operator operator) (Decimal result)
+    | GivesNone ->
        []
   in
-  (BuiltIn.function_of_decimal_module (BuiltInNames.division_function_name division),
-   [dividend; int_constant dividend_scale; divisor; int_constant divisor_scale; mode; int_constant quotient.precision; int_constant quotient.scale]
+  (BuiltIn.function_of_decimal_module (BuiltInNames.rounded_operation_function_name operator failure),
+   [left; int_constant left_scale; right; int_constant right_scale; mode; int_constant result.precision; int_constant result.scale]
    @ what_a_failure_reports)

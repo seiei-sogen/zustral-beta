@@ -36,7 +36,7 @@ open ExpressionWhoseTypeThePlaceDecides
 open ArithmeticOnDecimals
 open DecimalConstantWhereNoTypeReaches
 open OperationOfDecimalModule
-open DivisionOfDecimals
+open RoundedOperationOnDecimals
 open ConversionOfDecimals
 open IntegerDivisionInOperand
 open TypeInOption
@@ -1170,8 +1170,8 @@ and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract
    reaches the call. *)
 and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (operation: decimal_operation) (args: abstract_arglist) (expected: ty option): texpr =
   match operation with
-  | DecimalDivision division ->
-     augment_division ctx span name division args expected
+  | RoundedOperation (operator, failure) ->
+     augment_rounded_operation ctx span name operator failure args expected
   | DecimalConversion conversion ->
      augment_conversion ctx span name conversion args expected
   | CheckedSum operator ->
@@ -1179,37 +1179,38 @@ and augment_decimal_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (
   | ParseDecimal ->
      augment_parse ctx span name args expected
 
-(* A call of an operation that divides Decimals, which becomes a call of the
-   function that does it. `expected` is the type that reaches the call. No type
-   reaches the two operands (docs/decimal.md, section 4.3), and the type that
-   the operation declares for the rounding mode reaches that. *)
-and augment_division (ctx: expr_ctx) (span: Span.span) (name: qident) (division: decimal_division) (args: abstract_arglist) (expected: ty option): texpr =
+(* A call of an operation that divides or multiplies Decimals and rounds, which
+   becomes a call of the function that does it. `expected` is the type that
+   reaches the call. No type reaches the two operands (docs/decimal.md, section
+   4.3), and the type that the operation declares for the rounding mode reaches
+   that. *)
+and augment_rounded_operation (ctx: expr_ctx) (span: Span.span) (name: qident) (operator: decimal_rounded_operator) (failure: decimal_failure) (args: abstract_arglist) (expected: ty option): texpr =
   let place: place = ctx_place ctx and operation: identifier = original_name name in
   let params: ty list = types_of_parameters_of_called ctx name in
-  let quotient_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
-    Option.bind expected (fun ty -> Option.map (fun quotient -> (quotient, ty)) (quotient_of_division division ty))
+  let result_in_expected: (PrecisionAndScaleOfDecimal.t * ty) option =
+    Option.bind expected (fun ty -> Option.map (fun result -> (result, ty)) (result_at_place failure ty))
   in
-  match (params, args, quotient_in_expected) with
-  | ([_; _; type_of_mode], Positional [dividend; divisor; mode], Some (quotient, expected)) ->
-     let dividend: texpr * int = infer_operand_of_division ctx operation dividend in
-     let divisor: texpr * int =
-       if is_literal_zero divisor then
+  match (params, args, result_in_expected) with
+  | ([_; _; type_of_mode], Positional [left; right; mode], Some (result, expected)) ->
+     let left: texpr * int = infer_operand_of_rounded_operation ctx operation left in
+     let right: texpr * int =
+       if operator = DivideAndRound && is_literal_zero right then
          type_error place DivisorIsZero
        else
-         infer_operand_of_division ctx operation divisor
+         infer_operand_of_rounded_operation ctx operation right
      in
      let mode: texpr = infer_with_expected ctx mode type_of_mode in
-     let (function_name, arguments): qident * texpr list = call_of_division span division quotient ~dividend ~divisor ~mode in
+     let (function_name, arguments): qident * texpr list = call_of_rounded_operation span operator failure result ~left ~right ~mode in
      augment_call_of_declaration ctx span function_name (TPositionalArglist arguments) (expected_type ctx expected)
   | (_, Positional [_; _; _], _) ->
-     type_error place (ResultTypeNotFromPlace { name = operation; operation = DecimalDivision division; expected })
+     type_error place (ResultTypeNotFromPlace { name = operation; operation = RoundedOperation (operator, failure); expected })
   | (_, Positional args, _) ->
      type_error place (CallWrongArity { name = operation; expected = List.length params; actual = List.length args })
   | (_, Named _, _) ->
      type_error place (DecimalOperationNamedArgs operation)
 
-(* An operand of a division, with its scale. *)
-and infer_operand_of_division (ctx: expr_ctx) (operation: identifier) (operand: aexpr): texpr * int =
+(* An operand of a division or of a rounded product, with its scale. *)
+and infer_operand_of_rounded_operation (ctx: expr_ctx) (operation: identifier) (operand: aexpr): texpr * int =
   let value: texpr = infer_argument_without_type_of_place ctx operand in
   let scale: int = scale_of_operand (ctx_place ctx) operation value in
   check_no_integer_division ctx operation operand;

@@ -639,12 +639,12 @@ let test_constant_expression_of_every_expression _ =
 
 (* The rules of docs/decimal.md, sections 4.3 and 5.3, for every type and every
    expression that is not the one they look for. *)
-let test_division_of_decimals _ =
-  let open DivisionOfDecimals in
+let test_rounded_operation_on_decimals _ =
+  let open RoundedOperationOnDecimals in
   let divide = i "divide" in
   List.iter (fun ty ->
-      assert_equal (match ty with Decimal d -> Some d | _ -> None) (quotient_of_division DivideOrStop ty);
-      assert_equal None (quotient_of_division DivideOrNone ty);
+      assert_equal (match ty with Decimal d -> Some d | _ -> None) (result_at_place StopsTheProgram ty);
+      assert_equal None (result_at_place GivesNone ty);
       let scale () = scale_of_operand NoSpan divide (TLocalVar (i "x", ty)) in
       match ty with
       | Decimal { scale = s; _ } -> assert_equal s (scale ())
@@ -702,7 +702,8 @@ let test_widening_to_every_integer_type _ =
 let test_operations_whose_result_the_place_decides _ =
   List.iter (fun (expected, operation) ->
       assert_equal expected (OperationOfDecimalModule.place_decides_type_of_result operation))
-    [(true, DecimalDivision DivideOrStop); (true, DecimalDivision DivideOrNone); (true, DecimalConversion Widen);
+    [(true, RoundedOperation (DivideAndRound, StopsTheProgram)); (true, RoundedOperation (DivideAndRound, GivesNone));
+     (true, RoundedOperation (MultiplyAndRound, StopsTheProgram)); (true, RoundedOperation (MultiplyAndRound, GivesNone)); (true, DecimalConversion Widen);
      (true, DecimalConversion (Exact StopsTheProgram)); (true, DecimalConversion (Exact GivesNone));
      (true, DecimalConversion (Round StopsTheProgram)); (true, DecimalConversion (Round GivesNone));
      (true, ParseDecimal); (false, DecimalConversion Approximate);
@@ -731,7 +732,7 @@ let suite =
   "Unexecuted checker lines" >::: [
       "is_numeric_literal of every expression" >:: test_numeric_literal;
       "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
-      "the division of Decimals, with every type and every expression" >:: test_division_of_decimals;
+      "the division and the rounded product of Decimals, with every type and every expression" >:: test_rounded_operation_on_decimals;
       "the rounding of every type" >:: test_rounding_of_every_type;
       "widening to every integer type" >:: test_widening_to_every_integer_type;
       "the operations whose result the place decides" >:: test_operations_whose_result_the_place_decides;

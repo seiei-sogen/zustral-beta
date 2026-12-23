@@ -1,0 +1,1 @@
+Test that a product that fits before it is rounded and not after stops the program, with the name of the operation, the type of the result, and the line: 9.996 becomes 10.00, which `Decimal[3, 2]` does not hold.

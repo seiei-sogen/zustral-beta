@@ -200,7 +200,9 @@ let render (error: t): err_text =
        Code BuiltInNames.(type_name Decimal);
        Text " has at most ";
        Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
-       Text ". Convert one of the two to a type with a lower precision first."
+       Text ". Multiply with ";
+       Code BuiltInNames.multiply_name;
+       Text ", which rounds the product to the type of its place, or convert one of the two to a type with a lower precision first."
      ]
   | DecimalMultipliedByInteger { decimal; integer; digits } ->
      let largest: text_elem = Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision) in
@@ -811,8 +813,8 @@ let render (error: t): err_text =
   | ResultTypeNotFromPlace { name; operation; expected } ->
      let (kind, arguments, example): string * string * string =
        match operation with
-       | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
-       | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
+       | RoundedOperation (_, StopsTheProgram) -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
+       | RoundedOperation (_, GivesNone) -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
        | DecimalConversion Widen -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
        | DecimalConversion Approximate -> ("Decimal type", "x", "Decimal[9, 2]")
        | DecimalConversion (Exact StopsTheProgram) -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
@@ -960,7 +962,7 @@ let render (error: t): err_text =
   | DecimalOperationAsValue { name; operation } ->
      let source_of_type: string =
        match operation with
-       | DecimalDivision _ | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal ->
+       | RoundedOperation _ | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal ->
           " takes the type of its result from the place it is called in"
        | CheckedSum _ ->
           " takes the type of its result from its operands"

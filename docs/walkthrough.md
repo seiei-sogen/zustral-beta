@@ -134,7 +134,7 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
 
   `*` では、相手の Decimal の型は届かない。自分で型の決まらない式は、Decimal の隣では、型が届かない位置にある（`docs/decimal.md` の3.2節、issue #77）。その中のリテラルは、`infer_argument_without_type_of_place` が、括弧、単項のマイナス、`if` 式の枝を通して型を付ける。整数のリテラルは `Decimal[値の桁数, 0]` になり、ほかの形のリテラルはエラーになる（`lib/DecimalConstantWhereNoTypeReaches.ml`）。Decimal どうしの `*` は、`TDecimalProduct` の節になる（`lib/ProductOfDecimals.ml`）。
 
-  `Zustral.Decimal` の `divide` と `checkedDivide` は、普通の呼び出しの規則を通らない（`augment_division`、issue #78）。結果の型は、位置に届いた型から決まる。2つの被演算子には、位置の型が届かない。型の付いた呼び出しは、このモジュールの本体にある `divideOrStop` か `divideOrNone` の呼び出しになる（`lib/DivisionOfDecimals.ml`）。元の宣言の本体は、実行されない。被演算子の中の整数の `/` は、`lib/IntegerDivisionInOperand.ml` が探す。
+  `Zustral.Decimal` の `divide` と `multiply` と、その `checked` の形は、普通の呼び出しの規則を通らない（`augment_rounded_operation`、issue #78、#63）。結果の型は、位置に届いた型から決まる。2つの被演算子には、位置の型が届かない。型の付いた呼び出しは、このモジュールの本体にある `divideOrStop`、`divideOrNone`、`multiplyOrStop`、`multiplyOrNone` のどれかの呼び出しになる（`lib/RoundedOperationOnDecimals.ml`）。元の宣言の本体は、実行されない。被演算子の中の整数の `/` は、`lib/IntegerDivisionInOperand.ml` が探す。
 
 呼び出しの型は、宣言された戻り値の型に、束縛を当てはめたものである（`handle_return_type_polymorphism`）。戻り値の型に、どの引数の型にも出ない型引数があるときは、呼び出しの位置が、その型引数を決める。位置の求める型を、宣言された戻り値の型の全体と照らすので、位置は、引数が束縛した型引数にも型を与える。その型が、引数の与えた型と違えば、型が合わないというエラーである。束縛は、宣言された戻り値の型に、1回だけ当てはめる。当てはめて入ってきた型の中の型引数は、囲んでいる宣言のもので、置き換えない。自分を呼ぶ呼び出しでは、その型引数が、束縛を持つ型引数と同じ名前を持つ。
 
@@ -233,7 +233,7 @@ type generate = env -> Supply.t -> Mtast.mono_module -> (c_unit * Supply.t) Outc
 失敗するとプログラムを止める演算は、ソースの位置を文面に出す（issue #58）。
 
 - **木の節。** `Ast` から `Mtast` までの、呼び出し、算術の演算、符号の反転、添字の節が、`span` を持つ。算術の演算の `span` は演算子のもの、添字の `span` は経路の全体のものである。型検査が、算術の演算とメソッドの名前の呼び出しを、`span` を持つメソッドの呼び出しの節にする。
-- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。`divide` だけは、コード生成ではなく型検査が、位置を文字列の定数の引数にして `divideOrStop` へ渡す（`lib/DivisionOfDecimals.ml`、issue #78）。位置の形は、どちらも `Span.file_and_line` が決める。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
+- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。`divide` と `multiply` では、コード生成ではなく型検査が、位置を文字列の定数の引数にして `divideOrStop` と `multiplyOrStop` へ渡す（`lib/RoundedOperationOnDecimals.ml`、issue #78、#63）。位置の形は、どちらも `Span.file_and_line` が決める。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
 - **文面。** 止まるときだけ、`lib/prelude.c` の `au_abort_at` が、文面と位置を並べて出す。
 
 ## 仕上げ

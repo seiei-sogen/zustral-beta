@@ -79,6 +79,7 @@
   024-decimal-multiply/040-literal-with-a-decimal-point
   024-decimal-multiply/041-literal-that-ends-in-a-decimal-point
   024-decimal-multiply/048-literal-with-a-decimal-point-in-a-branch
+  024-decimal-multiply/114-literal-with-a-decimal-point-as-an-operand-of-multiply
   025-decimal-divide/073-literal-with-a-decimal-point
   025-decimal-divide/074-literal-with-a-decimal-point-and-no-decimals
   026-decimal-conversions/140-literal-with-a-decimal-point-as-the-operand-of-round
@@ -171,7 +172,8 @@
   024-decimal-multiply/074-sum-of-a-literal-and-branches-of-literals
   024-decimal-multiply/078-int32-that-leaves-1-digit
 
-- `*` か `divide` に、`Float64` の値を渡した。
+- `*` か `divide` か `multiply` に、`Float64` の値を渡した。
+  024-decimal-multiply/113-operand-of-multiply-that-is-a-float
   024-decimal-multiply/075-float64
   025-decimal-divide/070-dividend-that-is-a-float
 
@@ -181,6 +183,7 @@
   025-decimal-divide/094-quotient-of-decimals-with-the-operator
 
 - Decimal の演算の引数に、整数の `/` がある。
+  024-decimal-multiply/115-integer-quotient-as-an-operand-of-multiply
   025-decimal-divide/090-integer-quotient-as-an-operand
   025-decimal-divide/091-integer-quotient-inside-a-sum
   025-decimal-divide/092-integer-quotient-in-a-branch
@@ -200,6 +203,7 @@
 # 型が届く位置
 
 - 結果の型を位置から取る演算を、型が届かない位置に書いた。
+  024-decimal-multiply/110-multiply-where-no-type-reaches
   025-decimal-divide/050-divide-where-no-type-reaches
   025-decimal-divide/055-checked-divide-in-a-case-statement
   025-decimal-divide/056-divide-as-an-operand-of-divide
@@ -217,6 +221,8 @@
   029-decimal-specification/150-checked-exact-where-no-type-reaches
 
 - 届いた型が、その演算の求める形（4.1節）でない。
+  024-decimal-multiply/111-multiply-where-an-integer-type-reaches
+  024-decimal-multiply/112-checked-multiply-where-a-decimal-reaches
   025-decimal-divide/051-divide-where-an-integer-type-reaches
   025-decimal-divide/052-divide-where-an-option-reaches
   025-decimal-divide/053-checked-divide-where-a-decimal-reaches
@@ -303,6 +309,7 @@
 
 - 演算の呼び出しに、名前付きの引数を使った。演算を関数の値として使った。
   023-decimal-additive/140-named-operands-of-a-checked-sum
+  024-decimal-multiply/116-named-arguments-of-multiply
   025-decimal-divide/100-named-arguments
   026-decimal-conversions/160-named-arguments
   027-decimal-parse/040-named-argument

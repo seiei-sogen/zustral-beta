@@ -30,6 +30,12 @@ module Zustral.Decimal is
     generic [A: Free, B: Free, Q: Free]
     function checkedDivide(dividend: A, divisor: B, mode: RoundingMode): Option[Q];
 
+    generic [A: Free, B: Free, Q: Free]
+    function multiply(left: A, right: B, mode: RoundingMode): Q;
+
+    generic [A: Free, B: Free, Q: Free]
+    function checkedMultiply(left: A, right: B, mode: RoundingMode): Option[Q];
+
     generic [A: Free, Q: Free]
     function widen(value: A): Q;
 

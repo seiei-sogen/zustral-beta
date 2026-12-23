@@ -39,6 +39,7 @@ nix-shell --command 'tools/formal-verification/decimal-runtime-128-bit-headroom/
 | `subtract.c` | `au_decimal_subtract` | 同上（差） | 3 秒 |
 | `multiply.c` | `au_decimal_multiply` | P1 + P2 ≤ 38 のとき、積があふれない | 15 秒 |
 | `divide.c` | `au_decimal_divide`、`au_decimal_compare_dropped_part_with_half`、`au_decimal_store_rounded`、`au_decimal_rounds_away_from_zero` | すべての桁数（割る数のスケール + 結果のスケール − 割られる数のスケール。−38 から 76）で、あふれと未定義動作がない。割る数が 0 のときに限ってゼロ除算になる。成功した結果は精度に収まる | 76 秒 |
+| `multiply-and-round.c` | `au_decimal_multiply_and_round` | どの係数とスケールでも、76 桁までの積を2つに分けて持つ途中の値が、あふれない。成功した結果は精度に収まる | 30 秒 |
 | `round.c` | `au_decimal_round`（スケールを下げる場合） | あふれと未定義動作がない。成功した結果は精度に収まる | 4 秒 |
 | `exact.c` | `au_decimal_exact`（スケールを下げる場合） | 同上 | 4 秒 |
 | `raise-scale.c` | `au_decimal_raise_scale` | 同上 | 410 秒 |

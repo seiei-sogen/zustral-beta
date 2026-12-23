@@ -70,6 +70,8 @@ val pointer_name : string
 
 val divide_name : string
 val checked_divide_name : string
+val multiply_name : string
+val checked_multiply_name : string
 val widen_name : string
 val exact_name : string
 val checked_exact_name : string
@@ -79,7 +81,7 @@ val approximate_name : string
 
 (** The function in the body of the module that a call of the operation
     becomes. *)
-val division_function_name : decimal_division -> string
+val rounded_operation_function_name : decimal_rounded_operator -> decimal_failure -> string
 
 val checked_add_name : string
 val checked_subtract_name : string

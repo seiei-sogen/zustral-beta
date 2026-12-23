@@ -1,0 +1,27 @@
+= #63 の1つ目: 掛けながら1回だけ丸める `multiply`
+
+issue: https://github.com/seiei-sogen/zustral-beta/issues/63 +
+ここで片付けるのは、`multiply` と `checkedMultiply` である。べき乗は、所有者への問い 12 の答えを待つ。
+
+== 決め方
+
+issue は、「`multiply` は、今の `divide` と同じ形なので、決めることが少ない」としている。`divide` の規則を、そのまま当てた。
+
+* 結果の型は、位置から取る。`multiply` は `Decimal[P, S]`、`checkedMultiply` は `Option[Decimal[P, S]]` である。
+* 引数は、Decimal でも整数型でもよい。型は届かない。
+* 正確な積を1回だけ丸め、その後で桁あふれを調べる。
+* 止まるときの文面は、`Overflow in multiply (Decimal[11, 0]) at Interest.zum:42` である。
+
+`*` で P1 + P2 が 38 を超えたときのエラーは、`multiply` を勧める。
+
+== 作り
+
+*実行時。* `lib/decimal-runtime/arithmetic/multiply-and-round.h`。正確な積は 76 桁まで要るが、256 ビットの整数は要らない。2つの係数を 19 桁ずつの半分に分けて掛けると、積は `upper * 10^38 + lower` になり、どちらも 128 ビットに収まる。丸める桁が 38 桁以下なら `lower` の側で、39 桁以上なら `upper` の側で切る。後のほうでは、`lower` が 0 でないことを、落ちる部分に足す。`divide` の余りの扱いと同じである。
+
+*コンパイラ。* `divide` のための型と関数を、「2つの値と丸めモードを取り、正確な結果を1回だけ丸める演算」に広げた。`Common.decimal_rounded_operator` が `DivideAndRound` と `MultiplyAndRound` を持つ。`lib/DivisionOfDecimals.ml` は `lib/RoundedOperationOnDecimals.ml` になった。
+
+== 確かめ方
+
+* `test-decimal-runtime/compare-with-exact-arithmetic/operations/multiply_and_round.py` が、Python の分数の計算と比べる。104,533 件で、不一致は 0 件である。実行時を7通りに壊すと、どれも見つかる。
+* CBMC のハーネス `multiply-and-round.c` が、どの係数とスケールでも、途中の値が 128 ビットからあふれず、結果が精度に収まることを検証する。
+* スイート 024 の 100 から 105 が値と止まり方を、110 から 117 がコンパイルエラーを見る。

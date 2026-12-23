@@ -89,6 +89,8 @@ let pointer_name: string = "Pointer"
 
 let divide_name: string = "divide"
 let checked_divide_name: string = "checkedDivide"
+let multiply_name: string = "multiply"
+let checked_multiply_name: string = "checkedMultiply"
 let widen_name: string = "widen"
 let exact_name: string = "exact"
 let checked_exact_name: string = "checkedExact"
@@ -96,10 +98,12 @@ let round_name: string = "round"
 let checked_round_name: string = "checkedRound"
 let approximate_name: string = "approximate"
 
-let division_function_name (division: decimal_division): string =
-  match division with
-  | DivideOrStop -> "divideOrStop"
-  | DivideOrNone -> "divideOrNone"
+let rounded_operation_function_name (operator: decimal_rounded_operator) (failure: decimal_failure): string =
+  match (operator, failure) with
+  | (DivideAndRound, StopsTheProgram) -> "divideOrStop"
+  | (DivideAndRound, GivesNone) -> "divideOrNone"
+  | (MultiplyAndRound, StopsTheProgram) -> "multiplyOrStop"
+  | (MultiplyAndRound, GivesNone) -> "multiplyOrNone"
 
 let checked_add_name: string = "checkedAdd"
 let checked_subtract_name: string = "checkedSubtract"

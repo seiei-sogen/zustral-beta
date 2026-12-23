@@ -716,7 +716,7 @@ let { quotient: Decimal[11, 0], remainder: Decimal[1, 0] } := divideWithRemainde
 
 *推す案は C。* 途中で何桁持ち、どこで丸めるかは業務の規則であり、プログラムに書いてある方がよい。試した 3000 通りでは、小数を12桁持てば、ループでも正確な答えと同じ円になった。最初のデモにも要らないので、必要な計算が出てから A か B を選べば足りる。反論は A にある。同じ桁数なら、A の方が正確な答えから外れにくい。
 
-*決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/63[#63] の残り（C なら、`+multiply+` を足し、書き方を載せれば閉じられる。`+multiply+` を足すことは、最後の節の表のとおり、もう決まっている）、`+docs/plan.md+` の E7。
+*決まると進むもの。* link:https://github.com/seiei-sogen/zustral-beta/issues/63[#63] の残り（丸めながら掛ける `+multiply+` は、もう足してある。C なら、書き方を載せれば閉じられる）、`+docs/plan.md+` の E7。
 
 [#question-13]
 === 13. 丸めの単位に書けるもの

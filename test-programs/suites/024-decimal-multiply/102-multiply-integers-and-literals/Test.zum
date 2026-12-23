@@ -1,0 +1,19 @@
+import Zustral.Decimal (TowardZero, NearestEven, multiply);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 1234.56;
+        let count: Int32 := -7;
+        let tax: Decimal[11, 0] := multiply(price, count, TowardZero());
+        printLn(tax);
+        let largest: Decimal[20, 0] := multiply(maximum_nat64, 1, TowardZero());
+        printLn(largest);
+        let least: Decimal[19, 0] := multiply(minimum_int64, 1, TowardZero());
+        printLn(least);
+        let integers: Decimal[5, 1] := multiply(count, 12, NearestEven());
+        printLn(integers);
+        let zero: Decimal[5, 1] := multiply(0, price, NearestEven());
+        printLn(zero);
+        return ExitSuccess();
+    end;
+end module body.

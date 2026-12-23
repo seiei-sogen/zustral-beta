@@ -20,16 +20,17 @@ type decimal_additive_operator =
   | AddDecimals
   | SubtractDecimals
 
-(** The two forms of the division of Decimals, by what they do when it fails:
-    `divide` stops the program, and `checkedDivide` gives `None`. *)
-type decimal_division =
-  | DivideOrStop
-  | DivideOrNone
-
 (** What an operation on Decimals does when it fails. *)
 type decimal_failure =
   | StopsTheProgram
   | GivesNone
+
+(** The operators that take two operands and a rounding mode, and round the
+    exact result once: `divide` and `multiply`. `checkedDivide` and
+    `checkedMultiply` are the forms that give `None`. *)
+type decimal_rounded_operator =
+  | DivideAndRound
+  | MultiplyAndRound
 
 (** The conversions of Decimals. `checkedExact` and `checkedRound` are the
     forms that give `None`. *)
@@ -42,7 +43,7 @@ type decimal_conversion =
 (** The operations of the module Zustral.Decimal, which the type checker gives
     their types. *)
 type decimal_operation =
-  | DecimalDivision of decimal_division
+  | RoundedOperation of decimal_rounded_operator * decimal_failure
   | DecimalConversion of decimal_conversion
   | CheckedSum of decimal_additive_operator
   | ParseDecimal

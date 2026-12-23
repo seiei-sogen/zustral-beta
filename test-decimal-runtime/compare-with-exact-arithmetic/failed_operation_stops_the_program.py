@@ -9,9 +9,11 @@ MODE = "AU_ROUND_NEAREST_EVEN"
 # The call of the runtime, what the compiler knows of it, and the line on stderr before the position
 # (None: it succeeds).
 CASES = [
-    # The eight rows of the table.
+    # The nine rows of the table.
     ("au_decimal_add(9999999, 1, 7, &result)", "add (Decimal[7, 2])", "Overflow in add (Decimal[7, 2])"),
     ("au_decimal_subtract(-9999999, 1, 7, &result)", "subtract (Decimal[7, 2])", "Overflow in subtract (Decimal[7, 2])"),
+    (f"au_decimal_multiply_and_round(100000000000, 0, 1, 0, 11, 0, {MODE}, &result)", "multiply (Decimal[11, 0])",
+     "Overflow in multiply (Decimal[11, 0])"),
     (f"au_decimal_divide(1, 0, 0, 0, 9, 4, {MODE}, &result)", "divide (Decimal[9, 4])",
      "Division by zero in divide (Decimal[9, 4])"),
     (f"au_decimal_divide(100000, 0, 1, 0, 9, 4, {MODE}, &result)", "divide (Decimal[9, 4])",
@@ -45,6 +47,7 @@ TEST_PROGRAM = """
 #include "prelude.c"
 #include "decimal-runtime/arithmetic/add.h"
 #include "decimal-runtime/arithmetic/divide.h"
+#include "decimal-runtime/arithmetic/multiply-and-round.h"
 #include "decimal-runtime/arithmetic/subtract.h"
 #include "decimal-runtime/conversion-to-integer/exact-to-integer.h"
 #include "decimal-runtime/conversion-to-integer/round-to-integer.h"

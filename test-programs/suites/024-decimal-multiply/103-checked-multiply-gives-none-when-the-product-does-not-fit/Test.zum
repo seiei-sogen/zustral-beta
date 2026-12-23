@@ -1,0 +1,31 @@
+import Zustral.Decimal (RoundingMode, NearestEven, TowardZero, checkedMultiply);
+
+module body Test is
+    function show(left: Decimal[3, 2], right: Decimal[4, 2], mode: RoundingMode): Unit is
+        case (checkedMultiply(left, right, mode) : Option[Decimal[3, 2]]) of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(2.50, 1.25, TowardZero());
+        show(9.99, 1.00, TowardZero());
+        show(9.99, 1.01, TowardZero());
+        show(3.33, 3.00, NearestEven());
+        show(8.33, 1.20, TowardZero());
+        show(8.33, 1.20, NearestEven());
+        show(-9.99, 99.99, NearestEven());
+        let large: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        case (checkedMultiply(large, large, TowardZero()) : Option[Decimal[38, 0]]) of
+            when Some(value: Decimal[38, 0]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.
