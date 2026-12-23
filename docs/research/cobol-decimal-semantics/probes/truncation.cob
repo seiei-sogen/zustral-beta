@@ -10,10 +10,13 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
     MOVE 12345.678 TO SMALL
     DISPLAY "move 12345.678 to 9(3)V99=" SMALL
+*> 0 first, here and below: a COMPUTE that changed nothing would show the value of the MOVE.
+    MOVE 0 TO SMALL
     COMPUTE SMALL = 12345.678
     DISPLAY "compute 12345.678 to 9(3)V99=" SMALL
     MOVE -5 TO U3
     DISPLAY "move -5 to 9(3)=" U3
+    MOVE 0 TO U3
     COMPUTE U3 = 2 - 7
     DISPLAY "compute 2 - 7 to 9(3)=" U3
     COMPUTE S3 = 2 - 7

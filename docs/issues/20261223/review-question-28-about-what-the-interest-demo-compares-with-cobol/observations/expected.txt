@@ -1,0 +1,85 @@
+== 10,000 accounts with 19940 balances: the output of Interest.zum, byte for byte
+as INTEREST.cob, -std=default
+as INTEREST.cob, -std=ibm
+as exact arithmetic, 10000 records
+== an account whose product has 12 digits, between two others: account, interest, two taxes, paid
+INTEREST.cob, -std=default
+00001 00000000623 00000000095 00000000031 00000000497
+00002 00000280821 00000043007 00000014041 00000223773
+00003 00000001246 00000000190 00000000062 00000000994
+exit 0
+INTEREST.cob, -std=ibm
+00001 00000000623 00000000095 00000000031 00000000497
+00002 00000280821 00000043007 00000014041 00000223773
+00003 00000001246 00000000190 00000000062 00000000994
+exit 0
+Interest.zum
+00001 00000000623 00000000095 00000000031 00000000497
+00002 00000623287 00000095456 00000031164 00000496667
+00003 00000001246 00000000190 00000000062 00000000994
+exit 0
+== the most that the 14 digits of Interest.zum hold: 99,999,999,999 yen for 1,000 days, and then for 1,001
+00001 00342465753 00052448630 00017123287 00272893836
+exit 0
+Overflow in add (Decimal[14, 0]) at Interest.zum:86
+exit 255
+== every warning of GnuCOBOL about INTEREST.cob, but for a missing END-COMPUTE or END-DISPLAY
+-std=default
+exit 0
+-std=ibm
+INTEREST.cob: in paragraph 'ADD-BALANCE':
+INTEREST.cob:40: warning: precision of result may change with arithmetic-osvs [-Warithmetic-osvs]
+INTEREST.cob: in paragraph 'PAY-ACCOUNT':
+INTEREST.cob:50: warning: precision of result may change with arithmetic-osvs [-Warithmetic-osvs]
+exit 0
+== that account, with ON SIZE ERROR on the product
+INTEREST.cob, -std=default: SIZE ERROR 00002
+INTEREST.cob, -std=ibm: SIZE ERROR 00002
+== that account, with PRODUCT in a binary field (COMP)
+INTEREST.cob, -std=default: 00002 00000280821 00000043007 00000014041 00000223773
+INTEREST.cob, -std=ibm: 00002 00000623287 00000095456 00000031164 00000496667
+== the product in 11 digits, in Zustral
+ProductWithTheDigitsOfCobol.zum: Both operands to an arithmetic expression must be compatible types. The LHS has type `Decimal[11, 0]` but the RHS has type `Decimal[14, 0]`.
+OverflowInElevenDigits.zum, stopInExact
+182000000
+Overflow in exact (Decimal[11, 0]) at OverflowInElevenDigits.zum:12
+exit 255
+OverflowInElevenDigits.zum, stopInRound
+182000000
+Overflow in round (Decimal[11, 0]) at OverflowInElevenDigits.zum:19
+exit 255
+OverflowInElevenDigits.zum, stopInAdding
+182000000
+Overflow in add (Decimal[11, 0]) at OverflowInElevenDigits.zum:26
+exit 255
+OverflowInElevenDigits.zum, skipInExact
+182000000
+OVERFLOW
+364000000
+exit 0
+OverflowInElevenDigits.zum, skipInAdding
+182000000
+OVERFLOW
+364000000
+exit 0
+OverflowInElevenDigits.zum, dropHighDigits
+81999999818
+exit 0
+== the place of the division
+formula, DIVISION-ORDER.cob -std=default, -std=ibm, the rule in the manuals of IBM
+B * D * R / 365:   00000006232 00000006232 00000006232
+B * R / 365 * D:   00000006232 00000006232 00000006232
+B / 365 * R * D:   00000006232 00000006232 00000006232
+B * D * (R / 365): 00000006232 00000000000 00000000000
+B * D * R / 365:   00000057488 00000057488 00000057488
+B * R / 365 * D:   00000057488 00000057487 00000057487
+B / 365 * R * D:   00000057488 00000057487 00000057488
+B * D * (R / 365): 00000057488 00000000000 00000000000
+== three accounts in a file with CRLF, and with an empty line after the first
+crlf: 1 read with readLine
+crlf: change in the output of Interest.zum: none
+crlf: change in the output of INTEREST.cob: none
+empty-line: 1 read with readLine
+empty-line: change in the output of Interest.zum: none
+empty-line: change in the output of INTEREST.cob: 1a2
+>       00000250214 00000038320 00000012510 00000199384

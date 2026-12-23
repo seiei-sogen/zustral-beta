@@ -1,0 +1,96 @@
+pragma Unsafe_Module;
+
+import Zustral.Decimal (TowardZero, divide, round, exact);
+
+-- The same batch as INTEREST.cob: reads the balances with a function of C and writes the same fixed-length records.
+-- The product has the 14 digits of a balance times its days: enough for any balances of up to 1,000 days together.
+module body Interest is
+    constant ANNUAL_RATE: Decimal[5, 5] := 0.00125;
+    constant NATIONAL_RATE: Decimal[5, 5] := 0.15315;
+    constant LOCAL_RATE: Decimal[5, 5] := 0.05000;
+    constant FIFTH_PLACE: Decimal[11, 0] := 10000;
+    constant ELEVENTH_PLACE: Decimal[11, 0] := 10000000000;
+
+    pragma Foreign_Import(External_Name => "getchar");
+    function nextByte(): Int32 is
+    end;
+
+    function isDigit(byte: Int32): Bool is
+        return (byte >= 48) and (byte <= 57);
+    end;
+
+    -- The next number of the input, or None at its end. A byte that is not a digit only separates numbers.
+    function nextNumber(): Option[Decimal[11, 0]] is
+        var byte: Int32 := nextByte();
+        while (byte >= 0) and (not isDigit(byte)) do
+            byte := nextByte();
+        end while;
+        if byte < 0 then
+            return None();
+        end if;
+        var number: Decimal[11, 0] := 0;
+        while isDigit(byte) do
+            let digit: Decimal[13, 0] := exact(byte - 48);
+            number := exact((number * 10) + digit);
+            byte := nextByte();
+        end while;
+        return Some(value => number);
+    end;
+
+    function restOfTheLine(): Decimal[11, 0] is
+        case nextNumber() of
+            when Some(value: Decimal[11, 0]) do return value;
+            when None do abort("the last line is incomplete");
+        end case;
+    end;
+
+    -- Prints the number with zeros before it, from the given place down.
+    function printFilled(number: Decimal[11, 0], first_place: Decimal[11, 0]): Unit is
+        var place: Decimal[11, 0] := first_place;
+        while (place > number) and (place > 1) do
+            print("0");
+            place := divide(place, 10, TowardZero());
+        end while;
+        print(number);
+        return nil;
+    end;
+
+    function payAccount(account: Decimal[11, 0], product: Decimal[14, 0]): Unit is
+        let interest: Decimal[11, 0] := divide(product * ANNUAL_RATE, 365, TowardZero());
+        let national_tax: Decimal[11, 0] := round(interest * NATIONAL_RATE, TowardZero());
+        let local_tax: Decimal[11, 0] := round(interest * LOCAL_RATE, TowardZero());
+        printFilled(account, FIFTH_PLACE);          print(" ");
+        printFilled(interest, ELEVENTH_PLACE);      print(" ");
+        printFilled(national_tax, ELEVENTH_PLACE);  print(" ");
+        printFilled(local_tax, ELEVENTH_PLACE);     print(" ");
+        printFilled((interest - national_tax) - local_tax, ELEVENTH_PLACE);
+        printLn("");
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var account: Decimal[11, 0] := 0;
+        var product: Decimal[14, 0] := 0;
+        var account_was_read: Bool := false;
+        var reading: Bool := true;
+        while reading do
+            case nextNumber() of
+                when Some(value as next_account: Decimal[11, 0]) do
+                    if account_was_read and (next_account /= account) then
+                        payAccount(account, product);
+                        product := 0;
+                    end if;
+                    account := next_account;
+                    account_was_read := true;
+                    let day_count: Decimal[3, 0] := exact(restOfTheLine());
+                    product := product + (restOfTheLine() * day_count);
+                when None do
+                    reading := false;
+            end case;
+        end while;
+        if account_was_read then
+            payAccount(account, product);
+        end if;
+        return ExitSuccess();
+    end;
+end module body.
