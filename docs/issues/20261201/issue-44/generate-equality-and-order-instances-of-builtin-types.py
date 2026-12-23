@@ -1,4 +1,4 @@
-"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44).
+"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44; compareReturnsEqual is the name of issue #232).
 usage: python3 generate-equality-and-order-instances-of-builtin-types.py standard [tests-only]
 It replaces the six files whole: move a hand edit of them into this script before running it again."""
 import sys, pathlib
@@ -106,8 +106,13 @@ module Standard.Order is
         method compare(a: &[T, R], b: &[T, S]): Ordering;
     end;
 
+    """
+    Whether `compare` returns `Equal` for the two values. It needs only a
+    `TotalOrder` instance: the method `equal` of `Standard.Equality` needs an
+    `Equality` instance.
+    """
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool;
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool;
 
     -- Bool, the integer types and the floating-point types are partially
     -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
@@ -119,7 +124,7 @@ module Standard.Order is
 def order_zum():
     out = LICENSE + '''module body Standard.Order is
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool is
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool is
         case compare(a, b) of
              when Equal do
                   return true;
