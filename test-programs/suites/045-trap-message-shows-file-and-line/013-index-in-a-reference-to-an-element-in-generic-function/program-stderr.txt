@@ -1,0 +1,1 @@
+Array index out of bounds at test-programs/suites/045-trap-message-shows-file-and-line/013-index-in-a-reference-to-an-element-in-generic-function/Test.zum:5
