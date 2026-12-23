@@ -7,16 +7,15 @@
 # CBMC comes from shell.nix, so run it inside nix-shell:
 #   nix-shell --command 'tools/formal-verification/decimal-runtime-128-bit-headroom/check-decimal-runtime-headroom.sh'
 # Options:
-#   --runtime <dir>  the directory that holds decimal.h and decimal.c
-#                    (default: docs/research/decimal-prototype/runtime)
-#   --mutants        also break the runtime on purpose, once per mutant below, and
-#                    require the check to fail on each of them
+#   --runtime <dir>  the directory of the runtime (default: lib/decimal-runtime)
+#   --mutants        also break the runtime on purpose, once per mutant in mutants/, and
+#                    require the harness of the mutant to fail
 #   --keep           keep the CBMC logs and print where they are
 set -uo pipefail
 
 headroom_check_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repository_root=$(cd "$headroom_check_directory/../../.." && pwd)
-runtime=$repository_root/docs/research/decimal-prototype/runtime
+runtime=$repository_root/lib/decimal-runtime
 run_mutants=0 keep=0
 while (($#)); do
   case $1 in
@@ -30,7 +29,9 @@ for tool in cbmc goto-cc goto-instrument python3; do
   command -v "$tool" > /dev/null || { echo "$tool is not on PATH; run this inside nix-shell" >&2; exit 2; }
 done
 
-HARNESSES=(zd-add zd-sub zd-mul zd-div zd-round zd-exact zd-widen zd-from-double au-dec-lit zd-format)
+HARNESSES=("$headroom_check_directory"/harnesses/*.c)
+HARNESSES=("${HARNESSES[@]##*/}")
+HARNESSES=("${HARNESSES[@]%.c}")
 CHECKS=(--bounds-check --pointer-check --div-by-zero-check --signed-overflow-check
         --unsigned-overflow-check --undefined-shift-check)
 
@@ -39,35 +40,37 @@ if ((keep)); then echo "logs: $temporary_work_directory"; else trap 'rm -rf "$te
 # Background jobs ignore SIGINT in a script, so stop the CBMC runs ourselves.
 trap 'trap - INT TERM; kill 0; exit 130' INT TERM
 
-# prepare_runtime <dir> <decimal.c>: decimal.h, and decimal.c with the loop invariants.
-prepare_runtime() {
-  mkdir -p "$1" &&
-  cp "$runtime/decimal.h" "$1/" &&
-  python3 "$headroom_check_directory/inject-long-division-loop-invariant.py" "$2" > "$1/decimal.c"
+# add_loop_invariants <include dir>: rewrites the long division of <include dir>/decimal-runtime.
+add_loop_invariants() {
+  local division=$1/decimal-runtime/arithmetic/divide.h
+  python3 "$headroom_check_directory/inject-long-division-loop-invariant.py" "$division" > "$1/divide.h" &&
+  mv "$1/divide.h" "$division"
 }
 
-# verify_harness <runtime dir> <harness> <log prefix>: 0 when CBMC proves every property.
-# zd_pow10 is unrolled before the invariants are applied, because zd_div calls it
-# inside its digit loop.
+copy_runtime_into() { mkdir -p "$1" && cp -r "$runtime" "$1/decimal-runtime"; }
+
+# verify_harness <include dir> <harness> <log prefix>: 0 when CBMC proves every property.
+# au_decimal_power_of_ten is unrolled before the invariants are applied, because
+# au_decimal_divide calls it inside its digit loop.
 verify_harness() {
   {
     goto-cc -I "$1" "$headroom_check_directory/harnesses/$2.c" -o "$3.source.gb" &&
-      goto-instrument --unwindset zd_pow10.0:40 --unwinding-assertions "$3.source.gb" "$3.unrolled.gb" &&
+      goto-instrument --unwindset au_decimal_power_of_ten.0:40 --unwinding-assertions "$3.source.gb" "$3.unrolled.gb" &&
       goto-instrument --apply-loop-contracts "$3.unrolled.gb" "$3.gb" &&
-      cbmc "$3.gb" --unwind 41 --unwindset zd_from_double.0:257 --unwinding-assertions "${CHECKS[@]}"
+      cbmc "$3.gb" --unwind 41 --unwinding-assertions "${CHECKS[@]}"
   } > "$3.log" 2>&1 && grep -q '^VERIFICATION SUCCESSFUL$' "$3.log"
 }
 
-# The failed properties of a log, one per line, with the line of decimal.c they guard.
+# The failed properties of a log, one per line, with the line of the runtime they guard.
 failed_properties() {
   grep -E '^\[.*\] .*FAILURE$' "$1" | sed 's/^/    /'
 }
 
-prepare_runtime "$temporary_work_directory/runtime" "$runtime/decimal.c" || exit 1
+copy_runtime_into "$temporary_work_directory/include" && add_loop_invariants "$temporary_work_directory/include" || exit 1
 echo "== CBMC on $runtime"
 for harness in "${HARNESSES[@]}"; do
   ( start=$SECONDS
-    if verify_harness "$temporary_work_directory/runtime" "$harness" "$temporary_work_directory/$harness"; then status=verified; else status=FAILED; fi
+    if verify_harness "$temporary_work_directory/include" "$harness" "$temporary_work_directory/$harness"; then status=verified; else status=FAILED; fi
     echo "$status $harness $((SECONDS - start))s" > "$temporary_work_directory/$harness.status" ) &
   while (($(jobs -rp | wc -l) >= $(nproc))); do wait -n; done
 done
@@ -84,54 +87,41 @@ for harness in "${HARNESSES[@]}"; do
   fi
 done
 
-
-# mutant <name> <harness> <fragment> <replacement>: replaces one fragment of
-# decimal.c, and the named harness must then fail.
+# mutant <name> <file> <fragment> <replacement>, called from mutants/<harness>.sh: replaces one
+# fragment of a file of the runtime, and the harness must then fail.
 caught=0 missed=0
 mutant() {
   local mutant_directory=$temporary_work_directory/mutant-$1
-  mkdir -p "$mutant_directory"
-  if ! python3 - "$runtime/decimal.c" "$3" "$4" > "$mutant_directory/decimal.c" <<'PY'
+  copy_runtime_into "$mutant_directory"
+  if ! python3 - "$mutant_directory/decimal-runtime/$2" "$3" "$4" <<'PY'
 import sys
-source, old, new = open(sys.argv[1]).read(), sys.argv[2], sys.argv[3]
-sys.exit(1) if source.count(old) != 1 else sys.stdout.write(source.replace(old, new))
+path, old, new = sys.argv[1:]
+source = open(path).read()
+if source.count(old) != 1: sys.exit(1)
+open(path, "w").write(source.replace(old, new))
 PY
   then
-    echo "mutant $1: fragment not found exactly once in decimal.c"; missed=$((missed + 1)); return
+    echo "mutant $1: fragment not found exactly once in $2"; missed=$((missed + 1)); return
   fi
-  if prepare_runtime "$mutant_directory/runtime" "$mutant_directory/decimal.c" && verify_harness "$mutant_directory/runtime" "$2" "$mutant_directory/$2"; then
-    echo "mutant $1: NOT detected by $2"; missed=$((missed + 1))
-  elif grep -qE 'FAILURE$' "$mutant_directory/$2.log" 2>/dev/null; then
-    echo "mutant $1: detected by $2"; caught=$((caught + 1))
-    failed_properties "$mutant_directory/$2.log" | head -3
+  if add_loop_invariants "$mutant_directory" && verify_harness "$mutant_directory" "$harness" "$mutant_directory/$harness"; then
+    echo "mutant $1: NOT detected by $harness"; missed=$((missed + 1))
+  elif grep -qE 'FAILURE$' "$mutant_directory/$harness.log" 2>/dev/null; then
+    echo "mutant $1: detected by $harness"; caught=$((caught + 1))
+    failed_properties "$mutant_directory/$harness.log" | head -3
   else
     # A mutant that does not compile, or that stops CBMC, has not shown that the check catches it.
-    echo "mutant $1: $2 stopped before checking a property"; missed=$((missed + 1))
-    tail -n 5 "$mutant_directory/$2.log" 2>/dev/null | sed 's/^/    /'
+    echo "mutant $1: $harness stopped before checking a property"; missed=$((missed + 1))
+    tail -n 5 "$mutant_directory/$harness.log" 2>/dev/null | sed 's/^/    /'
   fi
 }
 
 if ((run_mutants)); then
   echo "== mutants: each must make its harness fail"
-  mutant div-times-ten-wraps zd-div '      for (int j = 0; j < 10; j++) {
-        acc += r;
-        if (acc >= nb) { acc -= nb; digit++; }
-      }' '      acc = r * 10; digit = (unsigned)(acc / nb); acc = acc % nb;'
-  mutant div-no-early-overflow-exit zd-div '      if (q >= zd_pow10(37)) return 0;
-' ''
-  mutant add-skips-precision-check zd-add '  if (__builtin_add_overflow(a, b, &r)) return 0;
-  if (zd_abs(r) >= zd_pow10(p)) return 0;' '  if (__builtin_add_overflow(a, b, &r)) return 0;'
-  mutant sub-wraps zd-sub '  if (__builtin_sub_overflow(a, b, &r)) return 0;' '  r = a - b;'
-  mutant mul-scales-the-product zd-mul '  return a * b;' '  return a * b * 10;'
-  mutant round-skips-digit-count-guard zd-round '    if (n != 0 && (up > p2 || n >= zd_pow10(p2 - up))) return 0;
-' ''
-  mutant exact-skips-digit-count-guard zd-exact '    if (n != 0 && (up > p2 || n >= zd_pow10(p2 - up))) return 0;
-' ''
-  mutant widen-one-digit-too-many zd-widen 'zd_pow10(s2 - s)' 'zd_pow10(s2 - s + 1)'
-  mutant from-double-shifts-past-128-bits zd-from-double '    if (exponent > 74) return 0;
-' ''
-  mutant literal-high-part-wraps-in-64-bits au-dec-lit '(zd_u128)hi * 10000000000000000000ULL' '(zd_u128)(hi * 10000000000000000000ULL)'
-  mutant format-digit-buffer-too-short zd-format '  char digits[40];' '  char digits[38];'
+  for harness in "${HARNESSES[@]}"; do
+    mutants_of_harness=$headroom_check_directory/mutants/$harness.sh
+    [[ -e $mutants_of_harness ]] || { echo "$harness has no mutant: $mutants_of_harness"; missed=$((missed + 1)); continue; }
+    source "$mutants_of_harness"
+  done
   echo "mutants detected $caught / not detected $missed"
   failed=$((failed + missed))
 fi
