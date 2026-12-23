@@ -1,5 +1,5 @@
-#### 2026-12-15、コミット 7f4b129e、Linux x86_64、gcc (GCC) 12.2.0
-#### before は d19e4bc1 の木。after は HEAD 7f4b129e に試作のパッチを当てた木。tests-only は d19e4bc1 の木に、パッチの standard/test/Order.zum だけを当てた木。
+#### 2026-12-23、コミット 5367a966、Linux x86_64、gcc (GCC) 12.2.0
+#### before は 07d6b1d9 の木。after は HEAD 5367a966 の木。tests-only は 07d6b1d9 の木に、パッチの standard/test/Order.zum だけを当てた木。
 
 ## 1. issue #44 の生成スクリプトと、標準ライブラリの6つのファイル
 #### generator_reproduces_the_six_files_of before
@@ -751,7 +751,7 @@ Error:
   Description:
     Failed to run C compiler.
     
-    Command: `cc '/tmp/nix-shell-9950-1667707713/zustral_bea3a6.c' -fwrapv -lm -o 'test_bin'`
+    Command: `cc '/tmp/nix-shell-27655-1318737646/zustral_09ee43.c' -fwrapv -lm -o 'test_bin'`
     
     Exit code: 1
     
