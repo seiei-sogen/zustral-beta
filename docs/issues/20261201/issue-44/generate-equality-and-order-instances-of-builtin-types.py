@@ -289,6 +289,7 @@ module body Standard.Test.Order is
         assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
         assertTrue(compareReturnsEqual(small, small), "compareReturnsEqual() says a value is equal to itself.");
         assertFalse(compareReturnsEqual(small, large), "compareReturnsEqual() says the small value is not equal to the large one.");
+        assertFalse(compareReturnsEqual(large, small), "compareReturnsEqual() says the large value is not equal to the small one.");
         return nil;
     end;
 
