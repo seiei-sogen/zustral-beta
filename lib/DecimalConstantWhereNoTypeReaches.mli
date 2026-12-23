@@ -7,8 +7,8 @@
 
 (** The constant that a number literal is as an argument of an operation on
     Decimals that gives it no type (docs/decimal.md, section 3.2): an operand
-    of `*` next to a Decimal, and an argument of `divide` and of the
-    conversions.
+    of `*` next to a Decimal, and an argument of `divide`, of
+    `multiply` and of the conversions.
 
     - An integer literal in decimal digits is a `Decimal[P, 0]`, where P is the
       number of digits of its value. The sign and the leading zeros do not

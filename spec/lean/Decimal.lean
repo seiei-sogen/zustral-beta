@@ -81,6 +81,15 @@ def divideCoeff (m : RoundingMode) (Sa Sb S : Nat) (a b : Int) : Option Int :=
     let d := b * 10 ^ Sa
     some (if 0 < d then roundDiv m n d else roundDiv m (-n) (-d))
 
+/--
+`multiply(a, b, mode)` の、範囲の検査の前の係数（5.2節）。
+`a` はスケール `Sa`、`b` はスケール `Sb`、結果はスケール `S`。
+正確な積の係数 `a * b` はスケール `Sa + Sb` で、それを1回だけ丸める。
+だから、`round(a * b, mode)` と同じ値になる。
+-/
+def multiplyCoeff (m : RoundingMode) (Sa Sb S : Nat) (a b : Int) : Int :=
+  rescale m (Sa + Sb) S (a * b)
+
 /-! ### 7.2節の表 -/
 
 section Table72
@@ -124,6 +133,10 @@ open RoundingMode
 -- 6節：999.96 を Decimal[4, 1] へ丸めると 1000.0 になり、桁あふれである。
 #guard rescale nearestAwayFromZero 2 1 99996 = 10000
 #guard ¬ InRange 4 (rescale nearestAwayFromZero 2 1 99996)
+
+-- 5.2節：8.33 と 1.20 の積 9.996 を Decimal[3, 2] へ丸めると、切り捨てなら 9.99、最も近い値なら桁あふれである。
+#guard multiplyCoeff towardZero 2 2 2 833 120 = 999
+#guard ¬ InRange 3 (multiplyCoeff nearestEven 2 2 2 833 120)
 
 -- 16節：100 円を3人で分けると 33、33、34。
 #guard divideCoeff towardZero 0 0 0 100 3 = some 33
@@ -686,6 +699,51 @@ theorem mul_fits_int128 (P1 P2 : Nat) (a b : Int) (hP : P1 + P2 ≤ 38)
     (ha : InRange P1 a) (hb : InRange P2 b) :
     -(2 ^ 127 : Int) < a * b ∧ a * b < 2 ^ 127 := by
   exact inRange_fits_int128 _ _ hP (mul_inRange P1 P2 a b ha hb)
+
+/--
+`multiply` の実行時は、2つの係数の絶対値を 19 桁ずつの半分に分けて掛け、積を `upper * 10^38 + lower` で持つ。
+これは正確な積で、途中の値はどれも符号なし128ビット整数に入る（5.2節、`lib/decimal-runtime/arithmetic/multiply-and-round.h`）。
+-/
+theorem multiply_halves (a b : Nat) (ha : a < 10 ^ 38) (hb : b < 10 ^ 38) :
+    let lowest := (a % 10 ^ 19) * (b % 10 ^ 19)
+    let middle := (a / 10 ^ 19) * (b % 10 ^ 19) + (a % 10 ^ 19) * (b / 10 ^ 19) + lowest / 10 ^ 19
+    let upper := (a / 10 ^ 19) * (b / 10 ^ 19) + middle / 10 ^ 19
+    let lower := middle % 10 ^ 19 * 10 ^ 19 + lowest % 10 ^ 19
+    a * b = upper * 10 ^ 38 + lower ∧ lower < 10 ^ 38 ∧ upper < 10 ^ 38 ∧ middle < 2 ^ 128 := by
+  intro lowest middle upper lower
+  have ha1 : a / 10 ^ 19 < 10 ^ 19 := by omega
+  have hb1 : b / 10 ^ 19 < 10 ^ 19 := by omega
+  have ha0 : a % 10 ^ 19 < 10 ^ 19 := by omega
+  have hb0 : b % 10 ^ 19 < 10 ^ 19 := by omega
+  have h10 := Nat.mul_lt_mul'' ha1 hb0
+  have h01 := Nat.mul_lt_mul'' ha0 hb1
+  have h00 := Nat.mul_lt_mul'' ha0 hb0
+  have hab := Nat.mul_lt_mul'' ha hb
+  have split : a * b = (a / 10 ^ 19) * (b / 10 ^ 19) * 10 ^ 38
+      + ((a / 10 ^ 19) * (b % 10 ^ 19) + (a % 10 ^ 19) * (b / 10 ^ 19)) * 10 ^ 19
+      + (a % 10 ^ 19) * (b % 10 ^ 19) := by
+    have ea : a = 10 ^ 19 * (a / 10 ^ 19) + a % 10 ^ 19 := (Nat.div_add_mod a (10 ^ 19)).symm
+    have eb : b = 10 ^ 19 * (b / 10 ^ 19) + b % 10 ^ 19 := (Nat.div_add_mod b (10 ^ 19)).symm
+    generalize a / 10 ^ 19 = a1 at *
+    generalize a % 10 ^ 19 = a0 at *
+    generalize b / 10 ^ 19 = b1 at *
+    generalize b % 10 ^ 19 = b0 at *
+    subst ea eb
+    have p11 : 10 ^ 19 * a1 * (10 ^ 19 * b1) = a1 * b1 * 10 ^ 38 := by
+      rw [Nat.mul_mul_mul_comm, Nat.mul_comm]
+    have p10 : 10 ^ 19 * a1 * b0 = a1 * b0 * 10 ^ 19 := by
+      rw [Nat.mul_assoc, Nat.mul_comm]
+    have p01 : a0 * (10 ^ 19 * b1) = a0 * b1 * 10 ^ 19 := by
+      rw [Nat.mul_left_comm, Nat.mul_comm]
+    rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, p11, p10, p01, Nat.add_mul]
+    omega
+  simp only [lowest, middle, upper, lower]
+  generalize (a / 10 ^ 19) * (b / 10 ^ 19) = x at *
+  generalize (a / 10 ^ 19) * (b % 10 ^ 19) = y at *
+  generalize (a % 10 ^ 19) * (b / 10 ^ 19) = z at *
+  generalize (a % 10 ^ 19) * (b % 10 ^ 19) = w at *
+  generalize a * b = p at *
+  omega
 
 set_option exponentiation.threshold 1100 in
 /-- `approximate` は失敗しない。値の絶対値は 10^38 未満で、`Float64` の範囲に収まる（9.4節）。 -/

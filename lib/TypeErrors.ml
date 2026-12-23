@@ -201,7 +201,7 @@ let render (error: t): err_text =
        Text " has at most ";
        Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
        Text ". Multiply with ";
-       Code BuiltInNames.multiply_name;
+       Code (BuiltInNames.multiply_name ^ "(a, b, mode)");
        Text ", which rounds the product to the type of its place, or convert one of the two to a type with a lower precision first."
      ]
   | DecimalMultipliedByInteger { decimal; integer; digits } ->

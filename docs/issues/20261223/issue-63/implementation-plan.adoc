@@ -24,4 +24,5 @@ issue は、「`multiply` は、今の `divide` と同じ形なので、決め�
 
 * `test-decimal-runtime/compare-with-exact-arithmetic/operations/multiply_and_round.py` が、Python の分数の計算と比べる。104,533 件で、不一致は 0 件である。実行時を7通りに壊すと、どれも見つかる。
 * CBMC のハーネス `multiply-and-round.c` が、どの係数とスケールでも、途中の値が 128 ビットからあふれず、結果が精度に収まることを検証する。
+* `spec/lean/Decimal.lean` の `multiply_halves` が、2つに分けた値を合わせると正確な積になり、途中の値が 128 ビットに収まることを、すべての係数について証明する。
 * スイート 024 の 100 から 105 が値と止まり方を、110 から 117 がコンパイルエラーを見る。

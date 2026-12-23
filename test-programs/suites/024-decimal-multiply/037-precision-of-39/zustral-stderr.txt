@@ -13,7 +13,7 @@
     { "type": "text", "content": " has at most " },
     { "type": "code", "content": "38" },
     { "type": "text", "content": ". Multiply with " },
-    { "type": "code", "content": "multiply" },
+    { "type": "code", "content": "multiply(a, b, mode)" },
     {
       "type": "text",
       "content": ", which rounds the product to the type of its place, or convert one of the two to a type with a lower precision first."

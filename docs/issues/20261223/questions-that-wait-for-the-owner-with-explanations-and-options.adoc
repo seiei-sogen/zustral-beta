@@ -1687,7 +1687,7 @@ constant E: Decimal[7, 2] := K + 1;                           -- いま: エラ�
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/63[#63]
 |結果の型を指定して、1回だけ丸めながら掛ける `multiply` を足すか
-|足す。まだ入れていない。形も、失敗の扱いも、`divide` の規則をそのまま当てれば決まる。`docs/plan.md` の E7 も、決定が要るのはべき乗だけとしている
+|する。2026-12-23 に入れた。形も、失敗の扱いも、`divide` の規則をそのまま当てて決めた。`docs/plan.md` の E7 も、決定が要るのはべき乗だけとしている
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/62[#62]
 |按分を、組み込みの演算にするか、標準ライブラリに置くか

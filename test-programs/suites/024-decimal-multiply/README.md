@@ -10,7 +10,8 @@ Tests 100 to 105 print results of `multiply` and `checkedMultiply`, and stop.
 Tests 110 to 117 are their compile errors.
 
 A literal next to `*` is in a place that no type reaches. The arguments of
-`divide` (issue #78) and of the conversions (issue #79) are such places too.
+`divide` (issue #78), of `multiply`, and of the conversions (issue #79) are such
+places too.
 
 Test 050 shows that an expression made of integer literals is an error there.
 The decision on issue #37 replaces it.

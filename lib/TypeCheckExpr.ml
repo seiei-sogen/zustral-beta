@@ -713,7 +713,7 @@ and infer_operand (ctx: expr_ctx) (operand: aexpr) (other_operand: aexpr): texpr
 
 (* An argument of an operation on Decimals that gives it no type
    (docs/decimal.md, section 3.2): an operand of `*` next to a Decimal, and an
-   argument of `divide`. The literals in it are Decimals or errors, by the rule
+   argument of `divide` or `multiply`. The literals in it are Decimals or errors, by the rule
    of DecimalConstantWhereNoTypeReaches, and never integers or floats. What is
    no literal keeps its own type, for the operation to check. *)
 and infer_argument_without_type_of_place (ctx: expr_ctx) (argument: aexpr): texpr =
