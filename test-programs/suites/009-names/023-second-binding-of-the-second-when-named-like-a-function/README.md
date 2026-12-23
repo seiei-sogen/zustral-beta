@@ -1,0 +1,1 @@
+Test that every binding of every `when` is checked against the declarations of the module, not only the first ones (lib/TypingPass.ml, augment_case; issue #245). 017 has one binding, in the first `when`.
