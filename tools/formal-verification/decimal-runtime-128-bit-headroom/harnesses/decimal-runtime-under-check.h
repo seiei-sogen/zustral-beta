@@ -1,22 +1,12 @@
-/* Shared by every CBMC harness in this directory. It compiles the Decimal runtime
-   (decimal.h, decimal.c from the directory the check script puts first on the
-   include path) and gives the harnesses a 256-bit integer to state exact values in.
+/* Shared by every CBMC harness in this directory: the inputs that the compiler can pass, and a
+   256-bit integer to state exact values in. A harness includes this file, then the file of the
+   Decimal runtime that it checks, from the copy that the check script puts on the include path.
    See ../../../../.claude/skills/verify-decimal-runtime-128-bit-headroom/SKILL.md. */
-
-/* A trap in the runtime ends the program, so no path continues past it. */
-unsigned char au_abort_internal(const char *message) {
-  __CPROVER_assume(0);
-  return 0;
-}
-
-static void zd_write_line(const char *text) {}
-
-#include "decimal.h"
-#include "decimal.c"
+#include "decimal-runtime/coefficient/coefficient-type.h"
+#include "decimal-runtime/rounding/rounding-mode.h"
 
 int nondet_int(void);
 __int128 nondet_int128(void);
-unsigned long long nondet_unsigned_long_long(void);
 
 /* Wide enough for every exact value below: 10^38 * 10^38 < 2^253. */
 typedef signed __CPROVER_bitvector[256] exact_integer;
@@ -45,10 +35,10 @@ static int nondet_scale_up_to(int precision) {
   return scale;
 }
 
-static zd_mode nondet_rounding_mode(void) {
+static au_rounding_mode_t nondet_rounding_mode(void) {
   int mode = nondet_int();
-  __CPROVER_assume(ZD_NEAREST_EVEN <= mode && mode <= ZD_TOWARD_LESSER);
-  return (zd_mode)mode;
+  __CPROVER_assume(AU_ROUND_NEAREST_EVEN <= mode && mode <= AU_ROUND_TOWARD_LESSER);
+  return (au_rounding_mode_t)mode;
 }
 
 /* A coefficient of Decimal[precision, S], for any S. */

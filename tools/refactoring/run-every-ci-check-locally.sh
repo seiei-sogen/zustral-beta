@@ -45,4 +45,13 @@ run_one_check examples                   bash run-examples.sh
 run_one_check stdlib-build               bash -c 'make -C standard clean && make -C standard'
 run_one_check stdlib-test                ./standard/test_bin
 
+# The checks of the Decimal runtime. Those with clang enter a second nix shell, with clang 16
+# (shell.nix). The first time, that shell fetches it.
+in_shell_with_clang() { nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command "$1"; }
+COMPARE_DECIMAL="python3 test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py"
+run_one_check unsupported-c-is-rejected  in_shell_with_clang test-decimal-runtime/check-that-unsupported-c-compilers-and-targets-are-rejected.sh
+run_one_check decimal-calls-no-muloti4   in_shell_with_clang test-decimal-runtime/check-that-clang-calls-no-muloti4-on-aarch64.sh
+run_one_check decimal-with-gcc           env CC=gcc $COMPARE_DECIMAL
+run_one_check decimal-with-clang         in_shell_with_clang "CC=clang $COMPARE_DECIMAL"
+
 exit "$failed"

@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception */
+#pragma once
+#include "../outcome/store-within-precision.h"
+
+/* Both operands and the sum are Decimal[precision, S]. */
+au_decimal_outcome_t au_decimal_add(au_decimal_t left, au_decimal_t right, int precision, au_decimal_t *sum) {
+  au_decimal_t exact;
+  if (__builtin_add_overflow(left, right, &exact)) return AU_DECIMAL_OVERFLOW;
+  return au_decimal_store_within_precision(exact, precision, sum);
+}
