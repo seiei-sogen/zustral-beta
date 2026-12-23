@@ -39,4 +39,10 @@ for target in i386-linux-gnu arm-linux-gnueabihf; do expect rejected $check clan
 # The wrapper of nix adds -fPIC, which these targets do not have.
 for target in x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do expect rejected $check clang --target=$target -fno-pic; done
 
+# The check stands before everything else in each test program of the runtime.
+comparison=test-decimal-runtime/compare-with-exact-arithmetic
+for test_program in "$comparison"/operations/*.c; do
+  expect rejected "$test_program" gcc -m32 -I lib -I "$comparison"
+done
+
 exit "$failed"
