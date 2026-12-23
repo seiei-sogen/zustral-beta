@@ -156,6 +156,8 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      (MIntConstant i, env)
   | TFloatConstant f ->
      (MFloatConstant f, env)
+  | TDecimalConstant (_, coefficient) ->
+     (MDecimalConstant coefficient, env)
   | TStringConstant s ->
      (MStringConstant s, env)
   | TConstVar (id, ty) ->
@@ -226,23 +228,25 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      (* Continue the instance resolution process we halted in the typing pass.
         The generic function's module need not see the instance: the module
         that instantiates it can declare it. *)
-     let (instance, instance_bindings): instance_decl * type_bindings =
-       (match get_instance_from_every_module NoSpan env dispatch_ty typeclass_id with
-        | Some (i, b) -> (i, b)
-        | None ->
-           (* The type checker checks the constraints wherever it binds a type
-              parameter, to a type or to another type parameter (#128, #158). *)
-           internal_err NoSpan ("Typeclass resolution failed. Dispatch type: " ^ (type_string dispatch_ty)))
+     let call: texpr =
+       match get_instance_from_every_module NoSpan env dispatch_ty typeclass_id with
+       | Some (DeclaredInstance (instance, instance_bindings)) ->
+          let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
+          let arguments' = TypeCheckExpr.cast_arguments instance_bindings params' args in
+          let { typarams; _ }: instance_decl = instance in
+          (* The type checker looks up the method of a call on a concrete type; a
+             call on a type parameter is resolved only here. *)
+          let meth_id: ins_meth_id = get_method_of_instance NoSpan env instance (original_name method_name) in
+          let substs = make_substs2 instance_bindings typarams in
+          TMethodCall (span, meth_id, method_name, typarams, arguments', rt, substs, written_order)
+       | Some (PrintableInstanceOfDecimal precision_and_scale) ->
+          PrintableInstanceOfDecimal.call_of_print precision_and_scale args
+       | None ->
+          (* The type checker checks the constraints wherever it binds a type
+             parameter, to a type or to another type parameter (#128, #158). *)
+          internal_err NoSpan ("Typeclass resolution failed. Dispatch type: " ^ (type_string dispatch_ty))
      in
-     let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
-     let arguments' = TypeCheckExpr.cast_arguments instance_bindings params' args in
-     let { typarams; _ }: instance_decl = instance in
-     (* The type checker looks up the method of a call on a concrete type; a
-        call on a type parameter is resolved only here. *)
-     let meth_id: ins_meth_id = get_method_of_instance NoSpan env instance (original_name method_name) in
-     let substs = make_substs2 instance_bindings typarams in
-     let mcall = TMethodCall (span, meth_id, method_name, typarams, arguments', rt, substs, written_order) in
-     monomorphize_expr env mcall
+     monomorphize_expr env call
   | TFptrCall (name, paramtys, args, ty) ->
      let (paramtys, env) = strip_and_mono_list env paramtys in
      let (args, env) = monomorphize_expr_list env args in

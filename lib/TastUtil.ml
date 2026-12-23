@@ -70,6 +70,8 @@ let rec get_type (place: place) = function
      LiteralTyping.int_literal_default_type
   | TFloatConstant _ ->
      DoubleFloat
+  | TDecimalConstant (precision_and_scale, _) ->
+     Decimal precision_and_scale
   | TStringConstant _ ->
      string_type
   | TConstVar (_, ty) ->
@@ -128,6 +130,8 @@ let rec is_constant_expression (expr: texpr): bool =
   | TIntConstant _ ->
      true
   | TFloatConstant _ ->
+     true
+  | TDecimalConstant _ ->
      true
   | TStringConstant _ ->
      true

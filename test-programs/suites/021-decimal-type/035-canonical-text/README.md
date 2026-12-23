@@ -1,0 +1,1 @@
+Test the canonical text of a Decimal (`docs/decimal.md` section 11.1): the sign, one digit at least before the decimal point, as many digits after it as the scale, and no decimal point when the scale is 0.

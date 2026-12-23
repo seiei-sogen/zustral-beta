@@ -560,6 +560,8 @@ module Tast = struct
     | TBoolConstant of bool
     | TIntConstant of NumberLiteral.int_literal
     | TFloatConstant of NumberLiteral.float_literal
+    | TDecimalConstant of PrecisionAndScaleOfDecimal.t * Z.t
+    (** The number is the coefficient (docs/decimal.md, section 2). *)
     | TStringConstant of escaped_string
     | TConstVar of constant_id * ty
     | TParamVar of identifier * ty
@@ -715,6 +717,8 @@ module Mtast = struct
     | MBoolConstant of bool
     | MIntConstant of NumberLiteral.int_literal
     | MFloatConstant of NumberLiteral.float_literal
+    | MDecimalConstant of Z.t
+    (** The coefficient. *)
     | MStringConstant of escaped_string
     | MConstVar of constant_id * mono_ty
     | MParamVar of identifier * mono_ty

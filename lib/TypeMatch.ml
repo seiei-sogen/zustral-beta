@@ -19,7 +19,12 @@ open Stages.Tast
 open TastUtil
 open Env
 open EnvTypes
+open EnvExtras
 open Error
+
+type instance_of_type =
+  | DeclaredInstance of instance_decl * type_bindings
+  | PrintableInstanceOfDecimal of PrecisionAndScaleOfDecimal.t
 
 type ctx = env * module_name * place
 
@@ -59,6 +64,9 @@ let map2_result (f: 'a -> 'b -> ('c, 'e) result) (l1: 'a list) (l2: 'b list): ('
       (Ok []) l1 l2
   in
   Ok (List.rev reversed)
+
+let printable: sident =
+  make_sident BuiltIn.pervasive_module_name (make_ident BuiltInNames.printable_name)
 
 (* A function named try_ returns a failed match as a value, the error that
    reports it. Two callers go on after a failure. The instance lookup tries
@@ -279,7 +287,15 @@ and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: si
    | None ->
       Error (Type (UnsatisfiedConstraint { tyvar = tv; ty; typeclass = typeclass_name })))
 
-and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
+and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): (instance_of_type option, error) result =
+  match precision_and_scale_of_type dispatch_ty with
+  | Some precision_and_scale when equal_sident (get_decl_sident_or_die place env typeclass) printable ->
+     Ok (Some (PrintableInstanceOfDecimal precision_and_scale))
+  | Some _ | None ->
+     let* declared = try_get_declared_instance place env scope dispatch_ty typeclass in
+     Ok (Option.map (fun (instance, bindings) -> DeclaredInstance (instance, bindings)) declared)
+
+and try_get_declared_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
   (* No other instance matches: see HeadOfType. *)
   let instances_for_the_head: instance_decl list = instances_of_typeclass_for_head env typeclass (HeadOfType.head_of_type dispatch_ty) in
   match scope with
@@ -353,10 +369,10 @@ let try_match_type_list (ctx: ctx) (tys: ty list) (tys': ty list): (type_binding
 let match_type (ctx: ctx) (a: ty) (b: ty): type_bindings =
   ok_or_raise (ctx_place ctx) (try_match_type ctx a b)
 
-let get_instance (place: place) (env: env) (source_module_name: module_name) (dispatch_ty: ty) (typeclass: typeclass_id): (instance_decl * type_bindings) option =
+let get_instance (place: place) (env: env) (source_module_name: module_name) (dispatch_ty: ty) (typeclass: typeclass_id): instance_of_type option =
   ok_or_raise place (try_get_instance place env (InstancesVisibleFrom source_module_name) dispatch_ty typeclass)
 
-let get_instance_from_every_module (place: place) (env: env) (dispatch_ty: ty) (typeclass: typeclass_id): (instance_decl * type_bindings) option =
+let get_instance_from_every_module (place: place) (env: env) (dispatch_ty: ty) (typeclass: typeclass_id): instance_of_type option =
   ok_or_raise place (try_get_instance place env InstancesOfEveryModule dispatch_ty typeclass)
 
 let get_method_of_instance (place: place) (env: env) (instance: instance_decl) (method_name: identifier): ins_meth_id =

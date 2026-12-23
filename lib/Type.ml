@@ -95,6 +95,14 @@ let ref_region_of_ty (ty: ty): ref_region option =
   | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
      None
 
+let precision_and_scale_of_type (ty: ty): PrecisionAndScaleOfDecimal.t option =
+  match ty with
+  | Decimal precision_and_scale ->
+     Some precision_and_scale
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+  | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
+     None
+
 let universe_string = function
   | FreeUniverse -> "Free"
   | LinearUniverse -> "Linear"

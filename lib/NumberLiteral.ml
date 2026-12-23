@@ -12,6 +12,7 @@ type radix =
   | Binary
   | Octal
   | Character
+  | NotWritten
 
 type int_literal = {
   written: string;
@@ -24,6 +25,10 @@ type float_literal = {
   fraction_digits: int;
   has_exponent: bool;
 }
+
+type t =
+  | IntLiteral of int_literal
+  | FloatLiteral of float_literal
 
 (* This module depends on nothing else in the compiler: the syntax tree carries
    its records, and the modules that describe errors carry the syntax tree. *)
@@ -71,7 +76,7 @@ let of_float (written: string): float_literal =
   { written; fraction_digits = String.fold_left count_digit 0 fraction; has_exponent = exponent_start < length }
 
 let of_value (value: Z.t): int_literal =
-  { written = Z.to_string value; radix = Decimal; value }
+  { written = Z.to_string value; radix = NotWritten; value }
 
 let toggle_leading_minus_of_written_text (written: string): string =
   if String.starts_with ~prefix:"-" written then
@@ -84,6 +89,11 @@ let negated_int (literal: int_literal): int_literal =
 
 let negated_float (literal: float_literal): float_literal =
   { literal with written = toggle_leading_minus_of_written_text literal.written }
+
+let written_text (literal: t): string =
+  match literal with
+  | IntLiteral { written; _ } -> written
+  | FloatLiteral { written; _ } -> written
 
 (* The value in decimal, whatever the literal looked like. *)
 let int_text (literal: int_literal): string =

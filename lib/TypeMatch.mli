@@ -46,18 +46,25 @@ val try_match_type : ctx -> ty -> ty -> (type_bindings, Error.error) result
 
 val match_typarams : ctx -> typarams -> ty list -> type_bindings
 
+(** An instance that a type has. *)
+type instance_of_type =
+  | DeclaredInstance of instance_decl * type_bindings
+  (** The bindings are those of the instance's type parameters. *)
+  | PrintableInstanceOfDecimal of PrecisionAndScaleOfDecimal.t
+  (** The instance that no source declares ({!PrintableInstanceOfDecimal}). *)
+
 (** Find an instance of the given typeclass given the dispatch type.
 
 Parameters are: environment, source module name, dispatch type, and ID of the
 typeclass. *)
-val get_instance : Error.place -> env -> module_name -> ty -> typeclass_id -> (instance_decl * type_bindings) option
+val get_instance : Error.place -> env -> module_name -> ty -> typeclass_id -> instance_of_type option
 
 (** {!get_instance} among the instances of every module, whatever module sees
     them. For a method call in a generic function, whose instance can be in the
     module that instantiates it (issue #128). A constraint of the instance's
     type parameters is looked up among the instances of every module too. The
     orphan rule leaves at most one instance that matches. *)
-val get_instance_from_every_module : Error.place -> env -> ty -> typeclass_id -> (instance_decl * type_bindings) option
+val get_instance_from_every_module : Error.place -> env -> ty -> typeclass_id -> instance_of_type option
 
 (** The method of the given name of an instance found by {!get_instance}: a
     type error if the instance does not define it. *)

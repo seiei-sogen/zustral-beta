@@ -92,6 +92,7 @@ let exit_code_name: string = "ExitCode"
 let exit_success_name: string = "ExitSuccess"
 let exit_failure_name: string = "ExitFailure"
 let trapping_arithmetic_name: string = "TrappingArithmetic"
+let printable_name: string = "Printable"
 
 let arithmetic_method_name (op: arithmetic_operator): string =
   match op with
@@ -149,7 +150,7 @@ let pervasive_import_names: string list = [
     "bitwiseOr";
     "bitwiseXor";
     "bitwiseNot";
-    "Printable";
+    printable_name;
     "print";
     "PrintableSpanElement";
     "printSpan";
