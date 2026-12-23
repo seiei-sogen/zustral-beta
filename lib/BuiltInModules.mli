@@ -18,5 +18,7 @@ val memory_interface_source: string
 (** Source code of the Zustral.Memory body file. *)
 val memory_body_source: string
 
-(** Source code of prelude.c *)
+(** The C that every program starts with: the check of the C compiler and the
+    target, prelude.c, and the files of decimal-runtime/ that the generated C
+    calls. *)
 val prelude_c: string

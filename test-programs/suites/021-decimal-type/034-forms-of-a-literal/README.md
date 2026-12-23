@@ -1,0 +1,1 @@
+Test the forms of a literal that is a Decimal (`docs/decimal.md` section 3.1): a sign, digit separators, zeros at the start and at the end, and no digits after the decimal point. Only the value counts, however many digits are written.

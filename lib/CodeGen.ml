@@ -226,6 +226,8 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CInt (CIntegerConstant.text_of_value i.value)
   | MFloatConstant f ->
      CFloat (NumberLiteral.float_text f)
+  | MDecimalConstant coefficient ->
+     CInt (CIntegerConstant.text_of_128_bit_value coefficient)
   | MStringConstant s ->
      CFuncall (
          CIdent.generated "au_make_span_from_string",

@@ -23,7 +23,7 @@ let temporary_name (index: int): identifier =
    what they are. *)
 let rec fix_evaluation_order_of_expression (next_temporary: int) (expr: texpr): step list * texpr * int =
   match expr with
-  | TNilConstant | TBoolConstant _ | TIntConstant _ | TFloatConstant _ | TStringConstant _
+  | TNilConstant | TBoolConstant _ | TIntConstant _ | TFloatConstant _ | TDecimalConstant _ | TStringConstant _
   | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TSizeOf _ ->
      ([], expr, next_temporary)
   | TFuncall (id, name, arguments, rt, substs, written_order) ->

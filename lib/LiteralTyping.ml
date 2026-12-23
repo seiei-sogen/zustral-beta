@@ -114,7 +114,7 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
       | TIntConstant value | TImplicitCast (TIntConstant value, _) ->
          check_int_literal_fits place signedness width value;
          true
-      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
@@ -127,7 +127,7 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
      (match expr with
       | TFloatConstant _ | TImplicitCast (TFloatConstant _, _) ->
          true
-      | TNilConstant | TBoolConstant _ | TIntConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TIntConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
@@ -147,7 +147,7 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
       | TIntConstant value ->
          check_int_literal_fits place signedness width value;
          true
-      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TFloatConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
@@ -160,7 +160,7 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
      (match expr with
       | TFloatConstant _ ->
          true
-      | TNilConstant | TBoolConstant _ | TIntConstant _ | TStringConstant _
+      | TNilConstant | TBoolConstant _ | TIntConstant _ | TDecimalConstant _ | TStringConstant _
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _

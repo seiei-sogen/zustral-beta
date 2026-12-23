@@ -1,0 +1,11 @@
+module body Test is
+    instance Printable(Decimal[7, 2]) is
+        method print(value: Decimal[7, 2]): Unit is
+            return nil;
+        end;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

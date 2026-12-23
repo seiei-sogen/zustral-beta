@@ -19,6 +19,8 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      TIntConstant i
   | TFloatConstant f ->
      TFloatConstant f
+  | TDecimalConstant (precision_and_scale, coefficient) ->
+     TDecimalConstant (precision_and_scale, coefficient)
   | TStringConstant s ->
      TStringConstant s
   | TConstVar (id, ty) ->

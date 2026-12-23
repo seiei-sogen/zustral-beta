@@ -1,0 +1,21 @@
+module body Test is
+    generic [T: Free(Printable)]
+    function printInBrackets(value: T): Unit is
+        print("[");
+        print(value);
+        printLn("]");
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 1980;
+        let rate: Decimal[5, 4] := 0.0825;
+        print(price);
+        print(" ");
+        printLn(rate);
+        printInBrackets(price);
+        printInBrackets(rate);
+        printInBrackets(true);
+        return ExitSuccess();
+    end;
+end module body.

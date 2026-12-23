@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The literal " },
+    { "type": "code", "content": "1.5e3" },
+    { "type": "text", "content": " cannot be a " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    {
+      "type": "text",
+      "content": ". Write it in decimal digits without an exponent, as in "
+    },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/045-literal-with-an-exponent/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 38 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Decimal[7, 2] := 1.5e3;" ],
+    [ 4, "        printLn(x);" ],
+    [ 5, "        return ExitSuccess();" ]
+  ]
+}
