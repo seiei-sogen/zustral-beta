@@ -1,0 +1,22 @@
+module body Test is
+    generic [T: Free(Printable)]
+    function feeOf(label: T): Decimal[7, 2] is
+        print(label);
+        print(" ");
+        return 0.5;
+    end;
+
+    generic [T: Free(Printable)]
+    function printFees(label: T): Unit is
+        printLn(feeOf(label) + feeOf(label));
+        printLn(feeOf(label) - 0.25);
+        printLn(0.25 - feeOf(label));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        printFees("yen");
+        printFees(true);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,6 @@
+yen yen 1.00
+yen 0.25
+yen -0.25
+true true 1.00
+true 0.25
+true -0.25

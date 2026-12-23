@@ -1,0 +1,16 @@
+module body Test is
+    record Purse: Linear is
+        amount: Decimal[7, 2];
+    end;
+
+    function spend(purse: Purse): Decimal[7, 2] is
+        let { amount: Decimal[7, 2] } := purse;
+        return amount;
+    end;
+
+    function main(): ExitCode is
+        let purse: Purse := Purse(amount => 5 : Decimal[7, 2]);
+        printLn(spend(purse) + spend(purse));
+        return ExitSuccess();
+    end;
+end module body.
