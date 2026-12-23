@@ -1,0 +1,18 @@
+module body Test is
+    instance Shown(Bool) is
+        method shown(value: Bool): Int32 is
+            return 1;
+        end;
+    end;
+
+    instance Shown(Bool) is
+        method shown(value: Bool): Int32 is
+            return 2;
+        end;
+    end;
+
+    function main(): ExitCode is
+        printLn(shown(true));
+        return ExitSuccess();
+    end;
+end module body.
