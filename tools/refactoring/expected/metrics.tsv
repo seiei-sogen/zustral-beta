@@ -12,7 +12,7 @@ cli/ProcessStatus.ml	15	0	0	0	1	0	0	0	0	0	0
 cli/ReadSourceFileThatMustBeUtf8.ml	26	1	0	0	1	0	0	0	0	0	0
 cli/RenderExceptionInFormatOfArguments.ml	18	0	0	0	0	0	0	0	0	0	0
 cli/WithEachByteThatIsNotUtf8InHexadecimal.ml	23	0	0	0	0	0	0	0	0	0	0
-lib/AbstractionPass.ml	151	1	0	0	0	0	0	0	0	0	0
+lib/AbstractionPass.ml	152	1	0	0	0	0	0	0	0	0	0
 lib/BodyExtractionPass.ml	27	0	0	0	0	0	0	0	0	0	0
 lib/BuiltIn.ml	39	0	0	0	0	0	0	0	0	0	0
 lib/BuiltInMethodThatStopsProgram.ml	25	0	0	0	0	0	0	0	0	0	0
@@ -96,7 +96,7 @@ lib/ReturnCheck.ml	133	3	0	0	0	0	0	0	0	0	0
 lib/SignatureTypeAtUse.ml	41	0	0	0	0	0	0	0	0	0	0
 lib/SourceContext.ml	54	0	0	0	0	0	1	0	0	0	0
 lib/Span.ml	63	0	0	0	0	0	1	0	0	0	0
-lib/Stages.ml	764	0	0	0	0	0	8	0	0	0	0
+lib/Stages.ml	774	0	0	0	0	0	8	0	0	0	0
 lib/StringSet.ml	9	0	0	0	0	0	0	0	0	0	0
 lib/Supply.ml	76	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	185	3	0	0	0	0	0	0	0	0	0
