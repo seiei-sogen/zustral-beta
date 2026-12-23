@@ -1,0 +1,7 @@
+module body Test is
+    constant PRINTED: Unit := print(1.5 : Decimal[7, 2]);
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.
