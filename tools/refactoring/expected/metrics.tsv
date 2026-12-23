@@ -30,7 +30,7 @@ lib/Compiler.ml	147	0	0	0	0	0	0	0	0	0	0
 lib/Cst.ml	175	0	0	0	0	0	2	0	0	0	0
 lib/CstUtil.ml	202	7	0	0	0	0	0	0	0	0	0
 lib/DeclarationErrors.ml	536	0	0	0	0	0	3	0	0	0	0
-lib/DesugarBorrows.ml	269	1	0	0	0	0	0	0	0	0	0
+lib/DesugarBorrows.ml	266	1	0	0	0	0	0	0	0	0	0
 lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
 lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
