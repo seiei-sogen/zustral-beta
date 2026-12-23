@@ -2,9 +2,8 @@ import Zustral.Decimal (TowardZero, round);
 
 module body Test is
     function main(): ExitCode is
-        let zero: Float64 := 0.0;
-        let one: Float64 := 1.0;
-        let price: Decimal[4, 1] := round(one / zero, TowardZero());
+        let large: Float64 := 1.0e300;
+        let price: Decimal[4, 1] := round(large * large, TowardZero());
         printLn(price);
         return ExitSuccess();
     end;

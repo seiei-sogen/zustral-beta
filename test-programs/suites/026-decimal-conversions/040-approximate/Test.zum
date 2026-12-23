@@ -11,8 +11,7 @@ module body Test is
         printLn(approximate(between) = 9007199254740992.0);
         printLn(approximate(between + 2) = 9007199254740996.0);
         let zero: Decimal[38, 38] := 0;
-        let one: Float64 := 1.0;
-        printLn((one / approximate(zero)) > 0.0);
+        printLn(approximate(zero));
         let greatest: Decimal[38, 0] := 99999999999999999999999999999999999999;
         printLn(approximate(greatest) = 1.0e38);
         printLn(approximate(3));
