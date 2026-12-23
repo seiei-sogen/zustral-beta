@@ -83,7 +83,7 @@ lib/LexEnv.ml	87	2	0	0	0	0	0	1	0	0	0
 lib/Lexer.mll	197	4	0	4	0	0	0	0	0	0	0
 lib/LiftControlPass.ml	231	0	0	0	0	0	0	0	0	0	0
 lib/LineageOfMonomorph.ml	88	1	0	0	0	0	0	0	0	0	0
-lib/LinearityCheck.ml	750	17	0	0	0	0	0	2	0	0	0
+lib/LinearityCheck.ml	745	17	0	0	0	0	0	2	0	0	0
 lib/LinearityErrors.ml	205	0	0	0	0	0	0	0	0	0	0
 lib/List.ml	32	0	0	0	0	0	0	0	0	0	0
 lib/LiteralTyping.ml	192	2	0	0	0	0	0	0	0	0	0

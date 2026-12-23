@@ -500,21 +500,16 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      check_variables_consumed_by_expression place tbl consumed
   | TAssignTmp (name, expr) ->
     let tbl: state_tbl = check_expr place tbl expr in
+    let (ty, state) = get_entry_or_fail place tbl name in
     begin
-      match get_entry tbl name with
-      | Some (ty, state) ->
-         begin
-           match state with
-           | Unconsumed | BorrowedRead | BorrowedWrite ->
-              if universe_linear_ish (type_universe ty) then
-                linearity_error place (AssignToUnconsumed name)
-              else
-                tbl
-           | Consumed ->
-              update_tbl place tbl name Unconsumed
-         end
-      | None ->
-         tbl
+      match state with
+      | Unconsumed | BorrowedRead | BorrowedWrite ->
+         if universe_linear_ish (type_universe ty) then
+           linearity_error place (AssignToUnconsumed name)
+         else
+           tbl
+      | Consumed ->
+         update_tbl place tbl name Unconsumed
     end
   | TAssign (span, lvalue, rvalue) ->
      let place: place = place_inside place span in

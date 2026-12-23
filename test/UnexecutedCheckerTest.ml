@@ -354,8 +354,9 @@ let test_assign_temporary _ =
   assert_equal unconsumed (the_error (check_linearity [] (block [let_t; borrow_t Write assign_t])));
   assert_equal (Ok ()) (check_linearity [] (block [let_t; use_t; assign_t; use_t]));
   assert_equal (Linearity (AlreadyConsumed t)) (the_error (check_linearity [] (block [let_t; use_t; use_t])));
-  (* A name not in the table is not a variable whose use is checked. *)
-  assert_equal (Ok ()) (check_linearity [] (TAssignTmp (i "elsewhere", TNilConstant)))
+  (* The statement that declares a temporary adds it to the table. *)
+  assert_equal (Internal "variable `elsewhere` not in state table. Table contents: \n\nEntries:\n")
+    (the_error (check_linearity [] (TAssignTmp (i "elsewhere", TNilConstant))))
 
 (* A case statement without a when clause leaves the table as it was. The type
    checker makes none, because a union has a case (#163). *)
