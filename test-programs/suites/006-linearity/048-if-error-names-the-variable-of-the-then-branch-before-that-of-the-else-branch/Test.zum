@@ -1,0 +1,21 @@
+module body Test is
+    record R: Linear is
+        x: Int32;
+    end;
+
+    function consume(rec: R): Unit is
+        let { x: Int32 } := rec;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let alpha: R := R(x => 1);
+        let zeta: R := R(x => 2);
+        if true then
+            consume(alpha);
+        else
+            consume(zeta);
+        end if;
+        return ExitSuccess();
+    end;
+end module body.
