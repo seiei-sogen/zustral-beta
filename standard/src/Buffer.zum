@@ -113,7 +113,7 @@ module body Standard.Buffer is
         if size = 0 then
             return safeAllocateEmpty();
         end if;
-        let capacity: Index := max(size, minimum_capacity);
+        let capacity: Index := max(size + 1, minimum_capacity);
         let addr: Address[T] := allocateBuffer(capacity);
         case nullCheck(addr) of
             when Some(value: Pointer[T]) do
