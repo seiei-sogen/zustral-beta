@@ -20,7 +20,7 @@ let rec qualify_typespec (m: import_map) (ts: typespec): qtypespec =
   match ts with
   | TypeSpecifier (n, args) ->
      QTypeSpecifier (qualify_identifier m n,
-                     List.map (qualify_typespec m) args)
+                     List.map (qualify_type_argument m) args)
   | ConcreteReadRef (t, r) ->
      QReadRef (qualify_typespec m t, qualify_typespec m r)
   | ConcreteWriteRef (t, r) ->
@@ -29,3 +29,10 @@ let rec qualify_typespec (m: import_map) (ts: typespec): qtypespec =
      QSpan (qualify_typespec m t, qualify_typespec m r)
   | ConcreteSpanWrite (t, r) ->
      QSpanWrite (qualify_typespec m t, qualify_typespec m r)
+
+and qualify_type_argument (m: import_map) (arg: type_argument): qtype_argument =
+  match arg with
+  | TypespecArgument ts ->
+     QTypespecArgument (qualify_typespec m ts)
+  | IntegerLiteralArgument literal ->
+     QIntegerLiteralArgument literal

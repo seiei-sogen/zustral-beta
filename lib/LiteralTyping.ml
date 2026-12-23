@@ -136,7 +136,7 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
          false)
-  | Unit | Boolean | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
+  | Unit | Boolean | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
   | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
 
@@ -169,7 +169,7 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
          false)
-  | Unit | Boolean | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
+  | Unit | Boolean | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _
   | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
 

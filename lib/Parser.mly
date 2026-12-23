@@ -410,12 +410,16 @@ atomic_expression:
 /* A `+` is a sign only right before a decimal or a float literal, as it was
    when the lexer read signs: `+x` and `+-1.5` do not parse (issue #47). */
 int_constant:
-  | DEC_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_decimal $1) }
+  | int_literal { CIntConstant (from_loc $loc, $1) }
   | PLUS DEC_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_decimal $2) }
-  | HEX_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_hexadecimal $1) }
-  | BIN_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_binary $1) }
-  | OCT_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_octal $1) }
-  | CHAR_CONSTANT { CIntConstant (from_loc $loc, NumberLiteral.of_character (fst $1) (snd $1)) }
+  ;
+
+int_literal:
+  | DEC_CONSTANT { NumberLiteral.of_decimal $1 }
+  | HEX_CONSTANT { NumberLiteral.of_hexadecimal $1 }
+  | BIN_CONSTANT { NumberLiteral.of_binary $1 }
+  | OCT_CONSTANT { NumberLiteral.of_octal $1 }
+  | CHAR_CONSTANT { NumberLiteral.of_character (fst $1) (snd $1) }
   ;
 
 float_constant:
@@ -532,12 +536,17 @@ module_name_inner:
   ;
 
 typespec:
-  | identifier LBRACKET separated_list(COMMA, typespec) RBRACKET { TypeSpecifier ($1, $3) }
+  | identifier LBRACKET separated_list(COMMA, type_argument) RBRACKET { TypeSpecifier ($1, $3) }
   | identifier { TypeSpecifier ($1, []) }
   | BORROW_READ LBRACKET typespec COMMA typespec RBRACKET { ConcreteReadRef ($3, $5) }
   | BORROW_WRITE LBRACKET typespec COMMA typespec RBRACKET { ConcreteWriteRef ($3, $5) }
   | SPAN_READ LBRACKET typespec COMMA typespec RBRACKET { ConcreteSpan ($3, $5) }
   | SPAN_WRITE LBRACKET typespec COMMA typespec RBRACKET { ConcreteSpanWrite ($3, $5) }
+  ;
+
+type_argument:
+  | typespec { TypespecArgument $1 }
+  | int_literal { IntegerLiteralArgument $1 }
   ;
 
 universe:

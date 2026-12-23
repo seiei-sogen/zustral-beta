@@ -59,7 +59,7 @@ let check_annotated_expr (place: place) (module_name: module_name) (env: env) (r
 
 let is_boolean = function
   | Boolean -> true
-  | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+  | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
 
 type case_mode =
@@ -286,7 +286,7 @@ and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (spa
               type_error place (DestructureWrongSlots rec_ty)
           else
             type_error place (DestructureNotPublic rec_ty)
-       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _
+       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _
        | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
        | Pointer _ | FnPtr _ ->
           type_error place (DestructureNonRecord rec_ty)))
@@ -302,7 +302,7 @@ and augment_assign (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
           match lvalue_ty with
           | WriteRef (ty, _) ->
              ty
-          | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+          | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
           | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _
           | Pointer _ | FnPtr _ ->
              generic_error place (AssignToNonMutableReference lvalue_ty)
@@ -438,7 +438,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
                let is_mut = begin
                  match orig_ty with
                  | WriteRef _ -> true
-                 | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                 | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                  | NamedType _ | RegionTy _ | ReadRef _ | Span _ | SpanMut _
                  | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
                end
@@ -480,7 +480,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
                     match orig_ty with
                     | WriteRef (pointed_ty, _) ->
                        pointed_ty
-                    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                     | NamedType _ | RegionTy _ | ReadRef _ | Span _ | SpanMut _
                     | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
                        generic_error place (ReborrowOfNonMutableReference orig_ty)
@@ -578,7 +578,7 @@ and augment_case (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span
             (ty, ReadRefCaseMode r)
          | WriteRef (ty, r) ->
             (ty, WriteRefCaseMode r)
-         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | Span _
+         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | Span _
          | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
             type_error place (CaseNotUnionOrReference ty))
       in
@@ -621,7 +621,7 @@ and get_union_type_definition (place: place) (importing_module: module_name) (en
   let (name, tyargs): qident * ty list = (match ty with
                       | NamedType (n, _, a, _) ->
                          (n, a)
-                      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat
+                      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _
                       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                       | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
                          type_error place (CaseNonUnion ty)) in

@@ -145,6 +145,8 @@ let rec replace_variables bindings ty =
      SingleFloat
   | DoubleFloat ->
      DoubleFloat
+  | Decimal precision_and_scale ->
+     Decimal precision_and_scale
   | NamedType (n, id, a, u) ->
      let a' = List.map (replace_variables bindings) a in
      NamedType (n, id, a', replaced_universe u a')

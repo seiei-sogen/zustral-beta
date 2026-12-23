@@ -148,6 +148,10 @@ let rec gen_type (ty: mono_ty): c_ty =
      CBuiltinType CFloatType
   | MonoDoubleFloat ->
      CBuiltinType CDoubleType
+  | MonoDecimal _ ->
+     (* The precision and the scale are in the type only: the value is the
+        coefficient (docs/decimal.md, section 2). *)
+     CBuiltinType CDecimalType
   | MonoNamedType id ->
      CNamedType (gen_mono_id id)
   | MonoRegionTy _ ->
@@ -378,7 +382,7 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
        (match orig_type with
         | MonoAddress _ ->
            true
-        | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat
+        | MonoUnit | MonoBoolean | MonoInteger _ | MonoSingleFloat | MonoDoubleFloat | MonoDecimal _
         | MonoNamedType _ | MonoRegionTy _ | MonoReadRef _ | MonoWriteRef _
         | MonoSpan _ | MonoSpanMut _ | MonoPointer _ | MonoFnPtr _ ->
            false)

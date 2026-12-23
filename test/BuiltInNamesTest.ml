@@ -26,7 +26,8 @@ let rec this_and_later (t: builtin_type): builtin_type list =
         | ByteSize -> this_and_later Index
         | Index -> this_and_later Float32
         | Float32 -> this_and_later Float64
-        | Float64 -> this_and_later Static
+        | Float64 -> this_and_later Decimal
+        | Decimal -> this_and_later Static
         | Static -> this_and_later Fn
         | Fn -> [])
 

@@ -70,7 +70,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | Unit ->
          Ok empty_bindings
-      | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -78,7 +78,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | Boolean ->
          Ok empty_bindings
-      | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -89,7 +89,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
            Ok empty_bindings
          else
            Error (Type (TypeMismatch { expected = a; actual = b }))
-      | Unit | Boolean | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -97,15 +97,27 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | SingleFloat ->
          Ok empty_bindings
-      | Unit | Boolean | Integer _ | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
   | DoubleFloat ->
      (match b with
       | DoubleFloat ->
          Ok empty_bindings
-      | Unit | Boolean | Integer _ | SingleFloat | NamedType _ | RegionTy _ | ReadRef _
-      | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
+      | Unit | Boolean | Integer _ | SingleFloat | Decimal _ | NamedType _ | RegionTy _
+      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
+      | FnPtr _ ->
+         Error (Type (TypeMismatch { expected = a; actual = b })))
+  | Decimal precision_and_scale ->
+     (match b with
+      | Decimal precision_and_scale' ->
+         if PrecisionAndScaleOfDecimal.equal precision_and_scale precision_and_scale' then
+           Ok empty_bindings
+         else
+           Error (Type (TypeMismatch { expected = a; actual = b }))
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
+      | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
   | NamedType (n, _, args, _) ->
      (match b with
@@ -117,7 +129,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
            try_match_type_list ctx args args'
          else
            Error (Type (TypeMismatch { expected = a; actual = b }))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
   | RegionTy r ->
@@ -127,7 +139,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
            Ok empty_bindings
          else
            Error (Type (TypeMismatch { expected = a; actual = b }))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -137,7 +149,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
          let* bindings = try_match_type ctx t t' in
          let* bindings' = try_match_type ctx (ty_of_ref_region r) (ty_of_ref_region r') in
          try_merge_bindings bindings bindings'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -147,7 +159,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
          let* bindings = try_match_type ctx t t' in
          let* bindings' = try_match_type ctx (ty_of_ref_region r) (ty_of_ref_region r') in
          try_merge_bindings bindings bindings'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -157,7 +169,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
          let* bindings = try_match_type ctx t t' in
          let* bindings' = try_match_type ctx (ty_of_ref_region r) (ty_of_ref_region r') in
          try_merge_bindings bindings bindings'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -167,7 +179,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
          let* bindings = try_match_type ctx t t' in
          let* bindings' = try_match_type ctx (ty_of_ref_region r) (ty_of_ref_region r') in
          try_merge_bindings bindings bindings'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -177,7 +189,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | Address t' ->
          try_match_type ctx t t'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -185,7 +197,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | Pointer t' ->
          try_match_type ctx t t'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -193,7 +205,7 @@ let rec try_match_type (ctx: scoped_ctx) (a: ty) (b: ty): (type_bindings, error)
      (match b with
       | FnPtr (args', rt') when List.length args = List.length args' ->
          try_match_type_list ctx (rt :: args) (rt' :: args')
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ | FnPtr _ ->
          Error (Type (TypeMismatch { expected = a; actual = b })))
@@ -225,7 +237,7 @@ and try_match_type_var (ctx: scoped_ctx) (tv: type_var) (ty: ty): (type_bindings
                 `U`: the call binds `T` to `U`. When `g` is `f`, it binds `T` to
                 the `T` of the caller. *)
              try_add_binding empty_bindings (tyvar_to_typaram tv) ty)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
          (* Check that the type implements the type variable's constraints, if any. *)
          let* () = check_type_implements_constraints ctx tv ty constraints in

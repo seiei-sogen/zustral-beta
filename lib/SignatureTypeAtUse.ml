@@ -12,7 +12,7 @@ let type_variable_bound_at_use (TypeVariable (name, universe, declaration, const
 
 let rec signature_type_at_use (ty: ty): ty =
   match ty with
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ ->
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ ->
      ty
   | NamedType (name, id, args, universe) ->
      NamedType (name, id, List.map signature_type_at_use args, universe)

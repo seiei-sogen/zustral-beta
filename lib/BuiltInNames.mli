@@ -33,6 +33,7 @@ type builtin_type =
   | Index
   | Float32
   | Float64
+  | Decimal
   | Static
   | Fn
 

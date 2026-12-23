@@ -31,6 +31,7 @@ type c_builtin_ty =
   | CIndexType
   | CFloatType
   | CDoubleType
+  | CDecimalType
   | CRegionType
   | CSpanType
   | CFnPtrType

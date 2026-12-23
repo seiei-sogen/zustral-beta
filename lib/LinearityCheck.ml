@@ -187,7 +187,7 @@ let need_not_be_consumed (ty: ty): bool =
   match ty with
   | WriteRef _ | SpanMut _ ->
      true
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
   | ReadRef _ | Span _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      false
 

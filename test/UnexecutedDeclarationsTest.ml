@@ -147,6 +147,7 @@ let one_of_each_kind (record_type_id: Id.type_decl_id): ty list =
     Integer (Signed, Width32);
     SingleFloat;
     DoubleFloat;
+    TestUtil.decimal 7 2;
     NamedType (named "R", record_type_id, [], FreeUniverse);
     region;
     ReadRef (Unit, ref_region);
@@ -388,15 +389,15 @@ let test_types_across_the_c_boundary _ =
     | (_, (Boolean | Integer _ | SingleFloat | DoubleFloat | FnPtr _)) -> true
     | (Import, (Span _ | SpanMut _ | Address _ | Pointer _)) -> true
     | (Export, Address Boolean) -> true
-    | (Import, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
-    | (Export, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
+    | (Import, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
+    | (Export, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                | TyVar _ | Address _ | Pointer _)) -> false
   in
   let address_of_boolean (ty: ty): ty =
     match ty with
     | Address _ -> Address Boolean
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
-    | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
+    | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
   in
   List.iter
     (fun (ty: ty) ->
@@ -435,7 +436,7 @@ let test_overlap_of_every_pair_of_kinds _ =
             match a with
             | RegionTy _ | TyVar _ ->
                Some (Generic InstanceOverlapTypeNotAllowed)
-            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
             | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
                if i = j then Some (Generic OverlappingInstances) else None
           in

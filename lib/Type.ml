@@ -49,6 +49,7 @@ type ty =
   | Integer of signedness * integer_width
   | SingleFloat
   | DoubleFloat
+  | Decimal of PrecisionAndScaleOfDecimal.t
   | NamedType of qident * Id.type_decl_id * ty list * universe
   (** The name, as the program wrote it, and the ID of the record or union
       it stands for. *)
@@ -90,7 +91,7 @@ let ref_region_of_ty (ty: ty): ref_region option =
          Some (RefRegionVar tv)
       | FreeUniverse | LinearUniverse | TypeUniverse ->
          None)
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | ReadRef _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
      None
 
@@ -125,6 +126,8 @@ let rec type_string = function
      BuiltInNames.type_name BuiltInNames.Float32
   | DoubleFloat ->
      BuiltInNames.type_name BuiltInNames.Float64
+  | Decimal { precision; scale } ->
+     BuiltInNames.type_name BuiltInNames.Decimal ^ "[" ^ (string_of_int precision) ^ ", " ^ (string_of_int scale) ^ "]"
   | NamedType (n, _, args, _) ->
      (ident_string (local_name n)) ^ args_string args
   | RegionTy r ->
@@ -167,7 +170,7 @@ let rec equal_ty a b =
      (match b with
       | Unit ->
          true
-      | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -175,7 +178,7 @@ let rec equal_ty a b =
      (match b with
       | Boolean ->
          true
-      | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -183,7 +186,7 @@ let rec equal_ty a b =
      (match b with
       | Integer (s', w') ->
          (equal_signedness s s') && (equal_integer_width w w')
-      | Unit | Boolean | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -191,15 +194,24 @@ let rec equal_ty a b =
      (match b with
       | SingleFloat ->
          true
-      | Unit | Boolean | Integer _ | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          false)
   | DoubleFloat ->
      (match b with
       | DoubleFloat ->
          true
-      | Unit | Boolean | Integer _ | SingleFloat | NamedType _ | RegionTy _ | ReadRef _
-      | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
+      | Unit | Boolean | Integer _ | SingleFloat | Decimal _ | NamedType _ | RegionTy _
+      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
+      | FnPtr _ ->
+         false)
+  | Decimal precision_and_scale ->
+     (match b with
+      | Decimal precision_and_scale' ->
+         PrecisionAndScaleOfDecimal.equal precision_and_scale precision_and_scale'
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+      | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
+      | FnPtr _ ->
          false)
   | NamedType (n, _, args, u) ->
      (match b with
@@ -210,14 +222,14 @@ let rec equal_ty a b =
          (equal_qident n n')
          && (List.for_all (fun (a', b') -> equal_ty a' b') (List.map2 (fun a' b' -> (a',b')) args args'))
          && (equal_universe u u')
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          false)
   | RegionTy r ->
      (match b with
       | RegionTy r' ->
          equal_region r r'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -225,7 +237,7 @@ let rec equal_ty a b =
      (match b with
       | ReadRef (ty', r') ->
          (equal_ty ty ty') && (equal_ty (ty_of_ref_region r) (ty_of_ref_region r'))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -233,7 +245,7 @@ let rec equal_ty a b =
      (match b with
       | WriteRef (ty', r') ->
          (equal_ty ty ty') && (equal_ty (ty_of_ref_region r) (ty_of_ref_region r'))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -241,7 +253,7 @@ let rec equal_ty a b =
      (match b with
       | Span (ty', r') ->
          (equal_ty ty ty') && (equal_ty (ty_of_ref_region r) (ty_of_ref_region r'))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ | FnPtr _ ->
          false)
@@ -249,7 +261,7 @@ let rec equal_ty a b =
      (match b with
       | SpanMut (ty', r') ->
          (equal_ty ty ty') && (equal_ty (ty_of_ref_region r) (ty_of_ref_region r'))
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          false)
@@ -257,7 +269,7 @@ let rec equal_ty a b =
      (match b with
       | TyVar v' ->
          equal_type_var v v'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _
       | Pointer _ | FnPtr _ ->
          false)
@@ -265,7 +277,7 @@ let rec equal_ty a b =
      (match b with
       | Address ty' ->
          equal_ty ty ty'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _
       | FnPtr _ ->
         false)
@@ -273,7 +285,7 @@ let rec equal_ty a b =
      (match b with
       | Pointer ty' ->
          equal_ty ty ty'
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | FnPtr _ ->
          false)
@@ -282,7 +294,7 @@ let rec equal_ty a b =
       | FnPtr (args', rt') ->
          (List.for_all (fun (a', b') -> equal_ty a' b') (List.map2 (fun a' b' -> (a', b')) args args'))
          && (equal_ty rt rt')
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _
       | Pointer _ ->
         false)

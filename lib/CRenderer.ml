@@ -193,6 +193,7 @@ and render_builtin_type = function
   | CIndexType -> "au_index_t"
   | CFloatType -> "float"
   | CDoubleType -> "double"
+  | CDecimalType -> "__int128"
   | CRegionType -> "au_region_t"
   | CSpanType -> "au_span_t"
   | CFnPtrType -> "au_fnptr_t"

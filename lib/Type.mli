@@ -55,6 +55,7 @@ type ty =
   | Integer of signedness * integer_width
   | SingleFloat
   | DoubleFloat
+  | Decimal of PrecisionAndScaleOfDecimal.t
   | NamedType of qident * Id.type_decl_id * ty list * universe
   (** The name, as the program wrote it, and the ID of the record or union
       it stands for. *)
