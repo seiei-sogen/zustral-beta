@@ -350,16 +350,8 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
   match stmt with
   | TSkip _ ->
      (MSkip, env)
-  | TLet (_, _, name, ty, body) ->
-     let (ty, env) = strip_and_mono env ty in
-     let (body, env) = monomorphize_stmt env body in
-     (MLet (name, ty, body), env)
-  | TDestructure (span, _, bindings, value, body) ->
-     let (bindings, env) = monomorphize_binding_list env (List.map (fun (TypedBinding { name; ty; rename; }) -> (name, strip_type ty, rename)) bindings) in
-     let (mono_value, env) = monomorphize_expr env value in
-     let (ty, env) = strip_and_mono env (TastUtil.get_type (AtSpan span) value) in
-     let (body, env) = monomorphize_stmt env body in
-     (MDestructure (bindings, mono_value, ty, body), env)
+  | TLet _ | TDestructure _ | TBlock _ ->
+     monomorphize_rest_of_block env stmt Fun.id
   | TAssign (_, lvalue, rvalue) ->
      let (lvalue, env) = monomorphize_expr env lvalue in
      let (rvalue, env) = monomorphize_expr env rvalue in
@@ -395,10 +387,6 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
      let (ref_type, env) = strip_and_mono env ref_type in
      let (body, env) = monomorphize_stmt env body in
      (MBorrow { original = original; rename = rename; region = region; orig_type = orig_type; ref_type = ref_type; body = body; mode = mode; origin = origin }, env)
-  | TBlock (_, a, b) ->
-     let (a, env) = monomorphize_stmt env a in
-     let (b, env) = monomorphize_stmt env b in
-     (MBlock (a, b), env)
   | TDiscarding (_, value) ->
      let (value, env) = monomorphize_expr env value in
      (MDiscarding value, env)
@@ -412,6 +400,25 @@ let rec monomorphize_stmt (env: env) (stmt: tstmt): (mstmt * env) =
   | TAssignTmp (name, value) ->
      let (value, env) = monomorphize_expr env value in
      (MAssignTmp (name, value), env)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and monomorphize_rest_of_block (env: env) (stmt: tstmt) (finish: mstmt * env -> mstmt * env): (mstmt * env) =
+  match stmt with
+  | TLet (_, _, name, ty, body) ->
+     let (ty, env) = strip_and_mono env ty in
+     monomorphize_rest_of_block env body (fun (body, env) -> finish (MLet (name, ty, body), env))
+  | TDestructure (span, _, bindings, value, body) ->
+     let (bindings, env) = monomorphize_binding_list env (List.map (fun (TypedBinding { name; ty; rename; }) -> (name, strip_type ty, rename)) bindings) in
+     let (mono_value, env) = monomorphize_expr env value in
+     let (ty, env) = strip_and_mono env (TastUtil.get_type (AtSpan span) value) in
+     monomorphize_rest_of_block env body (fun (body, env) -> finish (MDestructure (bindings, mono_value, ty, body), env))
+  | TBlock (_, a, b) ->
+     let (a, env) = monomorphize_stmt env a in
+     monomorphize_rest_of_block env b (fun (b, env) -> finish (MBlock (a, b), env))
+  | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+  | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+     finish (monomorphize_stmt env stmt)
 
 and monomorphize_whens (env: env) (whens: typed_when list): (mtyped_when list * env) =
   match whens with
@@ -558,12 +565,12 @@ let rec monomorphize (env: env) (m: EvaluationOrderOfModule.ordered_module): (en
   let decls: mdecl list = List.filter_map (fun x -> x) declopts in
   (* Recursively collect and instantiate monomorphs until everything's instantiated. *)
   let* (env, decls') = Outcome.catch (fun () -> instantiate_monomorphs_until_exhausted env) in
-  Ok (env, MonoModule (module_name, decls @ decls'))
+  Ok (env, MonoModule (module_name, List.append decls decls'))
 
 and instantiate_monomorphs_until_exhausted (env: env): (env * mdecl list) =
-  instantiate_monomorphs_and_those_they_register no_lineages env
+  instantiate_monomorphs_and_those_they_register no_lineages [] env
 
-and instantiate_monomorphs_and_those_they_register (lineages: lineages) (env: env): (env * mdecl list) =
+and instantiate_monomorphs_and_those_they_register (lineages: lineages) (decls_from_the_last_round_to_the_first: mdecl list list) (env: env): (env * mdecl list) =
   (* Get uninstantiated monomorphs from the environment. *)
   let monos: monomorph list = get_uninstantiated_monomorphs env in
   match monos with
@@ -571,11 +578,10 @@ and instantiate_monomorphs_and_those_they_register (lineages: lineages) (env: en
      (* If there are uninstantiated monomorphs, instantite them, and repeat the
         process. *)
      let ((env, lineages), decls): ((env * lineages) * mdecl list) = instantiate_monomorphs env lineages (first::rest) in
-     let (env, decls') : (env * mdecl list) = instantiate_monomorphs_and_those_they_register lineages env in
-     (env, decls @ decls')
+     instantiate_monomorphs_and_those_they_register lineages (decls :: decls_from_the_last_round_to_the_first) env
   | [] ->
      (* If there are no uninstantiated monomorphs, we're done. *)
-     (env, [])
+     (env, List.concat (List.rev decls_from_the_last_round_to_the_first))
 
 (* Instantiate a list of monomorphs. Each gives its lineage to the monomorphs it
    registers, which stops a generic declaration whose copies would never end
