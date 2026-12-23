@@ -340,17 +340,8 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
   match stmt with
   | MSkip ->
      (CBlock [], supply)
-  | MLet (n, t, b) ->
-     let l = CLet (gen_ident n, gen_type t, None) in
-     let (b, supply) = gs supply b in
-     (CBlock [l; b], supply)
-  | MDestructure (bs, e, ty, b) ->
-     let (tmp, supply) = new_variable supply in
-     let vardecl = CLet (tmp, gen_type ty, Some (ge e))
-     and bs' = List.map (fun (MonoBinding { name; ty; rename; }) -> CLet (gen_ident rename, gen_type ty, Some (CStructAccessor (CVar tmp, gen_ident name)))) bs
-     and (b', supply) = gs supply b
-     in
-     (CBlock (List.concat [[vardecl]; bs'; [b']]), supply)
+  | MLet _ | MDestructure _ | MBlock _ ->
+     gen_rest_of_block mn supply stmt (fun (statements, supply) -> (CBlock statements, supply))
   | MAssign (lvalue, rvalue) ->
      (CAssign (CDeref (ge lvalue), ge rvalue), supply)
   | MAssignVar (name, rvalue) ->
@@ -420,14 +411,31 @@ let rec gen_stmt (mn: module_name) (supply: Supply.t) (stmt: mstmt): c_stmt * Su
          (CExplicitBlock [l; body], supply)
       | AnonymousBorrow ->
          (CBlock [l; body], supply))
-  | MBlock (a, b) ->
-     let (b, supply) = gs supply b in
-     let (a, supply) = gs supply a in
-     (CBlock [a; b], supply)
   | MDiscarding e ->
      (CDiscarding (ge e), supply)
   | MReturn e ->
      (CReturn (ge e), supply)
+
+(* `finish` receives the statements from this one on, in one list, and puts those
+   before them at its head: see the rest of a block in Stages. *)
+and gen_rest_of_block (mn: module_name) (supply: Supply.t) (stmt: mstmt) (finish: c_stmt list * Supply.t -> c_stmt * Supply.t): c_stmt * Supply.t =
+  match stmt with
+  | MLet (n, t, b) ->
+     let l = CLet (gen_ident n, gen_type t, None) in
+     gen_rest_of_block mn supply b (fun (b, supply) -> finish (l :: b, supply))
+  | MDestructure (bs, e, ty, b) ->
+     let (tmp, supply) = new_variable supply in
+     let vardecl = CLet (tmp, gen_type ty, Some (gen_exp mn e))
+     and bs' = List.map (fun (MonoBinding { name; ty; rename; }) -> CLet (gen_ident rename, gen_type ty, Some (CStructAccessor (CVar tmp, gen_ident name)))) bs in
+     gen_rest_of_block mn supply b (fun (b, supply) -> finish (vardecl :: List.append bs' b, supply))
+  | MBlock (a, b) ->
+     gen_rest_of_block mn supply b (fun (b, supply) ->
+         let (a, supply) = gen_stmt mn supply a in
+         finish (a :: b, supply))
+  | MSkip | MAssign _ | MAssignVar _ | MInitialAssign _ | MIf _ | MCase _ | MWhile _ | MFor _
+  | MBorrow _ | MDiscarding _ | MReturn _ | MLetTmp _ | MAssignTmp _ ->
+     let (stmt, supply) = gen_stmt mn supply stmt in
+     finish ([stmt], supply)
 
 and gen_case (mn: module_name) (supply: Supply.t) (e: mexpr) (id: union_mono_id) (whens: mtyped_when list) (case_ref: case_ref): c_stmt * Supply.t =
   (* Code gen for a case statement: generate a variable, and assign the value
