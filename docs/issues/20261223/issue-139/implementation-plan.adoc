@@ -9,7 +9,7 @@
 . [x] `spec/lean/Decimal.lean` があり、`lean-toolchain` が Lean 4.35.0 に固定している。
 . [x] `docs/Makefile` に、検査のターゲットがある。
 . [x] 定義の1つずつを、仕様と読み比べた結果が、下の表にある。
-. [ ] `sorry` がなく、`lean` が警告なしで通る。または、残った `sorry` ごとに、詰まった箇所か反例が書いてある。
+. [x] `sorry` がなく、`lean` が警告なしで通る。
 . [x] `docs/decimal.md` の17節と、`AGENTS.md` の「配置」に、Lean の層がある。
 
 == 現状
@@ -72,8 +72,14 @@ Lean の仮定は、64 ビットの符号なしである。コンパイラと一
 
 どれも、作業役が選んだ。
 
-検査のターゲットは1つにし、`sorry` だけを変数で見逃す。::
-`lean -DwarningAsError=true` で、`sorry` を含む警告を失敗にできる。いまは 24 件の `sorry` があるので、そのままでは必ず失敗し、ほかの壊れ方と区別できない。`-Dwarn.sorry=false` を足すと、`sorry` だけを見逃す。これを変数 `IGNORE_REMAINING_SORRY` に置いた。最後の `sorry` を証明したら、その行を消す。採らなかった案は、`sorry` を見逃すターゲットと見逃さないターゲットの2つを置くことである。証明が終わると、片方が要らなくなる。
+検査のターゲットは1つにし、警告を失敗にする。::
+`lean -DwarningAsError=true` は、`sorry` の警告も失敗にする。証明が終わるまでは、変数 `IGNORE_REMAINING_SORRY` で `sorry` だけを見逃した。最後の `sorry` を証明したコミットで、この変数を消した。
+
+証明に要らない仮定は、文に残す。::
+`roundDiv_neighbors` の `0 < d` と、`parse_render` の `S ≤ P` は、証明に要らない。文を変えない約束なので、仮定を消さずに、証明の1行目で `have _ := hd` のように触れて、使われない変数の警告を避けた。どちらも、理由のコメントがある。
+
+補題は、最初に使う定理のすぐ前に置く。::
+足した補題は 11 本である。証明を書いた3人の間で、同じことを言う補題はなかった。ファイルは 664 行で、200 行の目安を超える。issue が1つのファイルと決めているので、分けない。
 
 版の違いは、`lean --version` と `lean-toolchain` を比べて止める。::
 `elan` を使う人には、`lean-toolchain` が版を選ぶ。使わない人には、違う版の `lean` が分かりにくいエラーを出す前に、版が違うと言う。
@@ -83,7 +89,7 @@ issue が求めていない。`lean` は、PATH にある前提である。
 
 == 変わること
 
-* `spec/lean/Decimal.lean`、`spec/lean/lean-toolchain`: 足す。`Decimal.lean` は、元のブランチのものとバイト単位で同じである。
+* `spec/lean/Decimal.lean`、`spec/lean/lean-toolchain`: 足す。`Decimal.lean` の元のブランチとの違いは、証明、補題 11 本、冒頭の説明の1行だけである。
 * `docs/Makefile`: ターゲット `check-decimal-spec-in-lean` を足す。引数のない `make` は、これまでどおり `pipeline.png` を作る。
 * `docs/decimal.md` の17節: 2層を実装の検証と呼び、その外に、仕様を検査する Lean の層を足す。
 * `AGENTS.md` の「配置」: `spec/lean/` の行を足す。
@@ -99,7 +105,7 @@ issue が求めていない。`lean` は、PATH にある前提である。
 | すること | 結果
 
 | `make -C docs check-decimal-spec-in-lean` | 通る
-| 同じコマンドに `IGNORE_REMAINING_SORRY=` を付ける | `sorry` の 24 件で失敗する
+| 証明を1つ `sorry` に戻す | 失敗する
 | `#guard` の期待値を1つ変える | 失敗する
 | 使わない仮定のある定理を足す | 失敗する
 | `lean-toolchain` を 4.35.1 にする。`lean` を PATH から外す | どちらも、版が違うと言って失敗する
@@ -108,14 +114,35 @@ issue が求めていない。`lean` は、PATH にある前提である。
 
 === 証明の結果
 
-証明を合わせる役が、ここに書く。
+26 本の定理を、全部証明した。偽の文も、反例もなかった。`sorry`、`axiom`、`native_decide` は残っていない。
+
+[cols="2,7,3"]
+|===
+| 仕様の節 | 定理（どれも証明した） | 足した補題
+
+| 5.2 | `mul_inRange` | なし
+| 2、5.2 | `pow38_lt_pow127`（元から）、`inRange_fits_int128`、`mul_fits_int128` | なし
+| 7.1 | `roundDiv_exact`、`roundDiv_neighbors`、`roundDiv_error_lt` | `roundDiv_floor`
+| 7.1 | `roundDiv_towardLesser`、`roundDiv_towardGreater`、`roundDiv_towardZero`、`roundDiv_awayFromZero`、`roundDiv_nearest`、`roundDiv_neg`、`roundDiv_neg_towardGreater`、`roundDiv_mono` | `roundDiv_floor_neg_iff`、`roundDiv_floor_of_neg`、`roundDiv_neg_of_exact`
+| 9.2 | `widen_inRange`、`widen_complete`、`intType_digits_sound`、`intType_digits_minimal`、`widen_int_inRange` | `widen_natAbs_eq`
+| 3.2 | `literalPrecision_sound`、`literalPrecision_minimal` | `numDigits_le_iff_inRange`
+| 11 | `parse_inRange`、`render_length`、`parse_render` | `digitsValue_of_isDigit`、`padZeros_toString_toList`、`padZeros_toString_length`、`parse_span_stops_at_dot`、`parse_of_digit_lists`
+| 9.4 | `pow38_lt_float64_max`（元から） | なし
+|===
+
+補題も含む 37 本に `#print axioms` を実行した。頼る公理は、Lean に元からある `propext`、`Classical.choice`、`Quot.sound` だけである。`sorryAx` と `Lean.ofReduceBool` は出ない。
 
 == レビュー
 
-まだない。
+証明を合わせた役が、自分で見直した。別の人のレビューは、まだない。
+
+* 元のファイルとの差分で、消えた行は、`sorry` の 24 行と、冒頭の説明の1行だけである。定義、定理の文、`#guard` の 59 行は、元のままである。
+* 足した行に、定義、`instance`、`axiom`、`set_option`、構文の宣言はない。足したのは、証明と、補題の `theorem` だけである。
+* コミットは issue の6つの組の順で、どのコミットでも検査のターゲットが通る。
 
 == 確かめていないこと
 
 * `elan` が `lean-toolchain` を読んで 4.35.0 を選ぶこと。`elan` を入れていない。
 * `size_t` が 64 ビットでない環境での、`Index` と `ByteSize` の動き。
-* 検査のターゲットは、`axiom` と `native_decide` を見つけない。`lean` が、どちらにも警告を出さないためである。残っていないことは、証明を合わせるときに `grep` で確かめる。
+* 検査のターゲットは、`axiom` と `native_decide` を見つけない。`lean` が、どちらにも警告を出さないためである。いまは残っていないことを、`grep` と `#print axioms` で確かめた。後から足されても、検査は通ってしまう。
+* `rescale` と `divideCoeff` には、定理がない。元のファイルに文がないためである。`#guard` と、上の突き合わせだけで確かめた。
