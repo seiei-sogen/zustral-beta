@@ -15,12 +15,13 @@ PROCEDURE DIVISION.
         ON SIZE ERROR DISPLAY "add 1 to 999 with phrase=size-error, X=" X
         NOT ON SIZE ERROR DISPLAY "add 1 to 999 with phrase=" X
     END-ADD
-    MOVE 500 TO X
+*> Not 500: 1500 without its high digit is 500 again, as if X had not changed.
+    MOVE 600 TO X
     COMPUTE X = X * 3
-    DISPLAY "500 * 3 without phrase=" X
-    MOVE 500 TO X
+    DISPLAY "600 * 3 without phrase=" X
+    MOVE 600 TO X
     COMPUTE X = X * 3
-        ON SIZE ERROR DISPLAY "500 * 3 with phrase=size-error, X=" X
+        ON SIZE ERROR DISPLAY "600 * 3 with phrase=size-error, X=" X
     END-COMPUTE
     MOVE 7 TO X
     MOVE 0 TO Z
