@@ -15,5 +15,5 @@ open Stages.Tast
 
 (** The call of its method, `print`, with these arguments. As in the instances
     that Pervasive.zum declares, the method is an `@embed` of C.
-    `au_decimal_print` is in decimal-runtime/text/print-canonical-text.h. *)
+    `au_decimal_print` is in print-the-canonical-text-of-a-decimal.h. *)
 val call_of_print : PrecisionAndScaleOfDecimal.t -> texpr list -> texpr

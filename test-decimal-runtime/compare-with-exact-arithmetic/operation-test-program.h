@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "decimal-runtime/coefficient/coefficient-type.h"
-#include "decimal-runtime/outcome/outcome-of-operation.h"
+#include "decimal-runtime/outcome/name-of-failure.h"
 
 /* Reads its arguments, calls the runtime once, and prints one line. */
 void run_operation(void);
@@ -40,15 +40,9 @@ void print_coefficient(au_decimal_t coefficient) {
   printf("%s%s\n", coefficient < 0 ? "-" : "", first);
 }
 
-/* The names of the failures are the ones in the messages of docs/decimal.md, section 8.1. */
 void print_outcome(au_decimal_outcome_t outcome, const au_decimal_t *result) {
-  switch (outcome) {
-    case AU_DECIMAL_SUCCEEDED: print_coefficient(*result); break;
-    case AU_DECIMAL_OVERFLOW: puts("Overflow"); break;
-    case AU_DECIMAL_DIVISION_BY_ZERO: puts("Division by zero"); break;
-    case AU_DECIMAL_INEXACT: puts("Inexact"); break;
-    case AU_DECIMAL_NOT_FINITE: puts("Not finite"); break;
-  }
+  if (outcome == AU_DECIMAL_SUCCEEDED) print_coefficient(*result);
+  else puts(au_decimal_name_of_failure(outcome));
 }
 
 int main(void) {

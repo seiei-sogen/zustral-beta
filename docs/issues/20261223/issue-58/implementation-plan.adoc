@@ -1,4 +1,4 @@
-= issue #58 の計画: トラップのメッセージに、ファイルと行を足す
+= issue #58: トラップのメッセージに、ファイルと行を足す
 
 == 目的
 
@@ -76,8 +76,6 @@ Overflow in trappingAdd (Int8)
 
 == 手順
 
-1つの単位を、1つのコミットにする。
-
 === 単位 1. 落ちるテスト（テストだけ）
 
 * 期待の出力を直す。次の 9 つの `program-stderr.txt` である。`001-trivial/017`、`012-numbers` の `divide-Float32-by-zero`、`negate-least-Int8`、`negate-least-Int64`、`016-spans` の `004-index-span-oob`、`004-index-span-mut-oob`、`020-evaluation-order` の 010、013、021。
@@ -85,18 +83,17 @@ Overflow in trappingAdd (Int8)
 . `001-operator-on-its-own-line-of-a-sum`: 3行に分けた合計の、最後の `+` の行。
 . `002-outer-operation-after-a-call-that-also-computes`: 外側の `*` の行（案 b が間違う形）。
 . `003-method-called-by-name-in-generic-function`: `+trappingAdd(a, b)+` の行。
-. `004-operation-inside-an-instance-of-the-program`: 利用者の `TrappingArithmetic` の中の行。汎用のインスタンスでも1つ。
+. `004-operation-inside-an-instance-of-the-program`: 利用者の `TrappingArithmetic` の中の行。汎用のインスタンスは `010`。
 . `005-modular-divide`、`006-remainder`、`007-negation-in-generic-function`、`008-condition-of-while`。
 . `009-operation-in-an-imported-module`: 取り込んだモジュールのファイルが出る（`cli.txt` を使う）。
-* `test/CompilerTest.ml` に、`body_filename` が `+we"i\rd.zum+` のとき、C に `"we\"i\\rd.zum:3"` が出るテストを足す。
-* 落ちる理由が、どれも `+ at …+` のないことだと確かめる。
+* `test/CompilerTest.ml` に、`body_filename` が `+we"i\rd.zum+` のとき、C に `"we\"i\\rd.zum:4"` が出るテストを足す。
 
 === 単位 2. 位置を C の生成まで運ぶ（生成する C は変わらない）
 
 * `lib/Cst.ml` の `CArith` に、演算子の `span` を足す。`lib/Parser.mly` は `+from_loc $loc($2)+` で渡す。いまの `span` は、式の全体を引用するエラーが使うので残す。
 * `lib/Stages.ml` の `FunctionCall`、`ArithmeticExpression`、`ArithmeticNegation`、`ArrayIndex`（4つの木）、`TMethodCall`、`TVarMethodCall`、`TArithmeticNegation`、`TArrayIndex`、`TSpanIndex`、`MConcreteMethodCall`、`MArithmeticNegation`、`MArrayIndex`、`MSpanIndex` に、`span` を足す。間の段は、受け渡すだけである。
 * `lib/TypeCheckExpr.ml` は、`augment_call` から `augment_method_call` まで、`span` を引数で渡す。`ctx` の `place` は変えない。変えると、型のエラーの位置が動く。
-* 確かめ方。`tools/refactoring/check.sh 07d6b1d --quick` の比較が一致する。
+* 確かめ方。スイートのプログラムの、C、エラー、終了コードが、土台（`d892cc00`）と一致する。
 
 === 単位 3. 符号の反転と添字
 
@@ -105,15 +102,15 @@ Overflow in trappingAdd (Int8)
 
 === 単位 4. 算術のメソッド
 
-* 新しいファイル `lib/BuiltInMethodThatStopsProgram.ml`。型クラスのモジュール、メソッドの名前、戻り値の型から、組み込みの数の型の、止まるメソッドかどうかを答える。メソッドの名前は `lib/BuiltInNames.ml` に置く。
+* 新しいファイル `lib/BuiltInMethodThatStopsProgram.ml`。型クラスのモジュール、メソッドの名前、戻り値の型から、組み込みの数の型の、止まるメソッドかどうかを答える。Decimal は、このメソッドを持たないので `false` である。メソッドの名前は `lib/BuiltInNames.ml` に置く。
 * `lib/CodeGen.ml` は、そのメソッドの定義と前方宣言に、最後の引数 `_call_position` を足し、呼び出しに位置を足す。`_` で始まる名前は、利用者には書けない。
 * `Pervasive.zum` の 71 か所を `+@embed(Unit, "au_abort_at($1.data, _call_position)", "…")+` にする。答えから漏れたメソッドがあると、宣言のない `_call_position` を、C コンパイラがどのプログラムでも断る。
 
 === 単位 5. 文書と記録
 
 * `docs/decimal.md` の 8.1 節（形と例に ` at ファイル:行` を足し、「issue #58 で扱う」の行を消す）。`docs/walkthrough.md` の「C の生成」（どの節が位置を持ち、どこで文字列になるか）。`docs/plan.md` の E5。`README.md` の実行の記録。上流のマニュアルの写しは、このリポジトリにない。
-* `measure.sh --record` は、値が動く単位ごとに、そのコミットで行う。試作で動いたのは、行数と、新しいファイルの行だけである。
-* `tools/refactoring/run-every-ci-check-locally.sh` を通す。比較の検査は、すべてのプログラムの C が変わる（前置きと `Pervasive` が変わる）ので一致しない。エラーと終了コードに違いがないことを見る。
+* `measure.sh --record` は、値が動く単位ごとに、そのコミットで行う。
+* `tools/refactoring/run-every-ci-check-locally.sh` を通す。土台との比較では、どのプログラムの C も変わるので、エラーと終了コードを見る。
 
 == Decimal の止まる形の入口
 
@@ -125,26 +122,28 @@ Overflow in trappingAdd (Int8)
 * 生成する C は、すべてのプログラムで変わる。C に、コンパイラに渡したパスが入る。別のパスで渡すと、C も変わる。
 * 標準ライブラリや汎用の関数の中で止まると、その中の行が出る。呼んだ側の行は出ない。
 
-== 気を付けること
-
-* 単位 2 は、`Stages.ml`、`TypeCheckExpr.ml`、`CodeGen.ml`、脱糖の段に触れる。同じファイルを、#74、#257、#55 の作業も直している。それらを統合した後に始める。
-* #74 が `mono_ty` に Decimal を足すと、単位 4 の `match` でビルドが止まる。Decimal は、このメソッドを持たないので、`false` にする。
-
 == 実行の記録
 
-* 試作は、このコミットに入れていない。差分は、調整役に道を渡した。推奨の形の差分は、単位 2 から 4 の全部である（31 ファイル、+357 −257）。単位 1 のテストは入っていない。
-* 推奨の形で、上の 13 本と、数行に分けた合計、汎用の関数の中の `-x`、数行に分けた添字、取り込んだモジュールの演算が、どれも正しい行を出した。
-* 単位 2 だけのコンパイラと base を比べた。スイートの 1547 本で、終了コード、エラーの文面（1232 本）、生成した C（315 本）が、すべて一致した。推奨の形と base では、C が 315 本とも変わり、終了コードとエラーの文面は一致した。
-* 推奨の形で `runner.py` を動かすと、落ちるのは、期待の出力を直していない上の 9 つだけだった。どの違いも、位置が付いたことである。`cli-runner.py` は 65 件とも通った。`make test` は、演算子の行を足す前の a2 で通した。
-* `unused-exports.sh`、`escape-check.py`、`id-makers.py`、`unpinned-messages.py` は、推奨の形で一致した。`measure.sh` は、記録し直しが要る。
+[cols="3,5",options="header"]
+|===
+| 検査 | 結果
+| 単位 1 のテスト | スイートの 19 本と、単体テスト1本が、位置がないことで落ちた。単位 4 の後に、全部通った
+| 単位 2 だけのコンパイラと土台の比較 | スイートの 1594 本で、C、エラー、終了コードが全部一致した
+| 別の形のプログラム | 別名で取り込んだ `rem`、名前付きの引数、`for` の中の `if` 式、名前に `"`、`\`、`%`、`??`、日本語のあるファイルで、gcc 13.3 と clang 18 の `-O2` が、正しい行を出した
+| 土台との比較（`equivalence.py`） | コンパイルの 3277 の結果で、コンパイラの終了コード、stdout、エラーが違うのは、足したテスト 031 の 097 と、C のエラーの行番号が動いた `cli/031` だけである。C は、どのプログラムでも変わる
+| CI と同じ検査（`run-every-ci-check-locally.sh`） | スイート 1599 本、コマンドライン 66 本、例、標準ライブラリを含めて通る。`coverage.sh --unexecuted --check` だけが落ちる。残る 56 行は、どれも土台にある行で、多くは #74 の `Decimal _` の枝である。足したコードの3行は、直して消えた
+|===
+
+* 単位 1 から 5 の後に、`issues-to-file/` の2件を、テスト、直し、の順に直した。
+* 試作から変えたこと。前置きの型の別名 `au_source_position_t` を置かず、C の型は `const char*` をそのまま書く。Decimal の入口の形と揃う。
+* `modularDivide`。`Int32` と `Int64` の最小値を -1 で割るときは、割らずに最小値を返す。`-fwrapv` のない C でも、gcc と clang の `-O0` と `-O2` で最小値が出て、未定義の動作の検査は何も報告しない。
+* インスタンスを2回定義する誤り。原因は `lib/CombiningPass.ml` の `parse_def` が、2つ目も「もう処理した」として捨てることだった。直したコンパイラは、`Pervasive.zum` の2つ目の `Remainder(Nat8)` を断ったので、消した。見出しのほかは、残る `Remainder(Int8)` と同じだった。標準ライブラリ、`examples/`、スイートには、同じ誤りはなかった（上の比較で、新しく断られたのは 097 だけ）。
 
 == レビュー
 
-計画だけなので、まだない。
+計画は、調整役が読んで認めた。実装の独立したレビューは、まだない。
 
 == 確かめていないこと
 
-* 単位 1 のテストは、まだ書いていない。スイートの番号 045 が、ほかの作業と重ならないかも、見ていない。
-* `coverage.sh`、`./run-tests.sh` の例と標準ライブラリ、clang でのコンパイルは、試作で動かしていない。
-* 単位 2 の比較は、標準ライブラリ、例、コマンドラインのテストのプログラムを含まない。
-* `Pervasive.zum` に `Remainder(Nat8)` が2つある。a2 はどちらも書き換えて動くが、直すべき誤りとして `issues-to-file/` に下書きを置いた。`modularDivide` が SIGFPE で落ちる場合も、下書きにした。この計画では直さない。
+* 成功する道の費用は、試作で測った。実装の C は、位置の型の書き方だけが試作と違う。測り直していない。
+* 32 ビットの環境と、gcc と clang のほかの C コンパイラは、試していない。

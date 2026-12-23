@@ -1,0 +1,3 @@
+module Vault is
+    type Box[T: Free]: Free;
+end module.

@@ -1,0 +1,66 @@
+module body Test is
+    record Box[T: Free]: Free is
+        inner: Option[T];
+        flag: Bool;
+    end;
+
+    constant big: Option[Int64] := Some(value => 5000000001);
+
+    generic [T: Free]
+    function wrap(value: T): Option[T] is
+        return Some(value => value);
+    end;
+
+    generic [T: Free, U: Free]
+    function first(a: T, b: U): T is
+        return a;
+    end;
+
+    function show(o: Option[Int64]): Unit is
+        case o of
+            when Some(value: Int64) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function returned(): Option[Int64] is
+        return Some(value => 5000000002);
+    end;
+
+    function main(): ExitCode is
+        let c: Bool := true;
+        var o: Option[Int64] := Some(value => 5);
+        show(o);
+        show(big);
+        show(returned());
+        o := Some(value => 5000000003);
+        show(o);
+        show(Some(value => 5000000004) : Option[Int64]);
+        let branch: Option[Int64] := if c then Some(value => 5000000005) else None();
+        show(branch);
+        let branches: Option[Int64] := Some(value => if c then 5000000006 else 0);
+        show(branches);
+        let box: Box[Int64] := Box(flag => true, inner => Some(value => 5000000007));
+        show(box.inner);
+        let wrapped: Option[Int64] := wrap(5000000008);
+        show(wrapped);
+        let named: Int64 := first(b => 1, a => 5000000009);
+        printLn(named);
+        let sum: Int64 := trappingAdd(5000000009, 1);
+        printLn(sum);
+        for i from first(0, true) to first(1, true) do
+            printLn(i);
+        end for;
+        let f: Option[Float32] := Some(value => 1.5);
+        case f of
+            when Some(value: Float32) do
+                printLn(value);
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

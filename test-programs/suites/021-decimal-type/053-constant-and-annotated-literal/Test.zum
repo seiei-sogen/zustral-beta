@@ -1,0 +1,21 @@
+module body Test is
+    constant TAX_RATE: Decimal[3, 2] := 0.10;
+
+    record Price: Free is
+        amount: Decimal[9, 2];
+        rate: Decimal[3, 2];
+    end;
+
+    function announcedTaxRate(): Decimal[3, 2] is
+        printLn("tax rate");
+        return TAX_RATE;
+    end;
+
+    function main(): ExitCode is
+        printLn(1.5 : Decimal[7, 3]);
+        let price: Price := Price(amount => 1980 : Decimal[9, 2], rate => announcedTaxRate());
+        printLn(price.amount);
+        printLn(price.rate);
+        return ExitSuccess();
+    end;
+end module body.

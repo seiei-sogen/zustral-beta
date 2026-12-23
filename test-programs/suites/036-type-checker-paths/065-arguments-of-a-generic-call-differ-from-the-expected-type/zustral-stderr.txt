@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot cast to " },
+    { "type": "type", "content": "Int64" },
+    { "type": "text", "content": " from " },
+    { "type": "type", "content": "Int32" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/036-type-checker-paths/065-arguments-of-a-generic-call-differ-from-the-expected-type/Test.zum",
+    "startp": { "line": 9, "column": 8 },
+    "end": { "line": 9, "column": 37 }
+  },
+  "context": [
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        let a: Int32 := 1;" ],
+    [ 9, "        let x: Int64 := choose(5, a);" ],
+    [ 10, "        return ExitSuccess();" ],
+    [ 11, "    end;" ]
+  ]
+}
