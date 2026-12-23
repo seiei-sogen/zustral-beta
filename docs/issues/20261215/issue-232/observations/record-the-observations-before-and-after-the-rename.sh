@@ -5,7 +5,7 @@
 # 使い方（リポジトリのルートで。先に nix-shell --command 'make' で ./zustral をビルドしておく）:
 #   nix-shell --command 'docs/issues/20261215/issue-232/observations/record-the-observations-before-and-after-the-rename.sh [直す前のコミット]'
 #
-# 直す前の木は、引数のコミット（既定は、このブランチの base の d19e4bc1）を書き出したものである。
+# 直す前の木は、引数のコミット（既定は、このブランチの base の 07d6b1d9）を書き出したものである。
 # 直した後の木は、HEAD を書き出したものである。HEAD の Standard.Order が、まだ関数 equal を
 # 宣言していれば（計画を書いた時）、variants-tried-before-the-plan/ の試作のパッチを当てる。
 # テストを先に書く形（単位 1）は、直す前の木に、パッチのうち standard/test/Order.zum だけを当てて試す。
@@ -14,7 +14,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../../../../.." || exit 2
 
-base=${1:-d19e4bc1}
+base=${1:-07d6b1d9}
 here=docs/issues/20261215/issue-232/observations
 record=$here/recorded-observations.txt
 patch=$PWD/$here/variants-tried-before-the-plan/rename-the-function-equal-of-standard-order-to-compare-returns-equal-through-the-generator-of-issue-44.patch
