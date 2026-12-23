@@ -23,7 +23,8 @@ module body Example.DepositInterest is
     function payInterest(principal: Decimal[13, 0], days: Int32, year: Int32): Unit is
         let day_count: Decimal[3, 0] := exact(days);
         let accrued: Decimal[16, 3] := divide((principal * ANNUAL_RATE) * day_count, daysInYear(year), NearestEven());
-        let interest: Decimal[13, 0] := round(accrued, TowardZero());
+        -- Not from `accrued`: rounding a rounded value again turns 0.99966 into 1.
+        let interest: Decimal[13, 0] := divide((principal * ANNUAL_RATE) * day_count, daysInYear(year), TowardZero());
         let tax: Decimal[13, 0] := round(interest * TAX_RATE, TowardZero());
         print(year);
         print(": ");
