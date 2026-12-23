@@ -48,10 +48,12 @@ let rec check_ty (place: place) (direction: direction) (function_name: identifie
          ForeignSingleFloat
       | DoubleFloat ->
          ForeignDoubleFloat
-      | Span (t, _) ->
-         ForeignSpan t
-      | SpanMut (t, _) ->
-         ForeignSpan t
+      | Span (t, _) | SpanMut (t, _) ->
+         (* C receives the pointer to the elements. When C returns one, nothing
+            says how many elements it has. *)
+         (match parameter with
+          | Some _ -> ForeignSpan t
+          | None -> not_allowed ())
       | Address t ->
          ForeignPointer t
       | Pointer t ->

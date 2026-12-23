@@ -1,0 +1,1 @@
+Pins `ImportDisallowedType` (lib/ForeignType.ml, check_ty, the rule for imports, `SpanMut` branch: a span as the return type). A C function returns a pointer, and nothing says how long the span is. Before, the compiler accepted the signature, and the C it generated did not compile.
