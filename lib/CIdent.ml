@@ -15,10 +15,10 @@ type t = {
 let generated (name: string): t =
   { name; escape = false }
 
-let zustral (name: string): t =
+let user_written_name_escaped_if_c_reserved (name: string): t =
   { name; escape = true }
 
-let external_name (name: string): t =
+let external_name_left_unescaped (name: string): t =
   { name; escape = false }
 
 (* https://en.cppreference.com/w/c/keyword, and asm and fortran, which C

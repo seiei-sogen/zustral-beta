@@ -1,0 +1,39 @@
+= issue #168 の記録: C の識別子を作る関数を、出どころと、予約語をよけるかどうかが分かる名前にする
+
+== 目的
+
+`CIdent.zustral` と `CodeGen.zustral_prefix` は、名前から働きが分からない。AGENTS.md の「命名」に従って直す。
+
+== 終わりの条件
+
+* 古い名前が、`lib/` と `test/` に残っていない。
+* 生成する C が、`07d6b1d` のコンパイラと同じである。
+
+== 現状
+
+issue の対象のうち、`CIdent.zustral_unescaped` と `external_escaped` は、もうない。PR #170（`cc47cbd0`）が消した。残っているのは、`zustral`、`external_name`、`zustral_prefix` である。
+
+== 判断
+
+どれも内部の名前なので、作業役が決めた。
+
+* `CIdent.zustral` は `CIdent.user_written_name_escaped_if_c_reserved` にする。利用者が書いた名前で、C の予約語なら `au_ckw_` を付ける、と読める。
+* `CIdent.external_name` は `CIdent.external_name_left_unescaped` にする。上と並べて読むと、違いが予約語の扱いだと分かる。
+* `CIdent.generated` は変えない。issue の対象ではない。コンパイラが作る名前は予約語にならないので、よけるかどうかを名前で言う必要がない。
+* `zustral_prefix` は消す。空文字列で、働きがない。
+* `ident_text` も消す。接頭辞がなくなると、`ident_string` をそのまま呼ぶだけになる。
+
+採らなかった案は、`zustral_prefix` を残して名前だけを変えることである。#250 の下書き（`issues-to-file/user-variables-named-like-the-c-names-the-code-generator-makes.md`）の案 A は、利用者の名前にだけ接頭辞を付ける。いまの `zustral_prefix` は、コンパイラが作る名前にも同じように付くので、案 A には使えない。
+
+== 変わること
+
+利用者から見える変化はない。`lib/CIdent.ml`、`lib/CIdent.mli`、`lib/CodeGen.ml`、`lib/ExportInstantiation.ml`、`test/CRendererTest.ml` の名前と、`lib/CodeGen.ml` の行数の記録（711 から 706）が変わる。過去の記録（`docs/issues/`）にある古い名前は、書き換えない。
+
+== 実行の記録
+
+* `make` と `make test` は通った。名前を変えるだけなので、新しいテストは足していない。`test/CRendererTest.ml` の `render_identifier` が、3 つの作り方の綴りを固定している。
+* `tools/refactoring/check.sh 07d6b1d --quick` は、すべて ok である。`programs 3172, differing 0` と出た。
+
+== 確かめていないこと
+
+`expected/coverage.txt` は記録し直していない。master の時点で、ほかのファイルの行がもう古い。

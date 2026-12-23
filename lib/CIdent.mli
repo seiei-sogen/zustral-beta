@@ -18,11 +18,11 @@ val generated : string -> t
 
 (** A name the user wrote in Zustral: a variable, a parameter, a record slot, a
     union case, a constant. It is spelled with the reserved-word escape. *)
-val zustral : string -> t
+val user_written_name_escaped_if_c_reserved : string -> t
 
 (** A name the user gave in a pragma for a C symbol. It is spelled as it is,
     so the pragma must give a C identifier that is not a C reserved word. *)
-val external_name : string -> t
+val external_name_left_unescaped : string -> t
 
 (** Whether a name is a C reserved word. *)
 val is_c_reserved_word : string -> bool
