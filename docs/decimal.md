@@ -552,6 +552,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 - Decimal を、外部関数（`Foreign_Import`、`Foreign_Export`）の引数と戻り値に、値で書くとコンパイルエラーになる。
 - `Address`、`Pointer`、`Span` の要素としては、他の型と同じく書ける。ただし、メモリ上のバイトの並びと整列は、この版では約束しない。C の側で中身を読んではいけない。
 - このうち `Foreign_Export` の関数に書けるのは、`Address` だけである。`Pointer` と `Span` は、要素がどの型でも書けない。
+- `Foreign_Import` の関数の戻り値には、`Span` を書けない。要素がどの型でも同じである。C の関数はポインタだけを返すので、長さが分からない。`Address` か `Pointer` で受ける。
 - C へ金額を渡すときは、整数か文字に直す。`exact(amount * 100)` を `Int64` の位置で使えば、小数2桁の金額が、最小単位の整数になる。
 
 並びを約束するかどうかは、issue #69 で扱う。
