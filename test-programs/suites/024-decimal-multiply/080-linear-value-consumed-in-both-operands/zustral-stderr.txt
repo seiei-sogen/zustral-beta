@@ -1,0 +1,27 @@
+{
+  "module": "Test",
+  "kind": "Linearity Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "first" },
+    {
+      "type": "text",
+      "content": " is consumed multiple times within the same expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/080-linear-value-consumed-in-both-operands/Test.zum",
+    "startp": { "line": 13, "column": 8 },
+    "end": { "line": 13, "column": 47 }
+  },
+  "context": [
+    [ 11, "    function main(): ExitCode is" ],
+    [
+      12,
+      "        let first: Ticket := Ticket(price => 1.50 : Decimal[7, 2]);"
+    ],
+    [ 13, "        printLn(redeem(first) * redeem(first));" ],
+    [ 14, "        return ExitSuccess();" ],
+    [ 15, "    end;" ]
+  ]
+}
