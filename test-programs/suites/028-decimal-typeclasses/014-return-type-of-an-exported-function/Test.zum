@@ -1,0 +1,13 @@
+pragma Unsafe_Module;
+
+module body Test is
+    pragma Foreign_Export(External_Name => "c_function");
+    function crossTheBoundary(count: Int32): Decimal[7, 2] is
+        let amount: Decimal[7, 2] := 0;
+        return amount;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

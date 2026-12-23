@@ -1,0 +1,16 @@
+module body Test is
+    typeclass Labeled(T: Free) is
+        method label(x: T): Unit;
+    end;
+
+    generic [P: Free, S: Free]
+    instance Labeled(Decimal[P, S]) is
+        method label(x: Decimal[P, S]): Unit is
+            return nil;
+        end;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The " },
+    { "type": "text", "content": "precision" },
+    { "type": "text", "content": " of a " },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": " must be an integer literal in decimal digits, without a sign or digit separators, as in "
+    },
+    { "type": "code", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/005-instance-for-every-precision-and-scale/Test.zum",
+    "startp": { "line": 6, "column": 4 },
+    "end": { "line": 11, "column": 8 }
+  },
+  "context": [
+    [ 4, "    end;" ],
+    [ 5, "" ],
+    [ 6, "    generic [P: Free, S: Free]" ],
+    [ 7, "    instance Labeled(Decimal[P, S]) is" ],
+    [ 8, "        method label(x: Decimal[P, S]): Unit is" ],
+    [ 9, "            return nil;" ],
+    [ 10, "        end;" ],
+    [ 11, "    end;" ],
+    [ 12, "" ],
+    [ 13, "    function main(): ExitCode is" ]
+  ]
+}

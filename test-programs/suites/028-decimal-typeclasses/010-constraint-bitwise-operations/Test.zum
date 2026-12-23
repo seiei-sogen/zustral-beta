@@ -1,0 +1,12 @@
+module body Test is
+    generic [T: Free(BitwiseOperations)]
+    function identity(x: T): T is
+        return x;
+    end;
+
+    function main(): ExitCode is
+        let amount: Decimal[7, 2] := 1.5;
+        printLn(identity(amount));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The typeclass " },
+    { "type": "code", "content": "Labeled" },
+    { "type": "text", "content": " has no instance which matches for " },
+    { "type": "type", "content": "Decimal[12, 2]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/003-method-call-with-a-precision-that-has-no-instance/Test.zum",
+    "startp": { "line": 20, "column": 8 },
+    "end": { "line": 20, "column": 22 }
+  },
+  "context": [
+    [ 18, "    function main(): ExitCode is" ],
+    [ 19, "        let amount: Decimal[12, 2] := 1.5;" ],
+    [ 20, "        label(amount);" ],
+    [ 21, "        return ExitSuccess();" ],
+    [ 22, "    end;" ]
+  ]
+}

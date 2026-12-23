@@ -1,0 +1,1 @@
+Test that a Decimal can cross the C boundary behind an `Address`, a `Pointer`, a `Span` or a `Span!`. An exported function takes and returns the `Address` of a Decimal, and the address of that address. The imported functions are the same C functions, so the C code in between does not look at the elements.

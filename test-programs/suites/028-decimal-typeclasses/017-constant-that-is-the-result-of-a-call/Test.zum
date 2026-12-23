@@ -1,0 +1,12 @@
+module body Test is
+    function standardRate(): Decimal[3, 2] is
+        let rate: Decimal[3, 2] := 0.1;
+        return rate;
+    end;
+
+    constant TAX_RATE: Decimal[3, 2] := standardRate();
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

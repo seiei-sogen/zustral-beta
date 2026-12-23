@@ -1,0 +1,23 @@
+import Labels (Labeled, label, printLabeled);
+
+module body Test is
+    generic [T: Free(Labeled, Printable)]
+    function printLabeledTwice(x: T): Unit is
+        printLabeled(x);
+        printLabeled(x);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let subtotal: Decimal[11, 2] := 1.5;
+        let total: Decimal[13, 2] := 2.5;
+        label(total);
+        label(subtotal);
+        printLn("");
+        printLabeled(total);
+        printLabeled(subtotal);
+        printLabeledTwice(total);
+        printLabeledTwice(subtotal);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Type constraint not satisfied: the type " },
+    { "type": "type", "content": "Span[Decimal[11, 2], R]" },
+    { "type": "text", "content": " does not implement the typeclass " },
+    { "type": "code", "content": "Printable" },
+    { "type": "text", "content": "." },
+    { "type": "break" },
+    {
+      "type": "text",
+      "content": "This constraint is for the type variable "
+    },
+    { "type": "code", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/007-print-of-a-span-of-decimals/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 25 }
+  },
+  "context": [
+    [ 2, "    generic [R: Region]" ],
+    [
+      3,
+      "    function printAmounts(amounts: Span[Decimal[11, 2], R]): Unit is"
+    ],
+    [ 4, "        printLn(amounts);" ],
+    [ 5, "        return nil;" ],
+    [ 6, "    end;" ]
+  ]
+}

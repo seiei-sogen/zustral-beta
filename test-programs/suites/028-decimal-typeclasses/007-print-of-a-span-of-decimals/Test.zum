@@ -1,0 +1,11 @@
+module body Test is
+    generic [R: Region]
+    function printAmounts(amounts: Span[Decimal[11, 2], R]): Unit is
+        printLn(amounts);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

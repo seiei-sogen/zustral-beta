@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Type constraint not satisfied: the type " },
+    { "type": "type", "content": "Decimal[12, 2]" },
+    { "type": "text", "content": " does not implement the typeclass " },
+    { "type": "code", "content": "Labeled" },
+    { "type": "text", "content": "." },
+    { "type": "break" },
+    {
+      "type": "text",
+      "content": "This constraint is for the type variable "
+    },
+    { "type": "code", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/004-constraint-with-a-precision-that-has-no-instance/Test.zum",
+    "startp": { "line": 27, "column": 8 },
+    "end": { "line": 27, "column": 27 }
+  },
+  "context": [
+    [ 25, "    function main(): ExitCode is" ],
+    [ 26, "        let amount: Decimal[12, 2] := 1.5;" ],
+    [ 27, "        labelTwice(amount);" ],
+    [ 28, "        return ExitSuccess();" ],
+    [ 29, "    end;" ]
+  ]
+}

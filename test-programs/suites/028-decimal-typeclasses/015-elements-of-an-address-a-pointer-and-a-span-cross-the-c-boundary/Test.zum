@@ -1,0 +1,74 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Address, Pointer, allocateBuffer, nullCheck, deallocate, load, store, positiveOffset, span, spanWrite);
+
+module body Test is
+    pragma Foreign_Export(External_Name => "print_amount_at");
+    function printAmountAt(address: Address[Decimal[11, 2]]): Bool is
+        case nullCheck(address) of
+            when Some(value: Pointer[Decimal[11, 2]]) do
+                printLn(load(value));
+                return true;
+            when None do
+                return false;
+        end case;
+    end;
+
+    pragma Foreign_Import(External_Name => "print_amount_at");
+    function printFromAddress(address: Address[Decimal[11, 2]]): Bool is
+    end;
+
+    pragma Foreign_Import(External_Name => "print_amount_at");
+    function printFromPointer(pointer: Pointer[Decimal[11, 2]]): Bool is
+    end;
+
+    pragma Foreign_Import(External_Name => "print_amount_at");
+    function printFromSpan(amounts: Span[Decimal[11, 2], Static]): Bool is
+    end;
+
+    pragma Foreign_Import(External_Name => "print_amount_at");
+    function printFromMutableSpan(amounts: Span![Decimal[11, 2], Static]): Bool is
+    end;
+
+    pragma Foreign_Export(External_Name => "address_at");
+    function addressAt(address: Address[Address[Decimal[11, 2]]]): Address[Decimal[11, 2]] is
+        case nullCheck(address) of
+            when Some(value: Pointer[Address[Decimal[11, 2]]]) do
+                return load(value);
+            when None do
+                abort("No address.");
+        end case;
+    end;
+
+    pragma Foreign_Import(External_Name => "address_at");
+    function addressFromPointer(address: Pointer[Address[Decimal[11, 2]]]): Address[Decimal[11, 2]] is
+    end;
+
+    generic [T: Type]
+    function allocateOrDie(count: Index): Pointer[T] is
+        let address: Address[T] := allocateBuffer(count);
+        case nullCheck(address) of
+            when Some(value: Pointer[T]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    function main(): ExitCode is
+        var amounts: Pointer[Decimal[11, 2]] := allocateOrDie(2);
+        let first: Decimal[11, 2] := 1980;
+        let second: Decimal[11, 2] := -0.05;
+        store(amounts, first);
+        store(positiveOffset(amounts, 1), second);
+        printFromPointer(positiveOffset(amounts, 1));
+        printFromSpan(@embed(Span[Decimal[11, 2], Static], "$1", span(&amounts, 0, 1)));
+        printFromMutableSpan(@embed(Span![Decimal[11, 2], Static], "$1", spanWrite(&!amounts, 1, 1)));
+        let addresses: Pointer[Address[Decimal[11, 2]]] := allocateOrDie(1);
+        store(addresses, @embed(Address[Decimal[11, 2]], "$1", amounts));
+        printFromAddress(addressFromPointer(addresses));
+        deallocate(addresses);
+        deallocate(amounts);
+        return ExitSuccess();
+    end;
+end module body.
