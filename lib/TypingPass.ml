@@ -677,36 +677,33 @@ and augment_when (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (typebindin
   let binding_names = List.map (fun (Stages.Ast.QBinding { name; _ }) -> name) bindings
   and slot_names = List.map (fun (TypedSlot (n, _)) -> n) slots in
   if ident_set_eq binding_names slot_names then
-    (* Check the type of each binding matches the type of the slot *)
     let bindings' = group_bindings_slots bindings slots in
-    let bindings'' = List.map (fun (n, ty, actual, rename) -> (n, parse_typespec place menv rm typarams ty, replace_variables typebindings actual, rename)) bindings' in
-    let newvars = List.map (fun (_, user_ty, decl_ty, rename) ->
-                      (* Depending on what 'mode' of case statement this is,
-                         we may have to modify the slot type. If we're just
-                         accessing a union by value, we don't have to do
-                         anything, but if we're accessing a union by
-                         reference, we don't have access to the slot
-                         _values_, we instead get _references_ to those
-                         values. Just like when doing `val->x` with `val`
-                         having a reference-to-record type gives us a
-                         reference to the field `x`, case statements on
-                         references give us references to their interior
-                         values. *)
-                      let decl_ty =
-                        (match mode with
-                         | NormalCaseMode ->
-                            decl_ty
-                         | ReadRefCaseMode r ->
-                            ReadRef (decl_ty, r)
-                         | WriteRefCaseMode r ->
-                            WriteRef (decl_ty, r))
-                      in
-                      if equal_ty decl_ty user_ty then
-                        (rename, decl_ty, VarLocal Immutable)
+    let type_of_binding (slot_ty: ty): ty =
+      (* Depending on what 'mode' of case statement this is, we may have to
+         modify the slot type. If we're just accessing a union by value, we
+         don't have to do anything, but if we're accessing a union by
+         reference, we don't have access to the slot _values_, we instead get
+         _references_ to those values. Just like when doing `val->x` with
+         `val` having a reference-to-record type gives us a reference to the
+         field `x`, case statements on references give us references to their
+         interior values. *)
+      match mode with
+      | NormalCaseMode ->
+         slot_ty
+      | ReadRefCaseMode r ->
+         ReadRef (slot_ty, r)
+      | WriteRefCaseMode r ->
+         WriteRef (slot_ty, r)
+    in
+    let bindings'' = List.map (fun (n, ty, slot_ty, rename) -> (n, parse_typespec place menv rm typarams ty, type_of_binding (replace_variables typebindings slot_ty), rename)) bindings' in
+    (* Check the type of each binding matches the type of the slot *)
+    let newvars = List.map (fun (_, user_ty, binding_ty, rename) ->
+                      if equal_ty binding_ty user_ty then
+                        (rename, binding_ty, VarLocal Immutable)
                       else
                         type_error place (SlotWrongType {
                             name = rename;
-                            expected = decl_ty;
+                            expected = binding_ty;
                             actual = user_ty;
                           }))
                     bindings'' in
