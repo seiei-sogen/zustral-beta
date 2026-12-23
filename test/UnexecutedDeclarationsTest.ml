@@ -453,6 +453,32 @@ let test_a_region_or_type_variable_is_local_to_no_module _ =
         (error_of (fun () -> TypeClasses.check_instance_orphan_rules NoSpan NoSpan env mod_id other_id ty)))
     [region; tyvar "T" FreeUniverse]
 
+(* The lookup of an instance looks only among the instances whose argument has
+   the head of the dispatch type: two types of different heads never match. *)
+let test_match_of_every_pair_of_heads _ =
+  let (env, _) = add_example Env.empty_env in
+  let (env, record_id) = Env.reserve_record_id env in
+  let kinds: ty list = one_of_each_kind (RecordTypeId record_id) in
+  let heads_of_the_same_kinds: ty list = [
+      Integer (Unsigned, Width32);
+      Integer (Signed, Width64);
+      NamedType (named "S", RecordTypeId record_id, [], FreeUniverse);
+      FnPtr ([Unit], Unit)
+    ]
+  in
+  let types = List.mapi (fun i ty -> (i, ty)) (kinds @ heads_of_the_same_kinds) in
+  List.iter
+    (fun (i, a) ->
+      List.iter
+        (fun (j, b) ->
+          let msg = (type_string a) ^ " with " ^ (type_string b) in
+          assert_equal ~msg (i = j) (HeadOfType.head_of_type a = HeadOfType.head_of_type b);
+          assert_equal ~msg
+            (if i = j then Ok TypeBindings.empty_bindings else Error (Type (TypeMismatch { expected = a; actual = b })))
+            (TypeMatch.try_match_type (env, example, NoSpan) a b))
+        types)
+    types
+
 (* No program has two instances that match one type: the overlap check of a
    module and the orphan rule reject the second where it is declared. *)
 let test_two_matching_instances_of_one_module _ =
@@ -745,6 +771,7 @@ let suite =
       "overlap of every pair of kinds" >:: test_overlap_of_every_pair_of_kinds;
       "types across the C boundary" >:: test_types_across_the_c_boundary;
       "a region or type variable is local to no module" >:: test_a_region_or_type_variable_is_local_to_no_module;
+      "a match of every pair of heads" >:: test_match_of_every_pair_of_heads;
       "two matching instances of one module" >:: test_two_matching_instances_of_one_module;
       "entrypoint types of no declaration" >:: test_entrypoint_types_of_no_declaration;
       "a function monomorph without a body" >:: test_a_function_monomorph_without_a_body;

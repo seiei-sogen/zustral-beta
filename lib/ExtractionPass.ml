@@ -18,6 +18,7 @@ open Id
 open InstanceIdSet
 open Env
 open EnvTypes
+open HeadOfType
 open Imports
 open TypeParser
 open TypeSignature
@@ -580,7 +581,7 @@ and reserve_definition (env: env) (mod_id: mod_id) (mn: module_name) (def: combi
          let _ =
            let other_instances: instance_decl list =
              List.filter (fun (instance: instance_decl) -> equal_mod_id mod_id instance.mod_id)
-               (instances_of_typeclass env typeclass_id)
+               (instances_of_typeclass_for_head env typeclass_id (head_of_type argument))
            in
            check_instance_locally_unique place other_instances argument
          in

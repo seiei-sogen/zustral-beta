@@ -134,8 +134,9 @@ val get_decl_by_name : Error.place -> env -> sident -> decl option
 (** The methods of a typeclass, in the order of their declaration. *)
 val get_typeclass_methods : env -> typeclass_id -> typeclass_method_decl list
 
-(** The instances of a typeclass, of every module, the newest first. *)
-val instances_of_typeclass : env -> typeclass_id -> instance_decl list
+(** The instances of a typeclass whose argument has this head, of every module,
+    the newest first. *)
+val instances_of_typeclass_for_head : env -> typeclass_id -> HeadOfType.head_of_type -> instance_decl list
 
 (** Return the public typeclass instances defined in a module. *)
 val module_public_instances: env -> mod_id -> instance_decl list

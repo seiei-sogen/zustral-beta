@@ -15,6 +15,7 @@ open Id
 open LexEnv
 open EnvTypes
 open EnvUtils
+open HeadOfType
 open Error
 
 (** The module environment contains module metadata. *)
@@ -70,27 +71,29 @@ let add_declaration (decl: decl) (decls: decl_env): decl_env =
      { decls with typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.add meth.typeclass_id methods_of_the_typeclass decls.typeclass_methods_by_typeclass_id }
 
 module InstancesById = Map.Make (struct type t = instance_id let compare: t -> t -> int = Stdlib.compare end)
-module InstancesByTypeclassId = Map.Make (struct type t = typeclass_id let compare: t -> t -> int = Stdlib.compare end)
+module InstancesByTypeclassIdAndHead = Map.Make (struct type t = typeclass_id * head_of_type let compare: t -> t -> int = Stdlib.compare end)
 
 (** The instance environment contains typeclass instances, which have no name
     and so are not declarations. Each instance is in two tables, so that
-    neither lookup looks at every instance (#228): under its ID, and in the
-    list of the instances of its typeclass, the newest first. *)
+    neither lookup looks at every instance (#228), nor at every instance of a
+    typeclass (#258): under its ID, and in the list of the instances of its
+    typeclass whose argument has the same head, the newest first. *)
 type instance_env = {
     by_id: instance_decl InstancesById.t;
-    by_typeclass_id: instance_decl list InstancesByTypeclassId.t;
+    by_typeclass_id_and_head: instance_decl list InstancesByTypeclassIdAndHead.t;
   }
 
-let instances_of_typeclass_in (instances: instance_env) (typeclass_id: typeclass_id): instance_decl list =
-  Option.value (InstancesByTypeclassId.find_opt typeclass_id instances.by_typeclass_id) ~default:[]
+let instances_of_typeclass_for_head_in (instances: instance_env) (typeclass_id: typeclass_id) (head: head_of_type): instance_decl list =
+  Option.value (InstancesByTypeclassIdAndHead.find_opt (typeclass_id, head) instances.by_typeclass_id_and_head) ~default:[]
 
 let add_instance (instance: instance_decl) (instances: instance_env): instance_env =
+  let head: head_of_type = head_of_type instance.argument in
   {
     by_id = InstancesById.add instance.id instance instances.by_id;
-    by_typeclass_id =
-      InstancesByTypeclassId.add instance.typeclass_id
-        (instance :: instances_of_typeclass_in instances instance.typeclass_id)
-        instances.by_typeclass_id;
+    by_typeclass_id_and_head =
+      InstancesByTypeclassIdAndHead.add (instance.typeclass_id, head)
+        (instance :: instances_of_typeclass_for_head_in instances instance.typeclass_id head)
+        instances.by_typeclass_id_and_head;
   }
 
 module InstanceMethodsById = Map.Make (struct type t = ins_meth_id let compare: t -> t -> int = Stdlib.compare end)
@@ -185,7 +188,7 @@ let empty_env: env =
       typeclass_methods_by_typeclass_id = TypeclassMethodsByTypeclassId.empty;
     }
   in
-  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id = InstancesByTypeclassId.empty } in
+  let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id_and_head = InstancesByTypeclassIdAndHead.empty } in
   let methods: ins_meth_env = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_id_and_name = InstanceMethodIdsByInstanceIdAndName.empty } in
   Env { mods = []; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
 
@@ -384,9 +387,9 @@ let get_typeclass_methods (env: env) (typeclass_id: typeclass_id): typeclass_met
   (* The newest declaration is first. *)
   List.rev (typeclass_methods_of_typeclass_in decls typeclass_id)
 
-let instances_of_typeclass (env: env) (typeclass_id: typeclass_id): instance_decl list =
+let instances_of_typeclass_for_head (env: env) (typeclass_id: typeclass_id) (head: head_of_type): instance_decl list =
   let (Env { instances; _ }) = env in
-  instances_of_typeclass_in instances typeclass_id
+  instances_of_typeclass_for_head_in instances typeclass_id head
 
 (* Looks at every instance. There is no table by module: this runs once for
    each import list, not once for each method call. *)

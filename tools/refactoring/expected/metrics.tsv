@@ -35,7 +35,7 @@ lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
 lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
 lib/EntrypointErrors.ml	64	0	0	0	0	0	0	0	0	0	0
-lib/Env.ml	697	9	0	0	0	0	1	4	0	0	0
+lib/Env.ml	700	9	0	0	0	0	1	4	0	0	0
 lib/EnvExtras.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/EnvTypes.ml	354	0	0	0	0	0	1	0	0	0	0
 lib/EnvUtils.ml	53	0	0	0	0	0	0	0	0	0	0
@@ -51,10 +51,11 @@ lib/ExportInstantiation.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml	31	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartShareNoMutablyBorrowedVariable.ml	29	3	0	0	0	0	0	0	0	0	0
 lib/ExternalNameCheck.ml	17	2	0	0	0	0	0	0	0	0	0
-lib/ExtractionPass.ml	669	18	0	0	0	0	0	0	0	0	0
+lib/ExtractionPass.ml	670	18	0	0	0	0	0	0	0	0	0
 lib/ForeignType.ml	138	2	0	0	0	0	0	0	0	0	0
 lib/GenericDeclarationCopiedByMonomorph.ml	37	0	0	0	0	0	0	0	0	0	0
 lib/GenericErrors.ml	214	0	0	0	0	0	1	0	0	0	0
+lib/HeadOfType.ml	44	0	0	0	0	0	0	0	0	0	0
 lib/Id.ml	139	0	0	0	0	0	0	0	0	0	0
 lib/Identifier.ml	63	0	0	0	0	0	2	0	0	0	0
 lib/IdentifierMap.ml	16	0	0	0	0	0	0	0	0	0	0
@@ -97,9 +98,9 @@ lib/TastUtil.ml	185	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	288	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	182	3	0	0	0	0	0	1	0	0	0
 lib/TypeCheckExpr.ml	1059	44	0	0	0	1	0	0	0	0	0
-lib/TypeClasses.ml	240	13	0	0	0	0	0	0	0	0	0
+lib/TypeClasses.ml	163	12	0	0	0	0	0	0	0	0	0
 lib/TypeErrors.ml	611	0	0	0	0	0	0	0	0	0	0
-lib/TypeMatch.ml	390	5	0	0	0	0	0	1	0	0	0
+lib/TypeMatch.ml	391	5	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0
 lib/TypeParameters.ml	61	2	0	0	0	0	0	0	0	0	0
 lib/TypeParser.ml	327	10	0	0	0	2	0	0	0	0	0
