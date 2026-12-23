@@ -405,6 +405,7 @@ and augment_while (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: spa
 and augment_for (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (name: identifier) (initial: aexpr) (final: aexpr) (body: astmt): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
+  let _ = check_var_doesnt_collide_with_decl ctx name in
   (* Both bounds are temporaries of the type Index (augment_let_loop_bound). *)
   (let i' = infer_expr place module_name env rm typarams lexenv initial
       and f' = infer_expr place module_name env rm typarams lexenv final in
@@ -561,6 +562,9 @@ and augment_return (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
 and augment_case (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: span) (expr: aexpr) (whens: abstract_when list): tstmt * lexenv * Supply.t =
   let ctx = stmt_at ctx span in
   let (StmtCtx (module_name, env, rm, typarams, _, place)) = ctx in
+  List.iter (fun (AbstractWhen (_, bindings, _)) ->
+      List.iter (fun (Stages.Ast.QBinding { rename; _ }) -> check_var_doesnt_collide_with_decl ctx rename) bindings)
+    whens;
   (* Type checking a case statement:
 
      1. Ensure the value is of a union type (or reference to a union).
