@@ -16,6 +16,8 @@
     { "type": "type", "content": "Float64" },
     { "type": "text", "content": " first, with " },
     { "type": "code", "content": "toFloat64" },
+    { "type": "text", "content": ", which gives an " },
+    { "type": "code", "content": "Option[Float64]" },
     { "type": "text", "content": "." }
   ],
   "span": {

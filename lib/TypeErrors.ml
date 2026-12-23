@@ -852,7 +852,7 @@ let render (error: t): err_text =
        Text "."
      ]
      @ (if equal_ty ty SingleFloat then
-          [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text "."]
+          [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text ", which gives an "; Code "Option[Float64]"; Text "."]
         else
           [])
   | OperandNotDecimal { operation; ty } ->
