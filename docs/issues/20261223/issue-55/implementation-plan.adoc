@@ -95,7 +95,7 @@
 
 直した所は、4.2 節の表の引数の行と欄の行、4.3 節の2つの一覧、11.2 節の `printLn(1.50)` の理由、18 節である。18 節には、「#23 を変更」の行を足した。
 
-*Decimal の例は、実行していない。* Decimal のリテラルは、まだコンパイラにない。`LiteralTyping.literal_matches` が Decimal のリテラルを受けるようになれば（#74、#75）、同じ道で型が届くはずである。#75 のテストで確かめる。
+*Decimal の例。* この木を作ったときは、Decimal のリテラルがコンパイラになかった。#74 と合わせた木で、`let o: Option[Decimal[7, 2]] := Some(value => 1.23);` が、型注釈なしで通ることを、調整役が確かめた。
 
 == ほかの作業との重なり
 
@@ -131,5 +131,5 @@
 
 == 確かめていないこと
 
-* Decimal のリテラルと、#78 が入った後の Decimal の演算（`divide` など）が、この道で型を受け取ること。
-* `coverage.sh --unexecuted --check` は、この変更の行をすべて実行済みと言う。ただし、この変更が触れていない3行（`lib/BuiltInMethodThatStopsProgram.ml` の2行、`lib/CombiningPass.ml` の1行）を、実行されない行として挙げて失敗する。
+* #78 が入った後の Decimal の演算（`divide` など）が、この道で型を受け取ること。
+* `coverage.sh --unexecuted --check` は、この木では、この変更が触れていない3行（`lib/BuiltInMethodThatStopsProgram.ml` の2行、`lib/CombiningPass.ml` の1行）を、実行されない行として挙げて失敗する。その3行を実行するテストは、ほかの作業が足した。統合した木では、この検査は通る。
