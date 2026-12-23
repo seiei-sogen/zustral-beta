@@ -1,4 +1,7 @@
-{ nixpkgs ? import <nixpkgs> { }}:
+{ nixpkgs ? import <nixpkgs> { },
+  # clang 16 for the checks that compile C with clang (issue #243, issue #68). Off by default:
+  # it doubles what the shell fetches. The default clang of nixpkgs 23.05 (11.1.0) is not used.
+  withClang16ForChecksThatCompileCWithClang ? false }:
 
 let
   nixpkgsTag = "23.05";
@@ -44,5 +47,5 @@ pkgs.mkShell {
     ocamlPackages.menhir
     ocamlPackages.zarith
     ocamlPackages.bisect_ppx
-  ];
+  ] ++ pkgs.lib.optionals withClang16ForChecksThatCompileCWithClang [ pkgs.clang_16 ];
 }
