@@ -2,6 +2,7 @@
  (names
   ExpressionParserTest
   UtilTest
+  EscapeTest
   OsTest
   IndexOfFirstByteThatIsNotUtf8Test
   WithEachByteThatIsNotUtf8InHexadecimalTest
