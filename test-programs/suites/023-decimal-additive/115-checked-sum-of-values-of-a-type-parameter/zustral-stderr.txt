@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "checkedAdd" },
+    {
+      "type": "text",
+      "content": " has a Decimal type, but this one has the type "
+    },
+    { "type": "type", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/115-checked-sum-of-values-of-a-type-parameter/Test.zum",
+    "startp": { "line": 6, "column": 8 },
+    "end": { "line": 6, "column": 32 }
+  },
+  "context": [
+    [ 4, "    generic [T: Free]" ],
+    [ 5, "    function sum(x: T, y: T): Option[T] is" ],
+    [ 6, "        return checkedAdd(x, y);" ],
+    [ 7, "    end;" ],
+    [ 8, "end module body." ]
+  ]
+}

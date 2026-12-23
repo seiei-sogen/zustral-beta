@@ -75,6 +75,13 @@ val checked_divide_name : string
     becomes. *)
 val division_function_name : decimal_division -> string
 
+val checked_add_name : string
+val checked_subtract_name : string
+
+(** The function in the body of the module that a call of `checkedAdd` or
+    `checkedSubtract` becomes. *)
+val checked_sum_function_name : decimal_additive_operator -> string
+
 val parse_name : string
 
 (** The function in the body of the module that a call of `parse` becomes. *)

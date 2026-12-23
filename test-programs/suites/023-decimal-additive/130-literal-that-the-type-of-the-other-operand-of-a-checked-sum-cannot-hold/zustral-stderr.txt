@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[4, 4]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "1" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "0" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "4" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/130-literal-that-the-type-of-the-other-operand-of-a-checked-sum-cannot-hold/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 62 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(rate: Decimal[4, 4]): Unit is" ],
+    [ 5, "        let sum: Option[Decimal[5, 4]] := checkedAdd(rate, 1);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

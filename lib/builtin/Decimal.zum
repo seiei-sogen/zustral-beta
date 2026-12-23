@@ -18,6 +18,16 @@ module body Zustral.Decimal is
         abort("The compiler did not replace a call of checkedDivide.");
     end;
 
+    generic [D: Free]
+    function checkedAdd(left: D, right: D): Option[D] is
+        abort("The compiler did not replace a call of checkedAdd.");
+    end;
+
+    generic [D: Free]
+    function checkedSubtract(left: D, right: D): Option[D] is
+        abort("The compiler did not replace a call of checkedSubtract.");
+    end;
+
     generic [R: Region, Q: Free]
     function parse(text: Span[Nat8, R]): Option[Q] is
         abort("The compiler did not replace a call of parse.");
@@ -63,6 +73,36 @@ module body Zustral.Decimal is
         );
         if succeeded then
             return Some(value => quotient);
+        end if;
+        return None();
+    end;
+
+    -- `precision` is that of D.
+
+    generic [D: Free]
+    function addOrNone(left: D, right: D, precision: Int32): Option[D] is
+        var sum: D := @embed(D, "0");
+        let succeeded: Bool := @embed(
+            Bool,
+            "au_decimal_add($1, $2, $3, $4) == AU_DECIMAL_SUCCEEDED",
+            left, right, precision, &!sum
+        );
+        if succeeded then
+            return Some(value => sum);
+        end if;
+        return None();
+    end;
+
+    generic [D: Free]
+    function subtractOrNone(left: D, right: D, precision: Int32): Option[D] is
+        var difference: D := @embed(D, "0");
+        let succeeded: Bool := @embed(
+            Bool,
+            "au_decimal_subtract($1, $2, $3, $4) == AU_DECIMAL_SUCCEEDED",
+            left, right, precision, &!difference
+        );
+        if succeeded then
+            return Some(value => difference);
         end if;
         return None();
     end;

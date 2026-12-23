@@ -146,8 +146,9 @@ type t =
   | OperandNotDecimalOrInteger of { operation: identifier; ty: ty }
   | IntegerDivisionInDecimalOperand of identifier
   | ComputedIntegerInDecimalOperand of identifier
+  | OperandOfCheckedSumNotDecimal of { operation: identifier; ty: ty }
   | DecimalOperationNamedArgs of identifier
-  | DecimalOperationAsValue of identifier
+  | DecimalOperationAsValue of { name: identifier; operation: Common.decimal_operation }
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -804,6 +805,7 @@ let render (error: t): err_text =
        match operation with
        | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
        | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
+       | CheckedSum (AddDecimals | SubtractDecimals) -> ("Option of a Decimal type", "a, b", "Option[Decimal[9, 2]]")
        | ParseDecimal -> ("Option of a Decimal type", "text", "Option[Decimal[9, 2]]")
      in
      [
@@ -845,14 +847,27 @@ let render (error: t): err_text =
        Code (ident_string operation);
        Text " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
      ]
+  | OperandOfCheckedSumNotDecimal { operation; ty } ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
   | DecimalOperationNamedArgs operation ->
      [
        Text "The arguments of ";
        Code (ident_string operation);
        Text " are given by position, without names."
      ]
-  | DecimalOperationAsValue operation ->
+  | DecimalOperationAsValue { name; operation } ->
+     let source_of_type: string =
+       match operation with
+       | DecimalDivision _ | ParseDecimal -> "the place it is called in"
+       | CheckedSum _ -> "its operands"
+     in
      [
-       Code (ident_string operation);
-       Text " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
+       Code (ident_string name);
+       Text (" takes the type of its result from " ^ source_of_type ^ ", so it can only be called, and is not a value.")
      ]

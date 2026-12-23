@@ -95,6 +95,14 @@ let division_function_name (division: decimal_division): string =
   | DivideOrStop -> "divideOrStop"
   | DivideOrNone -> "divideOrNone"
 
+let checked_add_name: string = "checkedAdd"
+let checked_subtract_name: string = "checkedSubtract"
+
+let checked_sum_function_name (operator: decimal_additive_operator): string =
+  match operator with
+  | AddDecimals -> "addOrNone"
+  | SubtractDecimals -> "subtractOrNone"
+
 let parse_name: string = "parse"
 let parse_function_name: string = "parseOrNone"
 
