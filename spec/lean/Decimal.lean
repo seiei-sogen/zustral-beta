@@ -150,7 +150,20 @@ theorem widen_inRange (P S P' S' : Nat) (c : Int)
     (hS : S ≤ P) (hS' : S' ≤ P') (hw : WidenOk P S P' S')
     (hc : InRange P c) :
     InRange P' (c * 10 ^ (S' - S)) := by
-  sorry
+  unfold InRange at *
+  rw [Int.natAbs_mul, Int.natAbs_pow]
+  have hpos : 0 < 10 ^ (S' - S) := Nat.pow_pos (by decide)
+  have hle : P + (S' - S) ≤ P' := by have := hw.1; have := hw.2; omega
+  calc c.natAbs * 10 ^ (S' - S)
+      < 10 ^ P * 10 ^ (S' - S) := Nat.mul_lt_mul_of_pos_right hc hpos
+    _ = 10 ^ (P + (S' - S)) := (Nat.pow_add ..).symm
+    _ ≤ 10 ^ P' := Nat.pow_le_pow_right (by decide) hle
+
+/-- 値が等しいという式は、係数の絶対値についても成り立つ。 -/
+theorem widen_natAbs_eq (S S' : Nat) (c c' : Int)
+    (h : c' * 10 ^ S = c * 10 ^ S') :
+    c'.natAbs * 10 ^ S = c.natAbs * 10 ^ S' := by
+  simpa [Int.natAbs_mul, Int.natAbs_pow] using congrArg Int.natAbs h
 
 /-- 条件は必要でもある。満たさなければ、表せない値が元の型にある。 -/
 theorem widen_complete (P S P' S' : Nat)
@@ -158,7 +171,27 @@ theorem widen_complete (P S P' S' : Nat)
     (hw : ¬ WidenOk P S P' S') :
     ∃ c : Int, InRange P c ∧
       ¬ ∃ c' : Int, InRange P' c' ∧ c' * 10 ^ S = c * 10 ^ S' := by
-  sorry
+  by_cases hSS : S ≤ S'
+  · refine ⟨10 ^ (P - 1), ?_, fun ⟨c', hc', h⟩ => ?_⟩
+    · unfold InRange
+      rw [Int.natAbs_pow]
+      exact Nat.pow_lt_pow_right (by decide) (by omega)
+    · have h' := widen_natAbs_eq _ _ _ _ h
+      rw [Int.natAbs_pow] at h'
+      have hlt : 10 ^ (P - 1 + S') < 10 ^ (P' + S) := by
+        rw [Nat.pow_add, Nat.pow_add]
+        exact h' ▸ Nat.mul_lt_mul_of_pos_right hc' (Nat.pow_pos (by decide))
+      have := (Nat.pow_lt_pow_iff_right (by decide)).1 hlt
+      exact hw ⟨hSS, by omega⟩
+  · refine ⟨1, Nat.one_lt_pow (by omega) (by decide), fun ⟨c', _, h⟩ => ?_⟩
+    have h' := widen_natAbs_eq _ _ _ _ h
+    have hlt : 10 ^ S' < 10 ^ S := Nat.pow_lt_pow_right (by decide) (by omega)
+    have hpos : 0 < 10 ^ S' := Nat.pow_pos (by decide)
+    rw [Int.natAbs_one, Nat.one_mul] at h'
+    rcases Nat.eq_zero_or_pos c'.natAbs with h0 | h0
+    · rw [h0] at h'; omega
+    · have := Nat.le_mul_of_pos_left (10 ^ S) h0
+      omega
 
 /-- 整数型（9.1節）。`index` と `byteSize` は 64 ビットの符号なしとして数える。 -/
 inductive IntType where
@@ -192,19 +225,23 @@ end IntType
 theorem intType_digits_sound (t : IntType) (n : Int)
     (hlo : t.minValue ≤ n) (hhi : n ≤ t.maxValue) :
     InRange t.digits n := by
-  sorry
+  unfold InRange
+  cases t <;>
+    simp only [IntType.minValue, IntType.maxValue, IntType.digits] at * <;>
+    omega
 
 /-- 桁数の表は最小である。1桁減らすと、収まらない値がある。 -/
 theorem intType_digits_minimal (t : IntType) :
     ¬ InRange (t.digits - 1) t.maxValue := by
-  sorry
+  cases t <;> decide
 
 /-- 整数型からの `widen` は、桁数が `P' - S'` 以下なら失敗しない。 -/
 theorem widen_int_inRange (t : IntType) (P' S' : Nat) (n : Int)
     (hS' : S' ≤ P') (hd : t.digits ≤ P' - S')
     (hlo : t.minValue ≤ n) (hhi : n ≤ t.maxValue) :
     InRange P' (n * 10 ^ S') := by
-  sorry
+  exact widen_inRange t.digits 0 P' S' n (Nat.zero_le _) hS'
+    ⟨Nat.zero_le _, hd⟩ (intType_digits_sound t n hlo hhi)
 
 /-! ## 定理3：丸めは隣り合う目盛りのどちらかを取る（7.1節） -/
 
