@@ -1,4 +1,4 @@
-"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44).
+"""Writes the Equality and Order modules of the standard library, and their tests, into DIR (issue #44; compareReturnsEqual is the name of issue #232).
 usage: python3 generate-equality-and-order-instances-of-builtin-types.py standard [tests-only]
 It replaces the six files whole: move a hand edit of them into this script before running it again."""
 import sys, pathlib
@@ -106,8 +106,13 @@ module Standard.Order is
         method compare(a: &[T, R], b: &[T, S]): Ordering;
     end;
 
+    """
+    Whether `compare` returns `Equal` for the two values. It needs only a
+    `TotalOrder` instance: the method `equal` of `Standard.Equality` needs an
+    `Equality` instance.
+    """
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool;
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool;
 
     -- Bool, the integer types and the floating-point types are partially
     -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
@@ -119,7 +124,7 @@ module Standard.Order is
 def order_zum():
     out = LICENSE + '''module body Standard.Order is
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool is
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool is
         case compare(a, b) of
              when Equal do
                   return true;
@@ -241,6 +246,10 @@ def order_test():
     TotalOrder,
     partialCompare,
     compare,
+    compareReturnsEqual
+);
+import Standard.Equality (
+    Equality,
     equal
 );
 import Standard.Test.Unit (
@@ -278,8 +287,18 @@ module body Standard.Test.Order is
         assertTrue(numberOfOrdering(compare(small, large)) = 1, "the small value is less than the large one.");
         assertTrue(numberOfOrdering(compare(small, small)) = 2, "a value is equal to itself.");
         assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
-        assertTrue(equal(small, small), "equal() says a value is equal to itself.");
-        assertFalse(equal(small, large), "equal() says the small value is not equal to the large one.");
+        assertTrue(compareReturnsEqual(small, small), "compareReturnsEqual() says a value is equal to itself.");
+        assertFalse(compareReturnsEqual(small, large), "compareReturnsEqual() says the small value is not equal to the large one.");
+        assertFalse(compareReturnsEqual(large, small), "compareReturnsEqual() says the large value is not equal to the small one.");
+        return nil;
+    end;
+
+    -- One module imports both compareReturnsEqual and the method equal of
+    -- Standard.Equality, and calls both (issue #232).
+    generic [T: Type(TotalOrder, Equality), R: Region, S: Region]
+    function assertCompareReturnsEqualAgreesWithEqualityEqual(small: &[T, R], large: &[T, S]): Unit is
+        assertTrue(compareReturnsEqual(small, small) = equal(small, small), "compareReturnsEqual() and equal() agree on a value and itself.");
+        assertTrue(compareReturnsEqual(small, large) = equal(small, large), "compareReturnsEqual() and equal() agree on two different values.");
         return nil;
     end;
 
@@ -300,7 +319,7 @@ module body Standard.Test.Order is
 '''
     names = []
     for t in TYPES_WITH_A_PARTIAL_INSTANCE:
-        asserts = ["assertPartialOrderOfSmallAndLargeValue"] + (["assertTotalOrderOfSmallAndLargeValue"] if t in TOTALLY_ORDERED_TYPES else [])
+        asserts = ["assertPartialOrderOfSmallAndLargeValue"] + (["assertTotalOrderOfSmallAndLargeValue", "assertCompareReturnsEqualAgreesWithEqualityEqual"] if t in TOTALLY_ORDERED_TYPES else [])
         n, b = per_type_test(t, asserts, "assertNanIsIncomparableWithItself"); names.append(n); out += b
     out += '    function orderTestSuite(): Unit is\n        suiteHeading("Standard.Order");\n' + "".join(f"        {n}();\n" for n in names) + "        return nil;\n    end;\nend module body.\n"
     return out

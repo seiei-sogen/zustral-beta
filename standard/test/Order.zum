@@ -17,6 +17,10 @@ import Standard.Order (
     TotalOrder,
     partialCompare,
     compare,
+    compareReturnsEqual
+);
+import Standard.Equality (
+    Equality,
     equal
 );
 import Standard.Test.Unit (
@@ -54,8 +58,18 @@ module body Standard.Test.Order is
         assertTrue(numberOfOrdering(compare(small, large)) = 1, "the small value is less than the large one.");
         assertTrue(numberOfOrdering(compare(small, small)) = 2, "a value is equal to itself.");
         assertTrue(numberOfOrdering(compare(large, small)) = 3, "the large value is greater than the small one.");
-        assertTrue(equal(small, small), "equal() says a value is equal to itself.");
-        assertFalse(equal(small, large), "equal() says the small value is not equal to the large one.");
+        assertTrue(compareReturnsEqual(small, small), "compareReturnsEqual() says a value is equal to itself.");
+        assertFalse(compareReturnsEqual(small, large), "compareReturnsEqual() says the small value is not equal to the large one.");
+        assertFalse(compareReturnsEqual(large, small), "compareReturnsEqual() says the large value is not equal to the small one.");
+        return nil;
+    end;
+
+    -- One module imports both compareReturnsEqual and the method equal of
+    -- Standard.Equality, and calls both (issue #232).
+    generic [T: Type(TotalOrder, Equality), R: Region, S: Region]
+    function assertCompareReturnsEqualAgreesWithEqualityEqual(small: &[T, R], large: &[T, S]): Unit is
+        assertTrue(compareReturnsEqual(small, small) = equal(small, small), "compareReturnsEqual() and equal() agree on a value and itself.");
+        assertTrue(compareReturnsEqual(small, large) = equal(small, large), "compareReturnsEqual() and equal() agree on two different values.");
         return nil;
     end;
 
@@ -79,6 +93,7 @@ module body Standard.Test.Order is
         let large: Bool := true;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -88,6 +103,7 @@ module body Standard.Test.Order is
         let large: Nat8 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -97,6 +113,7 @@ module body Standard.Test.Order is
         let large: Nat16 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -106,6 +123,7 @@ module body Standard.Test.Order is
         let large: Nat32 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -115,6 +133,7 @@ module body Standard.Test.Order is
         let large: Nat64 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -124,6 +143,7 @@ module body Standard.Test.Order is
         let large: Int8 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -133,6 +153,7 @@ module body Standard.Test.Order is
         let large: Int16 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -142,6 +163,7 @@ module body Standard.Test.Order is
         let large: Int32 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -151,6 +173,7 @@ module body Standard.Test.Order is
         let large: Int64 := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -160,6 +183,7 @@ module body Standard.Test.Order is
         let large: Index := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 
@@ -169,6 +193,7 @@ module body Standard.Test.Order is
         let large: ByteSize := 2;
         assertPartialOrderOfSmallAndLargeValue(&small, &large);
         assertTotalOrderOfSmallAndLargeValue(&small, &large);
+        assertCompareReturnsEqualAgreesWithEqualityEqual(&small, &large);
         return nil;
     end;
 

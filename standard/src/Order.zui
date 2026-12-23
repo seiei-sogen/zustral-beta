@@ -44,8 +44,13 @@ module Standard.Order is
         method compare(a: &[T, R], b: &[T, S]): Ordering;
     end;
 
+    """
+    Whether `compare` returns `Equal` for the two values. It needs only a
+    `TotalOrder` instance: the method `equal` of `Standard.Equality` needs an
+    `Equality` instance.
+    """
     generic [T: Type(TotalOrder), R: Region, S: Region]
-    function equal(a: &[T, R], b: &[T, S]): Bool;
+    function compareReturnsEqual(a: &[T, R], b: &[T, S]): Bool;
 
     -- Bool, the integer types and the floating-point types are partially
     -- ordered by `<`. For Bool, false is less than true. Float32 and Float64
