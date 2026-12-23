@@ -6,7 +6,8 @@
 For each operation in operations/: compiles its test program with the C compiler that CC names
 (default: cc), runs it on the cases, and compares each line of the output with the expected
 result. Then it does the same with each mutant of the runtime that the operation lists, and must
-detect it. README.md says how to add an operation.
+detect it. Before that, it checks how a failed operation stops the program. README.md says how to add
+an operation.
 """
 import importlib
 import multiprocessing
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 
+import failed_operation_stops_the_program
 import rounding_agrees_with_python_decimal_and_gnucobol
 from mutant_of_runtime import write_mutant
 
@@ -83,6 +85,7 @@ def main() -> int:
     operations = sys.argv[1:] or sorted(path.stem for path in (HERE / "operations").glob("*.c"))
     print_version_of_c_compiler()
     rounding_agrees_with_python_decimal_and_gnucobol.check()
+    failed_operation_stops_the_program.check(CC, LIB)
     with multiprocessing.Pool() as pool:
         reports = pool.map(compare_operation_and_its_mutants, operations, chunksize=1)
     total = {key: sum(report[key] for report in reports) for key in reports[0]}
