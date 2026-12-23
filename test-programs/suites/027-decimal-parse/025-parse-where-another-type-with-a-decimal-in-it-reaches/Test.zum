@@ -1,0 +1,14 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    union Reading[T: Free]: Free is
+        case Read is
+            value: T;
+        case Missing;
+    end;
+
+    function calculate(): Unit is
+        let number: Reading[Decimal[9, 2]] := parse("1.5");
+        return nil;
+    end;
+end module body.
