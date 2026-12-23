@@ -1,5 +1,7 @@
 `tools/refactoring/samples/raise.tsv` に、`raise_error`、3つのヘルパー、名前の前の区切りを確かめる見本がない
 
+> 直した（2026-12-23）。issue #263 になり、見本を足した。
+
 ## いま困っていること
 
 `tools/refactoring/measure.sh` の `RAISE_PATTERN` は、`raise_error`、`ok_or_raise`、`internal_err`、`failwith`、`assert false`、分類ごとのヘルパーの名前、`raise` を数える。ヘルパーの名前と `raise` の前は `(^|[^_a-zA-Z])` で、後は空白、開き括弧、行の終わりで区切る。

@@ -63,7 +63,6 @@ No declaration with the name `checkedAdd` in the module `Zustral.Decimal`
 
 == 残ったことと、確かめていないこと
 
-* `checkedRound` と `checkedExact` の評価の回数。この木には、まだない（#79）。
-* `widen` などの変換を引数に書いた形。#79 を統合した木で確かめる。
+* この木にない #79 の変換と組み合わせた形は、統合した木で確かめた。`checkedRound` と `checkedExact` の評価の回数は、026 の 052 と 029 の 011 にある。`widen` などを引数に書いた形は、全部の演算を組み合わせた乱数の式 10,699 本に入っていて、Python のモデルと一致した。
 * `checkedAdd(1 + 2, x)` のような、リテラルだけの式。#37 の答えを待つ間は、コンパイルエラーである（134 から 136）。
 * スイートの全件、`coverage.sh`、`check.sh`、計測値の記録。調整役が、統合した木で走らせる。CI でも実行していない。
