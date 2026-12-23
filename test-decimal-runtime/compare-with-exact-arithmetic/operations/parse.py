@@ -87,4 +87,5 @@ MUTANTS = [
     Mutant("parse-takes-a-second-point", "text/parse.h", "!after_point && ", ""),
     Mutant("parse-reads-past-the-end", "text/parse.h", "at < length", "at <= length"),
     Mutant("parse-ignores-the-sign", "text/parse.h", "negative ? -coefficient : coefficient", "coefficient"),
+    Mutant("parse-writes-a-result-when-it-fails", "text/parse.h", "magnitude = 0;", "magnitude = 0; *parsed = 0;"),
 ]
