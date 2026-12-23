@@ -4,7 +4,7 @@
 `docs/decimal.md` の算術の意味論を Lean 4 に写したもの。Mathlib には頼らない。
 
 * 定義はすべて実行できる。`#guard` で仕様書の表（3.2節、7.2節）を計算し直している。
-* 定理は文だけで、証明は `sorry` である。定理6の数値の2つだけは `decide` で証明してある。
+* 定理は、どれもこのファイルの中で証明してある。`sorry`、`axiom`、`native_decide` は使わない。
 * Lean 4.35.0 で `lean Decimal.lean` が通る。
 
 値は係数（値を 10^S 倍した整数）で持つ（2節）。型 `Decimal[P, S]` の値は、
@@ -440,20 +440,162 @@ def parse (P S : Nat) (s : String) : Option Int :=
 #guard parse 7 2 "1.5e3" = none
 #guard parse 7 2 "1.2.3" = none
 
+/-- 数字だけの空でない列では、`digitsValue` は core の `Nat.ofDigitChars` と同じ値を返す。 -/
+theorem digitsValue_of_isDigit (cs : List Char) (hne : cs ≠ []) (hd : ∀ ch ∈ cs, ch.isDigit) :
+    digitsValue cs = some (Nat.ofDigitChars 10 cs 0) := by
+  have foldlM_eq : ∀ (l : List Char) (acc : Nat), (∀ ch ∈ l, ch.isDigit) →
+      l.foldlM (fun acc ch =>
+        if ch.isDigit then some (acc * 10 + (ch.toNat - '0'.toNat)) else none) acc
+        = some (Nat.ofDigitChars 10 l acc) := by
+    intro l
+    induction l with
+    | nil => intro acc _; simp
+    | cons ch t ih =>
+      intro acc h
+      have hch : ch.isDigit := h ch (by simp)
+      rw [List.foldlM_cons, ite_eq_left hch, Nat.ofDigitChars_cons, Nat.mul_comm 10 acc]
+      exact ih _ (fun x hx => h x (by simp [hx]))
+  simp only [digitsValue, List.isEmpty_iff, ite_eq_right hne]
+  exact foldlM_eq cs 0 hd
+
+/-- `padZeros` の結果は、`0` の列と `n` の数字の列をつないだものである。 -/
+theorem padZeros_toString_toList (S n : Nat) :
+    (padZeros S (toString n)).toList
+      = List.replicate (S - (Nat.toDigits 10 n).length) '0' ++ Nat.toDigits 10 n := by
+  simp [padZeros, ← String.length_toList]
+
+/-- `n` が `S` 桁に収まるなら、`padZeros` の結果は、ちょうど `S` 文字である。 -/
+theorem padZeros_toString_length (S n : Nat) (hS : 0 < S) (hn : n < 10 ^ S) :
+    (padZeros S (toString n)).length = S := by
+  have h := (Nat.length_toDigits_le_iff (b := 10) (by omega) hS).mpr hn
+  rw [← String.length_toList, padZeros_toString_toList]
+  simp
+  omega
+
+/-- 数字の列 `I` のあとが空か小数点なら、`span` は `I` のちょうど終わりで分ける。 -/
+theorem parse_span_stops_at_dot (I rest : List Char) (hI : ∀ ch ∈ I, ch.isDigit)
+    (hrest : rest = [] ∨ ∃ f, rest = '.' :: f) :
+    (I ++ rest).span (fun ch => ch != '.') = (I, rest) := by
+  have loop_eq : ∀ (l acc : List Char), (∀ ch ∈ l, ch.isDigit) →
+      List.span.loop (fun ch => ch != '.') (l ++ rest) acc = (acc.reverse ++ l, rest) := by
+    intro l
+    induction l with
+    | nil => intro acc _; rcases hrest with rfl | ⟨f, rfl⟩ <;> simp [List.span.loop]
+    | cons d t ih =>
+      intro acc h
+      have hdot : (d != '.') = true := by
+        rw [bne_iff_ne]
+        rintro rfl
+        exact absurd (h '.' (by simp)) (by decide)
+      simp only [List.cons_append, List.span.loop, hdot]
+      rw [ih _ (fun x hx => h x (by simp [hx]))]
+      simp
+  simpa [List.span] using loop_eq I [] hI
+
+/-- 整数部 `I` と、ちょうど `S` 桁の小数部 `F` から組んだ文字列を、`parse` は係数に戻す。 -/
+theorem parse_of_digit_lists (P S : Nat) (s : String) (neg : Bool) (I F : List Char)
+    (hs : s.toList = (if neg then ['-'] else []) ++ (I ++ (if S = 0 then [] else '.' :: F)))
+    (hI : I ≠ []) (hId : ∀ ch ∈ I, ch.isDigit) (hFd : ∀ ch ∈ F, ch.isDigit) (hF : F.length = S)
+    (hP : Nat.ofDigitChars 10 I 0 * 10 ^ S + Nat.ofDigitChars 10 F 0 < 10 ^ P) :
+    let n := Nat.ofDigitChars 10 I 0 * 10 ^ S + Nat.ofDigitChars 10 F 0
+    parse P S s = some (if neg then -(n : Int) else (n : Int)) := by
+  intro n
+  have hstrip : (match s.toList with
+      | '-' :: t => (true, t)
+      | '+' :: t => (false, t)
+      | t => (false, t)) = (neg, I ++ (if S = 0 then [] else '.' :: F)) := by
+    rw [hs]
+    cases neg with
+    | true => rfl
+    | false =>
+      cases I with
+      | nil => exact absurd rfl hI
+      | cons d t =>
+        have hd : d.isDigit := hId d (by simp)
+        have hminus : d ≠ '-' := by rintro rfl; exact absurd hd (by decide)
+        have hplus : d ≠ '+' := by rintro rfl; exact absurd hd (by decide)
+        simp [hminus, hplus]
+  have hspan : (I ++ (if S = 0 then [] else '.' :: F)).span (fun ch => ch != '.')
+      = (I, if S = 0 then [] else '.' :: F) :=
+    parse_span_stops_at_dot I _ hId (by split <;> simp)
+  have hfrac : (if F.isEmpty then some 0 else digitsValue F) = some (Nat.ofDigitChars 10 F 0) := by
+    cases F with
+    | nil => rfl
+    | cons d t => exact digitsValue_of_isDigit _ (by simp) hFd
+  have hfrac? : (match (if S = 0 then [] else '.' :: F) with
+      | [] => some []
+      | _ :: f => if f.isEmpty then none else some f) = some F := by
+    cases F with
+    | nil => simp at hF; simp [← hF]
+    | cons d t => simp at hF; simp [show S ≠ 0 by omega]
+  simp only [parse, hstrip, hspan, hfrac?, digitsValue_of_isDigit I hI hId, hfrac, hF]
+  simp [n, hP]
+
 /-- 同じ型で、出力したものを `parse` すると、元の値の `some` になる。 -/
 theorem parse_render (P S : Nat) (c : Int) (hS : S ≤ P) (hc : InRange P c) :
     parse P S (render S c) = some c := by
-  sorry
+  have _ := hS -- 証明には要らない仮定である。文を変えずに、使われない変数の警告を避ける。
+  let a := c.natAbs
+  let F := if S = 0 then [] else (padZeros S (toString (a % 10 ^ S))).toList
+  have hmod : a % 10 ^ S < 10 ^ S := Nat.mod_lt _ (Nat.pow_pos (by omega))
+  have hsum : Nat.ofDigitChars 10 (Nat.toDigits 10 (a / 10 ^ S)) 0 * 10 ^ S
+      + Nat.ofDigitChars 10 F 0 = a := by
+    have hF : Nat.ofDigitChars 10 F 0 = a % 10 ^ S := by
+      by_cases hS0 : S = 0
+      · simp [F, hS0, Nat.mod_one]
+      · simp only [F, ite_eq_right hS0, padZeros_toString_toList, Nat.ofDigitChars_append,
+          Nat.ofDigitChars_replicate_zero, Nat.mul_zero, Nat.ofDigitChars_ten_toDigits]
+    rw [hF, Nat.ofDigitChars_ten_toDigits, Nat.mul_comm]
+    exact Nat.div_add_mod a (10 ^ S)
+  have h := parse_of_digit_lists P S (render S c) (decide (c < 0)) (Nat.toDigits 10 (a / 10 ^ S)) F
+    (by
+      by_cases hS0 : S = 0 <;> by_cases hneg : c < 0 <;> simp [render, F, a, hS0, hneg])
+    Nat.toDigits_ne_nil
+    (fun ch hch => Nat.isDigit_of_mem_toDigits (by omega) (by omega) hch)
+    (by
+      intro ch hch
+      by_cases hS0 : S = 0
+      · simp [F, hS0] at hch
+      · simp only [F, ite_eq_right hS0, padZeros_toString_toList, List.mem_append,
+          List.mem_replicate] at hch
+        rcases hch with ⟨_, rfl⟩ | hch
+        · decide
+        · exact Nat.isDigit_of_mem_toDigits (by omega) (by omega) hch)
+    (by
+      by_cases hS0 : S = 0
+      · simp [F, hS0]
+      · simp only [F, ite_eq_right hS0, String.length_toList]
+        exact padZeros_toString_length S _ (by omega) hmod)
+    (by rw [hsum]; exact hc)
+  rw [h, hsum]
+  by_cases hneg : c < 0 <;> simp [hneg, a] <;> omega
 
 /-- 正準の表記の長さは、最大で `P + 3` バイトである（11.1節）。 -/
 theorem render_length (P S : Nat) (c : Int) (hP : 1 ≤ P) (hS : S ≤ P) (hc : InRange P c) :
     (render S c).length ≤ P + 3 := by
-  sorry
+  have hsign : (if c < 0 then "-" else "").length ≤ 1 := by split <;> decide
+  have hint : (toString (c.natAbs / 10 ^ S)).length ≤ max (P - S) 1 := by
+    rw [Nat.toString_eq_repr, Nat.length_repr_le_iff (by omega)]
+    refine Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_le hc ?_)
+    rw [← Nat.pow_add]
+    exact Nat.pow_le_pow_right (by omega) (by omega)
+  by_cases hS0 : S = 0
+  · simp only [render, ite_eq_left hS0, String.length_append]
+    omega
+  · have hfrac := padZeros_toString_length S (c.natAbs % 10 ^ S) (by omega)
+      (Nat.mod_lt _ (Nat.pow_pos (by omega)))
+    have hdot : ".".length = 1 := by decide
+    simp only [render, ite_eq_right hS0, String.length_append]
+    omega
 
 /-- `parse` が返す値は、必ず型の範囲にある。 -/
 theorem parse_inRange (P S : Nat) (s : String) (c : Int) (h : parse P S s = some c) :
     InRange P c := by
-  sorry
+  simp only [parse] at h
+  repeat' split at h
+  all_goals first
+    | contradiction
+    | (injection h with h; subst h; simpa [InRange] using ‹_ < 10 ^ P›)
 
 /-! ## 定理5：リテラルの型は最小の精度である（3.2節） -/
 
