@@ -35,6 +35,8 @@ pervasive_int: str = read_file_to_string("lib/builtin/Pervasive.zui")
 pervasive_body: str = read_file_to_string("lib/builtin/Pervasive.zum")
 memory_int: str = read_file_to_string("lib/builtin/Memory.zui")
 memory_body: str = read_file_to_string("lib/builtin/Memory.zum")
+decimal_int: str = read_file_to_string("lib/builtin/Decimal.zui")
+decimal_body: str = read_file_to_string("lib/builtin/Decimal.zum")
 environment_check_c: str = read_file_to_string("lib/check-that-the-c-compiler-and-target-are-supported.h")
 prelude_c: str = read_file_to_string("lib/prelude.c")
 # What the generated C calls for a Decimal, with the files of lib/decimal-runtime/ that they need.
@@ -57,6 +59,10 @@ let pervasive_body_source: string = {{code|{pervasive_body}|code}}
 let memory_interface_source: string = {{code|{memory_int}|code}}
 
 let memory_body_source: string = {{code|{memory_body}|code}}
+
+let decimal_interface_source: string = {{code|{decimal_int}|code}}
+
+let decimal_body_source: string = {{code|{decimal_body}|code}}
 
 let prelude_c: string = {{code|{environment_check_c}
 {prelude_c}

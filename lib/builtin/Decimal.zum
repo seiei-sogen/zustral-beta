@@ -1,0 +1,8 @@
+--
+-- Part of the Zustral project, a fork of Austral.
+-- See LICENSE file for details.
+--
+-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+--
+module body Zustral.Decimal is
+end module body.

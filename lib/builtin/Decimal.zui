@@ -1,0 +1,19 @@
+--
+-- Part of the Zustral project, a fork of Austral.
+-- See LICENSE file for details.
+--
+-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+--
+module Zustral.Decimal is
+    -- The C reads the tag as an `au_rounding_mode_t`, so the cases are in the
+    -- order of lib/decimal-runtime/rounding/rounding-mode.h.
+    union RoundingMode: Free is
+        case NearestEven;
+        case NearestAwayFromZero;
+        case NearestTowardZero;
+        case AwayFromZero;
+        case TowardZero;
+        case TowardGreater;
+        case TowardLesser;
+    end;
+end module.

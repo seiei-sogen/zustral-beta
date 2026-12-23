@@ -166,6 +166,6 @@ _Avoid_: カインド、種
 _Avoid_: 完全修飾名、FQN
 
 **組み込みモジュール**:
-コンパイラに埋め込まれたモジュール。`Zustral.Pervasive` と `Zustral.Memory` である。ソースは `lib/builtin/` にある。
+コンパイラに埋め込まれたモジュール。`Zustral.Pervasive`、`Zustral.Memory`、`Zustral.Decimal` である。ソースは `lib/builtin/` にある。
 _Avoid_: 標準ライブラリ（それは `standard/` のことである）、プレリュード
 

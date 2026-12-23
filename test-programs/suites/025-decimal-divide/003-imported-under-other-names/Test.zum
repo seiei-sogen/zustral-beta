@@ -1,4 +1,4 @@
-import Zustral.Decimal (RoundingMode as Rule, NearestEven as BankersRule, TowardZero as Truncation);
+import Zustral.Decimal (RoundingMode as Rule, NearestEven as BankersRule, TowardZero as Truncation, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardGreater, TowardLesser);
 
 module body Test is
     record RoundingMode: Free is
