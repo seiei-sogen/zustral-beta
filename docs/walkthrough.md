@@ -132,6 +132,8 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
 
   片方の辺が Decimal で、もう片方が自分で型の決まらない式なら、比較と `+` と `-` では、Decimal の型がその式の中へ届く（`infer_operands`、issue #76）。自分で型の決まらない式は、`lib/ExpressionWhoseTypeThePlaceDecides.ml` が答える。規則は `docs/decimal.md` の4.3節にある。`amount + (if premium then 0.05 else 0)` の枝は、`amount` の型になる。整数型と浮動小数点数型は、式の中へは届かない。Decimal どうしの `+` と `-` は、型クラスのメソッドではなく、`TDecimalAdditive` の節になる（`lib/ArithmeticOnDecimals.ml`）。
 
+  `*` では、相手の Decimal の型は届かない。自分で型の決まらない式は、Decimal の隣では、型が届かない位置にある（`docs/decimal.md` の3.2節、issue #77）。その中のリテラルは、`infer_argument_without_type_of_place` が、括弧、単項のマイナス、`if` 式の枝を通して型を付ける。整数のリテラルは `Decimal[値の桁数, 0]` になり、ほかの形のリテラルはエラーになる（`lib/DecimalConstantWhereNoTypeReaches.ml`）。Decimal どうしの `*` は、`TDecimalProduct` の節になる（`lib/ProductOfDecimals.ml`）。
+
 呼び出しの型は、宣言された戻り値の型に、束縛を当てはめたものである（`handle_return_type_polymorphism`）。戻り値の型に、どの引数の型にも出ない型引数があるときは、呼び出しの位置が、その型引数を決める。位置の求める型を、宣言された戻り値の型の全体と照らすので、位置は、引数が束縛した型引数にも型を与える。その型が、引数の与えた型と違えば、型が合わないというエラーである。束縛は、宣言された戻り値の型に、1回だけ当てはめる。当てはめて入ってきた型の中の型引数は、囲んでいる宣言のもので、置き換えない。自分を呼ぶ呼び出しでは、その型引数が、束縛を持つ型引数と同じ名前を持つ。
 
 位置の求める型は、引数へも届く（`augment_arglist_with_expected`、issue #55）。引数に型を付ける前に、宣言された戻り値の型を、位置の求める型と照らす。型引数を含み、そのすべてがこの照合で決まる仮引数だけが、型を引数へ届ける（`lib/TypesOfParametersFixedByPlaceOfCall.ml`）。`let o: Option[Int64] := Some(value => 5);` の `5` は、`Int64` になる。届いた型と違う型の引数が1つでもあれば、すべての引数に、位置の型を届けずに型を付け直す。そのときは、引数が型引数を決める。書き込みの参照を渡す `let r: &[Int32, R] := same(w);` が、この形である。位置の決める `T` は読み取りの参照で、引数の決める `T` は書き込みの参照だが、`let` は、書き込みの参照を読み取りの参照に変えるので、通る。
