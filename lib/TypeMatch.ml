@@ -280,10 +280,11 @@ and try_constraint (ctx: scoped_ctx) (tv: type_var) (ty: ty) (typeclass_name: si
       Error (Type (UnsatisfiedConstraint { tyvar = tv; ty; typeclass = typeclass_name })))
 
 and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch_ty: ty) (typeclass: typeclass_id): ((instance_decl * type_bindings) option, error) result =
-  let instances_of_the_typeclass: instance_decl list = instances_of_typeclass env typeclass in
+  (* No other instance matches: see HeadOfType. *)
+  let instances_for_the_head: instance_decl list = instances_of_typeclass_for_head env typeclass (HeadOfType.head_of_type dispatch_ty) in
   match scope with
   | InstancesOfEveryModule ->
-     try_get_instance_among place env scope instances_of_the_typeclass dispatch_ty
+     try_get_instance_among place env scope instances_for_the_head dispatch_ty
   | InstancesVisibleFrom source_module_name ->
      (match get_module_by_name env source_module_name with
       | None ->
@@ -292,12 +293,12 @@ and try_get_instance (place: place) (env: env) (scope: instance_scope) (dispatch
          let is_visible_from_the_module (instance: instance_decl): bool =
            equal_mod_id instance.mod_id mod_id || InstanceIdSet.mem instance.id imported_instances
          in
-         try_get_instance_among place env scope (List.filter is_visible_from_the_module instances_of_the_typeclass) dispatch_ty)
+         try_get_instance_among place env scope (List.filter is_visible_from_the_module instances_for_the_head) dispatch_ty)
 
 (* The one of these instances that matches the dispatch type. They are the
-   instances of one typeclass that the scope has, in any order: the result
-   does not depend on the order. A constraint of the instance's type
-   parameters is looked up in the same scope. *)
+   instances of one typeclass that the scope has for the head of the dispatch
+   type, in any order: the result does not depend on the order. A constraint of
+   the instance's type parameters is looked up in the same scope. *)
 and try_get_instance_among (place: place) (env: env) (scope: instance_scope) (instances: instance_decl list) (dispatch_ty: ty): ((instance_decl * type_bindings) option, error) result =
   let pred (decl: instance_decl): (instance_decl * type_bindings) option =
     match try_match_type (env, scope, place) (signature_type_at_use decl.argument) dispatch_ty with

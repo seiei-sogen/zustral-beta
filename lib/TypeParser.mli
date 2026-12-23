@@ -6,6 +6,7 @@
    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 *)
 
+open IdentifierMap
 open Type
 open TypeSignature
 open TypeParameters
@@ -15,10 +16,10 @@ open Env
 
 (* Parse a qualified type specifier.
 
-   The second argument is the list of local type signatures from the module the
+   The second argument has the local type signatures, by name, from the module the
    type specifier is being parsed in.Arith_status
 
    The third argument is the list of type parameters known at parse time.  *)
-val parse_type : Error.place -> env -> type_signature list -> region_map -> typarams -> qtypespec -> ty
+val parse_type : Error.place -> env -> type_signature IdentifierMap.t -> region_map -> typarams -> qtypespec -> ty
 
 val universe_compatible : universe -> universe -> bool

@@ -1,0 +1,12 @@
+module body Test is
+    generic [U: Free]
+    instance Shown(Box[U]) is
+        method shown(x: Box[U]): Int32 is
+            return 1;
+        end;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

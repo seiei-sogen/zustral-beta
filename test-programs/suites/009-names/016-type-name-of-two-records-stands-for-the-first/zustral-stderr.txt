@@ -1,0 +1,23 @@
+{
+  "module": "Test",
+  "kind": "Declaration Error",
+  "text": [
+    { "type": "text", "content": "A declaration with the name " },
+    { "type": "code", "content": "A" },
+    { "type": "text", "content": " already exists in the module " },
+    { "type": "code", "content": "Test" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/009-names/016-type-name-of-two-records-stands-for-the-first/Test.zum",
+    "startp": { "line": 8, "column": 4 },
+    "end": { "line": 8, "column": 45 }
+  },
+  "context": [
+    [ 6, "    end;" ],
+    [ 7, "" ],
+    [ 8, "    record A[T: Free]: Free is value: T; end;" ],
+    [ 9, "" ],
+    [ 10, "    function main(): ExitCode is" ]
+  ]
+}

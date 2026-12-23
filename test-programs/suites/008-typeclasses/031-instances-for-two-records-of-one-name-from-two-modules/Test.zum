@@ -1,0 +1,26 @@
+import Left (Held as HeldOnTheLeft, makeLeft);
+import Right (Held, makeRight);
+
+module body Test is
+    typeclass Shown(T: Free) is
+        method shown(value: T): Int32;
+    end;
+
+    instance Shown(HeldOnTheLeft) is
+        method shown(value: HeldOnTheLeft): Int32 is
+            return 1;
+        end;
+    end;
+
+    instance Shown(Held) is
+        method shown(value: Held): Int32 is
+            return 2;
+        end;
+    end;
+
+    function main(): ExitCode is
+        printLn(shown(makeLeft()));
+        printLn(shown(makeRight()));
+        return ExitSuccess();
+    end;
+end module body.

@@ -14,6 +14,7 @@ open TypeParameters
 open AbstractionPass
 open Cst
 open CstUtil
+open InterfaceAndBodyByName
 open Stages.Combined
 open Env
 open ImportResolution
@@ -115,8 +116,8 @@ let match_opaque_type (module_name: module_name) (bi: import_map) (span: Span.sp
   | ConcreteConstantDef _ | ConcreteFunctionDef _ | ConcreteTypeClassDef _ ->
      declaration_error (AtSpan span) (DeclarationKindMismatch { name; expected = TypeDeclaration })
 
-(* The definition has the declaration's name: get_concrete_def found it by
-   that name. *)
+(* The definition has the declaration's name: first_definition_of_name found it
+   by that name. *)
 let match_function (module_name: module_name) (ii: import_map) (bi: import_map) (span: Span.span) (name: identifier) (typarams: concrete_type_param list) (params: concrete_param list) (rt: typespec) (docstring: Common.docstring) (def: concrete_named_def): combined_definition =
   match def with
   | ConcreteFunctionDef (defspan, name', typarams', params', rt', body, _, pragmas) ->
@@ -145,8 +146,8 @@ let match_function (module_name: module_name) (ii: import_map) (bi: import_map) 
   | ConcreteTypeClassDef _ ->
      declaration_error (AtSpan span) (DeclarationKindMismatch { name; expected = FunctionDeclaration })
 
-(* The definition is the one get_instance_def found by the declaration's name,
-   type parameters and argument. *)
+(* The definition is the one first_definition_of_instance found by the
+   declaration's name, type parameters and argument. *)
 let match_instance (module_name: module_name) (ii: import_map) (bi: import_map) (span: Span.span) (name: identifier) (typarams: concrete_type_param list) (argument: typespec) (docstring: Common.docstring) (ConcreteInstance (defspan, _, _, _, methods, _)): combined_definition =
   (* Instance names might refer to an imported typeclass, so we have to
      qualify them. Since we're parsing a public declaration, which
@@ -166,8 +167,8 @@ let match_instance (module_name: module_name) (ii: import_map) (bi: import_map) 
 (* The interface declares the record, union or typeclass in full, so a
    definition of its name in the body would be another declaration of the name,
    which nothing else sees (#126). *)
-let body_must_not_define (module_name: module_name) (cmb: concrete_module_body) (name: identifier): unit =
-  match get_concrete_def cmb name with
+let body_must_not_define (module_name: module_name) (body: body_by_name) (name: identifier): unit =
+  match first_definition_of_name body name with
   | Some def ->
      declaration_error (AtSpan (def_span def)) (DeclarationAlreadyExists { name; module_name })
   | None ->
@@ -253,8 +254,9 @@ let rec combine (env: env) (cmi: concrete_module_interface) (cmb: concrete_modul
           in
           (im, bm))
   in
-  let* public_decls = Outcome.traverse (fun decl -> Outcome.catch (fun () -> parse_decl mn im bm cmb decl)) decls in
-  let* private_decls = parse_defs mn cmi cmb bm defs in
+  let body: body_by_name = body_by_name cmb in
+  let* public_decls = Outcome.traverse (fun decl -> Outcome.catch (fun () -> parse_decl mn im bm body decl)) decls in
+  let* private_decls = parse_defs mn (interface_by_name cmi) body bm defs in
   Ok (CombinedModule {
           name = mn;
           body_name_span = name_span;
@@ -266,13 +268,13 @@ let rec combine (env: env) (cmi: concrete_module_interface) (cmb: concrete_modul
           decls = List.concat [public_decls; private_decls];
     })
 
-and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb: concrete_module_body) (decl: concrete_decl): combined_definition =
+and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (body: body_by_name) (decl: concrete_decl): combined_definition =
   let make_qname n =
     make_qident (module_name, n, n)
   in
   (* Some declarations need a matching definition in the body. *)
   let definition (span: Span.span) (name: identifier): concrete_named_def =
-    match get_concrete_def cmb name with
+    match first_definition_of_name body name with
     | (Some def) ->
        def
     | None ->
@@ -281,7 +283,7 @@ and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb
   match decl with
   | ConcreteInstanceDecl (span, name, typarams, argument, docstring) ->
      (* It's an instance declaration. Find the corresponding instance in the body. *)
-     (match get_instance_def cmb name typarams argument with
+     (match first_definition_of_instance body name typarams argument with
       | (Some def) ->
          match_instance module_name im bm span name typarams argument docstring def
       | None ->
@@ -295,7 +297,7 @@ and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb
   (* Some declarations don't need to have a matching body, and cannot have
      one. *)
   | ConcreteRecordDecl (ConcreteRecord (span, name, typarams, universe, slots, docstring)) ->
-     body_must_not_define module_name cmb name;
+     body_must_not_define module_name body name;
      let qname = make_qname name in
      CRecord (span,
               TypeVisPublic,
@@ -305,7 +307,7 @@ and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb
               parse_slots im slots,
               docstring)
   | ConcreteUnionDecl (ConcreteUnion (span, name, typarams, universe, cases, docstring)) ->
-     body_must_not_define module_name cmb name;
+     body_must_not_define module_name body name;
      let qname = make_qname name in
      CUnion (span,
              TypeVisPublic,
@@ -315,7 +317,7 @@ and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb
              parse_cases im cases,
              docstring)
   | ConcreteTypeClassDecl (ConcreteTypeClass (span, name, typaram, methods, docstring)) ->
-     body_must_not_define module_name cmb name;
+     body_must_not_define module_name body name;
      let qname = make_qname name in
      CTypeclass (span,
                  VisPublic,
@@ -324,11 +326,11 @@ and parse_decl (module_name: module_name) (im: import_map) (bm: import_map) (cmb
                  parse_method_decls (AtSpan span) module_name im methods,
                  docstring)
 
-and parse_defs (mn: module_name) (cmi: concrete_module_interface) (cmb: concrete_module_body) (im: import_map) (defs: concrete_def list): combined_definition list Outcome.t =
+and parse_defs (mn: module_name) (interface: interface_by_name) (body: body_by_name) (im: import_map) (defs: concrete_def list): combined_definition list Outcome.t =
   Outcome.map (List.filter_map (fun def -> def))
-    (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn cmi cmb im def)) defs)
+    (Outcome.traverse (fun def -> Outcome.catch (fun () -> parse_def mn interface body im def)) defs)
 
-and parse_def (module_name: module_name) (cmi: concrete_module_interface) (cmb: concrete_module_body) (im: import_map) (def: concrete_def): combined_definition option =
+and parse_def (module_name: module_name) (interface: interface_by_name) (body: body_by_name) (im: import_map) (def: concrete_def): combined_definition option =
   match def with
   | ConcreteNamedDef named ->
      (* If this def exists in the interface, skip it: parse_decl took the first
@@ -336,22 +338,21 @@ and parse_def (module_name: module_name) (cmi: concrete_module_interface) (cmb: 
         (body_must_not_define). A later definition of the name would be
         another declaration of it, which nothing else sees (#126). *)
      let name: identifier = def_name named in
-     (match get_concrete_decl cmi name with
-      | (Some _) ->
-         let is_a_later_definition: bool =
-           Option.fold ~none:false ~some:(fun first_definition -> first_definition != named) (get_concrete_def cmb name)
-         in
-         if is_a_later_definition then
-           declaration_error (AtSpan (def_span named)) (DeclarationAlreadyExists { name; module_name })
-         else
-           None
-      | None ->
-         Some (private_def module_name im def))
+     if interface_declares_name interface name then
+       let is_a_later_definition: bool =
+         Option.fold ~none:false ~some:(fun first_definition -> first_definition != named) (first_definition_of_name body name)
+       in
+       if is_a_later_definition then
+         declaration_error (AtSpan (def_span named)) (DeclarationAlreadyExists { name; module_name })
+       else
+         None
+     else
+       Some (private_def module_name im def)
   | ConcreteInstanceDef (ConcreteInstance (_, name, typarams, argument, _, _)) ->
      (* It's an instance declaration. If the interface file declares it, ignore
         it: it's already been processed. Otherwise, process it as a private
         instance declaration. *)
-     if has_instance_decl cmi name typarams argument then
+     if interface_declares_instance interface name typarams argument then
        None
      else
        Some (private_def module_name im def)
@@ -376,7 +377,7 @@ let body_as_combined (env: env) (body: concrete_module_body): combined_module Ou
   (* We fake an empty module interface. *)
   let cmi: concrete_module_interface = ConcreteModuleInterface (mn, Docstring "", [], []) in
   let* imports = Outcome.catch (fun () -> resolve mn kind env body_imports) in
-  let* decls = parse_defs mn cmi body imports defs in
+  let* decls = parse_defs mn (interface_by_name cmi) (body_by_name body) imports defs in
   (* Go through the declarations and make them public. *)
   let decls = List.map as_public decls in
   Ok (CombinedModule {

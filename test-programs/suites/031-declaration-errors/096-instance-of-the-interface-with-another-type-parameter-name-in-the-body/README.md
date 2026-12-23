@@ -1,0 +1,1 @@
+Test that an instance in the body of a module is not the definition of an instance that the interface declares with another name for its type parameter, although the type arguments of the two are in the same places.

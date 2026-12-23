@@ -1,0 +1,9 @@
+module body Test is
+    constant A: Int32 := 1;
+
+    record A: Free is n: Int32; end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.
