@@ -27,6 +27,7 @@ open LexEnv
 open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
+open DefinitionOfTypeIsVisibleInModule
 open Error
 open Util
 
@@ -232,7 +233,7 @@ let rec augment_call (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_
 (* A call of the callable that the environment has under the name, whatever
    variable has that name. *)
 and augment_call_of_declaration (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
-  match get_callable (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) (qident_to_sident name) with
+  match get_callable (ctx_place ctx) (ctx_env ctx) (qident_to_sident name) with
   | Some callable ->
      augment_callable ctx name callable from_context args
   | None ->
@@ -310,6 +311,11 @@ and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params
   TFuncall (id, name, arguments', rt'', substs, written_order_of_arguments (args, param_names))
 
 and augment_record_constructor (ctx: expr_ctx) (id: record_id) (name: qident) (typarams: typarams) (universe: universe) (slots: typed_slot list) (from_context: context_bindings) (args: typed_arglist) =
+  (* Check: the module can see the slots of the record. This is before the
+     checks of the arguments, whose errors tell what the slots are. *)
+  let { mod_id; vis; _ }: record_decl = get_record (ctx_env ctx) id in
+  if not (definition_of_type_is_visible_in_module vis (module_name_from_id (ctx_place ctx) (ctx_env ctx) mod_id) (ctx_module_name ctx)) then
+    type_error (ctx_place ctx) (ConstructorNotPublic (original_name name));
   (* Check: the argument list must be named *)
   let args' = (match args with
                | TPositionalArglist l ->
@@ -808,13 +814,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
   let (source_module, vis, typarams, slots) = get_record_definition (ctx_place ctx) (ctx_env ctx) type_id ty in
   (* We can access that record. *)
   let _ =
-    let public: bool =
-      match vis with
-      | TypeVisPublic -> true
-      | TypeVisOpaque | TypeVisPrivate -> false
-    in
-    if public || ((ctx_module_name ctx) = source_module) then
-      (* The record is public, or it is defined in the same module as we are. *)
+    if definition_of_type_is_visible_in_module vis source_module (ctx_module_name ctx) then
       ()
     else
       type_error (ctx_place ctx) (PathNotPublic { type_name = original_name type_name; slot_name })
@@ -871,13 +871,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
   let (source_module, vis, typarams, slots) = get_record_definition (ctx_place ctx) (ctx_env ctx) type_id ty3 in
   (* We can access that record. *)
   let _ =
-    let public: bool =
-      match vis with
-      | TypeVisPublic -> true
-      | TypeVisOpaque | TypeVisPrivate -> false
-    in
-    if public || ((ctx_module_name ctx) = source_module) then
-      (* The record is public, or it is defined in the same module as we are. *)
+    if definition_of_type_is_visible_in_module vis source_module (ctx_module_name ctx) then
       ()
     else
       type_error (ctx_place ctx) (PathNotPublic { type_name = original_name type_name; slot_name })

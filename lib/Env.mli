@@ -165,8 +165,8 @@ val store_method_body : env -> ins_meth_id -> tstmt -> env
 
 (** {1 Callable Functions} *)
 
-(** Get a callable given its name and the name of the importing module. *)
-val get_callable : Error.place -> env -> module_name -> sident -> callable option
+(** Get a callable given its name. *)
+val get_callable : Error.place -> env -> sident -> callable option
 
 (** {1 Monomorph Functions} *)
 
