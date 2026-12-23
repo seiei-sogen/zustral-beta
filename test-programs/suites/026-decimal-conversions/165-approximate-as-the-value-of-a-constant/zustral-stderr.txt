@@ -1,0 +1,25 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/165-approximate-as-the-value-of-a-constant/Test.zum",
+    "startp": { "line": 4, "column": 4 },
+    "end": { "line": 4, "column": 46 }
+  },
+  "context": [
+    [ 2, "" ],
+    [ 3, "module body Test is" ],
+    [ 4, "    constant LIMIT: Float64 := approximate(5);" ],
+    [ 5, "" ],
+    [
+      6,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ]
+  ]
+}

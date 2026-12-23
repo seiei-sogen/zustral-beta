@@ -1,0 +1,15 @@
+import Zustral.Decimal (exact, widen);
+
+module body Test is
+    function main(): ExitCode is
+        let unit_price: Decimal[9, 2] := 19.80;
+        let quantity: Int32 := 3;
+        printLn(unit_price * (widen(quantity) : Decimal[10, 0]));
+        printLn((exact(quantity) : Decimal[4, 0]) * unit_price);
+        let quantity_count: Decimal[4, 0] := exact(quantity);
+        printLn(unit_price * quantity_count);
+        let wide: Decimal[30, 2] := 19.80;
+        printLn(wide * (exact(quantity) : Decimal[8, 0]));
+        return ExitSuccess();
+    end;
+end module body.

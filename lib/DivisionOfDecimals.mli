@@ -12,9 +12,6 @@ open Common
 open Identifier
 open Stages.Tast
 
-(** The division that the name is, whatever name the module imports it under. *)
-val division_named : qident -> decimal_division option
-
 (** The precision and the scale of the quotient, where the place of the call
     expects the type. [None] when the operation does not give a value of that
     type. *)

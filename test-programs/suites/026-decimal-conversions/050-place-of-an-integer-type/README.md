@@ -1,0 +1,1 @@
+Test every place that gives `exact` and `round` an integer type: `let`, `return`, an assignment, a slot, an argument, a type annotation, the other operand of `+`, `-` and a comparison, and through a negation, the branches of an `if` expression and a type variable.

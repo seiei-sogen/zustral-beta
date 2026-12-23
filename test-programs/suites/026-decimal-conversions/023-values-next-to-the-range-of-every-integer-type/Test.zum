@@ -1,0 +1,187 @@
+import Zustral.Decimal (TowardZero, checkedExact, checkedRound);
+
+module body Test is
+    function printNat8(value: Option[Nat8]): Unit is
+        case value of
+            when Some(value as converted: Nat8) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printInt8(value: Option[Int8]): Unit is
+        case value of
+            when Some(value as converted: Int8) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printNat16(value: Option[Nat16]): Unit is
+        case value of
+            when Some(value as converted: Nat16) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printInt16(value: Option[Int16]): Unit is
+        case value of
+            when Some(value as converted: Int16) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printNat32(value: Option[Nat32]): Unit is
+        case value of
+            when Some(value as converted: Nat32) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printInt32(value: Option[Int32]): Unit is
+        case value of
+            when Some(value as converted: Int32) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printInt64(value: Option[Int64]): Unit is
+        case value of
+            when Some(value as converted: Int64) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printNat64(value: Option[Nat64]): Unit is
+        case value of
+            when Some(value as converted: Nat64) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printIndex(value: Option[Index]): Unit is
+        case value of
+            when Some(value as converted: Index) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function printByteSize(value: Option[ByteSize]): Unit is
+        case value of
+            when Some(value as converted: ByteSize) do
+                printLn(converted);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let below_nat8: Decimal[21, 0] := -1;
+        let above_nat8: Decimal[21, 0] := 256;
+        printNat8(checkedExact(below_nat8));
+        printNat8(checkedExact(below_nat8 + 1));
+        printNat8(checkedExact(above_nat8 - 1));
+        printNat8(checkedExact(above_nat8));
+        printNat8(checkedRound(below_nat8, TowardZero()));
+        printNat8(checkedRound(above_nat8, TowardZero()));
+        let below_int8: Decimal[21, 0] := -129;
+        let above_int8: Decimal[21, 0] := 128;
+        printInt8(checkedExact(below_int8));
+        printInt8(checkedExact(below_int8 + 1));
+        printInt8(checkedExact(above_int8 - 1));
+        printInt8(checkedExact(above_int8));
+        printInt8(checkedRound(below_int8, TowardZero()));
+        printInt8(checkedRound(above_int8, TowardZero()));
+        let below_nat16: Decimal[21, 0] := -1;
+        let above_nat16: Decimal[21, 0] := 65536;
+        printNat16(checkedExact(below_nat16));
+        printNat16(checkedExact(below_nat16 + 1));
+        printNat16(checkedExact(above_nat16 - 1));
+        printNat16(checkedExact(above_nat16));
+        printNat16(checkedRound(below_nat16, TowardZero()));
+        printNat16(checkedRound(above_nat16, TowardZero()));
+        let below_int16: Decimal[21, 0] := -32769;
+        let above_int16: Decimal[21, 0] := 32768;
+        printInt16(checkedExact(below_int16));
+        printInt16(checkedExact(below_int16 + 1));
+        printInt16(checkedExact(above_int16 - 1));
+        printInt16(checkedExact(above_int16));
+        printInt16(checkedRound(below_int16, TowardZero()));
+        printInt16(checkedRound(above_int16, TowardZero()));
+        let below_nat32: Decimal[21, 0] := -1;
+        let above_nat32: Decimal[21, 0] := 4294967296;
+        printNat32(checkedExact(below_nat32));
+        printNat32(checkedExact(below_nat32 + 1));
+        printNat32(checkedExact(above_nat32 - 1));
+        printNat32(checkedExact(above_nat32));
+        printNat32(checkedRound(below_nat32, TowardZero()));
+        printNat32(checkedRound(above_nat32, TowardZero()));
+        let below_int32: Decimal[21, 0] := -2147483649;
+        let above_int32: Decimal[21, 0] := 2147483648;
+        printInt32(checkedExact(below_int32));
+        printInt32(checkedExact(below_int32 + 1));
+        printInt32(checkedExact(above_int32 - 1));
+        printInt32(checkedExact(above_int32));
+        printInt32(checkedRound(below_int32, TowardZero()));
+        printInt32(checkedRound(above_int32, TowardZero()));
+        let below_int64: Decimal[21, 0] := -9223372036854775809;
+        let above_int64: Decimal[21, 0] := 9223372036854775808;
+        printInt64(checkedExact(below_int64));
+        printInt64(checkedExact(below_int64 + 1));
+        printInt64(checkedExact(above_int64 - 1));
+        printInt64(checkedExact(above_int64));
+        printInt64(checkedRound(below_int64, TowardZero()));
+        printInt64(checkedRound(above_int64, TowardZero()));
+        let below_nat64: Decimal[21, 0] := -1;
+        let above_nat64: Decimal[21, 0] := 18446744073709551616;
+        printNat64(checkedExact(below_nat64));
+        printNat64(checkedExact(below_nat64 + 1));
+        printNat64(checkedExact(above_nat64 - 1));
+        printNat64(checkedExact(above_nat64));
+        printNat64(checkedRound(below_nat64, TowardZero()));
+        printNat64(checkedRound(above_nat64, TowardZero()));
+        let below_index: Decimal[21, 0] := -1;
+        let above_index: Decimal[21, 0] := 18446744073709551616;
+        printIndex(checkedExact(below_index));
+        printIndex(checkedExact(below_index + 1));
+        printIndex(checkedExact(above_index - 1));
+        printIndex(checkedExact(above_index));
+        printIndex(checkedRound(below_index, TowardZero()));
+        printIndex(checkedRound(above_index, TowardZero()));
+        let below_bytesize: Decimal[21, 0] := -1;
+        let above_bytesize: Decimal[21, 0] := 18446744073709551616;
+        printByteSize(checkedExact(below_bytesize));
+        printByteSize(checkedExact(below_bytesize + 1));
+        printByteSize(checkedExact(above_bytesize - 1));
+        printByteSize(checkedExact(above_bytesize));
+        printByteSize(checkedRound(below_bytesize, TowardZero()));
+        printByteSize(checkedRound(above_bytesize, TowardZero()));
+        return ExitSuccess();
+    end;
+end module body.

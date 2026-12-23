@@ -26,3 +26,6 @@ val is_pointer_type : qident -> bool
 (* Zustral.Decimal *)
 
 val decimal_module_name : module_name
+
+(** A function in the body of Zustral.Decimal, under its own name. *)
+val function_of_decimal_module : string -> qident

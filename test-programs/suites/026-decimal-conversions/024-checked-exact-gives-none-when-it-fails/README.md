@@ -1,0 +1,1 @@
+Test that `checkedExact` gives `None` when the value needs rounding, when it is out of range and when it is both, and the value in an `Option` otherwise. The result is also the operand of a `case` statement with a type annotation.

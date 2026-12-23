@@ -22,3 +22,10 @@ val is_made_of_literals : Stages.AstDB.aexpr -> bool
     such an expression. The function tells whether the name a call calls is such
     an operation, and not a variable that hides it. *)
 val place_decides_type : (Identifier.qident -> bool) -> Stages.AstDB.aexpr -> bool
+
+(** Whether an expression that does not decide its type itself has such a call
+    in it, and not only literals. Only then does a type that is no Decimal type,
+    such as an integer type for `exact`, go into it as a Decimal type does:
+    literals alone keep the types they have next to integers and floats. The
+    function is that of [place_decides_type]. *)
+val calls_operation_typed_by_place : (Identifier.qident -> bool) -> Stages.AstDB.aexpr -> bool

@@ -1,0 +1,13 @@
+widen
+exact
+round
+mode
+approximate
+checkedExact
+none
+checkedRound
+mode
+none
+12345.00
+12345
+12345.000000

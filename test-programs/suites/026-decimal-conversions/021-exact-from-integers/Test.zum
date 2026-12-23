@@ -1,0 +1,52 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function main(): ExitCode is
+        let ten_thousand: Int32 := -9999;
+        let four_digits: Decimal[4, 0] := exact(ten_thousand);
+        printLn(four_digits);
+        let with_decimals: Decimal[6, 2] := exact(ten_thousand);
+        printLn(with_decimals);
+        let least_nat8: Nat8 := 0;
+        let greatest_nat8: Nat8 := 255;
+        printLn((exact(least_nat8) : Decimal[3, 0]));
+        printLn((exact(greatest_nat8) : Decimal[3, 0]));
+        let least_int8: Int8 := -128;
+        let greatest_int8: Int8 := 127;
+        printLn((exact(least_int8) : Decimal[3, 0]));
+        printLn((exact(greatest_int8) : Decimal[3, 0]));
+        let least_nat16: Nat16 := 0;
+        let greatest_nat16: Nat16 := 65535;
+        printLn((exact(least_nat16) : Decimal[5, 0]));
+        printLn((exact(greatest_nat16) : Decimal[5, 0]));
+        let least_int16: Int16 := -32768;
+        let greatest_int16: Int16 := 32767;
+        printLn((exact(least_int16) : Decimal[5, 0]));
+        printLn((exact(greatest_int16) : Decimal[5, 0]));
+        let least_nat32: Nat32 := 0;
+        let greatest_nat32: Nat32 := 4294967295;
+        printLn((exact(least_nat32) : Decimal[10, 0]));
+        printLn((exact(greatest_nat32) : Decimal[10, 0]));
+        let least_int32: Int32 := -2147483648;
+        let greatest_int32: Int32 := 2147483647;
+        printLn((exact(least_int32) : Decimal[10, 0]));
+        printLn((exact(greatest_int32) : Decimal[10, 0]));
+        let least_int64: Int64 := -9223372036854775808;
+        let greatest_int64: Int64 := 9223372036854775807;
+        printLn((exact(least_int64) : Decimal[19, 0]));
+        printLn((exact(greatest_int64) : Decimal[19, 0]));
+        let least_nat64: Nat64 := 0;
+        let greatest_nat64: Nat64 := 18446744073709551615;
+        printLn((exact(least_nat64) : Decimal[20, 0]));
+        printLn((exact(greatest_nat64) : Decimal[20, 0]));
+        let least_index: Index := 0;
+        let greatest_index: Index := 18446744073709551615;
+        printLn((exact(least_index) : Decimal[20, 0]));
+        printLn((exact(greatest_index) : Decimal[20, 0]));
+        let least_bytesize: ByteSize := 0;
+        let greatest_bytesize: ByteSize := 18446744073709551615;
+        printLn((exact(least_bytesize) : Decimal[20, 0]));
+        printLn((exact(greatest_bytesize) : Decimal[20, 0]));
+        return ExitSuccess();
+    end;
+end module body.

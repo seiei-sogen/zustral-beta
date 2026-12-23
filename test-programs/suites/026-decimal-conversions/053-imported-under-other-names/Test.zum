@@ -1,0 +1,26 @@
+import Zustral.Decimal (TowardZero, exact as exactDecimal, round as roundDecimal);
+
+module body Test is
+    function round(count: Int32): Int32 is
+        return count + 1;
+    end;
+
+    function exact(count: Int32): Int32 is
+        return count + 2;
+    end;
+
+    generic [T: Free]
+    function wholePart(ignored: T, amount: Decimal[7, 2]): Int32 is
+        return roundDecimal(amount, TowardZero());
+    end;
+
+    function main(): ExitCode is
+        printLn(round(1));
+        printLn(exact(1));
+        let amount: Decimal[7, 2] := 12.00;
+        let count: Int32 := exactDecimal(amount);
+        printLn(count);
+        printLn(wholePart(true, 12.75));
+        return ExitSuccess();
+    end;
+end module body.

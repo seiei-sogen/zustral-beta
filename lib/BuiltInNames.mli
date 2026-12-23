@@ -70,6 +70,12 @@ val pointer_name : string
 
 val divide_name : string
 val checked_divide_name : string
+val widen_name : string
+val exact_name : string
+val checked_exact_name : string
+val round_name : string
+val checked_round_name : string
+val approximate_name : string
 
 (** The function in the body of the module that a call of the operation
     becomes. *)

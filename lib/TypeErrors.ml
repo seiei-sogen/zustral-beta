@@ -141,13 +141,19 @@ type t =
   | ComputedIntegerNotDecimal of ty
   (** The value of an expression of integer literals where a Decimal type is
       expected. *)
-  | ResultTypeNotFromPlace of { operation: identifier; division: Common.decimal_division; expected: ty option }
+  | ResultTypeNotFromPlace of { name: identifier; operation: Common.decimal_operation; expected: ty option }
   (** [expected] is [None] where no type reaches the call. *)
   | OperandNotDecimalOrInteger of { operation: identifier; ty: ty }
   | IntegerDivisionInDecimalOperand of identifier
   | ComputedIntegerInDecimalOperand of identifier
+  | OperandNotRoundable of { operation: identifier; ty: ty }
+  | OperandNotDecimal of { operation: identifier; ty: ty }
+  | WidenedTypeTooNarrow of { operation: identifier; source: ty; integer_digits: int; fraction_digits: int; target: PrecisionAndScaleOfDecimal.t }
+  (** The digits are the most that a value of [source] has before and after the
+      decimal point. *)
+  | ConversionWithoutDecimal of { operation: identifier; source: ty; target: ty }
   | DecimalOperationNamedArgs of identifier
-  | DecimalOperationAsValue of identifier
+  | DecimalOperationAsValue of { name: identifier; operation: Common.decimal_operation }
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -799,15 +805,20 @@ let render (error: t): err_text =
        Code "1234.50";
        Text "."
      ]
-  | ResultTypeNotFromPlace { operation; division; expected } ->
-     let (kind, example): string * string =
-       match division with
-       | DivideOrStop -> ("Decimal type", "Decimal[9, 2]")
-       | DivideOrNone -> ("Option of a Decimal type", "Option[Decimal[9, 2]]")
+  | ResultTypeNotFromPlace { name; operation; expected } ->
+     let (kind, arguments, example): string * string * string =
+       match operation with
+       | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
+       | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
+       | DecimalConversion (Widen | Approximate) -> ("Decimal type", "x", "Decimal[9, 2]")
+       | DecimalConversion (Exact StopsTheProgram) -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
+       | DecimalConversion (Exact GivesNone) -> ("Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]")
+       | DecimalConversion (Round StopsTheProgram) -> ("Decimal type or the integer type", "x, mode", "Decimal[9, 2]")
+       | DecimalConversion (Round GivesNone) -> ("Option of a Decimal type or of an integer type", "x, mode", "Option[Decimal[9, 2]]")
      in
      [
        Text "The result of ";
-       Code (ident_string operation);
+       Code (ident_string name);
        Text (" has the " ^ kind ^ " that its place expects, but ")
      ]
      @ (match expected with
@@ -815,7 +826,7 @@ let render (error: t): err_text =
         | None -> [Text "no type reaches this place"])
      @ [
          Text ". Annotate the call with the type of its result, as in ";
-         Code ("(" ^ ident_string operation ^ "(a, b, mode) : " ^ example ^ ")");
+         Code ("(" ^ ident_string name ^ "(" ^ arguments ^ ") : " ^ example ^ ")");
          Text "."
        ]
   | OperandNotDecimalOrInteger { operation; ty } ->
@@ -824,6 +835,71 @@ let render (error: t): err_text =
        Code (ident_string operation);
        Text " has a Decimal type or an integer type, but this one has the type ";
        Type ty;
+       Text "."
+     ]
+  | OperandNotRoundable { operation; ty } ->
+     [
+       Text "The operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, an integer type or the type ";
+       Type DoubleFloat;
+       Text ", but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+     @ (match ty with
+        | SingleFloat ->
+           [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text "."]
+        | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
+        | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
+           [])
+  | OperandNotDecimal { operation; ty } ->
+     [
+       Text "The operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+  | WidenedTypeTooNarrow { operation; source; integer_digits; fraction_digits; target } ->
+     let lacking (where: string) ~(needed: int) ~(held: int): err_text =
+       if needed > held then
+         [
+           Text " It has ";
+           Code (string_of_int held);
+           Text (" digits " ^ where ^ " the decimal point, and a value of ");
+           Type source;
+           Text " has up to ";
+           Code (string_of_int needed);
+           Text "."
+         ]
+       else
+         []
+     in
+     [
+       Code (ident_string operation);
+       Text " converts to a type that holds every value of the type of its operand, and ";
+       Type (Decimal target);
+       Text " does not hold every ";
+       Type source;
+       Text "."
+     ]
+     @ lacking "before" ~needed:integer_digits ~held:(target.precision - target.scale)
+     @ lacking "after" ~needed:fraction_digits ~held:target.scale
+     @ [
+         Text " Write a wider type, or convert with ";
+         Code BuiltInNames.exact_name;
+         Text ", which stops the program when the type does not hold the value, or with ";
+         Code BuiltInNames.round_name;
+         Text "."
+       ]
+  | ConversionWithoutDecimal { operation; source; target } ->
+     [
+       Code (ident_string operation);
+       Text " converts from a Decimal type or to one, and not from the type ";
+       Type source;
+       Text " to the type ";
+       Type target;
        Text "."
      ]
   | IntegerDivisionInDecimalOperand operation ->
@@ -850,8 +926,12 @@ let render (error: t): err_text =
        Code (ident_string operation);
        Text " are given by position, without names."
      ]
-  | DecimalOperationAsValue operation ->
+  | DecimalOperationAsValue { name; operation } ->
      [
-       Code (ident_string operation);
-       Text " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
+       Code (ident_string name);
+       Text (match operation with
+             | DecimalDivision _ | DecimalConversion (Widen | Exact _ | Round _) ->
+                " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
+             | DecimalConversion Approximate ->
+                " takes a Decimal of any precision and scale, so it can only be called, and is not a value.")
      ]

@@ -1,0 +1,10 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    constant LIMIT: Decimal[9, 2] := widen(5);
+
+    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is
+        printLn(LIMIT);
+        return nil;
+    end;
+end module body.

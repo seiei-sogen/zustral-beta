@@ -83,21 +83,30 @@ let is_numeric_literal (e: AstDB.aexpr): bool =
 
 (* A Literal Where a Type Is Expected *)
 
+(* The least and the greatest value of an integer type. *)
+let range (signed: signedness) (width: integer_width): Z.t * Z.t =
+  match signed, width with
+  | Unsigned, Width8        -> (Z.zero, Z.of_string "255")
+  | Unsigned, Width16       -> (Z.zero, Z.of_string "65535")
+  | Unsigned, Width32       -> (Z.zero, Z.of_string "4294967295")
+  | Unsigned, Width64       -> (Z.zero, Z.of_string "18446744073709551615")
+  (* A byte size and an index are both a size_t. TODO: Assuming 64-bit size_t *)
+  | Unsigned, (WidthByteSize | WidthIndex) -> (Z.zero, Z.of_string "18446744073709551615")
+  | Signed, Width8          -> (Z.of_string "-128", Z.of_string "127")
+  | Signed, Width16         -> (Z.of_string "-32768", Z.of_string "32767")
+  | Signed, Width32         -> (Z.of_string "-2147483648", Z.of_string "2147483647")
+  | Signed, Width64         -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807")
+  | Signed, (WidthByteSize | WidthIndex) -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807") (* TODO: Assuming 64-bit ssize_t *)
+
+let range_of_integer_type (ty: ty): (Z.t * Z.t) option =
+  match ty with
+  | Integer (signed, width) -> Some (range signed width)
+  | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
+  | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> None
+
 (* Check the given value fits in the given type. *)
 let fits (signed : signedness) (width : integer_width) (n : Z.t) : bool =
-  let min_bound, max_bound = match signed, width with
-    | Unsigned, Width8        -> (Z.zero, Z.of_string "255")
-    | Unsigned, Width16       -> (Z.zero, Z.of_string "65535")
-    | Unsigned, Width32       -> (Z.zero, Z.of_string "4294967295")
-    | Unsigned, Width64       -> (Z.zero, Z.of_string "18446744073709551615")
-    (* A byte size and an index are both a size_t. TODO: Assuming 64-bit size_t *)
-    | Unsigned, (WidthByteSize | WidthIndex) -> (Z.zero, Z.of_string "18446744073709551615")
-    | Signed, Width8          -> (Z.of_string "-128", Z.of_string "127")
-    | Signed, Width16         -> (Z.of_string "-32768", Z.of_string "32767")
-    | Signed, Width32         -> (Z.of_string "-2147483648", Z.of_string "2147483647")
-    | Signed, Width64         -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807")
-    | Signed, (WidthByteSize | WidthIndex) -> (Z.of_string "-9223372036854775808", Z.of_string "9223372036854775807") (* TODO: Assuming 64-bit ssize_t *)
-  in
+  let min_bound, max_bound = range signed width in
   Z.compare min_bound n <= 0 && Z.compare n max_bound <= 0
 
 let check_int_literal_fits (place: place) (signedness: signedness) (width: integer_width) (literal: NumberLiteral.int_literal): unit =

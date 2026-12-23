@@ -1,0 +1,8 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function calculate(count: Nat64): Unit is
+        let narrow: Decimal[20, 1] := widen(count);
+        return nil;
+    end;
+end module body.

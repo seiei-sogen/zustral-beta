@@ -42,15 +42,10 @@ val infer : expr_ctx -> aexpr -> texpr
     stays a literal. *)
 val check : expr_ctx -> aexpr -> ty -> texpr
 
-(** The first half of [check]: the expression, with the expected type fixing
-    its type variables, before its type is compared with the expected type.
-    The expected type also reaches both branches of an `if` expression, and
-    the arguments of a call, through the type variables that it fixes in the
-    signature. The declared type of a parameter without type variables reaches
-    its argument wherever the call is. A literal there takes the type that
-    reaches it. The caller compares the two and says what is wrong when they
-    differ. *)
-val infer_with_expected : expr_ctx -> aexpr -> ty -> texpr
+(** A bound of a `for` loop or the index of an array, where an integer literal
+    takes the type Index. The caller compares the type with Index and says what
+    is wrong when they differ. *)
+val infer_index : expr_ctx -> aexpr -> texpr
 
 (** Type check an expression under a type annotation: `e : T`, the value of
     `let x: T := e`, and the right-hand side of an assignment, which the type

@@ -18,8 +18,45 @@ module body Zustral.Decimal is
         abort("The compiler did not replace a call of checkedDivide.");
     end;
 
+    generic [A: Free, Q: Free]
+    function widen(value: A): Q is
+        abort("The compiler did not replace a call of widen.");
+    end;
+
+    generic [A: Free, Q: Free]
+    function exact(value: A): Q is
+        abort("The compiler did not replace a call of exact.");
+    end;
+
+    generic [A: Free, Q: Free]
+    function checkedExact(value: A): Option[Q] is
+        abort("The compiler did not replace a call of checkedExact.");
+    end;
+
+    generic [A: Free, Q: Free]
+    function round(value: A, mode: RoundingMode): Q is
+        abort("The compiler did not replace a call of round.");
+    end;
+
+    generic [A: Free, Q: Free]
+    function checkedRound(value: A, mode: RoundingMode): Option[Q] is
+        abort("The compiler did not replace a call of checkedRound.");
+    end;
+
+    generic [A: Free]
+    function approximate(value: A): Float64 is
+        abort("The compiler did not replace a call of approximate.");
+    end;
+
     -- The functions that do the operations. The scale of an integer is 0, and
     -- `precision` and `scale` are those of Q.
+
+    -- How a conversion that can fail ended: an `au_decimal_outcome_t`, and the
+    -- coefficient or the integer that it gives when it succeeded.
+    record Attempt: Free is
+        outcome: Int32;
+        converted: Decimal[38, 0];
+    end;
 
     generic [A: Free, B: Free, Q: Free]
     function divideOrStop(
@@ -60,5 +97,114 @@ module body Zustral.Decimal is
             return Some(value => quotient);
         end if;
         return None();
+    end;
+
+    generic [A: Free, Q: Free]
+    function widenTo(value: A, value_scale: Int32, scale: Int32): Q is
+        return @embed(Q, "au_decimal_widen($1, $2, $3)", value, value_scale, scale);
+    end;
+
+    generic [A: Free]
+    function attemptExact(
+        value: A,
+        value_scale: Int32,
+        precision: Int32,
+        scale: Int32
+    ): Attempt is
+        var converted: Decimal[38, 0] := 0;
+        let outcome: Int32 := @embed(
+            Int32,
+            "au_decimal_exact($1, $2, $3, $4, $5)",
+            value, value_scale, precision, scale, &!converted
+        );
+        return Attempt(outcome => outcome, converted => converted);
+    end;
+
+    generic [A: Free]
+    function attemptExactToInteger(
+        value: A,
+        value_scale: Int32,
+        least: Decimal[20, 0],
+        greatest: Decimal[20, 0]
+    ): Attempt is
+        var converted: Decimal[38, 0] := 0;
+        let outcome: Int32 := @embed(
+            Int32,
+            "au_decimal_exact_to_integer($1, $2, $3, $4, $5)",
+            value, value_scale, least, greatest, &!converted
+        );
+        return Attempt(outcome => outcome, converted => converted);
+    end;
+
+    generic [A: Free]
+    function attemptRound(
+        value: A,
+        value_scale: Int32,
+        mode: RoundingMode,
+        precision: Int32,
+        scale: Int32
+    ): Attempt is
+        var converted: Decimal[38, 0] := 0;
+        let outcome: Int32 := @embed(
+            Int32,
+            "au_decimal_round($1, $2, $4, $5, (au_rounding_mode_t) $3.tag, $6)",
+            value, value_scale, mode, precision, scale, &!converted
+        );
+        return Attempt(outcome => outcome, converted => converted);
+    end;
+
+    generic [A: Free]
+    function attemptRoundToInteger(
+        value: A,
+        value_scale: Int32,
+        mode: RoundingMode,
+        least: Decimal[20, 0],
+        greatest: Decimal[20, 0]
+    ): Attempt is
+        var converted: Decimal[38, 0] := 0;
+        let outcome: Int32 := @embed(
+            Int32,
+            "au_decimal_round_to_integer($1, $2, $4, $5, (au_rounding_mode_t) $3.tag, $6)",
+            value, value_scale, mode, least, greatest, &!converted
+        );
+        return Attempt(outcome => outcome, converted => converted);
+    end;
+
+    generic [A: Free]
+    function attemptRoundFromFloat64(
+        value: A,
+        mode: RoundingMode,
+        precision: Int32,
+        scale: Int32
+    ): Attempt is
+        var converted: Decimal[38, 0] := 0;
+        let outcome: Int32 := @embed(
+            Int32,
+            "au_decimal_round_from_float64($1, $3, $4, (au_rounding_mode_t) $2.tag, $5)",
+            value, mode, precision, scale, &!converted
+        );
+        return Attempt(outcome => outcome, converted => converted);
+    end;
+
+    generic [Q: Free]
+    function resultOrStop(attempt: Attempt, operation: Span[Nat8, Static], position: Span[Nat8, Static]): Q is
+        return @embed(
+            Q,
+            "(au_decimal_stop_unless_succeeded((au_decimal_outcome_t) $1, $2.data, $3.data), $4)",
+            attempt.outcome, operation, position, attempt.converted
+        );
+    end;
+
+    generic [Q: Free]
+    function resultOrNone(attempt: Attempt): Option[Q] is
+        if @embed(Bool, "$1 == AU_DECIMAL_SUCCEEDED", attempt.outcome) then
+            return Some(value => @embed(Q, "$1", attempt.converted));
+        end if;
+        return None();
+    end;
+
+    generic [A: Free]
+    function approximateToFloat64(value: A, value_scale: Int32): Float64 is
+        return @embed(Float64, "au_decimal_approximate($1, $2)", value, value_scale);
     end;
 end module body.

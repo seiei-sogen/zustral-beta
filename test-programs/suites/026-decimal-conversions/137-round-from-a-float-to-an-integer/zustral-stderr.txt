@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "round" },
+    {
+      "type": "text",
+      "content": " converts from a Decimal type or to one, and not from the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": " to the type " },
+    { "type": "type", "content": "Int64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/137-round-from-a-float-to-an-integer/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 54 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [ 5, "        let whole: Int64 := round(rate, TowardZero());" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

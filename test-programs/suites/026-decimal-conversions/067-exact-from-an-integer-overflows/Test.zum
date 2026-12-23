@@ -1,0 +1,12 @@
+import Zustral.Decimal (exact);
+
+module body Test is
+    function main(): ExitCode is
+        let count: Int32 := 10000;
+        let price: Decimal[4, 0] := exact(count - 1);
+        printLn(price);
+        let too_short: Decimal[4, 0] := exact(count);
+        printLn(too_short);
+        return ExitSuccess();
+    end;
+end module body.

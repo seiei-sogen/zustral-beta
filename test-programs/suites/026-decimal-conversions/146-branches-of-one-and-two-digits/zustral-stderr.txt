@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The branches of the " },
+    { "type": "code", "content": "if" },
+    { "type": "text", "content": "-expression have different types: " },
+    { "type": "type", "content": "Decimal[1, 0]" },
+    { "type": "text", "content": " and " },
+    { "type": "type", "content": "Decimal[2, 0]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/146-branches-of-one-and-two-digits/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 84 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4,
+      "    function calculate(price: Decimal[7, 3], days: Int32, rate: Float64): Unit is"
+    ],
+    [
+      5,
+      "        let count: Decimal[9, 0] := round(if days > 1 then 1 else 20, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

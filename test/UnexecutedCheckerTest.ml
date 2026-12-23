@@ -194,7 +194,16 @@ let test_expression_whose_type_the_place_decides _ =
      (false, true, A.FunctionCall (Span.empty_span, q "divide", A.Positional []));
      (false, false, arithmetic Add literal x);
      (false, false, arithmetic Multiply literal (branches literal literal));
-     (false, false, branches x x)]
+     (false, false, branches x x)];
+  let calls_operation_typed_by_place = calls_operation_typed_by_place (equal_qident (q "divide")) in
+  let call = A.FunctionCall (Span.empty_span, q "divide", A.Positional []) in
+  List.iter (fun e -> assert_equal false (calls_operation_typed_by_place e)) every_aexpr;
+  List.iter (fun (expected, e) -> assert_equal expected (calls_operation_typed_by_place e))
+    [(true, call);
+     (true, negation (branches literal call));
+     (true, arithmetic Subtract literal (branches call x));
+     (false, arithmetic Multiply call call);
+     (false, branches literal literal)]
 
 let test_decimal_is_not_numeric _ =
   assert_equal false (TypeSystem.is_numeric (Decimal decimal_7_2))

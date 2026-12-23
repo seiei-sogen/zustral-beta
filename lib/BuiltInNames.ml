@@ -89,6 +89,12 @@ let pointer_name: string = "Pointer"
 
 let divide_name: string = "divide"
 let checked_divide_name: string = "checkedDivide"
+let widen_name: string = "widen"
+let exact_name: string = "exact"
+let checked_exact_name: string = "checkedExact"
+let round_name: string = "round"
+let checked_round_name: string = "checkedRound"
+let approximate_name: string = "approximate"
 
 let division_function_name (division: decimal_division): string =
   match division with
