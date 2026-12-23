@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/077-type-parameter/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 29 }
+  },
+  "context": [
+    [ 3, "    function scaled(value: T): Decimal[10, 2] is" ],
+    [ 4, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 5, "        return price * value;" ],
+    [ 6, "    end;" ],
+    [ 7, "" ]
+  ]
+}

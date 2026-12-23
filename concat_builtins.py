@@ -45,6 +45,7 @@ decimal_c: str = "\n".join(inline_included_files(path, files_inlined_for_decimal
     "lib/print-the-canonical-text-of-a-decimal.h",
     "lib/decimal-runtime/arithmetic/add-or-stop.h",
     "lib/decimal-runtime/arithmetic/subtract-or-stop.h",
+    "lib/decimal-runtime/arithmetic/multiply.h",
 ])
 
 # The string of a module source is exactly its file, so that an error in a

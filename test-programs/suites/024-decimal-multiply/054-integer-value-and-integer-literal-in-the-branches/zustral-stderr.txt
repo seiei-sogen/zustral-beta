@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The branches of the " },
+    { "type": "code", "content": "if" },
+    { "type": "text", "content": "-expression have different types: " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " and " },
+    { "type": "type", "content": "Decimal[1, 0]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/054-integer-value-and-integer-literal-in-the-branches/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 64 }
+  },
+  "context": [
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        let quantity: Int32 := 3;" ],
+    [ 5, "        printLn(price * (if quantity > 1 then quantity else 1));" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}

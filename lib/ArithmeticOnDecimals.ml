@@ -10,6 +10,7 @@ open Common
 open Type
 open Stages.Tast
 open Error
+open ProductOfDecimals
 
 let arithmetic_on_decimals (place: place) (span: Span.span) (operator: arithmetic_operator) (lhs: texpr) (rhs: texpr): texpr option =
   let lhs_ty: ty = TastUtil.get_type place lhs
@@ -27,5 +28,5 @@ let arithmetic_on_decimals (place: place) (span: Span.span) (operator: arithmeti
      (match operator with
       | Add -> of_same_type AddDecimals precision_and_scale
       | Subtract -> of_same_type SubtractDecimals precision_and_scale
-      | Multiply -> type_error place (ArithmeticNotNumeric (Decimal precision_and_scale))
+      | Multiply -> Some (product_of_decimals place lhs rhs)
       | Divide -> type_error place (DecimalDividedWithOperator (Decimal precision_and_scale)))

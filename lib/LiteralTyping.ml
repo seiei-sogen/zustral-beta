@@ -118,7 +118,7 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TDecimalAdditive _ | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
@@ -131,7 +131,7 @@ let literal_matches (place: place) (ty: ty) (expr: texpr): bool =
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TDecimalAdditive _ | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
@@ -151,7 +151,7 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TDecimalAdditive _ | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->
@@ -164,7 +164,7 @@ let annotation_types_literal (place: place) (ty: ty) (expr: texpr): bool =
       | TConstVar _ | TParamVar _ | TLocalVar _ | TFunVar _ | TTemporary _ | TFuncall _
       | TMethodCall _ | TVarMethodCall _ | TFptrCall _ | TCast _ | TImplicitCast _
       | TComparison _ | TConjunction _ | TDisjunction _ | TNegation _ | TArithmeticNegation _
-      | TDecimalAdditive _ | TIfExpression _
+      | TDecimalAdditive _ | TDecimalProduct _ | TIfExpression _
       | TRecordConstructor _ | TUnionConstructor _ | TSlotAccessor _
       | TPointerSlotAccessor _ | TArrayIndex _ | TSpanIndex _ | TEmbed _ | TDeref _
       | TSizeOf _ ->

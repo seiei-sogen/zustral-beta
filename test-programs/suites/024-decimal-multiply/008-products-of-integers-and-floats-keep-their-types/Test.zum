@@ -1,0 +1,16 @@
+module body Test is
+    function main(): ExitCode is
+        let units: Int64 := 6;
+        let of_64_bits: Int64 := units * 7;
+        let of_literals: Int32 := 6 * 7;
+        let of_branches: Int32 := (if units > 5 then 1 else 2) * (if units > 6 then 3 else 4);
+        let of_a_branch: Int32 := 3 * (if units > 5 then 1 else 2);
+        let half: Float64 := 0.5;
+        printLn(of_64_bits);
+        printLn(of_literals);
+        printLn(of_branches);
+        printLn(of_a_branch);
+        printLn((half * 3.0) = 1.5);
+        return ExitSuccess();
+    end;
+end module body.

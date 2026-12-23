@@ -1,0 +1,7 @@
+module body Test is
+    function main(): ExitCode is
+        let member: Bool := true;
+        let result: Decimal[7, 2] := (if member then 1 else 2) * (if member then 3 else 4);
+        return ExitSuccess();
+    end;
+end module body.

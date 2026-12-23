@@ -1,0 +1,12 @@
+module body Test is
+    generic [T: Free(TrappingArithmetic)]
+    function scaled(value: T): Decimal[10, 2] is
+        let price: Decimal[9, 2] := 12.50;
+        return price * value;
+    end;
+
+    function main(): ExitCode is
+        printLn(scaled(3 : Int32));
+        return ExitSuccess();
+    end;
+end module body.

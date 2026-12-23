@@ -34,6 +34,7 @@ open ArgumentsOfCallTypedByItsPlace
 open DefinitionOfTypeIsVisibleInModule
 open ExpressionWhoseTypeThePlaceDecides
 open ArithmeticOnDecimals
+open DecimalConstantWhereNoTypeReaches
 open Error
 open Util
 
@@ -679,14 +680,38 @@ and infer_operand (ctx: expr_ctx) (operand: aexpr) (other_operand: aexpr): texpr
   else
     infer ctx operand
 
-(* The two operands of a comparison, a sum or a difference. When one of them
-   does not decide its type and the other is a Decimal, the type of the other
-   goes into it (docs/decimal.md, section 4.3), so the other is typed first. *)
-and infer_operands (ctx: expr_ctx) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
+(* An argument of an operation on Decimals that gives it no type
+   (docs/decimal.md, section 3.2): an operand of `*` next to a Decimal, and an
+   argument of `divide`. The literals in it are Decimals or errors, by the rule
+   of DecimalConstantWhereNoTypeReaches, and never integers or floats. What is
+   no literal keeps its own type, for the operation to check. *)
+and infer_argument_without_type_of_place (ctx: expr_ctx) (argument: aexpr): texpr =
+  match argument with
+  | IntConstant literal ->
+     constant_where_no_type_reaches (ctx_place ctx) (IntLiteral literal)
+  | FloatConstant literal ->
+     constant_where_no_type_reaches (ctx_place ctx) (FloatLiteral literal)
+  | ArithmeticExpression _ when is_made_of_literals argument ->
+     type_error (ctx_place ctx) LiteralExpressionWithoutDecimalType
+  | ArithmeticNegation (span, operand) ->
+     augment_arithmetic_negation ctx span (infer_argument_without_type_of_place ctx operand)
+  | IfExpression (condition, then_branch, else_branch) ->
+     augment_if_expr ctx condition then_branch else_branch (infer_argument_without_type_of_place ctx)
+  | ArithmeticExpression _ | NilConstant | BoolConstant _ | StringConstant _ | Variable _
+  | Temporary _ | FunctionCall _ | Comparison _ | Conjunction _ | Disjunction _ | Negation _
+  | Embed _ | Deref _ | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _
+  | ArrayIndex _ ->
+     infer ctx argument
+
+(* The two operands of a comparison, a sum, a difference or a product. When one
+   of them does not decide its type and the other is a Decimal,
+   `infer_next_to_decimal` types it with the type of the other, so the other is
+   typed first. *)
+and infer_operands (ctx: expr_ctx) (infer_next_to_decimal: aexpr -> ty -> texpr) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
   let infer_next_to (operand: aexpr) (other: aexpr) (typed_other: texpr): texpr =
     let other_ty: ty = get_type (ctx_place ctx) typed_other in
     if Option.is_some (precision_and_scale_of_type other_ty) then
-      infer_with_expected ctx operand other_ty
+      infer_next_to_decimal operand other_ty
     else
       infer_operand ctx operand other
   in
@@ -703,8 +728,11 @@ and infer_operands (ctx: expr_ctx) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
 and infer_operands_of_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
   match op with
   | Add | Subtract ->
-     infer_operands ctx lhs rhs
-  | Multiply | Divide ->
+     (* The type of the Decimal goes into the other operand (docs/decimal.md, section 4.3). *)
+     infer_operands ctx (infer_with_expected ctx) lhs rhs
+  | Multiply ->
+     infer_operands ctx (fun operand _ -> infer_argument_without_type_of_place ctx operand) lhs rhs
+  | Divide ->
      let lhs' = infer_operand ctx lhs rhs in
      (lhs', infer_operand ctx rhs lhs)
 
@@ -756,7 +784,7 @@ and augment_temporary (ctx: expr_ctx) (name: identifier): texpr =
   TTemporary (name, get_temporary_type (ctx_place ctx) (ctx_lexenv ctx) name)
 
 and augment_comparison ctx op lhs rhs =
-  let (lhs', rhs') = infer_operands ctx lhs rhs in
+  let (lhs', rhs') = infer_operands ctx (infer_with_expected ctx) lhs rhs in
   let operand_type: ty =
     (* Two types of the body being checked: a type variable stands for itself
        (TypeMatch.expect_same_type), and no literal has its type. *)

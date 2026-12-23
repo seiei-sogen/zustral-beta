@@ -1,0 +1,31 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "No type reaches this expression made of number literals, so it cannot be a "
+    },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": ". Write its value as one literal: an integer in decimal digits, or a literal with its type, as in "
+    },
+    { "type": "code", "content": "(0.10 : Decimal[3, 2])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/053-negated-sum-of-floats-in-a-branch/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 66 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [
+      4, "        printLn(price * (if price > 1 then -(0.5 + 0.25) else 1));"
+    ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}
