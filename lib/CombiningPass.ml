@@ -348,12 +348,18 @@ and parse_def (module_name: module_name) (interface: interface_by_name) (body: b
          None
      else
        Some (private_def module_name im def)
-  | ConcreteInstanceDef (ConcreteInstance (_, name, typarams, argument, _, _)) ->
+  | ConcreteInstanceDef (ConcreteInstance (span, name, typarams, argument, _, _) as instance) ->
      (* It's an instance declaration. If the interface file declares it, ignore
         it: it's already been processed. Otherwise, process it as a private
-        instance declaration. *)
+        instance declaration. parse_decl processed only the first definition of
+        the instance in the body, so a later one is rejected here: no later
+        stage sees it. *)
      if interface_declares_instance interface name typarams argument then
-       None
+       match first_definition_of_instance body name typarams argument with
+       | Some first_definition when first_definition != instance ->
+          generic_error (AtSpan span) OverlappingInstances
+       | Some _ | None ->
+          None
      else
        Some (private_def module_name im def)
 

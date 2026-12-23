@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let x: Int32 := 100;
+        let zero: Int32 := 0;
+        printLn(modularDivide(x, zero));
+        return ExitSuccess();
+    end;
+end module body.

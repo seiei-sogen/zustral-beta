@@ -223,20 +223,20 @@ let expected_type (ctx: expr_ctx) (expected: ty) (_: identifier) (generic_ty: ty
 
 (* Type Checking: Function Calls *)
 
-let rec augment_call (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
+let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
   match get_var (ctx_lexenv ctx) (local_name name) with
   | Some (ty, _) ->
      augment_fptr_call ctx (local_name name) ty args
   | None ->
-     augment_call_of_declaration ctx name args from_context
+     augment_call_of_declaration ctx span name args from_context
 
 (* A call of the callable that the environment has under the name, whatever
    variable has that name. *)
-and augment_call_of_declaration (ctx: expr_ctx) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
+and augment_call_of_declaration (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   match get_callable (ctx_place ctx) (ctx_env ctx) (qident_to_sident name) with
   | Some callable ->
-     augment_callable ctx name callable from_context args
+     augment_callable ctx span name callable from_context args
   | None ->
      generic_error (ctx_place ctx) (UnknownName { kind = CallableName; name = original_name name })
 
@@ -272,7 +272,7 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
   let arguments = cast_arguments bindings params args in
   TFptrCall (name, paramtys, arguments, rt)
 
-and augment_callable (ctx: expr_ctx) (name: qident) (callable: callable) (from_context: context_bindings) (args: typed_arglist) =
+and augment_callable (ctx: expr_ctx) (span: Span.span) (name: qident) (callable: callable) (from_context: context_bindings) (args: typed_arglist) =
   (* The call uses the signature of the callable: the arguments and the place
      of the call bind its type parameters. *)
   let params_at_use: value_parameter list -> value_parameter list =
@@ -293,7 +293,7 @@ and augment_callable (ctx: expr_ctx) (name: qident) (callable: callable) (from_c
      augment_union_constructor ctx union_id type_name type_params universe (TypedCase (case_name, slots_at_use slots)) from_context args
   | MethodCallable { typeclass_id; value_parameters; return_type; _ } ->
      let { param; _ }: typeclass_decl = get_typeclass (ctx_place ctx) (ctx_env ctx) typeclass_id in
-     augment_method_call ctx typeclass_id param name (params_at_use value_parameters) (signature_type_at_use return_type) from_context args
+     augment_method_call ctx span typeclass_id param name (params_at_use value_parameters) (signature_type_at_use return_type) from_context args
 
 and augment_function_call (ctx: expr_ctx) (id: function_id) name typarams params rt (from_context: context_bindings) args =
   (* For simplicity, and to reduce duplication of code, we convert the argument
@@ -396,7 +396,7 @@ and augment_union_constructor (ctx: expr_ctx) (union_id: union_id) (type_name: q
         args = args';
       }
 
-and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: type_parameter) (callable_name: qident) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist): texpr =
+and augment_method_call (ctx: expr_ctx) (span: Span.span) (typeclass_id: typeclass_id) (typaram: type_parameter) (callable_name: qident) (params: value_parameter list) (rt: ty) (from_context: context_bindings) (args: typed_arglist): texpr =
   (* At this point, we know the method's name and the typeclass it belongs
      to. We pull the parameter list from the typeclass, and compare that against
      the argument list. *)
@@ -422,6 +422,7 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
               resolution, because we don't have a type to resolve an
               instance for. So we have to freeze the process. *)
            TVarMethodCall {
+               span;
                typeclass_id = typeclass_id;
                params = params;
                method_name = callable_name;
@@ -450,7 +451,7 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
          let { typarams; _ }: instance_decl = instance in
          let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
          let substs = make_substs (ctx_place ctx) instance_bindings typarams in
-         TMethodCall (meth_id, callable_name, typarams, arguments', rt'', substs, written_order))
+         TMethodCall (span, meth_id, callable_name, typarams, arguments', rt'', substs, written_order))
 
 and cast_arguments (bindings: type_bindings) (params: value_parameter list) (arguments: texpr list): texpr list =
   let f (ValueParameter (_, expected)) value =
@@ -554,13 +555,13 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
      augment_variable ctx name (no_expected_type (ctx_place ctx))
   | Temporary name ->
      augment_temporary ctx name
-  | FunctionCall (name, args) ->
+  | FunctionCall (span, name, args) ->
      let arglist: typed_arglist = augment_arglist ctx args in
-     augment_call ctx name arglist (no_expected_type (ctx_place ctx))
-  | ArithmeticExpression (op, lhs, rhs) ->
-     augment_arithmetic ctx op lhs rhs (no_expected_type (ctx_place ctx))
-  | ArithmeticNegation operand ->
-     augment_arithmetic_negation ctx operand
+     augment_call ctx span name arglist (no_expected_type (ctx_place ctx))
+  | ArithmeticExpression (span, op, lhs, rhs) ->
+     augment_arithmetic ctx span op lhs rhs (no_expected_type (ctx_place ctx))
+  | ArithmeticNegation (span, operand) ->
+     augment_arithmetic_negation ctx span operand
   | Comparison (op, lhs, rhs) ->
      augment_comparison ctx op lhs rhs
   | Conjunction (lhs, rhs) ->
@@ -587,8 +588,8 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
      augment_slot_access ctx expr slot_name
   | PointerSlotAccessor (expr, slot_name) ->
      augment_pointer_slot_access ctx expr slot_name
-  | ArrayIndex (expr, index) ->
-     augment_array_index ctx expr index
+  | ArrayIndex (span, expr, index) ->
+     augment_array_index ctx span expr index
 
 and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   let value: texpr = infer_with_expected ctx expr expected in
@@ -605,11 +606,11 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   match expr with
   | Variable name ->
      augment_variable ctx name (expected_type ctx expected)
-  | FunctionCall (name, args) ->
+  | FunctionCall (span, name, args) ->
      let arglist: typed_arglist = augment_arglist ctx args in
-     augment_call ctx name arglist (expected_type ctx expected)
-  | ArithmeticExpression (op, lhs, rhs) ->
-     augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
+     augment_call ctx span name arglist (expected_type ctx expected)
+  | ArithmeticExpression (span, op, lhs, rhs) ->
+     augment_arithmetic ctx span op lhs rhs (expected_type ctx expected)
   | IfExpression (condition, then_branch, else_branch) ->
      augment_if_expr ctx condition then_branch else_branch (fun branch -> infer_branch_with_expected ctx branch expected)
   | NilConstant | BoolConstant _ | IntConstant _ | FloatConstant _ | StringConstant _
@@ -734,7 +735,7 @@ and augment_negation ctx e =
 
 (* `-x` negates in the type of `x`. A literal operand was negated before type
    checking (LiteralTyping.negation_of_operand). *)
-and augment_arithmetic_negation (ctx: expr_ctx) (operand: aexpr): texpr =
+and augment_arithmetic_negation (ctx: expr_ctx) (span: Span.span) (operand: aexpr): texpr =
   let operand': texpr = infer ctx operand in
   let ty: ty = get_type (ctx_place ctx) operand' in
   let trapping_arithmetic: sident =
@@ -749,7 +750,7 @@ and augment_arithmetic_negation (ctx: expr_ctx) (operand: aexpr): texpr =
   in
   if Option.is_some (NegatableType.of_type ty)
      || List.exists is_parameter_with_trapping_arithmetic (typarams_as_list (ctx_typarams ctx)) then
-    TArithmeticNegation operand'
+    TArithmeticNegation (span, operand')
   else
     type_error (ctx_place ctx) (ArithmeticNegationOperandNotSigned ty)
 
@@ -891,7 +892,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
   (* Return *)
   TPointerSlotAccessor (expr, slot_name, ty)
 
-and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr =
+and augment_array_index (ctx: expr_ctx) (span: Span.span) (expr: aexpr) (index_expr: aexpr): texpr =
   (* Augment the expression and the index expression. *)
   let expr: texpr = infer ctx expr
   and index_expr: texpr = check ctx index_expr index_type in
@@ -909,25 +910,25 @@ and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr
         | FnPtr _ ->
            type_error (ctx_place ctx) (CantIndexNotSpan ty)
       in
-      TArrayIndex (expr, index_expr, elem_ty, reg, ReadBorrow)
+      TArrayIndex (span, expr, index_expr, elem_ty, reg, ReadBorrow)
     end
   | WriteRef (ty, reg) -> begin
       match ty with
       | Span (elem_ty, _) ->
          (* The write reference is to the variable that holds the span. The
             span is read-only, so its elements are. *)
-         TArrayIndex (expr, index_expr, elem_ty, reg, ReadBorrow)
+         TArrayIndex (span, expr, index_expr, elem_ty, reg, ReadBorrow)
       | SpanMut (elem_ty, _) ->
-         TArrayIndex (expr, index_expr, elem_ty, reg, WriteBorrow)
+         TArrayIndex (span, expr, index_expr, elem_ty, reg, WriteBorrow)
       | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          type_error (ctx_place ctx) (CantIndexNotSpan ty)
     end
   | Span (ty, reg) ->
-     TSpanIndex (expr, index_expr, ty, reg, ReadBorrow)
+     TSpanIndex (span, expr, index_expr, ty, reg, ReadBorrow)
   | SpanMut (ty, reg) ->
-     TSpanIndex (expr, index_expr, ty, reg, WriteBorrow)
+     TSpanIndex (span, expr, index_expr, ty, reg, WriteBorrow)
   | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
   | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      type_error (ctx_place ctx) (ArrayIndexNotReference (get_type (ctx_place ctx) expr))
@@ -996,7 +997,7 @@ and augment_arglist (ctx: expr_ctx) (args: abstract_arglist): typed_arglist =
   | Named pairs ->
      TNamedArglist (List.map (fun (n, v) -> (n, infer_before_place_types_literal ctx v)) pairs)
 
-and augment_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) (from_context: context_bindings): texpr =
+and augment_arithmetic (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) (from_context: context_bindings): texpr =
   (* Augment operands. *)
   let lhs' = infer_operand ctx lhs rhs
   and rhs' = infer_operand ctx rhs lhs in
@@ -1034,7 +1035,7 @@ and augment_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (r
     in
     (* The operator names the method of Pervasive, not a local variable of
        the method's name (#138). *)
-    augment_call_of_declaration ctx op_qname args from_context
+    augment_call_of_declaration ctx span op_qname args from_context
   in
   (* Are the types the same? *)
   if equal_ty lhs_ty rhs_ty then

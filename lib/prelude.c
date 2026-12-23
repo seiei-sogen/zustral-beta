@@ -107,6 +107,23 @@ au_unit_t au_abort_internal(const char* message) {
   return nil;
 }
 
+/* Stop the program on an operation that failed. The position is where the source
+   has the operation, as in "Interest.zum:42". */
+au_unit_t au_abort_at(const char* message, const char* position) {
+  extern int fprintf(void* stream, const char* format, ...);
+  extern int fflush(void* stream);
+  extern void _Exit(int status);
+
+  void* stderr = au_stderr();
+
+  /* As in au_abort_internal. */
+  fflush(0);
+  fprintf(stderr, "%s at %s\n", message, position);
+  fflush(stderr);
+  _Exit(-1);
+  return nil;
+}
+
 au_unit_t au_abort(au_span_t message) {
   extern int fprintf(void* stream, const char* format, ...);
   extern int fflush(void* stream);
@@ -134,53 +151,55 @@ au_unit_t au_printf(const char* format, ...) {
 
 /*
  * Arithmetic negation (`-x`). Negating the least value of a signed integer
- * type overflows, and stops the program as the trapping arithmetic does.
+ * type overflows, and stops the program as the trapping arithmetic does. The
+ * float functions never stop, and take the position so that every call has the
+ * same arguments.
  */
 
-au_int8_t au_negate_int8(au_int8_t value) {
+au_int8_t au_negate_int8(au_int8_t value, const char* position) {
   if (value == INT8_MIN) {
-    au_abort_internal("Overflow in negation (Int8)");
+    au_abort_at("Overflow in negation (Int8)", position);
   }
   return -value;
 }
 
-au_int16_t au_negate_int16(au_int16_t value) {
+au_int16_t au_negate_int16(au_int16_t value, const char* position) {
   if (value == INT16_MIN) {
-    au_abort_internal("Overflow in negation (Int16)");
+    au_abort_at("Overflow in negation (Int16)", position);
   }
   return -value;
 }
 
-au_int32_t au_negate_int32(au_int32_t value) {
+au_int32_t au_negate_int32(au_int32_t value, const char* position) {
   if (value == INT32_MIN) {
-    au_abort_internal("Overflow in negation (Int32)");
+    au_abort_at("Overflow in negation (Int32)", position);
   }
   return -value;
 }
 
-au_int64_t au_negate_int64(au_int64_t value) {
+au_int64_t au_negate_int64(au_int64_t value, const char* position) {
   if (value == INT64_MIN) {
-    au_abort_internal("Overflow in negation (Int64)");
+    au_abort_at("Overflow in negation (Int64)", position);
   }
   return -value;
 }
 
-float au_negate_float32(float value) {
+float au_negate_float32(float value, const char* position) {
   return -value;
 }
 
-double au_negate_float64(double value) {
+double au_negate_float64(double value, const char* position) {
   return -value;
 }
 
-void* au_array_index(au_span_t array, size_t index, size_t elem_size) {
+void* au_array_index(au_span_t array, size_t index, size_t elem_size, const char* position) {
   if (index >= array.size) {
-    au_abort_internal("Array index out of bounds.");
+    au_abort_at("Array index out of bounds", position);
   }
 
   au_index_t offset = 0;
   if (__builtin_mul_overflow(index, elem_size, &offset)) {
-    au_abort_internal("Multiplication overflow in array indexing operation.");
+    au_abort_at("Multiplication overflow in array indexing operation", position);
   }
 
   char* data = (char*) array.data;

@@ -1,0 +1,21 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [ { "type": "text", "content": "Instance overlaps." } ],
+  "span": {
+    "filename": "test-programs/suites/031-declaration-errors/097-instance-of-the-interface-defined-twice-in-the-body/Test.zum",
+    "startp": { "line": 8, "column": 4 },
+    "end": { "line": 12, "column": 8 }
+  },
+  "context": [
+    [ 6, "    end;" ],
+    [ 7, "" ],
+    [ 8, "    instance Shown(Bool) is" ],
+    [ 9, "        method shown(value: Bool): Int32 is" ],
+    [ 10, "            return 2;" ],
+    [ 11, "        end;" ],
+    [ 12, "    end;" ],
+    [ 13, "" ],
+    [ 14, "    function main(): ExitCode is" ]
+  ]
+}

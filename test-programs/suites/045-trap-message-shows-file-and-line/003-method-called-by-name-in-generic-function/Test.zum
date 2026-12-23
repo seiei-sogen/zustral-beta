@@ -1,0 +1,15 @@
+module body Test is
+    generic [T: Free(TrappingArithmetic)]
+    function twice(value: T): T is
+        return trappingAdd(
+            value,
+            value
+        );
+    end;
+
+    function main(): ExitCode is
+        let x: Int8 := 100;
+        printLn(twice(x));
+        return ExitSuccess();
+    end;
+end module body.

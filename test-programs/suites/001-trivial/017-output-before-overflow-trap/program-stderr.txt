@@ -1,1 +1,1 @@
-Overflow in trappingAdd (Int8)
+Overflow in trappingAdd (Int8) at test-programs/suites/001-trivial/017-output-before-overflow-trap/Test.zum:5

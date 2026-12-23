@@ -204,7 +204,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      else
        (* The function is concrete. *)
        (MConcreteFuncall (decl_id, name, args, rt), env)
-  | TMethodCall (ins_meth_id, name, typarams, args, rt, substs, _) ->
+  | TMethodCall (span, ins_meth_id, name, typarams, args, rt, substs, _) ->
      ((* Monomorphize the return type. *)
       let (rt, env) = strip_and_mono env rt in
       (* Monomorphize the arglist *)
@@ -221,8 +221,8 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
         (MGenericMethodCall (ins_meth_id, mono_id, args, rt), env)
       else
         (* The instance is concrete. *)
-        (MConcreteMethodCall (ins_meth_id, name, args, rt), env))
-  | TVarMethodCall { dispatch_ty; typeclass_id; params; args; written_order; method_name; rt; _ } ->
+        (MConcreteMethodCall (span, ins_meth_id, name, args, rt), env))
+  | TVarMethodCall { span; dispatch_ty; typeclass_id; params; args; written_order; method_name; rt; _ } ->
      (* Continue the instance resolution process we halted in the typing pass.
         The generic function's module need not see the instance: the module
         that instantiates it can declare it. *)
@@ -241,7 +241,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
         call on a type parameter is resolved only here. *)
      let meth_id: ins_meth_id = get_method_of_instance NoSpan env instance (original_name method_name) in
      let substs = make_substs2 instance_bindings typarams in
-     let mcall = TMethodCall (meth_id, method_name, typarams, arguments', rt, substs, written_order) in
+     let mcall = TMethodCall (span, meth_id, method_name, typarams, arguments', rt, substs, written_order) in
      monomorphize_expr env mcall
   | TFptrCall (name, paramtys, args, ty) ->
      let (paramtys, env) = strip_and_mono_list env paramtys in
@@ -267,7 +267,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
   | TNegation expr ->
      let (expr, env) = monomorphize_expr env expr in
      (MNegation expr, env)
-  | TArithmeticNegation operand ->
+  | TArithmeticNegation (span, operand) ->
      let ty: ty = TastUtil.get_type NoSpan operand in
      (* The type checker accepted a negatable type, or a type parameter with
         the constraint `TrappingArithmetic`, which this instance replaced with
@@ -278,7 +278,7 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
        | None -> type_error NoSpan (ArithmeticNegationTypeArgumentNotSigned ty)
      in
      let (operand, env) = monomorphize_expr env operand in
-     (MArithmeticNegation (operand, negated), env)
+     (MArithmeticNegation (span, operand, negated), env)
   | TIfExpression (c, t, f) ->
      let (c, env) = monomorphize_expr env c in
      let (t, env) = monomorphize_expr env t in
@@ -313,18 +313,18 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      let (expr, env) = monomorphize_expr env expr in
      let (ty, env) = strip_and_mono env ty in
      (MPointerSlotAccessor (expr, name, ty), env)
-  | TArrayIndex (expr, idx, elem_ty, region, mode) ->
+  | TArrayIndex (span, expr, idx, elem_ty, region, mode) ->
      let (expr, env) = monomorphize_expr env expr in
      let (idx, env) = monomorphize_expr env idx in
      let (elem_ty, env) = strip_and_mono env elem_ty in
      let (region, env) = strip_and_mono env (ty_of_ref_region region) in
-     (MArrayIndex (expr, idx, elem_ty, region, mode), env)
-   | TSpanIndex (expr, idx, elem_ty, region, mode) ->
+     (MArrayIndex (span, expr, idx, elem_ty, region, mode), env)
+   | TSpanIndex (span, expr, idx, elem_ty, region, mode) ->
      let (expr, env) = monomorphize_expr env expr in
      let (idx, env) = monomorphize_expr env idx in
      let (elem_ty, env) = strip_and_mono env elem_ty in
      let (region, env) = strip_and_mono env (ty_of_ref_region region) in
-     (MSpanIndex (expr, idx, elem_ty, region, mode), env)
+     (MSpanIndex (span, expr, idx, elem_ty, region, mode), env)
 
 and monomorphize_expr_list (env: env) (exprs: texpr list): (mexpr list * env) =
   match exprs with

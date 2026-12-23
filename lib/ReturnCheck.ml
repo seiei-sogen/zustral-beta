@@ -68,7 +68,7 @@ let rec ends_in_return (variables: variables_in_scope) (stmt: astmt): bool =
      ends_in_return variables body
   | ADiscarding (_, e) ->
      (match e with
-      | FunctionCall (name, _) ->
+      | FunctionCall (_, name, _) ->
          calls_abort variables name
       | NilConstant | BoolConstant _ | IntConstant _ | FloatConstant _
       | StringConstant _ | Variable _ | ArithmeticExpression _ | ArithmeticNegation _

@@ -47,17 +47,17 @@ let rec lift_borrows (supply: Supply.t) (expr: AstDP.aexpr) (acc: acc): AstDB.ae
     let acc_rec = { original; rename; mode = Reborrow } in
     let renamed_expr = AstDB.Variable rename in
     (renamed_expr, acc_rec :: acc, supply)
-  | AstDP.FunctionCall (id, args) ->
+  | AstDP.FunctionCall (span, id, args) ->
     let (args', acc, supply) = lift_arglist supply args acc in
-    let expr' = AstDB.FunctionCall (id, args') in
+    let expr' = AstDB.FunctionCall (span, id, args') in
     (expr', acc, supply)
-  | AstDP.ArithmeticExpression (op, left, right) ->
+  | AstDP.ArithmeticExpression (span, op, left, right) ->
     let (left', acc, supply) = lift_borrows supply left acc in
     let (right', acc, supply) = lift_borrows supply right acc in
-    (AstDB.ArithmeticExpression (op, left', right'), acc, supply)
-  | AstDP.ArithmeticNegation operand ->
+    (AstDB.ArithmeticExpression (span, op, left', right'), acc, supply)
+  | AstDP.ArithmeticNegation (span, operand) ->
     let (operand', acc, supply) = lift_borrows supply operand acc in
-    (AstDB.ArithmeticNegation operand', acc, supply)
+    (AstDB.ArithmeticNegation (span, operand'), acc, supply)
   | AstDP.Comparison (op, left, right) ->
     let (left', acc, supply) = lift_borrows supply left acc in
     let (right', acc, supply) = lift_borrows supply right acc in
@@ -94,10 +94,10 @@ let rec lift_borrows (supply: Supply.t) (expr: AstDP.aexpr) (acc: acc): AstDB.ae
   | AstDP.PointerSlotAccessor (subpath, name) ->
      let (subpath, acc, supply) = lift_borrows supply subpath acc in
      (AstDB.PointerSlotAccessor (subpath, name), acc, supply)
-  | AstDP.ArrayIndex (subpath, expr) ->
+  | AstDP.ArrayIndex (span, subpath, expr) ->
      let (subpath, acc, supply) = lift_borrows supply subpath acc in
      let (expr, acc, supply) = lift_borrows supply expr acc in
-     (AstDB.ArrayIndex (subpath, expr), acc, supply)
+     (AstDB.ArrayIndex (span, subpath, expr), acc, supply)
 
 and lift_arglist (supply: Supply.t) (args: AstDP.abstract_arglist) (acc: acc): (AstDB.abstract_arglist * acc * Supply.t) =
   match args with

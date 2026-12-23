@@ -1,0 +1,3 @@
+module Interest is
+    function addInterest(principal: Int8, interest: Int8): Int8;
+end module.

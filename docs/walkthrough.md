@@ -220,6 +220,12 @@ type generate = env -> Supply.t -> Mtast.mono_module -> (c_unit * Supply.t) Outc
 
 `lib/CodeGen.ml` の `gen_module` が、`Mtast` のモジュールから、C の構文木（`lib/CRepr.ml`）の1つの単位を作る。C の変数の番号を、番号の元から取る。この段のコードは、例外を投げる箇所を持たない。型は `Outcome.t` のままである。中で呼ぶ環境の検索が、内部エラーを出しうるためである。
 
+失敗するとプログラムを止める演算は、ソースの位置を文面に出す（issue #58）。
+
+- **木の節。** `Ast` から `Mtast` までの、呼び出し、算術の演算、符号の反転、添字の節が、`span` を持つ。算術の演算の `span` は演算子のもの、添字の `span` は経路の全体のものである。型検査が、算術の演算とメソッドの名前の呼び出しを、`span` を持つメソッドの呼び出しの節にする。
+- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッドである。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
+- **文面。** 止まるときだけ、`lib/prelude.c` の `au_abort_at` が、文面と位置を並べて出す。
+
 ## 仕上げ
 
 ```ocaml

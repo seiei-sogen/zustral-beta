@@ -1,0 +1,1 @@
+Overflow in negation (Int8) at test-programs/suites/045-trap-message-shows-file-and-line/007-negation-in-generic-function/Test.zum:4

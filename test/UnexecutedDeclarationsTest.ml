@@ -597,6 +597,7 @@ let test_a_method_call_leaves_out_an_unbound_parameter _ =
   let (env, _) = register_instance_method env instance_id method_id (Some (Stages.Tast.TSkip span)) in
   let call: Stages.Tast.texpr =
     TVarMethodCall {
+        span;
         typeclass_id;
         params = [];
         method_name = named "m";
@@ -622,7 +623,7 @@ let test_a_method_call_binds_no_typeclass_parameter _ =
   let (env, _, _) = register_typeclass_with_method env mod_id in
   let ctx = TypeCheckExpr.make_ctx NoSpan example env RegionMap.empty_region_map TypeParameters.empty_typarams LexEnv.empty_lexenv in
   assert_equal (Some (Generic (NoBindingForParameter (make_ident "T"))))
-    (error_of (fun () -> TypeCheckExpr.infer ctx (Stages.AstDB.FunctionCall (named "m", Stages.AstDB.Positional []))))
+    (error_of (fun () -> TypeCheckExpr.infer ctx (Stages.AstDB.FunctionCall (span, named "m", Stages.AstDB.Positional []))))
 
 (* A method call on a type parameter whose type argument has no instance: the
    type checker checks the constraints wherever it binds a type parameter (#128,
@@ -632,6 +633,7 @@ let test_a_method_call_on_a_type_without_an_instance _ =
   let (env, typeclass_id, _) = register_typeclass_with_method env mod_id in
   let call: Stages.Tast.texpr =
     TVarMethodCall {
+        span;
         typeclass_id;
         params = [];
         method_name = named "m";

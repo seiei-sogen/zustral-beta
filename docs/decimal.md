@@ -371,27 +371,27 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
 
 ### 8.1 止まるときのメッセージ
 
-メッセージは、stderr に1行で出る。形は、整数の桁あふれ（`Overflow in trappingAdd (Int8)`）に合わせる。
+メッセージは、stderr に1行で出る。形は、整数の桁あふれ（`Overflow in trappingAdd (Int8) at Interest.zum:42`）に合わせる。
 
 ```
-失敗の種類 in 演算 (結果の型)
+失敗の種類 in 演算 (結果の型) at ファイル:行
 ```
 
 | 演算 | 失敗 | メッセージの例 |
 |---|---|---|
-| `a + b` | 桁あふれ | `Overflow in add (Decimal[7, 2])` |
-| `a - b` | 桁あふれ | `Overflow in subtract (Decimal[7, 2])` |
-| `divide` | ゼロ除算 | `Division by zero in divide (Decimal[9, 4])` |
-| `divide` | 桁あふれ | `Overflow in divide (Decimal[9, 4])` |
-| `round` | 桁あふれ | `Overflow in round (Decimal[4, 1])` |
-| `round` | 元が NaN か無限大 | `Not finite in round (Decimal[4, 1])` |
-| `exact` | 丸めが要る | `Inexact in exact (Decimal[7, 2])` |
-| `exact` | 範囲の外 | `Overflow in exact (Int32)` |
+| `a + b` | 桁あふれ | `Overflow in add (Decimal[7, 2]) at Interest.zum:42` |
+| `a - b` | 桁あふれ | `Overflow in subtract (Decimal[7, 2]) at Interest.zum:42` |
+| `divide` | ゼロ除算 | `Division by zero in divide (Decimal[9, 4]) at Interest.zum:42` |
+| `divide` | 桁あふれ | `Overflow in divide (Decimal[9, 4]) at Interest.zum:42` |
+| `round` | 桁あふれ | `Overflow in round (Decimal[4, 1]) at Interest.zum:42` |
+| `round` | 元が NaN か無限大 | `Not finite in round (Decimal[4, 1]) at Interest.zum:42` |
+| `exact` | 丸めが要る | `Inexact in exact (Decimal[7, 2]) at Interest.zum:42` |
+| `exact` | 範囲の外 | `Overflow in exact (Int32) at Interest.zum:42` |
 
 - 括弧の中は、結果の型である。
 - `exact` で、丸めが要り、かつ範囲の外でもあるときは、`Inexact` を出す。
 - 終了コードは、整数の桁あふれと同じである。今は 255 である。
-- メッセージにソースの位置を足すことは、整数のトラップと一緒に issue #58 で扱う。
+- ファイルは、コンパイラに渡したパスである。行は、演算子か、演算の名前を書いた行である。整数のトラップと同じである（issue #58）。
 - 止まる前に、それまでに stdout へ書いた出力を書き出す（issue #52）。
 
 （issue #8）

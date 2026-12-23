@@ -92,7 +92,8 @@ and cexpr =
   | CFloatConstant of span * NumberLiteral.float_literal
   | CStringConstant of span * string
   | CVariable of span * identifier
-  | CArith of span * arithmetic_operator * cexpr * cexpr
+  | CArith of span * span * arithmetic_operator * cexpr * cexpr
+  (** The second span is the operator's. *)
   | CArithmeticNegation of span * cexpr
   | CFuncall of span * identifier * concrete_arglist
   | CComparison of span * comparison_operator * cexpr * cexpr

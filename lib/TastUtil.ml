@@ -84,7 +84,7 @@ let rec get_type (place: place) = function
      ty
   | TFuncall (_, _, _, ty, _, _) ->
      ty
-  | TMethodCall (_, _, _, _, ty, _, _) ->
+  | TMethodCall (_, _, _, _, _, ty, _, _) ->
      ty
   | TVarMethodCall { rt; _ } ->
      rt
@@ -100,7 +100,7 @@ let rec get_type (place: place) = function
      Boolean
   | TNegation _ ->
      Boolean
-  | TArithmeticNegation operand ->
+  | TArithmeticNegation (_, operand) ->
      get_type place operand
   | TIfExpression (_, t, _) ->
      get_type place t
@@ -116,8 +116,8 @@ let rec get_type (place: place) = function
      Integer (Unsigned, WidthByteSize)
   | TSlotAccessor (_, _, ty) -> ty
   | TPointerSlotAccessor (_, _, ty) -> ty
-  | TArrayIndex (_, _, elem_ty, region, mode) -> reference_type elem_ty region mode
-  | TSpanIndex (_, _, elem_ty, region, mode) -> reference_type elem_ty region mode
+  | TArrayIndex (_, _, _, elem_ty, region, mode) -> reference_type elem_ty region mode
+  | TSpanIndex (_, _, _, elem_ty, region, mode) -> reference_type elem_ty region mode
 
 let rec is_constant_expression (expr: texpr): bool =
   match expr with
@@ -179,7 +179,7 @@ let rec is_constant_expression (expr: texpr): bool =
      true
   | TPointerSlotAccessor _ ->
      true
-  | TArrayIndex (_, idx, _, _, _) ->
+  | TArrayIndex (_, _, idx, _, _, _) ->
      is_constant_expression idx
-  | TSpanIndex (_, idx, _, _, _) ->
+  | TSpanIndex (_, _, idx, _, _, _) ->
      is_constant_expression idx

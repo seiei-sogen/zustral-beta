@@ -1,1 +1,1 @@
-Division by zero in trappingDivide (Int64)
+Division by zero in trappingDivide (Int64) at test-programs/suites/020-evaluation-order/010-call-runs-before-later-operand-traps/Test.zum:9

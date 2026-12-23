@@ -42,18 +42,18 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      and rt = replace_variables bindings rt
      and substs = bindings_from_list Error.NoSpan (List.map (fun (n, t) -> (n, replace_variables bindings t)) (bindings_list substs)) in
      TFuncall (id, name, args, rt, substs, written_order)
-  | TMethodCall (meth_id, name, instance, args, rt, substs, written_order) ->
+  | TMethodCall (span, meth_id, name, instance, args, rt, substs, written_order) ->
      let args = List.map (replace_tyvars_expr bindings) args
      and rt = replace_variables bindings rt
      and substs = bindings_from_list Error.NoSpan (List.map (fun (n, t) -> (n, replace_variables bindings t)) (bindings_list substs)) in
-     TMethodCall (meth_id, name, instance, args, rt, substs, written_order)
-  | TVarMethodCall { typeclass_id; params; method_name; args; written_order; dispatch_ty; rt; bindings=bindings'; } ->
+     TMethodCall (span, meth_id, name, instance, args, rt, substs, written_order)
+  | TVarMethodCall { span; typeclass_id; params; method_name; args; written_order; dispatch_ty; rt; bindings=bindings'; } ->
      (* FIXME: Do we have to replace the params and the bindings? *)
      let args = List.map (replace_tyvars_expr bindings) args
      and dispatch_ty = replace_variables bindings dispatch_ty
      and rt = replace_variables bindings rt
      in
-     TVarMethodCall { typeclass_id; params; method_name; args; written_order; dispatch_ty; rt; bindings=bindings'; }
+     TVarMethodCall { span; typeclass_id; params; method_name; args; written_order; dispatch_ty; rt; bindings=bindings'; }
   | TFptrCall (name, paramtys, args, rt) ->
      let paramtys = List.map (replace_variables bindings) paramtys
      and args = List.map (replace_tyvars_expr bindings) args
@@ -79,8 +79,8 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      let lhs = replace_tyvars_expr bindings lhs
      and rhs = replace_tyvars_expr bindings rhs in
      TDisjunction (lhs, rhs)
-  | TArithmeticNegation operand ->
-     TArithmeticNegation (replace_tyvars_expr bindings operand)
+  | TArithmeticNegation (span, operand) ->
+     TArithmeticNegation (span, replace_tyvars_expr bindings operand)
   | TNegation expr ->
      let expr = replace_tyvars_expr bindings expr in
      TNegation expr
@@ -117,18 +117,18 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      let expr = replace_tyvars_expr bindings expr in
      let ty = replace_variables bindings ty in
      TPointerSlotAccessor (expr, name, ty)
-  | TArrayIndex (expr, index, elem_ty, region, mode) ->
+  | TArrayIndex (span, expr, index, elem_ty, region, mode) ->
      let expr = replace_tyvars_expr bindings expr in
      let index = replace_tyvars_expr bindings index in
      let elem_ty = replace_variables bindings elem_ty in
      let region = replace_region_variables bindings region in
-     TArrayIndex (expr, index, elem_ty, region, mode)
-   | TSpanIndex (expr, index, elem_ty, region, mode) ->
+     TArrayIndex (span, expr, index, elem_ty, region, mode)
+   | TSpanIndex (span, expr, index, elem_ty, region, mode) ->
      let expr = replace_tyvars_expr bindings expr in
      let index = replace_tyvars_expr bindings index in
      let elem_ty = replace_variables bindings elem_ty in
      let region = replace_region_variables bindings region in
-     TSpanIndex (expr, index, elem_ty, region, mode)
+     TSpanIndex (span, expr, index, elem_ty, region, mode)
 
 let rec replace_tyvars_stmt (bindings: type_bindings) (stmt: tstmt): tstmt =
   match stmt with

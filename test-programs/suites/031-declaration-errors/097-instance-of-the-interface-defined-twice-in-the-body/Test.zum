@@ -1,19 +1,18 @@
 module body Test is
-    instance Shown(Int32) is
-        method shown(x: Int32): Int32 is
+    instance Shown(Bool) is
+        method shown(value: Bool): Int32 is
             return 1;
         end;
     end;
 
-    instance Shown(Int32) is
-        method shown(x: Int32): Int32 is
+    instance Shown(Bool) is
+        method shown(value: Bool): Int32 is
             return 2;
         end;
     end;
 
     function main(): ExitCode is
-        let x: Int32 := 0;
-        printLn(shown(x));
+        printLn(shown(true));
         return ExitSuccess();
     end;
 end module body.

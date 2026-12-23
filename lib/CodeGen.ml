@@ -20,6 +20,7 @@ open Util
 open Escape
 open Error
 open ForeignType
+open BuiltInMethodThatStopsProgram
 
 (* Codegen implementation notes:
 
@@ -218,6 +219,11 @@ let union_tag_value_name (id: mono_id) (case_name: identifier): CIdent.t =
 let union_tag_value (id: union_mono_id) (case_name: identifier): c_expr =
   CVar (union_tag_value_name (mono_id_of_union id) case_name)
 
+(* Where a trap message says the operation is: the file as the compiler was given
+   it, and the line the span starts on. *)
+let gen_position (Span.Span { filename; startp = Span.Position { line; _ }; _ }): c_expr =
+  CString (escaped_string_of_value (filename ^ ":" ^ (string_of_int line)))
+
 let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   let g = gen_exp mn in
   match e with
@@ -253,8 +259,14 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CFuncall (gen_function_id id, List.map g args)
   | MGenericFuncall (id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_function id), List.map g args)
-  | MConcreteMethodCall (id, _, args, _) ->
-     CFuncall (gen_ins_meth_id id, List.map g args)
+  | MConcreteMethodCall (span, id, name, args, rt) ->
+     let position: c_expr list =
+       if is_built_in_method_that_stops_program (source_module_name name) (original_name name) rt then
+         [gen_position span]
+       else
+         []
+     in
+     CFuncall (gen_ins_meth_id id, List.map g args @ position)
   | MGenericMethodCall (_, id, args, _) ->
      CFuncall (gen_mono_id (mono_id_of_method id), List.map g args)
   | MFptrCall (name, paramtys, args, ty) ->
@@ -269,7 +281,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
      CDisjunction (g lhs, g rhs)
   | MNegation e ->
      CNegation (g e)
-  | MArithmeticNegation (e, negated) ->
+  | MArithmeticNegation (span, e, negated) ->
      (* The prelude's functions, which stop the program on the least value of a
         signed integer type. *)
      let prelude_function: string =
@@ -281,7 +293,7 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
        | NegatableType.NegatableFloat32 -> "au_negate_float32"
        | NegatableType.NegatableFloat64 -> "au_negate_float64"
      in
-     CFuncall (CIdent.generated prelude_function, [g e])
+     CFuncall (CIdent.generated prelude_function, [g e; gen_position span])
   | MIfExpression (c, t, f) ->
      CIfExpression (g c, g t, g f)
   | MRecordConstructor (ty, values) ->
@@ -304,20 +316,20 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
   | MPointerSlotAccessor (expr, slot, _) ->
      let expr = g expr in
      CAddressOf (CPointerStructAccessor (CDeref expr, gen_ident slot))
-  | MArrayIndex (expr, idx, elem_ty, _, _) ->
+  | MArrayIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [CDeref expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
-  | MSpanIndex (expr, idx, elem_ty, _, _) ->
+  | MSpanIndex (span, expr, idx, elem_ty, _, _) ->
      let expr = g expr
      and idx = g idx in
      let elem_ty = gen_type elem_ty in
      CCast (
-         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty]),
+         CFuncall (CIdent.generated "au_array_index", [expr; idx; CSizeOf elem_ty; gen_position span]),
          CPointer elem_ty
        )
 
@@ -472,16 +484,25 @@ let gen_params mn params =
   let _ = mn in
   List.map (fun (MValueParameter (n, t)) -> CValueParam (gen_ident n, gen_type t)) params
 
+let gen_method_params (mn: module_name) (typeclass: qident) (method_name: identifier) (params: mvalue_parameter list) (rt: mono_ty): c_param list =
+  let position: c_param list =
+    if is_built_in_method_that_stops_program (source_module_name typeclass) method_name rt then
+      [CValueParam (CIdent.generated "_call_position", CBuiltinType CSourcePositionType)]
+    else
+      []
+  in
+  gen_params mn params @ position
+
 let gen_slots (slots: mono_slot list) =
   List.map (fun (MonoSlot (n, t)) -> CSlot (gen_ident n, gen_type t)) slots
 
 let gen_cases (cases: mono_case list) =
   List.map (fun (MonoCase (n, ss)) -> CSlot (gen_ident n, CStructType (gen_slots ss))) cases
 
-let gen_method (mn: module_name) (supply: Supply.t) (MConcreteMethod (id, _, params, rt, body)) =
+let gen_method (mn: module_name) (typeclass: qident) (supply: Supply.t) (MConcreteMethod (id, name, params, rt, body)) =
   let d = Desc "Method" in
   let (body, supply) = gen_stmt mn supply body in
-  (CFunctionDefinition (d, gen_ins_meth_id id, gen_params mn params, gen_type rt, body), supply)
+  (CFunctionDefinition (d, gen_ins_meth_id id, gen_method_params mn typeclass name params rt, gen_type rt, body), supply)
 
 let rec mono_desc (env: env) (id: mono_id): string =
   let mono = get_monomorph env id in
@@ -586,8 +607,8 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
      let body = CBlock (ff_local_decl :: call) in
      let def = CFunctionDefinition (def_d, gen_function_id id, gen_params mn params, gen_type rt, body) in
      ([def], supply)
-  | MConcreteInstance (_, _, _, methods) ->
-     Supply.map (gen_method mn) supply methods
+  | MConcreteInstance (_, typeclass, _, methods) ->
+     Supply.map (gen_method mn typeclass) supply methods
   | MMethodMonomorph (id, params, rt, body) ->
      let id = mono_id_of_method id in
      let d = Desc ("Method monomorph: " ^ (mono_desc env id)) in
@@ -612,17 +633,17 @@ and gen_fun_decl mn decl =
   | MForeignFunction (id, _, p, rt, _, _) ->
      let d = Desc "Foreign function forward declaration" in
      Some [CFunctionDeclaration (d, gen_function_id id, gen_params mn p, gen_type rt, LinkageInternal)]
-  | MConcreteInstance (_, _, _, ms) ->
-     Some (List.map (gen_method_decl mn) ms)
+  | MConcreteInstance (_, typeclass, _, ms) ->
+     Some (List.map (gen_method_decl mn typeclass) ms)
   | MMethodMonomorph (id, p, rt, _) ->
      let d = Desc "Method monomorph forward declaration" in
      Some [CFunctionDeclaration (d, gen_mono_id (mono_id_of_method id), gen_params mn p, gen_type rt, LinkageInternal)]
   | MConstant _ | MRecord _ | MRecordMonomorph _ | MUnion _ | MUnionMonomorph _ ->
      None
 
-and gen_method_decl mn (MConcreteMethod (id, _, params, rt, _)) =
+and gen_method_decl mn typeclass (MConcreteMethod (id, name, params, rt, _)) =
   let d = Desc "Method forward declaration" in
-  CFunctionDeclaration (d, gen_ins_meth_id id, gen_params mn params, gen_type rt, LinkageInternal)
+  CFunctionDeclaration (d, gen_ins_meth_id id, gen_method_params mn typeclass name params rt, gen_type rt, LinkageInternal)
 
 (* Codegen a module *)
 

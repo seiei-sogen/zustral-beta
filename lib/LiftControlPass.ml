@@ -161,12 +161,12 @@ and transform (expr: Ast.aexpr): AstLC.aexpr =
     AstLC.StringConstant es
   | Ast.Variable q ->
     AstLC.Variable q
-  | Ast.FunctionCall (q, al) ->
-    AstLC.FunctionCall (q, transform_arglist al)
-  | Ast.ArithmeticExpression (ao, e1, e2) ->
-    AstLC.ArithmeticExpression (ao, transform e1, transform e2)
-  | Ast.ArithmeticNegation e ->
-    AstLC.ArithmeticNegation (transform e)
+  | Ast.FunctionCall (span, q, al) ->
+    AstLC.FunctionCall (span, q, transform_arglist al)
+  | Ast.ArithmeticExpression (span, ao, e1, e2) ->
+    AstLC.ArithmeticExpression (span, ao, transform e1, transform e2)
+  | Ast.ArithmeticNegation (span, e) ->
+    AstLC.ArithmeticNegation (span, transform e)
   | Ast.Comparison (co, e1, e2) ->
     AstLC.Comparison (co, transform e1, transform e2)
   | Ast.Conjunction (e1, e2) ->
@@ -217,5 +217,5 @@ and transform_elem (elem: Ast.path_elem): AstLC.path_elem =
     AstLC.SlotAccessor name
   | Ast.PointerSlotAccessor name ->
     AstLC.PointerSlotAccessor name
-  | Ast.ArrayIndex expr ->
-    AstLC.ArrayIndex (transform expr)
+  | Ast.ArrayIndex (span, expr) ->
+    AstLC.ArrayIndex (span, transform expr)

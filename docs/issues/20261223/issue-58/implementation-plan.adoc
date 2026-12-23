@@ -1,0 +1,150 @@
+= issue #58 の計画: トラップのメッセージに、ファイルと行を足す
+
+== 目的
+
+演算が失敗してプログラムが止まるとき、どのファイルの何行目の演算かを、メッセージに出す。
+
+----
+Overflow in trappingAdd (Int8) at Interest.zum:42
+----
+
+== 終わりの条件
+
+. 算術の演算子、`modularDivide`、`rem`、符号の反転、添字で止まると、これまでの文面の後に、`+ at <ファイル>:<行>+` が付く。
+. 汎用の関数の中、利用者のインスタンスの中、入れ子の式、名前で呼ぶ形でも、止まった演算を書いた行が出る。
+. 演算が成功するプログラムの出力、終了コード、コンパイルのエラーは、変わらない。
+
+== 現状
+
+base は `07d6b1d9` である。`Int8` の `a + b` があふれるプログラムを、`zustral compile Test.zum --entrypoint=Test:main --output=test` でコンパイルして動かすと、次だけが出る。
+
+----
+Overflow in trappingAdd (Int8)
+----
+
+式の位置は、構文解析の木（`lib/Cst.ml`）にはある。`lib/AbstractionPass.ml` が捨てるので、C の生成には届かない。
+
+コンパイラと一緒に配る、プログラムを止める所は、次である（`grep` で数えた）。
+
+[cols="5,2,5",options="header"]
+|===
+| 止まる所 | 数 | 位置
+| `lib/builtin/Pervasive.zum` の `TrappingArithmetic`、`modularDivide`、`rem` の `abort("…")` | 71 | 足す
+| `lib/prelude.c` の `+au_negate_int*+` と `au_array_index` | 6 | 足す
+| `lib/prelude.c` の起動時の検査と、`nthArgument` の検査 | 7 | 足さない。起動時の検査に、ソースの位置はない。`nthArgument` は下の行と同じ
+| `lib/builtin/Memory.zum` の `allocateBuffer`（個数が 0） | 1 | 足さない。関数は `Fn[…]` の値として渡せるので、C の引数を増やせない。算術の失敗でもない
+| 利用者と標準ライブラリが書いた `abort("…")` | - | 範囲の外。文面を書いた人が決める
+|===
+
+== 判断
+
+どれも、issue の期待から、エージェントが選んだ。
+
+=== 位置の運び方
+
+演算の節に位置を持たせて、C の生成まで運ぶ（どの案にも要る）。その先を、4つ試作して比べた。動かしたプログラムは 13 本で、汎用の関数、入れ子の式、利用者のインスタンス（汎用のものも）、名前で呼ぶ形、関数の値、`while` の条件を含む。
+
+[cols="5,4,2,2",options="header"]
+|===
+| 案 | 出た行 | C の大きさ | 差分（行）
+| a1. すべてのメソッドの C の関数に、位置の引数を足す | 全部正しい | 124.6 KB | +96 −87
+| **a2. 組み込みの数の型の、止まるメソッドだけに足す** | 全部正しい | 109.3 KB | +117 −89
+| b. 呼ぶ直前に、大域の変数へ入れる | 入れ子で間違う | 104.6 KB | +76 −75
+| c. 演算を前置きの C の関数へ移し、そこへ直接出す | 全部正しい | 92.3 KB | +163 −343
+|===
+
+* C の大きさは、足し算のループ1つのプログラムのもの。base は 100.6 KB である。差分は、共通の部分（位置を運ぶ所と、符号の反転と、添字。+207 −174）を除いた。
+* **a2 を選ぶ。** 失敗しうる演算だけが位置を受け取り、issue の「止まる呼び出しに、位置の文字列を引数で渡す」のとおりである。型クラスのメソッドは関数の値にできない（`I can't find a variable named` で断られる）ので、引数を足しても、関数ポインタ越しの呼び出しは壊れない。
+* a1 は、`print` などの失敗しない呼び出しにも位置を渡す。b は、`+(x + 1) * id(x / 2)+` の `*` が止まったとき、`id` の中の行を出す。呼び出しのたびに書き込みもする。c は、演算の定義を言語から C のマクロへ移し、型と関数の対応表をコンパイラに持つ。位置を足すのに要らない書き換えである。
+* 利用者のインスタンスの C の関数は、変えない。その中の `lhs.cents + rhs.cents` が止まれば、その行が出る。メソッドを呼んだ側の位置を読む手段は言語にないので、渡しても使われない。
+
+=== 成功する道の費用
+
+`zustral compile` は `cc -fwrapv -lm` を呼ぶ（`cli/Os.ml`）。最適化のフラグはない。
+
+* gcc 12.2.0 の `-O0` のアセンブリでは、呼ぶ側で、位置の番地を作る命令が1つ増える。呼ばれる側では、失敗の枝のためのレジスタの退避と復帰（2つ）が減り、引数の受け取りが1つ増える。`a + b` の成功する道は、呼ぶ側と合わせて、前も後も 42 命令である。4億回の加算の時間（7回、混んだ機械）は、base が 1.36 から 2.00 秒、a2 が 1.09 から 2.02 秒で、差は見えない。
+* 位置の番地は、成功するときも渡る。文字列を組み立てるのは、失敗したときだけである。
+* 利用者が C を書き出して `-O2` でコンパイルすると、差が見える。最小の時間は、0.21 秒が 0.35 秒になる。1回の加算に約 0.35 ナノ秒である。
+
+=== 位置の形
+
+* **ファイル。** コンパイラに渡したパスを、そのまま出す。コンパイルのエラーの `Filename` と同じ値（`Span` の `filename`）である。基底の名前だけにすると、別のディレクトリの同じ名前のファイルを区別できない。
+* **行。** 演算子の行。名前で呼ぶ形は名前の行、符号の反転は `-` の行、添字は経路（`+a.b[i]+`）の始まりの行。式の始まりの行にすると、1行に1項ずつ書いた合計の、どの `+` も同じ行になる。文の位置で済ませる案は、コンストラクタの引数を行に分けた文で、演算の行を出せない。
+* **モジュールの名前。** 入れない。issue の例にない。1つのファイルにモジュールは1つなので、ファイルで決まる。
+* **C の文字列。** ファイルの名前を `Escape` の値にして、`CString` で書く。`unescape_string` が `"`、`\`、改行を C の形にする。`fprintf` へは `%s` で渡すので、`%` もそのまま出る。`we"i\n%s'?? 利息.zum` で確かめた。
+* **添字の文面。** `Array index out of bounds.` の終わりのピリオドを取る。`Array index out of bounds at Test.zum:5` になる。
+
+== 手順
+
+1つの単位を、1つのコミットにする。
+
+=== 単位 1. 落ちるテスト（テストだけ）
+
+* 期待の出力を直す。次の 9 つの `program-stderr.txt` である。`001-trivial/017`、`012-numbers` の `divide-Float32-by-zero`、`negate-least-Int8`、`negate-least-Int64`、`016-spans` の `004-index-span-oob`、`004-index-span-mut-oob`、`020-evaluation-order` の 010、013、021。
+* スイート `045-trap-message-shows-file-and-line` を足す。どれも `program-stderr.txt` で比べる。
+. `001-operator-on-its-own-line-of-a-sum`: 3行に分けた合計の、最後の `+` の行。
+. `002-outer-operation-after-a-call-that-also-computes`: 外側の `*` の行（案 b が間違う形）。
+. `003-method-called-by-name-in-generic-function`: `+trappingAdd(a, b)+` の行。
+. `004-operation-inside-an-instance-of-the-program`: 利用者の `TrappingArithmetic` の中の行。汎用のインスタンスでも1つ。
+. `005-modular-divide`、`006-remainder`、`007-negation-in-generic-function`、`008-condition-of-while`。
+. `009-operation-in-an-imported-module`: 取り込んだモジュールのファイルが出る（`cli.txt` を使う）。
+* `test/CompilerTest.ml` に、`body_filename` が `+we"i\rd.zum+` のとき、C に `"we\"i\\rd.zum:3"` が出るテストを足す。
+* 落ちる理由が、どれも `+ at …+` のないことだと確かめる。
+
+=== 単位 2. 位置を C の生成まで運ぶ（生成する C は変わらない）
+
+* `lib/Cst.ml` の `CArith` に、演算子の `span` を足す。`lib/Parser.mly` は `+from_loc $loc($2)+` で渡す。いまの `span` は、式の全体を引用するエラーが使うので残す。
+* `lib/Stages.ml` の `FunctionCall`、`ArithmeticExpression`、`ArithmeticNegation`、`ArrayIndex`（4つの木）、`TMethodCall`、`TVarMethodCall`、`TArithmeticNegation`、`TArrayIndex`、`TSpanIndex`、`MConcreteMethodCall`、`MArithmeticNegation`、`MArrayIndex`、`MSpanIndex` に、`span` を足す。間の段は、受け渡すだけである。
+* `lib/TypeCheckExpr.ml` は、`augment_call` から `augment_method_call` まで、`span` を引数で渡す。`ctx` の `place` は変えない。変えると、型のエラーの位置が動く。
+* 確かめ方。`tools/refactoring/check.sh 07d6b1d --quick` の比較が一致する。
+
+=== 単位 3. 符号の反転と添字
+
+* `lib/prelude.c` に `+au_unit_t au_abort_at(const char* message, const char* position)+` を足す。`<message> at <position>` を出して止まる。ほかは `au_abort_internal` と同じである。`+au_negate_*+` と `au_array_index` は、最後の引数で位置を受け取る。
+* `lib/Escape.ml` に、値から `escaped_string` を作る関数を足す。`lib/CodeGen.ml` に、`span` から位置の C の文字列を作る関数を足す。
+
+=== 単位 4. 算術のメソッド
+
+* 新しいファイル `lib/BuiltInMethodThatStopsProgram.ml`。型クラスのモジュール、メソッドの名前、戻り値の型から、組み込みの数の型の、止まるメソッドかどうかを答える。メソッドの名前は `lib/BuiltInNames.ml` に置く。
+* `lib/CodeGen.ml` は、そのメソッドの定義と前方宣言に、最後の引数 `_call_position` を足し、呼び出しに位置を足す。`_` で始まる名前は、利用者には書けない。
+* `Pervasive.zum` の 71 か所を `+@embed(Unit, "au_abort_at($1.data, _call_position)", "…")+` にする。答えから漏れたメソッドがあると、宣言のない `_call_position` を、C コンパイラがどのプログラムでも断る。
+
+=== 単位 5. 文書と記録
+
+* `docs/decimal.md` の 8.1 節（形と例に ` at ファイル:行` を足し、「issue #58 で扱う」の行を消す）。`docs/walkthrough.md` の「C の生成」（どの節が位置を持ち、どこで文字列になるか）。`docs/plan.md` の E5。`README.md` の実行の記録。上流のマニュアルの写しは、このリポジトリにない。
+* `measure.sh --record` は、値が動く単位ごとに、そのコミットで行う。試作で動いたのは、行数と、新しいファイルの行だけである。
+* `tools/refactoring/run-every-ci-check-locally.sh` を通す。比較の検査は、すべてのプログラムの C が変わる（前置きと `Pervasive` が変わる）ので一致しない。エラーと終了コードに違いがないことを見る。
+
+== Decimal の止まる形の入口
+
+止まる形の C の関数は、位置を**最後の引数**、型は `const char*` で受け取るとよい。中身は、`Interest.zum:42` の形の、0 で終わる文字列の定数である。`at` は含まない。失敗したときだけ、8.1節の文面を組み立てて `au_abort_at(message, position)` に渡す。位置を読むのは、その1か所だけである。`checked` の形と、結果の種類を返す関数（`au_decimal_outcome_t`）は、位置を受け取らない。整数の側（`_call_position`、`+au_negate_*+`、`au_array_index`）も同じ並びなので、コンパイラは、どの演算でも、引数の列の後ろに位置を足せばよい。`ArithmeticExpression` の節は、単位 2 で演算子の位置を持つので、Decimal の `+` と `-` も、同じ値を使える。
+
+== 変わること
+
+* 上の 9 つの期待の出力。利用者のプログラムの stderr の文面。文面を比べる運用があれば、直しが要る。
+* 生成する C は、すべてのプログラムで変わる。C に、コンパイラに渡したパスが入る。別のパスで渡すと、C も変わる。
+* 標準ライブラリや汎用の関数の中で止まると、その中の行が出る。呼んだ側の行は出ない。
+
+== 気を付けること
+
+* 単位 2 は、`Stages.ml`、`TypeCheckExpr.ml`、`CodeGen.ml`、脱糖の段に触れる。同じファイルを、#74、#257、#55 の作業も直している。それらを統合した後に始める。
+* #74 が `mono_ty` に Decimal を足すと、単位 4 の `match` でビルドが止まる。Decimal は、このメソッドを持たないので、`false` にする。
+
+== 実行の記録
+
+* 試作は、このコミットに入れていない。差分は、調整役に道を渡した。推奨の形の差分は、単位 2 から 4 の全部である（31 ファイル、+357 −257）。単位 1 のテストは入っていない。
+* 推奨の形で、上の 13 本と、数行に分けた合計、汎用の関数の中の `-x`、数行に分けた添字、取り込んだモジュールの演算が、どれも正しい行を出した。
+* 単位 2 だけのコンパイラと base を比べた。スイートの 1547 本で、終了コード、エラーの文面（1232 本）、生成した C（315 本）が、すべて一致した。推奨の形と base では、C が 315 本とも変わり、終了コードとエラーの文面は一致した。
+* 推奨の形で `runner.py` を動かすと、落ちるのは、期待の出力を直していない上の 9 つだけだった。どの違いも、位置が付いたことである。`cli-runner.py` は 65 件とも通った。`make test` は、演算子の行を足す前の a2 で通した。
+* `unused-exports.sh`、`escape-check.py`、`id-makers.py`、`unpinned-messages.py` は、推奨の形で一致した。`measure.sh` は、記録し直しが要る。
+
+== レビュー
+
+計画だけなので、まだない。
+
+== 確かめていないこと
+
+* 単位 1 のテストは、まだ書いていない。スイートの番号 045 が、ほかの作業と重ならないかも、見ていない。
+* `coverage.sh`、`./run-tests.sh` の例と標準ライブラリ、clang でのコンパイルは、試作で動かしていない。
+* 単位 2 の比較は、標準ライブラリ、例、コマンドラインのテストのプログラムを含まない。
+* `Pervasive.zum` に `Remainder(Nat8)` が2つある。a2 はどちらも書き換えて動くが、直すべき誤りとして `issues-to-file/` に下書きを置いた。`modularDivide` が SIGFPE で落ちる場合も、下書きにした。この計画では直さない。

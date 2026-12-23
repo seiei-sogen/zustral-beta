@@ -197,6 +197,7 @@ and render_builtin_type = function
   | CRegionType -> "au_region_t"
   | CSpanType -> "au_span_t"
   | CFnPtrType -> "au_fnptr_t"
+  | CSourcePositionType -> "const char*"
 
 and render_slot (CSlot (n, t)) =
   (render_type t) ^ " " ^ (CIdent.render n) ^ ";"

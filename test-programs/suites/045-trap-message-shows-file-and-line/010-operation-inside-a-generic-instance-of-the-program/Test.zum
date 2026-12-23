@@ -1,0 +1,37 @@
+module body Test is
+    record Pair[U: Free]: Free is
+        first: U;
+        second: U;
+    end;
+
+    generic [U: Free(TrappingArithmetic)]
+    instance TrappingArithmetic(Pair[U]) is
+        method trappingAdd(lhs: Pair[U], rhs: Pair[U]): Pair[U] is
+            return Pair(
+                first => trappingAdd(lhs.first, rhs.first),
+                second => trappingAdd(lhs.second, rhs.second)
+            );
+        end;
+
+        method trappingSubtract(lhs: Pair[U], rhs: Pair[U]): Pair[U] is
+            return lhs;
+        end;
+
+        method trappingMultiply(lhs: Pair[U], rhs: Pair[U]): Pair[U] is
+            return lhs;
+        end;
+
+        method trappingDivide(lhs: Pair[U], rhs: Pair[U]): Pair[U] is
+            return lhs;
+        end;
+    end;
+
+    function main(): ExitCode is
+        let one: Int8 := 1;
+        let hundred: Int8 := 100;
+        let pair: Pair[Int8] := Pair(first => one, second => hundred);
+        let total: Pair[Int8] := trappingAdd(pair, pair);
+        printLn(total.second);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,8 @@
+import Interest (addInterest);
+
+module body Test is
+    function main(): ExitCode is
+        printLn(addInterest(100, 100));
+        return ExitSuccess();
+    end;
+end module body.

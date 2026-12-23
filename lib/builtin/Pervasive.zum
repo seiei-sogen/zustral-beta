@@ -70,6 +70,10 @@ module body Zustral.Pervasive is
     constant minimum_bytesize: ByteSize := 0;
     constant maximum_bytesize: ByteSize := @embed(ByteSize, "SIZE_MAX");
 
+    --- `_call_position` is the parameter that the compiler adds to the C function of
+    --- every method below that can stop the program
+    --- (lib/BuiltInMethodThatStopsProgram.ml).
+
     ---
     --- Trapping Arithmetic
     ---
@@ -79,7 +83,7 @@ module body Zustral.Pervasive is
             let result: Nat8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Nat8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Nat8)");
             end if;
             return result;
         end;
@@ -88,7 +92,7 @@ module body Zustral.Pervasive is
             let result: Nat8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Nat8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Nat8)");
             end if;
             return result;
         end;
@@ -97,14 +101,14 @@ module body Zustral.Pervasive is
             let result: Nat8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Nat8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Nat8)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Nat8, rhs: Nat8): Nat8 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Nat8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Nat8)");
             end if;
             return @embed(Nat8, "$1 / $2", lhs, rhs);
         end;
@@ -115,7 +119,7 @@ module body Zustral.Pervasive is
             let result: Int8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Int8)");
             end if;
             return result;
         end;
@@ -124,7 +128,7 @@ module body Zustral.Pervasive is
             let result: Int8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Int8)");
             end if;
             return result;
         end;
@@ -133,17 +137,17 @@ module body Zustral.Pervasive is
             let result: Int8 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Int8)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Int8, rhs: Int8): Int8 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Int8)");
             end if;
             if (lhs = minimum_int8) and (rhs = -1) then
-                abort("Overflow in trappingDivide (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingDivide (Int8)");
             end if;
             return @embed(Int8, "$1 / $2", lhs, rhs);
         end;
@@ -154,7 +158,7 @@ module body Zustral.Pervasive is
             let result: Nat16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Nat16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Nat16)");
             end if;
             return result;
         end;
@@ -163,7 +167,7 @@ module body Zustral.Pervasive is
             let result: Nat16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Nat16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Nat16)");
             end if;
             return result;
         end;
@@ -172,14 +176,14 @@ module body Zustral.Pervasive is
             let result: Nat16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Nat16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Nat16)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Nat16, rhs: Nat16): Nat16 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Nat16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Nat16)");
             end if;
             return @embed(Nat16, "$1 / $2", lhs, rhs);
         end;
@@ -190,7 +194,7 @@ module body Zustral.Pervasive is
             let result: Int16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Int16)");
             end if;
             return result;
         end;
@@ -199,7 +203,7 @@ module body Zustral.Pervasive is
             let result: Int16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Int16)");
             end if;
             return result;
         end;
@@ -208,17 +212,17 @@ module body Zustral.Pervasive is
             let result: Int16 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Int16)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Int16, rhs: Int16): Int16 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Int16)");
             end if;
             if (lhs = minimum_int16) and (rhs = -1) then
-                abort("Overflow in trappingDivide (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingDivide (Int16)");
             end if;
             return @embed(Int16, "$1 / $2", lhs, rhs);
         end;
@@ -229,7 +233,7 @@ module body Zustral.Pervasive is
             let result: Nat32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Nat32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Nat32)");
             end if;
             return result;
         end;
@@ -238,7 +242,7 @@ module body Zustral.Pervasive is
             let result: Nat32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Nat32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Nat32)");
             end if;
             return result;
         end;
@@ -247,14 +251,14 @@ module body Zustral.Pervasive is
             let result: Nat32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Nat32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Nat32)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Nat32, rhs: Nat32): Nat32 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Nat32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Nat32)");
             end if;
             return @embed(Nat32, "$1 / $2", lhs, rhs);
         end;
@@ -265,7 +269,7 @@ module body Zustral.Pervasive is
             let result: Int32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Int32)");
             end if;
             return result;
         end;
@@ -274,7 +278,7 @@ module body Zustral.Pervasive is
             let result: Int32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Int32)");
             end if;
             return result;
         end;
@@ -283,17 +287,17 @@ module body Zustral.Pervasive is
             let result: Int32 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Int32)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Int32, rhs: Int32): Int32 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Int32)");
             end if;
             if (lhs = minimum_int32) and (rhs = -1) then
-                abort("Overflow in trappingDivide (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingDivide (Int32)");
             end if;
             return @embed(Int32, "$1 / $2", lhs, rhs);
         end;
@@ -304,7 +308,7 @@ module body Zustral.Pervasive is
             let result: Nat64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Nat64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Nat64)");
             end if;
             return result;
         end;
@@ -313,7 +317,7 @@ module body Zustral.Pervasive is
             let result: Nat64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Nat64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Nat64)");
             end if;
             return result;
         end;
@@ -322,14 +326,14 @@ module body Zustral.Pervasive is
             let result: Nat64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Nat64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Nat64)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Nat64, rhs: Nat64): Nat64 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Nat64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Nat64)");
             end if;
             return @embed(Nat64, "$1 / $2", lhs, rhs);
         end;
@@ -340,7 +344,7 @@ module body Zustral.Pervasive is
             let result: Int64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Int64)");
             end if;
             return result;
         end;
@@ -349,7 +353,7 @@ module body Zustral.Pervasive is
             let result: Int64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Int64)");
             end if;
             return result;
         end;
@@ -358,17 +362,17 @@ module body Zustral.Pervasive is
             let result: Int64 := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Int64)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Int64, rhs: Int64): Int64 is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Int64)");
             end if;
             if (lhs = minimum_int64) and (rhs = -1) then
-                abort("Overflow in trappingDivide (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingDivide (Int64)");
             end if;
             return @embed(Int64, "$1 / $2", lhs, rhs);
         end;
@@ -379,7 +383,7 @@ module body Zustral.Pervasive is
             let result: Index := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (Index)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (Index)");
             end if;
             return result;
         end;
@@ -388,7 +392,7 @@ module body Zustral.Pervasive is
             let result: Index := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (Index)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (Index)");
             end if;
             return result;
         end;
@@ -397,14 +401,14 @@ module body Zustral.Pervasive is
             let result: Index := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (Index)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (Index)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: Index, rhs: Index): Index is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (Index)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Index)");
             end if;
             return @embed(Index, "$1 / $2", lhs, rhs);
         end;
@@ -415,7 +419,7 @@ module body Zustral.Pervasive is
             let result: ByteSize := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_add_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingAdd (ByteSize)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingAdd (ByteSize)");
             end if;
             return result;
         end;
@@ -424,7 +428,7 @@ module body Zustral.Pervasive is
             let result: ByteSize := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_sub_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingSubtract (ByteSize)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingSubtract (ByteSize)");
             end if;
             return result;
         end;
@@ -433,14 +437,14 @@ module body Zustral.Pervasive is
             let result: ByteSize := 0;
             let did_overflow: Bool := @embed(Bool, "__builtin_mul_overflow($1, $2, &$3)", lhs, rhs, result);
             if did_overflow then
-                abort("Overflow in trappingMultiply (ByteSize)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in trappingMultiply (ByteSize)");
             end if;
             return result;
         end;
 
         method trappingDivide(lhs: ByteSize, rhs: ByteSize): ByteSize is
             if rhs = 0 then
-                abort("Division by zero in trappingDivide (ByteSize)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (ByteSize)");
             end if;
             return @embed(ByteSize, "$1 / $2", lhs, rhs);
         end;
@@ -461,7 +465,7 @@ module body Zustral.Pervasive is
 
         method trappingDivide(lhs: Float32, rhs: Float32): Float32 is
             if rhs = 0.0 then
-                abort("Division by zero in trappingDivide (Float32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Float32)");
             end if;
             return @embed(Float32, "$1 / $2", lhs, rhs);
         end;
@@ -482,7 +486,7 @@ module body Zustral.Pervasive is
 
         method trappingDivide(lhs: Float64, rhs: Float64): Float64 is
             if rhs = 0.0 then
-                abort("Division by zero in trappingDivide (Float64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in trappingDivide (Float64)");
             end if;
             return @embed(Float64, "$1 / $2", lhs, rhs);
         end;
@@ -508,7 +512,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Nat8, rhs: Nat8): Nat8 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Nat8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Nat8)");
             end if;
             return @embed(Nat8, "$1 / $2", lhs, rhs);
         end;
@@ -529,7 +533,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Int8, rhs: Int8): Int8 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int8)");
             end if;
             return @embed(Int8, "$1 / $2", lhs, rhs);
         end;
@@ -550,7 +554,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Nat16, rhs: Nat16): Nat16 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Nat16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Nat16)");
             end if;
             return @embed(Nat16, "$1 / $2", lhs, rhs);
         end;
@@ -571,7 +575,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Int16, rhs: Int16): Int16 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int16)");
             end if;
             return @embed(Int16, "$1 / $2", lhs, rhs);
         end;
@@ -592,7 +596,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Nat32, rhs: Nat32): Nat32 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Nat32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Nat32)");
             end if;
             return @embed(Nat32, "$1 / $2", lhs, rhs);
         end;
@@ -613,7 +617,11 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Int32, rhs: Int32): Int32 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int32)");
+            end if;
+            --- The quotient does not fit, and dividing in C is undefined.
+            if (lhs = minimum_int32) and (rhs = -1) then
+                return lhs;
             end if;
             return @embed(Int32, "$1 / $2", lhs, rhs);
         end;
@@ -634,7 +642,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Nat64, rhs: Nat64): Nat64 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Nat64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Nat64)");
             end if;
             return @embed(Nat64, "$1 / $2", lhs, rhs);
         end;
@@ -655,7 +663,11 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Int64, rhs: Int64): Int64 is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Int64)");
+            end if;
+            --- The quotient does not fit, and dividing in C is undefined.
+            if (lhs = minimum_int64) and (rhs = -1) then
+                return lhs;
             end if;
             return @embed(Int64, "$1 / $2", lhs, rhs);
         end;
@@ -676,7 +688,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: Index, rhs: Index): Index is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (Index)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (Index)");
             end if;
             return @embed(Index, "$1 / $2", lhs, rhs);
         end;
@@ -697,7 +709,7 @@ module body Zustral.Pervasive is
 
         method modularDivide(lhs: ByteSize, rhs: ByteSize): ByteSize is
             if rhs = 0 then
-                abort("Division by zero in modularDivide (ByteSize)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in modularDivide (ByteSize)");
             end if;
             return @embed(ByteSize, "$1 / $2", lhs, rhs);
         end;
@@ -1998,7 +2010,7 @@ module body Zustral.Pervasive is
     instance Remainder(Nat8) is
         method rem(lhs: Nat8, rhs: Nat8): Nat8 is
             if rhs = 0 then
-               abort("Division by zero in rem(Nat8)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Nat8)");
             end if;
             return @embed(Nat8, "($1 % $2)", lhs, rhs);
         end;
@@ -2007,7 +2019,7 @@ module body Zustral.Pervasive is
     instance Remainder(Nat16) is
         method rem(lhs: Nat16, rhs: Nat16): Nat16 is
             if rhs = 0 then
-               abort("Division by zero in rem(Nat16)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Nat16)");
             end if;
             return @embed(Nat16, "($1 % $2)", lhs, rhs);
         end;
@@ -2016,7 +2028,7 @@ module body Zustral.Pervasive is
     instance Remainder(Nat32) is
         method rem(lhs: Nat32, rhs: Nat32): Nat32 is
             if rhs = 0 then
-               abort("Division by zero in rem(Nat32)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Nat32)");
             end if;
             return @embed(Nat32, "($1 % $2)", lhs, rhs);
         end;
@@ -2025,31 +2037,19 @@ module body Zustral.Pervasive is
     instance Remainder(Nat64) is
         method rem(lhs: Nat64, rhs: Nat64): Nat64 is
             if rhs = 0 then
-               abort("Division by zero in rem(Nat64)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Nat64)");
             end if;
             return @embed(Nat64, "($1 % $2)", lhs, rhs);
-        end;
-    end;
-
-    instance Remainder(Nat8) is
-        method rem(lhs: Int8, rhs: Int8): Int8 is
-            if rhs = 0 then
-               abort("Division by zero in rem(Int8)");
-            end if;
-            if (lhs = minimum_int8) and (rhs = -1) then
-                abort("Overflow in rem(Int8)");
-            end if;
-            return @embed(Int8, "($1 % $2)", lhs, rhs);
         end;
     end;
 
     instance Remainder(Int8) is
         method rem(lhs: Int8, rhs: Int8): Int8 is
             if rhs = 0 then
-               abort("Division by zero in rem(Int8)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Int8)");
             end if;
             if (lhs = minimum_int8) and (rhs = -1) then
-                abort("Overflow in rem(Int8)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in rem(Int8)");
             end if;
             return @embed(Int8, "($1 % $2)", lhs, rhs);
         end;
@@ -2058,10 +2058,10 @@ module body Zustral.Pervasive is
     instance Remainder(Int16) is
         method rem(lhs: Int16, rhs: Int16): Int16 is
             if rhs = 0 then
-               abort("Division by zero in rem(Int16)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Int16)");
             end if;
             if (lhs = minimum_int16) and (rhs = -1) then
-                abort("Overflow in rem(Int16)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in rem(Int16)");
             end if;
             return @embed(Int16, "($1 % $2)", lhs, rhs);
         end;
@@ -2070,10 +2070,10 @@ module body Zustral.Pervasive is
     instance Remainder(Int32) is
         method rem(lhs: Int32, rhs: Int32): Int32 is
             if rhs = 0 then
-               abort("Division by zero in rem(Int32)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Int32)");
             end if;
             if (lhs = minimum_int32) and (rhs = -1) then
-                abort("Overflow in rem(Int32)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in rem(Int32)");
             end if;
             return @embed(Int32, "($1 % $2)", lhs, rhs);
         end;
@@ -2082,10 +2082,10 @@ module body Zustral.Pervasive is
     instance Remainder(Int64) is
         method rem(lhs: Int64, rhs: Int64): Int64 is
             if rhs = 0 then
-               abort("Division by zero in rem(Int64)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Int64)");
             end if;
             if (lhs = minimum_int64) and (rhs = -1) then
-                abort("Overflow in rem(Int64)");
+                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in rem(Int64)");
             end if;
             return @embed(Int64, "($1 % $2)", lhs, rhs);
         end;
@@ -2094,7 +2094,7 @@ module body Zustral.Pervasive is
     instance Remainder(Index) is
         method rem(lhs: Index, rhs: Index): Index is
             if rhs = 0 then
-               abort("Division by zero in rem(Index)");
+               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Index)");
             end if;
             return @embed(Index, "($1 % $2)", lhs, rhs);
         end;

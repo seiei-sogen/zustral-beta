@@ -65,13 +65,13 @@ and abs_expr place im expr =
   | CFloatConstant (_, f) -> FloatConstant f
   | CStringConstant (span, s) -> StringConstant (escape_string (place_inside place span) s)
   | CVariable (_, i) -> Variable (qualify_identifier im i)
-  | CFuncall (_, name, args) ->
-     FunctionCall (qualify_identifier im name, abs_arglist place im args)
-  | CArith (span, op, lhs, rhs) ->
-     let e: aexpr = ArithmeticExpression (op, abs_expr place im lhs, abs_expr place im rhs) in
+  | CFuncall (span, name, args) ->
+     FunctionCall (span, qualify_identifier im name, abs_arglist place im args)
+  | CArith (span, operator_span, op, lhs, rhs) ->
+     let e: aexpr = ArithmeticExpression (operator_span, op, abs_expr place im lhs, abs_expr place im rhs) in
      LiteralTyping.fold_integer_arithmetic (place_inside place span) e
-  | CArithmeticNegation (_, operand) ->
-     LiteralTyping.negation_of_operand (abs_expr place im operand)
+  | CArithmeticNegation (span, operand) ->
+     LiteralTyping.negation_of_operand span (abs_expr place im operand)
   | CComparison (_, op, lhs, rhs) ->
      Comparison (op, abs_expr place im lhs, abs_expr place im rhs)
   | CConjunction (_, lhs, rhs) ->
@@ -82,10 +82,10 @@ and abs_expr place im expr =
      Negation (abs_expr place im e)
   | CIfExpression (_, c, t, f) ->
      IfExpression (abs_expr place im c, abs_expr place im t, abs_expr place im f)
-  | CPath (_, head, es) ->
-     Path (qualify_identifier im head, List.map (abs_path_elem place im) es)
-  | CRefPath (_, head, es) ->
-     RefPath (qualify_identifier im head, List.map (abs_path_elem place im) es)
+  | CPath (span, head, es) ->
+     Path (qualify_identifier im head, List.map (abs_path_elem place im span) es)
+  | CRefPath (span, head, es) ->
+     RefPath (qualify_identifier im head, List.map (abs_path_elem place im span) es)
   | CEmbed (span, ty, expr, args) ->
      (match importing_module_kind im with
       | Common.UnsafeModule ->
@@ -115,17 +115,17 @@ and abs_arglist place im args =
   | ConcreteNamedArgs l ->
      Named (List.map (fun (n, v) -> (n, abs_expr place im v)) l)
 
-and abs_lvalue place im (ConcreteLvalue (_, head, es)) =
-  LValue (qualify_identifier im head, List.map (abs_path_elem place im) es)
+and abs_lvalue place im (ConcreteLvalue (span, head, es)) =
+  LValue (qualify_identifier im head, List.map (abs_path_elem place im span) es)
 
-and abs_path_elem place im elem =
+and abs_path_elem place im path_span elem =
   match elem with
   | CSlotAccessor i ->
      SlotAccessor i
   | CPointerSlotAccessor i ->
      PointerSlotAccessor i
   | CArrayIndex ie ->
-     ArrayIndex (abs_expr place im ie)
+     ArrayIndex (path_span, abs_expr place im ie)
 
 (* Given a list of statements, find the first let statement, if any, and put the
    remainder of the list under its body. Then call let_reshape on that
