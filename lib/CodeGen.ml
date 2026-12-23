@@ -79,37 +79,32 @@ let new_variable (supply: Supply.t): CIdent.t * Supply.t =
 
 (* Identifiers *)
 
-let zustral_prefix: string = ""
-
-let ident_text (i: identifier): string =
-  zustral_prefix ^ (ident_string i)
-
 (* A name the user wrote: a variable, a parameter, a record slot, a union case. *)
 let gen_ident (i: identifier): CIdent.t =
-  CIdent.zustral (ident_text i)
+  CIdent.user_written_name_escaped_if_c_reserved (ident_string i)
 
 let gen_module_name (n: module_name): string =
-  zustral_prefix ^ replace_char (mod_name_string n) '.' "__"
+  replace_char (mod_name_string n) '.' "__"
 
 (* A constant where it is used. *)
 let gen_qident (i: qident): CIdent.t =
-  CIdent.zustral ((gen_module_name (source_module_name i)) ^ "____" ^ (ident_text (original_name i)))
+  CIdent.user_written_name_escaped_if_c_reserved ((gen_module_name (source_module_name i)) ^ "____" ^ (ident_string (original_name i)))
 
 (* A constant where it is defined. *)
 let gen_sident (mn: module_name) (i: identifier): CIdent.t =
-  CIdent.zustral ((gen_module_name mn) ^ "____" ^ (ident_text i))
+  CIdent.user_written_name_escaped_if_c_reserved ((gen_module_name mn) ^ "____" ^ (ident_string i))
 
 let gen_function_id (id: function_id): CIdent.t =
-  CIdent.generated (zustral_prefix ^ "decl_" ^ (string_of_int (function_id_number id)))
+  CIdent.generated ("decl_" ^ (string_of_int (function_id_number id)))
 
 let mono_id_text (id: mono_id): string =
-  zustral_prefix ^ "mono_" ^ (string_of_int (mono_id_number id))
+  "mono_" ^ (string_of_int (mono_id_number id))
 
 let gen_mono_id (id: mono_id): CIdent.t =
   CIdent.generated (mono_id_text id)
 
 let gen_ins_meth_id (id: ins_meth_id): CIdent.t =
-  CIdent.generated (zustral_prefix ^ "meth_" ^ (string_of_int (ins_meth_id_number id)))
+  CIdent.generated ("meth_" ^ (string_of_int (ins_meth_id_number id)))
 
 (* The members of the struct that represents a union: see the notes above. *)
 let tag_slot: CIdent.t = CIdent.generated "tag"
@@ -210,7 +205,7 @@ let union_tag_enum_name (id: mono_id): CIdent.t =
 (* Given the ID of a union type and the name of a case, returns the name of
    the tag enum's value for that case. *)
 let union_tag_value_name (id: mono_id) (case_name: identifier): CIdent.t =
-  CIdent.generated ((union_tag_enum_text id) ^ "_" ^ (ident_text case_name))
+  CIdent.generated ((union_tag_enum_text id) ^ "_" ^ (ident_string case_name))
 
 (* Given the ID of a union's monomorph and the name of a case, return the
    value of the tag enum for that case. *)
@@ -569,7 +564,7 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
      let def_d = Desc "Foreign function" in
      let ff_params = List.map (fun (n, t) -> CValueParam (gen_ident n, gen_foreign_type t)) signature.params
      and ff_rt = gen_foreign_return_type signature.rt in
-     let ff_local_decl = CLocalFunctionDeclaration (CIdent.external_name underlying, ff_params, ff_rt, LinkageExternal) in
+     let ff_local_decl = CLocalFunctionDeclaration (CIdent.external_name_left_unescaped underlying, ff_params, ff_rt, LinkageExternal) in
      let make_param ((n, t): identifier * mono_ty foreign_ty) =
        match t with
        | ForeignSpan _ ->
@@ -580,7 +575,7 @@ let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_de
           CVar (gen_ident n)
      in
      let args = List.map make_param signature.params in
-     let funcall = CFuncall (CIdent.external_name underlying, args) in
+     let funcall = CFuncall (CIdent.external_name_left_unescaped underlying, args) in
      let call: c_stmt list =
        match signature.rt with
        | ForeignReturnsNothing ->
