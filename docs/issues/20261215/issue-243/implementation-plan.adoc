@@ -192,6 +192,7 @@ C コンパイラの呼び出しは、2026-12-02 のスクリプトと同じ形�
 * `.github/workflows/build-and-test.yml`: 段を1つ。
 * `tools/refactoring/run-every-ci-check-locally.sh`: 段を1つと、頭のコメント。
 * `AGENTS.md`: 「ビルドとテスト」に1行。
+* `test-programs/README.md`: 1文と、ディレクトリの形に1行。
 * `docs/issues/20261215/issue-243/`: この計画、事前調査、観察。
 
 === CI の検査への影響
@@ -238,36 +239,36 @@ C コンパイラの呼び出しは、2026-12-02 のスクリプトと同じ形�
 
 PR は1つである。ブランチは `pipe-20261215/issue-243` で、`Closes #243` を付ける。base は master の `d19e4bc1` である。依存する PR はない。
 
-`AGENTS.md` は、開いている PR #182 も触る。直す行は「ビルドとテスト」の節で、#182 の変更とは重ならない見込みである（事前調査）。#182 が足す `.claude/skills/run-every-ci-check-locally/SKILL.md` は、手元の検査の数と名前の表を書いていて、clang の段はそこにない。#182 とこの PR のうち、後からマージする方が合わせる。`test-programs/README.md` は、#242 が直すので、この PR では触らない。
+`AGENTS.md` は、開いている PR #182 も触る。直す行は「ビルドとテスト」の節で、#182 の変更とは重ならない見込みである（事前調査）。#182 が足す `.claude/skills/run-every-ci-check-locally/SKILL.md` は、手元の検査の数と名前の表を書いていて、clang の段はそこにない。#182 とこの PR のうち、後からマージする方が合わせる。`test-programs/README.md` は、#242 が直した後（master の `d4a50f41`）なので、この変更で触る。
 
 == 単位 1: `shell.nix` に、clang 16 を入れる既定で切った引数を足す
 
-* [ ] 最初に見る失敗。`nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'command -v clang'` が、`/nix/store/` の下の clang を出さない。引数がまだないので、`nix-shell` が無視する（観察 1 の、名前を間違えたシェルと同じ）。
-* [ ] `shell.nix`: 引数の集合に `withClang16ForChecksThatCompileCWithClang ? false` を足す。`buildInputs` の後ろに `++ pkgs.lib.optionals withClang16ForChecksThatCompileCWithClang [ pkgs.clang_16 ]` を足す。引数の上のコメントに、何のためか、なぜ既定で切るか、なぜ既定の `clang`（11.1.0）でないかを書く。
-* [ ] 検査。同じ命令が、`clang-wrapper-16.0.1` の clang を出す。
-* [ ] 検査。`nix-instantiate shell.nix` が、master の `shell.nix` と同じ導出を出す。引数を入れても、`cc` と `gcc` は gcc 12.2.0、`CC` は `gcc` のままである（観察 1、観察 2 の形）。
+* [x] 最初に見る失敗。`nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'command -v clang'` が、`/nix/store/` の下の clang を出さない。引数がまだないので、`nix-shell` が無視する（観察 1 の、名前を間違えたシェルと同じ）。
+* [x] `shell.nix`: 引数の集合に `withClang16ForChecksThatCompileCWithClang ? false` を足す。`buildInputs` の後ろに `++ pkgs.lib.optionals withClang16ForChecksThatCompileCWithClang [ pkgs.clang_16 ]` を足す。引数の上のコメントに、何のためか、なぜ既定で切るか、なぜ既定の `clang`（11.1.0）でないかを書く。
+* [x] 検査。同じ命令が、`clang-wrapper-16.0.1` の clang を出す。
+* [x] 検査。`nix-instantiate shell.nix` が、master の `shell.nix` と同じ導出を出す。引数を入れても、`cc` と `gcc` は gcc 12.2.0、`CC` は `gcc` のままである（観察 1、観察 2 の形）。
 
 結果。引数なしのシェルは変わらない。引数を入れたシェルに、clang 16.0.1 がある。
 
 == 単位 2: clang でスイートを走らせるスクリプトと、CI と手元の段を足す
 
-* [ ] 新しいファイル `test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh`。判断 4 のとおり、`PATH` の clang を確かめて版を1行出し、印を残して clang を呼ぶスクリプトを `CC` に渡してスイートを走らせ、印を確かめる。スクリプトの仕事は、この1つである（`AGENTS.md` の、1ファイルに1つ）。実行ビットを付けて、`git ls-files -s` で `100755` になっていることを見る。CI と手元の検査は、スクリプトをじかに呼ぶ。試作のパッチも `new file mode 100755` である。
-* [ ] `.github/workflows/build-and-test.yml`: 段「end-to-end tests」の後ろに、段「end-to-end tests with clang」を足す。命令は `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'` である。上のコメントに、`docs/decimal.md` の2節と #243 を書く。
-* [ ] `tools/refactoring/run-every-ci-check-locally.sh`: `end-to-end` の後ろに、`run_one_check end-to-end-with-clang` で同じ命令を足す。頭のコメントに、この段が2つ目の `nix-shell` に入り、初回は clang 16 を取得することを書く。
-* [ ] 最初に見る失敗。引数を入れたシェルで、スイートは gcc で全件 `PASS` になり、その後でスクリプトが、終了コード 1 と「runner.py did not call the C compiler that CC names」で止まる。`runner.py` が、まだ `CC` を読まないからである（観察 6）。
-* [ ] 検査。引数なしのシェルと、名前を間違えた引数のシェルで、スクリプトが、終了コード 1 と「the clang in PATH is not from nix: /usr/bin/clang」で止まる（観察 6）。clang が `PATH` にないときは、終了コード 1 と「no clang in PATH」で止まる。この機械には `/usr/bin/clang` があるので、`PATH` を coreutils だけにして見る。`+nix-shell --command 'PATH=$(dirname $(command -v dirname)) $(command -v bash) test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'+`。
-* [ ] ここまでをコミットする。失敗する検査が、直す変更より先に履歴に入る。
+* [x] 新しいファイル `test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh`。判断 4 のとおり、`PATH` の clang を確かめて版を1行出し、印を残して clang を呼ぶスクリプトを `CC` に渡してスイートを走らせ、印を確かめる。スクリプトの仕事は、この1つである（`AGENTS.md` の、1ファイルに1つ）。実行ビットを付けて、`git ls-files -s` で `100755` になっていることを見る。CI と手元の検査は、スクリプトをじかに呼ぶ。試作のパッチも `new file mode 100755` である。
+* [x] `.github/workflows/build-and-test.yml`: 段「end-to-end tests」の後ろに、段「end-to-end tests with clang」を足す。命令は `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'` である。上のコメントに、`docs/decimal.md` の2節と #243 を書く。
+* [x] `tools/refactoring/run-every-ci-check-locally.sh`: `end-to-end` の後ろに、`run_one_check end-to-end-with-clang` で同じ命令を足す。頭のコメントに、この段が2つ目の `nix-shell` に入り、初回は clang 16 を取得することを書く。
+* [x] 最初に見る失敗。引数を入れたシェルで、スイートは gcc で全件 `PASS` になり、その後でスクリプトが、終了コード 1 と「runner.py did not call the C compiler that CC names」で止まる。`runner.py` が、まだ `CC` を読まないからである（観察 6）。
+* [x] 検査。引数なしのシェルと、名前を間違えた引数のシェルで、スクリプトが、終了コード 1 と「the clang in PATH is not from nix: /usr/bin/clang」で止まる（観察 6）。clang が `PATH` にないときは、終了コード 1 と「no clang in PATH」で止まる。この機械には `/usr/bin/clang` があるので、`PATH` を coreutils だけにして見る。`+nix-shell --command 'PATH=$(dirname $(command -v dirname)) $(command -v bash) test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'+`。
+* [x] ここまでをコミットする。失敗する検査が、直す変更より先に履歴に入る。
 
 結果。CI の clang の段は、この時点では落ちる。
 
 == 単位 3: `runner.py` が、C コンパイラを `CC` から読む
 
-* [ ] `test-programs/runner.py` に、関数 `_c_compiler_cmd(test)` を足す。`shlex.split(os.environ.get("CC", "gcc"))` の後ろに、いまのフラグとパスを並べる。`import shlex` を足す。コメントに、`docs/decimal.md` の2節と #243 を書く。
-* [ ] `_run_success_test` と `_run_program_failure_test` で、命令を組む行を `_c_compiler_cmd(test)` の呼び出しにする。変数の名前 `gcc_cmd` を `c_compiler_cmd` にする（AGENTS.md の命名。中身はもう gcc とは限らない）。
-* [ ] 失敗の理由と報告の文を、「変わること」のとおりに直す。コメントの `GCC` も直す。
-* [ ] 検査。単位 2 のスクリプトが、引数を入れたシェルで通る。スクリプトが出す1行目が `clang version 16.0.1` で、全件が `PASS` である。
-* [ ] 検査。引数なしのシェルの `python3 test-programs/runner.py` が、全件 `PASS` である。gcc という名前の呼び出しの回数が、変える前と同じである（観察 5 の形）。
-* [ ] 検査。`_c_compiler_cmd` の `+shlex.split(...)+` を一時的に `["gcc"]` にすると、単位 2 のスクリプトが見張りで止まる。`git checkout` で戻す。見張りが、約束を破る変更を捕まえることを、こうして見る。捕まえるのは、2か所の両方が `CC` を読まなくなる変更である（判断 4、観察 11）。
+* [x] `test-programs/runner.py` に、関数 `_c_compiler_cmd(test)` を足す。`shlex.split(os.environ.get("CC", "gcc"))` の後ろに、いまのフラグとパスを並べる。`import shlex` を足す。コメントに、`docs/decimal.md` の2節と #243 を書く。
+* [x] `_run_success_test` と `_run_program_failure_test` で、命令を組む行を `_c_compiler_cmd(test)` の呼び出しにする。変数の名前 `gcc_cmd` を `c_compiler_cmd` にする（AGENTS.md の命名。中身はもう gcc とは限らない）。
+* [x] 失敗の理由と報告の文を、「変わること」のとおりに直す。コメントの `GCC` も直す。
+* [x] 検査。単位 2 のスクリプトが、引数を入れたシェルで通る。スクリプトが出す1行目が `clang version 16.0.1` で、全件が `PASS` である。
+* [x] 検査。引数なしのシェルの `python3 test-programs/runner.py` が、全件 `PASS` である。gcc という名前の呼び出しの回数が、変える前と同じである（観察 5 の形）。
+* [x] 検査。`_c_compiler_cmd` の `+shlex.split(...)+` を一時的に `["gcc"]` にすると、単位 2 のスクリプトが見張りで止まる。`git checkout` で戻す。見張りが、約束を破る変更を捕まえることを、こうして見る。捕まえるのは、2か所の両方が `CC` を読まなくなる変更である（判断 4、観察 11）。
 
 結果。clang の段が通る。gcc の段は、いまと同じである。
 
@@ -275,8 +276,9 @@ PR は1つである。ブランチは `pipe-20261215/issue-243` で、`Closes #2
 
 == 単位 4: `AGENTS.md`、観察の記録、検査
 
-* [ ] `AGENTS.md` の「ビルドとテスト」の、end-to-end テストの行の後ろに、clang でスイートを走らせる命令の行を足す。`runner.py` が `CC` を読み、既定が `gcc` であることも書く。
-* [ ] 検査。実装の差分（`+git diff d19e4bc1 -- shell.nix test-programs .github tools AGENTS.md+`）を、試作のパッチと比べる。観察 5、6、9 は試作で取ったので、同じなら、そのまま実装の観察になる。違う所があれば、「実行の記録」に書き、その所を観察のスクリプトで確かめ直す。
+* [x] `AGENTS.md` の「ビルドとテスト」の、end-to-end テストの行の後ろに、clang でスイートを走らせる命令の行を足す。`runner.py` が `CC` を読み、既定が `gcc` であることも書く。
+* [x] `test-programs/README.md` に、`CC` を読むことと、新しいスクリプトを書く（実装のときに足した。「実行の記録」）。
+* [x] 検査。実装の差分（`+git diff d19e4bc1 -- shell.nix test-programs .github tools AGENTS.md+`）を、試作のパッチと比べる。観察 5、6、9 は試作で取ったので、同じなら、そのまま実装の観察になる。違う所があれば、「実行の記録」に書き、その所を観察のスクリプトで確かめ直す。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 15 個が、すべて `ok` である。
 * [ ] 検査。PR の CI で、段「end-to-end tests with clang」の出力のうち、スクリプトが出す最初の行が `clang version 16.0.1` である。PR の最初の実行では、その前に clang 16 の取得の行が出る（「変わること」）。`observations/print-the-step-times-of-a-ci-run.sh` で、その実行のステップの時間を読み、変える前の master の実行（観察 10）と比べる。増えた時間と、全体に対する割合を、PR の本文に書く。落とす数字は置かない（`docs/plan.md` の13節は、性能の門を項目ごとに置かない）。
 
@@ -343,7 +345,6 @@ clang の段の報告を、`FAILURES.txt` と別の名前に書かせる。::
 
 * コンパイラ自身が呼ぶ `cc`（`cli/Os.ml`）を差し替える仕組み。コマンドラインのテスト、例、標準ライブラリは、`CC` に関係なく `cc` でコンパイルされる（観察 8）。#68 の計画が範囲外にした。
 * `run-tests.sh` に、clang の段を足すこと。issue は、CI と手元の検査を挙げている。
-* `test-programs/README.md` に `CC` を書くこと。#242 が同じファイルを直すので、ぶつかる。`AGENTS.md` と `runner.py` のコメントに書く。
 * 2026-12-02 のスクリプト（`check-the-evidence-of-every-row-of-the-ledger.sh`）を、`CC` の形に書き換えること。その日の記録である。nix のシェルの `CC=gcc` を通って、`PATH` の先頭の `gcc` という名前のスクリプトに届くので、そのまま動く（観察 5 の、nix の `CC` の行）。
 * `runner.py` を分けること。
 * #73 の箱 A の、ほかの項目。
@@ -356,6 +357,7 @@ clang の段の報告を、`FAILURES.txt` と別の名前に書かせる。::
 * GitHub の実行環境（`ubuntu-latest`）の `PATH` に clang があるか。名前を間違えた引数の CI での振る舞いは、この機械での観察（観察 1）からの推測である。
 * clang の段が、評価順の回帰を見つけるか。スイートの説明（`test-programs/suites/020-evaluation-order/README.md`）では、gcc は C の呼び出しの引数を最後から、clang は最初から評価する。生成する C が一時変数を落とす回帰は、gcc では順が逆になって落ちるが、clang では通りうる（推論）。clang の段の値は、主に、#68 で決めた対応を CI で守ることにある。席 2 は、評価順を直す段を外したコンパイラで、この推論に合う結果を報告している（「レビュー」）。実行し直していない。
 * clang 16 と 18.1.3 のほかの clang。macOS。
+* 2026-12-23 の実装のうち、手元の検査の 15 個の通しと、GitHub の CI での実行（「実行の記録」）。
 
 == レビュー
 
@@ -445,8 +447,55 @@ clang の段の報告を、`FAILURES.txt` と別の名前に書かせる。::
 
 == 実行の記録
 
-後で書く。
+2026-12-23 に、`07d6b1d` から分けたブランチ `pipe-20261223/clang-suite` で実装した。PR は立てていない。統合と push は、調整役がする。
+
+* 始める前に、計画が引く行と数を確かめた。変えるファイル（`test-programs/README.md` を除く）は、`d19e4bc1` から変わっていない。試作のパッチは、そのまま当たる。
+* 単位 1 から 4 を、この順にコミットした。単位 2 のコミットでは、clang の段が落ちる。単位 3 のコミットで通る。
+* 計画と違うところは、1つである。計画は、#242 とぶつかるので、`test-programs/README.md` を範囲外にしていた。#242 はもう master にあり、README にはこのディレクトリのファイルの一覧がある。だから、`CC` の1文と、新しいスクリプトの1行を足した。
+* `test-programs/README.md` を除いた実装の差分は、試作のパッチと同じである。だから、観察 5、6、9 は取り直していない。
+
+いまの木での結果は、次のとおりである。
+
+[cols="3,5"]
+|===
+| 走らせたもの | 結果
+
+| 引数を入れたシェルの `command -v clang`
+| 足す前は `/usr/bin/clang`。足した後は、nix の `clang-wrapper-16.0.1`。`cc` と `gcc` は gcc 12.2.0、`CC` は `gcc` のままである。
+
+| 引数なしの `nix-instantiate shell.nix`
+| 足す前と同じ導出である。
+
+| スクリプトと、変える前の `runner.py`
+| 1547 件が `PASS` の後に、「runner.py did not call the C compiler that CC names」で、終了コード 1。
+
+| 引数なしのシェル、名前を間違えた引数のシェル、`PATH` に clang がないとき
+| 「the clang in PATH is not from nix: /usr/bin/clang」（前の2つ）と、「no clang in PATH」で、終了コード 1。
+
+| gcc でのスイートの全件
+| 変える前も後も、1547 件が `PASS` で、`gcc` という名前の呼び出しは 315 回である。
+
+| スクリプトと、変えた後の `runner.py`
+| スクリプトが出す最初の行が `clang version 16.0.1` で、1547 件が `PASS`、終了コード 0。
+
+| `_c_compiler_cmd` の `+*shlex.split(...)+` を `"gcc"` にした写し（`001-trivial` だけ）
+| 見張りで止まる。終了コード 1。戻した写しは通る。`CC` を消したときも通り、gcc を呼ぶ。
+
+| 手元の検査の、`end-to-end` と `end-to-end-with-clang` の2行だけを残した写し（`001-trivial` だけ）
+| 引数なしのシェルの中から走らせて、どちらも `ok`、終了コード 0。
+|===
+
+機械は、ほかの作業と共有していて、混んでいた。280 秒の制限を付けた走りは、途中で切れた。制限を延ばして、走らせ直した。時間は測っていない。
+
+印を付けていない検査は、2つである。
+
+* 手元の検査の 15 個を、通しで走らせていない。機械が混んでいたので、統合の後に、調整役が走らせる。
+* PR がないので、終わりの条件 5 と、CI での段の出力と、増える時間を見ていない。GitHub の CI の最初の実行で見る。
 
 == セルフレビュー
 
-後で書く。
+* issue が求める3つ（`runner.py` が `CC` を読む、`shell.nix` の引数、CI と手元の検査の段）は、入っている。コンパイラのソースは変えていない。
+* テストを飛ばす変更、弱める変更、期待する出力の変更は、ない。
+* 新しい関数 `_c_compiler_cmd` は、2か所に同じ形で書いてあった命令を、1つにまとめた。`runner.py` は、前より短い。
+* `runner.py` に、`GCC` を名指す文は残っていない。残る `gcc` は、既定の値と、そのコメントだけである。
+* 引数の名前と、`/nix/store/` を見る形は、計画のままである。#73 の作業が、同じものを使う。

@@ -40,6 +40,10 @@ jobs:
       - name: end-to-end tests
         run: nix-shell --command 'python test-programs/runner.py'
 
+      # The generated C compiles with clang as well (docs/decimal.md, section 2; issue #243).
+      - name: end-to-end tests with clang
+        run: nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'
+
       - name: command-line tests
         run: nix-shell --command 'python test-programs/cli-runner.py'
 

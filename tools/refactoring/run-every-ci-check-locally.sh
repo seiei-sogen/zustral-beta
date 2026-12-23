@@ -5,6 +5,8 @@
 # Run it inside the nix shell, from the root of the repository:
 #   nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'
 # The output of each check is kept in $ZUSTRAL_CI_CHECK_LOG_DIR (default: a new temporary directory).
+# The check with clang enters a second nix shell, with clang 16 (shell.nix). The first time, that
+# shell fetches clang 16.
 #
 # The equivalence check with the base branch is not here: it compares two commits, and a bug
 # fix differs on purpose.
@@ -30,6 +32,7 @@ run_one_check() {
 run_one_check make                       make
 run_one_check make-test                  make test
 run_one_check end-to-end                 python3 test-programs/runner.py
+run_one_check end-to-end-with-clang      nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh
 run_one_check command-line               python3 test-programs/cli-runner.py
 run_one_check metrics-equal-the-record   tools/refactoring/measure.sh
 run_one_check no-unused-exports          tools/refactoring/unused-exports.sh
