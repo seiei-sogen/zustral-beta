@@ -404,6 +404,18 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
   let bindings'' = merge_bindings (ctx_place ctx) bindings bindings' in
   let written_order: written_argument_order = written_order_of_arguments (args, param_names) in
   let dispatch_ty: ty = bound_type (ctx_place ctx) bindings'' typaram in
+  let call_that_monomorphization_resolves: texpr =
+    TVarMethodCall {
+        typeclass_id = typeclass_id;
+        params = params;
+        method_name = callable_name;
+        args = arguments;
+        written_order = written_order;
+        dispatch_ty = dispatch_ty;
+        rt = rt'';
+        bindings = bindings'';
+      }
+  in
      (* Is the dispatch type a type variable? *)
      (match dispatch_ty with
       | TyVar (TypeVariable (typaram, _, _, constraints, _)) ->
@@ -414,16 +426,7 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
               proceed differently. Essentially we can't go on with instance
               resolution, because we don't have a type to resolve an
               instance for. So we have to freeze the process. *)
-           TVarMethodCall {
-               typeclass_id = typeclass_id;
-               params = params;
-               method_name = callable_name;
-               args = arguments;
-               written_order = written_order;
-               dispatch_ty = dispatch_ty;
-               rt = rt'';
-               bindings = bindings'';
-             }
+           call_that_monomorphization_resolves
          else
            (* If it doesn't, that's an error *)
            type_error (ctx_place ctx) (UnconstrainedTypeParameter { typeclass = sident_name tc_name; typaram })
@@ -439,8 +442,9 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
              let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
              let substs = make_substs (ctx_place ctx) instance_bindings typarams in
              TMethodCall (meth_id, callable_name, typarams, arguments', rt'', substs, written_order)
-          | Some (PrintableInstanceOfDecimal precision_and_scale) ->
-             PrintableInstanceOfDecimal.call_of_print precision_and_scale arguments
+          | Some (PrintableInstanceOfDecimal _) ->
+             (* It has no method to name here. Monomorphization makes the call. *)
+             call_that_monomorphization_resolves
           | None ->
              let tc_name: sident = get_decl_sident_or_die (ctx_place ctx) (ctx_env ctx) typeclass_id in
              type_error (ctx_place ctx) (NoSuitableInstance { typeclass = sident_name tc_name; ty = dispatch_ty })))

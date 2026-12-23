@@ -99,7 +99,7 @@ lib/Supply.ml	74	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	189	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	308	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
-lib/TypeCheckExpr.ml	1067	44	0	0	0	1	0	0	0	0	0
+lib/TypeCheckExpr.ml	1071	44	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	248	13	0	0	0	0	0	0	0	0	0
 lib/TypeErrors.ml	703	0	0	0	0	0	0	0	0	0	0
 lib/TypeMatch.ml	418	5	0	0	0	0	0	1	0	0	0
