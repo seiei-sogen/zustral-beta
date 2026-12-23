@@ -1,0 +1,12 @@
+module Labels is
+    typeclass Labeled(T: Free) is
+        method label(x: T): Unit;
+    end;
+
+    instance Labeled(Decimal[11, 2]);
+
+    instance Labeled(Decimal[13, 2]);
+
+    generic [T: Free(Labeled, Printable)]
+    function printLabeled(x: T): Unit;
+end module.

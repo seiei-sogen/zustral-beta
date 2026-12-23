@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[3, 2]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "10" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "1" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "2" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/019-constant-too-large-for-its-type/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 2, "column": 43 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    constant TAX_RATE: Decimal[3, 2] := 10;" ],
+    [ 3, "" ],
+    [ 4, "    function main(): ExitCode is" ]
+  ]
+}

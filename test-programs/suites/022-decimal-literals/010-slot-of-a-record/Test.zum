@@ -1,0 +1,18 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[9, 2];
+        rate: Decimal[5, 4];
+    end;
+
+    function amountOf(price: Price): Decimal[9, 2] is
+        return price.amount;
+    end;
+
+    function main(): ExitCode is
+        let price: Price := Price(rate => 0.0825, amount => 1980);
+        printLn(price.amount);
+        printLn(price.rate);
+        printLn(amountOf(Price(amount => -7.5, rate => 0)));
+        return ExitSuccess();
+    end;
+end module body.

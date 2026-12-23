@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Type constraint not satisfied: the type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": " does not implement the typeclass " },
+    { "type": "code", "content": "ModularArithmetic" },
+    { "type": "text", "content": "." },
+    { "type": "break" },
+    {
+      "type": "text",
+      "content": "This constraint is for the type variable "
+    },
+    { "type": "code", "content": "T" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/028-decimal-typeclasses/009-constraint-modular-arithmetic/Test.zum",
+    "startp": { "line": 9, "column": 8 },
+    "end": { "line": 9, "column": 34 }
+  },
+  "context": [
+    [ 7, "    function main(): ExitCode is" ],
+    [ 8, "        let amount: Decimal[7, 2] := 1.5;" ],
+    [ 9, "        printLn(identity(amount));" ],
+    [ 10, "        return ExitSuccess();" ],
+    [ 11, "    end;" ]
+  ]
+}

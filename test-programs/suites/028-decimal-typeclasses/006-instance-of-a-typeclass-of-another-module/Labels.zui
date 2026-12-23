@@ -1,0 +1,5 @@
+module Labels is
+    typeclass Labeled(T: Free) is
+        method label(x: T): Unit;
+    end;
+end module.

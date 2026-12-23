@@ -1,0 +1,40 @@
+module body Test is
+    record Pair[T: Free]: Free is
+        first: T;
+        second: T;
+    end;
+
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    function valueOrZero(o: Option[Decimal[7, 2]]): Decimal[7, 2] is
+        case o of
+            when Some(value: Decimal[7, 2]) do
+                return value;
+            when None do
+                return 0;
+        end case;
+    end;
+
+    function main(): ExitCode is
+        let some: Option[Decimal[7, 2]] := Some(value => 1.5);
+        printLn(valueOrZero(some));
+        printLn(valueOrZero(Some(value => 2)));
+        printLn(valueOrZero(None()));
+        let inner: Option[Option[Decimal[7, 2]]] := Some(value => Some(value => -0.25));
+        case inner of
+            when Some(value: Option[Decimal[7, 2]]) do
+                printLn(valueOrZero(value));
+            when None do
+                skip;
+        end case;
+        let pair: Pair[Decimal[4, 1]] := Pair(first => 1, second => 100.5);
+        printLn(pair.first);
+        printLn(pair.second);
+        let unchanged: Decimal[5, 3] := same(12.345);
+        printLn(unchanged);
+        return ExitSuccess();
+    end;
+end module body.

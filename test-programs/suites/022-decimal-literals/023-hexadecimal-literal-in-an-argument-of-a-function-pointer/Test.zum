@@ -1,0 +1,9 @@
+module body Test is
+    function apply(f: Fn[Decimal[7, 2], Unit]): Unit is
+        return f(#xFF);
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

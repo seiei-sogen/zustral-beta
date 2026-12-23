@@ -1,0 +1,11 @@
+pragma Unsafe_Module;
+
+module body Test is
+    pragma Foreign_Import(External_Name => "c_function");
+    function crossTheBoundary(amount: Decimal[7, 2]): Int32 is
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

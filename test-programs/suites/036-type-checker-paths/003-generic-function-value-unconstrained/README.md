@@ -1,1 +1,1 @@
-Covers a generic function used as a value where nothing fixes its type (lib/TypeCheckExpr.ml, augment_variable).
+Covers a generic function used as a value where nothing fixes its type (lib/TypeCheckExpr.ml, augment_variable): an argument whose parameter is a type variable. `068-generic-function-as-an-argument` has a parameter whose type fixes it.

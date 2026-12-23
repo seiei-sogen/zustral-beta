@@ -1,0 +1,34 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[7, 2];
+    end;
+
+    function show(amount: Decimal[7, 2]): Unit is
+        printLn(amount);
+        return nil;
+    end;
+
+    function showPrice(price: Price): Unit is
+        printLn(price.amount);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(1'000.25);
+        show(5.);
+        show(007);
+        show(-1.50);
+        show(+1.5);
+        show(1.230);
+        show(-(-2.5));
+        show((12'345));
+        show(-0);
+        showPrice(Price(amount => 1'000.25));
+        showPrice(Price(amount => 5.));
+        showPrice(Price(amount => 007));
+        showPrice(Price(amount => -1.50));
+        showPrice(Price(amount => +1.5));
+        showPrice(Price(amount => 1.230));
+        return ExitSuccess();
+    end;
+end module body.

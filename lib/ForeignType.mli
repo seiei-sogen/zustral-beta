@@ -32,7 +32,8 @@ type 'leaf foreign_ty = private
   | ForeignAddress of 'leaf foreign_ty
   (** An exported [Address], whose pointee may cross the boundary too. *)
   | ForeignPointer of 'leaf
-  (** An imported [Address] or [Pointer], to anything. *)
+  (** An imported [Address] or [Pointer], to anything, or an exported
+      [Address] of a Decimal, which may not cross the boundary itself. *)
   | ForeignSpan of 'leaf
   (** An imported span, of anything: C receives a pointer to its elements. *)
 

@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "100000" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "5" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "2" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/022-decimal-literals/017-slot-of-a-record-with-too-many-digits-before-the-decimal-point/Test.zum",
+    "startp": { "line": 7, "column": 8 },
+    "end": { "line": 7, "column": 52 }
+  },
+  "context": [
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ],
+    [ 7, "        let price: Price := Price(amount => 100000);" ],
+    [ 8, "        printLn(price.amount);" ],
+    [ 9, "        return ExitSuccess();" ]
+  ]
+}

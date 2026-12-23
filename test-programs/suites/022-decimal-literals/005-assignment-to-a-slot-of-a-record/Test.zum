@@ -1,0 +1,20 @@
+module body Test is
+    record Price: Free is
+        amount: Decimal[9, 2];
+        rate: Decimal[5, 4];
+    end;
+
+    record Line: Free is
+        quantity: Int32;
+        price: Price;
+    end;
+
+    function main(): ExitCode is
+        var line: Line := Line(quantity => 3, price => Price(amount => 1 : Decimal[9, 2], rate => 1 : Decimal[5, 4]));
+        line.price.amount := 1980;
+        line.price.rate := 0.0825;
+        printLn(line.price.amount);
+        printLn(line.price.rate);
+        return ExitSuccess();
+    end;
+end module body.

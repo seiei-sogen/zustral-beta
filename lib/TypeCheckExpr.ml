@@ -228,6 +228,11 @@ let expected_type (ctx: expr_ctx) (expected: ty) (_: identifier) (generic_ty: ty
 
 (* Type Checking: Function Calls *)
 
+(* The parameters of a function pointer, whose type does not keep their names:
+   each has a name that only tells it from the others. *)
+let parameters_of_function_pointer (paramtys: ty list): value_parameter list =
+  List.mapi (fun index paramty -> ValueParameter (make_ident (BuiltInNames.fake_parameter_name ^ string_of_int index), paramty)) paramtys
+
 (* The callable that the environment has under the name. It is an error to name
    the constructor of a record whose slots the module cannot see. This is before
    the checks of the arguments, whose errors tell what the slots are. *)
@@ -242,6 +247,19 @@ let callable_that_module_can_use (ctx: expr_ctx) (name: qident): callable option
    | Some (UnionConstructor _ | FunctionCallable _ | MethodCallable _) | None ->
       ());
   callable
+
+(* The parameters and the return type of what a call of the name calls, or None
+   when it calls nothing, which `augment_call` reports. A variable hides a
+   callable of its name. *)
+let signature_of_called (ctx: expr_ctx) (name: qident): (value_parameter list * ty) option =
+  match get_var (ctx_lexenv ctx) (local_name name) with
+  | Some (FnPtr (paramtys, rt), _) ->
+     Some (parameters_of_function_pointer paramtys, rt)
+  | Some ((Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
+          | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _), _) ->
+     None
+  | None ->
+     Option.map (signature_of_callable_at_use (ctx_place ctx) (ctx_env ctx) name) (callable_that_module_can_use ctx name)
 
 let rec augment_call (ctx: expr_ctx) (span: Span.span) (name: qident) (args: typed_arglist) (from_context: context_bindings): texpr =
   (* First, check if the callable name is a variable. *)
@@ -281,7 +299,7 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
   (* Then, we synthesize a parameter list from the function pointer type. The
      parameter names are fake, but this is so we can reuse the arity-checking,
      value parameter list-checking infrastructure we use elsewhere. *)
-  let params: value_parameter list = List.map (fun paramty -> ValueParameter (make_ident BuiltInNames.fake_parameter_name, paramty)) paramtys in
+  let params: value_parameter list = parameters_of_function_pointer paramtys in
   (* Check synthetic parameter list against argument list. A function pointer
      has no type parameters of its own: a type variable in its type is a type
      parameter of the declaration being checked, which stands for itself, so
@@ -554,7 +572,7 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
   | Temporary name ->
      augment_temporary ctx name
   | FunctionCall (span, name, args) ->
-     let arglist: typed_arglist = augment_arglist ctx args in
+     let arglist: typed_arglist = augment_arglist ctx name args in
      augment_call ctx span name arglist (no_expected_type (ctx_place ctx))
   | ArithmeticExpression (span, op, lhs, rhs) ->
      augment_arithmetic ctx span op lhs rhs (infer_operands_of_arithmetic ctx op lhs rhs) (no_expected_type (ctx_place ctx))
@@ -1037,11 +1055,20 @@ and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
          | Error _ ->
             type_error (ctx_place ctx) (CastInvalid { target = target_type; source = get_type (ctx_place ctx) expr' })))
 
-and augment_arglist (ctx: expr_ctx) (args: abstract_arglist): typed_arglist =
-  match args with
-  | Positional args' ->
-     TPositionalArglist (List.map (fun a -> infer_before_place_types_literal ctx a) args')
-  | Named pairs ->
+(* The arguments of a call where nothing says what type the call has. A list
+   that does not have one argument for each parameter is typed as if no type
+   reached it: the caller reports it. *)
+and augment_arglist (ctx: expr_ctx) (name: qident) (args: abstract_arglist): typed_arglist =
+  let typed_by_parameters: typed_arglist option =
+    Option.bind (signature_of_called ctx name) (fun (params, _) ->
+        arguments_of_call_typed_by_its_place (fun parameter arg -> Some (infer_argument_with_declared_type ctx params parameter arg)) params args)
+  in
+  match (typed_by_parameters, args) with
+  | (Some arglist, _) ->
+     arglist
+  | (None, Positional args) ->
+     TPositionalArglist (List.map (fun a -> infer_before_place_types_literal ctx a) args)
+  | (None, Named pairs) ->
      TNamedArglist (List.map (fun (n, v) -> (n, infer_before_place_types_literal ctx v)) pairs)
 
 (* The arguments of a call in a place that expects the type `expected`. The
@@ -1052,28 +1079,30 @@ and augment_arglist (ctx: expr_ctx) (args: abstract_arglist): typed_arglist =
    accepts such a call, when the call gives a write reference. Every other
    place reports the type that the call has. *)
 and augment_arglist_with_expected (ctx: expr_ctx) (name: qident) (args: abstract_arglist) (expected: ty): typed_arglist =
-  let place: place = ctx_place ctx and env: env = ctx_env ctx in
-  let callable: callable option =
-    (* A variable hides a callable of its name (augment_call). The types of the
-       parameters of a function pointer have no type variables to fix. *)
-    match get_var (ctx_lexenv ctx) (local_name name) with
-    | Some _ -> None
-    | None -> callable_that_module_can_use ctx name
-  in
   let typed_by_place: typed_arglist option =
-    Option.bind callable (fun callable ->
-        let (params, declared_rt) = signature_of_callable_at_use place env name callable in
-        let fixed: (identifier * ty) list = types_of_parameters_fixed_by_place_of_call (env, ctx_module_name ctx, place) params ~declared_rt ~expected in
+    Option.bind (signature_of_called ctx name) (fun (params, declared_rt) ->
+        let fixed: (identifier * ty) list = types_of_parameters_fixed_by_place_of_call (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) params ~declared_rt ~expected in
         let infer_argument (parameter: identifier) (arg: aexpr): texpr option =
           match List.find_opt (fun (n, _) -> equal_identifier n parameter) fixed with
           | Some (_, ty) -> infer_argument_with_expected ctx arg ty
-          | None -> Some (infer_before_place_types_literal ctx arg)
+          | None -> Some (infer_argument_with_declared_type ctx params parameter arg)
         in
         arguments_of_call_typed_by_its_place infer_argument params args)
   in
   match typed_by_place with
   | Some arglist -> arglist
-  | None -> augment_arglist ctx args
+  | None -> augment_arglist ctx name args
+
+(* An argument whose type the place of the call does not say. The type that its
+   parameter is declared with reaches it, when that type has no type variables
+   (#75). The caller compares the two types. *)
+and infer_argument_with_declared_type (ctx: expr_ctx) (params: value_parameter list) (parameter: identifier) (arg: aexpr): texpr =
+  let is_declared_without_type_variables (ValueParameter (name, ty): value_parameter): bool =
+    equal_identifier name parameter && TypeVarSet.is_empty (type_variables ty)
+  in
+  match List.find_opt is_declared_without_type_variables params with
+  | Some (ValueParameter (_, ty)) -> infer_with_expected ctx arg ty
+  | None -> infer_before_place_types_literal ctx arg
 
 (* An argument whose parameter the place of the call gives the type `expected`,
    or None when it does not have that type. A literal that the rules for
