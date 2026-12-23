@@ -51,3 +51,4 @@ zustral compile Dup.zui,Dup.zum --entrypoint=Dup:main --output=dup && ./dup
 ## 経緯
 
 issue #58 で、プログラムが止まる所を洗い出したときに見つけた。原因の箇所は調べていない。
+直した。原因は `lib/CombiningPass.ml` の `parse_def` で、インターフェースにあるインスタンスの定義を、2つ目も「もう処理した」として捨てていた。2つ目の定義の位置で `Instance overlaps.` を出し、`Pervasive.zum` の2つ目の `Remainder(Nat8)` を消した。消した定義は、見出しのほかは、残る `Remainder(Int8)` と同じだった。

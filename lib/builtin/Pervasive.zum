@@ -2043,18 +2043,6 @@ module body Zustral.Pervasive is
         end;
     end;
 
-    instance Remainder(Nat8) is
-        method rem(lhs: Int8, rhs: Int8): Int8 is
-            if rhs = 0 then
-               @embed(Unit, "au_abort_at($1.data, _call_position)", "Division by zero in rem(Int8)");
-            end if;
-            if (lhs = minimum_int8) and (rhs = -1) then
-                @embed(Unit, "au_abort_at($1.data, _call_position)", "Overflow in rem(Int8)");
-            end if;
-            return @embed(Int8, "($1 % $2)", lhs, rhs);
-        end;
-    end;
-
     instance Remainder(Int8) is
         method rem(lhs: Int8, rhs: Int8): Int8 is
             if rhs = 0 then
