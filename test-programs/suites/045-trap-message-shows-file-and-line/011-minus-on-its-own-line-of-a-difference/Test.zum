@@ -1,0 +1,11 @@
+module body Test is
+    function main(): ExitCode is
+        let deposit: Nat8 := 10;
+        let withdrawal: Nat8 := 20;
+        printLn(
+            deposit
+             - withdrawal
+        );
+        return ExitSuccess();
+    end;
+end module body.

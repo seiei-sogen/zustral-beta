@@ -1,0 +1,1 @@
+Division by zero in trappingDivide (Int64) at test-programs/suites/045-trap-message-shows-file-and-line/012-division-on-its-own-line-of-a-quotient/Test.zum:7

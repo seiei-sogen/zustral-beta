@@ -1,0 +1,11 @@
+module body Test is
+    function main(): ExitCode is
+        let interest: Int64 := 10;
+        let days: Int64 := 0;
+        printLn(
+            interest
+             / days
+        );
+        return ExitSuccess();
+    end;
+end module body.
