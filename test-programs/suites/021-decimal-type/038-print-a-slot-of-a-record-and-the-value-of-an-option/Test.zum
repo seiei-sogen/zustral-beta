@@ -22,7 +22,8 @@ module body Test is
         printLn(price.rate);
         let discount: Decimal[7, 2] := 1.5;
         show(Some(value => discount));
-        show(None());
+        let noDiscount: Option[Decimal[7, 2]] := None();
+        show(noDiscount);
         return ExitSuccess();
     end;
 end module body.

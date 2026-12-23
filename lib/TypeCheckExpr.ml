@@ -431,19 +431,19 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _
       | Pointer _ | FnPtr _ ->
          (* If it's not a type variable, continue normal instance resolution. *)
-         let (instance, instance_bindings): instance_decl * type_bindings =
-           (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typeclass_id with
-            | Some (i, b) -> (i, b)
-            | None ->
-               let tc_name: sident = get_decl_sident_or_die (ctx_place ctx) (ctx_env ctx) typeclass_id in
-               type_error (ctx_place ctx) (NoSuitableInstance { typeclass = sident_name tc_name; ty = dispatch_ty }))
-         in
-         let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
-         let arguments' = cast_arguments instance_bindings params' arguments in
-         let { typarams; _ }: instance_decl = instance in
-         let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
-         let substs = make_substs (ctx_place ctx) instance_bindings typarams in
-         TMethodCall (meth_id, callable_name, typarams, arguments', rt'', substs, written_order))
+         (match get_instance (ctx_place ctx) (ctx_env ctx) (ctx_module_name ctx) dispatch_ty typeclass_id with
+          | Some (DeclaredInstance (instance, instance_bindings)) ->
+             let params' = List.map (fun (ValueParameter (n, t)) -> ValueParameter (n, replace_variables instance_bindings t)) params in
+             let arguments' = cast_arguments instance_bindings params' arguments in
+             let { typarams; _ }: instance_decl = instance in
+             let meth_id: ins_meth_id = get_method_of_instance (ctx_place ctx) (ctx_env ctx) instance (original_name callable_name) in
+             let substs = make_substs (ctx_place ctx) instance_bindings typarams in
+             TMethodCall (meth_id, callable_name, typarams, arguments', rt'', substs, written_order)
+          | Some (PrintableInstanceOfDecimal precision_and_scale) ->
+             PrintableInstanceOfDecimal.call_of_print precision_and_scale arguments
+          | None ->
+             let tc_name: sident = get_decl_sident_or_die (ctx_place ctx) (ctx_env ctx) typeclass_id in
+             type_error (ctx_place ctx) (NoSuitableInstance { typeclass = sident_name tc_name; ty = dispatch_ty })))
 
 and cast_arguments (bindings: type_bindings) (params: value_parameter list) (arguments: texpr list): texpr list =
   let f (ValueParameter (_, expected)) value =
@@ -591,9 +591,10 @@ and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
 (* `expr` in a place that expects the type `expected`, before the two types are
    compared. The expected type reaches a variable, a call and an arithmetic
    expression, where it fixes the type variables that the expression does not,
-   and the two branches of an `if` expression (#35). Every other expression is
-   inferred as if nothing were expected, and so are the arguments and the
-   operands of those three, and the condition of the `if` expression. *)
+   and the two branches of an `if` expression (#35). A number literal where a
+   Decimal type is expected becomes a constant of that type here. Every other
+   expression is inferred as if nothing were expected, and so are the arguments
+   and the operands of those three, and the condition of the `if` expression. *)
 and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   match expr with
   | Variable name ->
@@ -605,7 +606,15 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
      augment_arithmetic ctx op lhs rhs (expected_type ctx expected)
   | IfExpression (condition, then_branch, else_branch) ->
      augment_if_expr ctx condition then_branch else_branch (fun branch -> infer_branch_with_expected ctx branch expected)
-  | NilConstant | BoolConstant _ | IntConstant _ | FloatConstant _ | StringConstant _
+  | IntConstant literal ->
+     (match precision_and_scale_of_type expected with
+      | Some precision_and_scale -> DecimalConstantOfLiteral.constant_of_literal (ctx_place ctx) precision_and_scale (IntLiteral literal)
+      | None -> TIntConstant literal)
+  | FloatConstant literal ->
+     (match precision_and_scale_of_type expected with
+      | Some precision_and_scale -> DecimalConstantOfLiteral.constant_of_literal (ctx_place ctx) precision_and_scale (FloatLiteral literal)
+      | None -> TFloatConstant literal)
+  | NilConstant | BoolConstant _ | StringConstant _
   | Temporary _ | Comparison _ | Conjunction _ | Disjunction _ | Negation _
   | ArithmeticNegation _ | Embed _ | Deref _ | Typecast _ | SizeOf _
   | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->

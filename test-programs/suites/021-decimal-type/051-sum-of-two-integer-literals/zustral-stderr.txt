@@ -6,54 +6,21 @@
       "type": "text",
       "content": "An expression made of integer literals is computed with integers, so it cannot be a "
     },
-    {
-      "type": "type",
-      "content": "Decimal[7, 2]"
-    },
-    {
-      "type": "text",
-      "content": ". Write its value as one literal, as in "
-    },
-    {
-      "type": "code",
-      "content": "1234.50"
-    },
-    {
-      "type": "text",
-      "content": "."
-    }
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": ". Write its value as one literal, as in " },
+    { "type": "code", "content": "1234.50" },
+    { "type": "text", "content": "." }
   ],
   "span": {
     "filename": "test-programs/suites/021-decimal-type/051-sum-of-two-integer-literals/Test.zum",
-    "startp": {
-      "line": 3,
-      "column": 8
-    },
-    "end": {
-      "line": 3,
-      "column": 41
-    }
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 41 }
   },
   "context": [
-    [
-      1,
-      "module body Test is"
-    ],
-    [
-      2,
-      "    function main(): ExitCode is"
-    ],
-    [
-      3,
-      "        let x: Decimal[7, 2] := -(1 + 2);"
-    ],
-    [
-      4,
-      "        printLn(x);"
-    ],
-    [
-      5,
-      "        return ExitSuccess();"
-    ]
+    [ 1, "module body Test is" ],
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Decimal[7, 2] := -(1 + 2);" ],
+    [ 4, "        printLn(x);" ],
+    [ 5, "        return ExitSuccess();" ]
   ]
 }

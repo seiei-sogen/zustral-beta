@@ -87,6 +87,9 @@ val ty_of_ref_region : ref_region -> ty
     reference or a span; [None] for any other type. *)
 val ref_region_of_ty : ty -> ref_region option
 
+(** The precision and the scale of a Decimal type; [None] for any other type. *)
+val precision_and_scale_of_type : ty -> PrecisionAndScaleOfDecimal.t option
+
 val universe_string : universe -> string
 
 (* A string representation of a type, for showing to the user. *)

@@ -149,6 +149,8 @@ let box (): ty =
 
 let one: NumberLiteral.int_literal = NumberLiteral.of_decimal "1"
 let half: NumberLiteral.float_literal = NumberLiteral.of_float "0.5"
+let decimal_7_2: PrecisionAndScaleOfDecimal.t =
+  Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int 7) ~scale:(Z.of_int 2))
 
 let every_aexpr: A.aexpr list =
   let x = A.Variable (q "x") in
@@ -171,7 +173,7 @@ let every_texpr (): texpr list =
   let w = Lazy.force world in
   let x = TLocalVar (i "x", int32) in
   [TNilConstant; TBoolConstant true; TIntConstant one; TFloatConstant half;
-   TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (q "c", int32);
+   TDecimalConstant (decimal_7_2, Z.of_int 150); TStringConstant (Escape.escape_string NoSpan "s"); TConstVar (q "c", int32);
    TParamVar (i "p", int32); x; TFunVar (w.f_id, FnPtr ([], int32), TypeBindings.empty_bindings);
    TTemporary (i "t", int32); TFuncall (w.f_id, q "f", [], int32, TypeBindings.empty_bindings, []);
    TMethodCall (w.meth_id, q "describe", TypeParameters.empty_typarams, [x], int32, TypeBindings.empty_bindings, [0]);

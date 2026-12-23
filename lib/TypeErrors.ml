@@ -128,6 +128,11 @@ type t =
   | IntegerLiteralGivenToTypeOtherThanDecimal of { typename: identifier; literal: NumberLiteral.int_literal }
   | DecimalTypeArgumentNotPlainIntegerLiteral of decimal_type_argument
   | DecimalTypeArgumentOutOfRange of PrecisionAndScaleOfDecimal.out_of_range
+  | LiteralNotExactInDecimal of { literal: NumberLiteral.t; precision_and_scale: PrecisionAndScaleOfDecimal.t }
+  | LiteralFormNotDecimal of { literal: NumberLiteral.t; ty: ty }
+  | ComputedIntegerNotDecimal of ty
+  (** The value of an expression of integer literals where a Decimal type is
+      expected. *)
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -664,5 +669,35 @@ let render (error: t): err_text =
        Code (string_of_int precision);
        Text ", but it is ";
        Code (Z.to_string scale);
+       Text "."
+     ]
+  | LiteralNotExactInDecimal { literal; precision_and_scale } ->
+     [
+       Text "The type ";
+       Type (Decimal precision_and_scale);
+       Text " cannot hold the value of the literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " exactly. It holds up to ";
+       Code (string_of_int (precision_and_scale.precision - precision_and_scale.scale));
+       Text " digits before the decimal point and up to ";
+       Code (string_of_int precision_and_scale.scale);
+       Text " after it."
+     ]
+  | LiteralFormNotDecimal { literal; ty } ->
+     [
+       Text "The literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " cannot be a ";
+       Type ty;
+       Text ". Write it in decimal digits without an exponent, as in ";
+       Code "1234.50";
+       Text "."
+     ]
+  | ComputedIntegerNotDecimal ty ->
+     [
+       Text "An expression made of integer literals is computed with integers, so it cannot be a ";
+       Type ty;
+       Text ". Write its value as one literal, as in ";
+       Code "1234.50";
        Text "."
      ]

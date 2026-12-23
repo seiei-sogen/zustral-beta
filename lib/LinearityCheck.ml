@@ -231,6 +231,8 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      IdentifierMap.empty
   | TFloatConstant _ ->
      IdentifierMap.empty
+  | TDecimalConstant _ ->
+     IdentifierMap.empty
   | TStringConstant _ ->
      IdentifierMap.empty
   | TConstVar _ ->

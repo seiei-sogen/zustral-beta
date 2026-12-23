@@ -2,74 +2,29 @@
   "module": "Test",
   "kind": "Type Error",
   "text": [
-    {
-      "type": "text",
-      "content": "The type "
-    },
-    {
-      "type": "type",
-      "content": "Decimal[7, 2]"
-    },
-    {
-      "type": "text",
-      "content": " cannot hold the value of the literal "
-    },
-    {
-      "type": "code",
-      "content": "100000.00"
-    },
-    {
-      "type": "text",
-      "content": " exactly. It holds up to "
-    },
-    {
-      "type": "code",
-      "content": "5"
-    },
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "100000.00" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "5" },
     {
       "type": "text",
       "content": " digits before the decimal point and up to "
     },
-    {
-      "type": "code",
-      "content": "2"
-    },
-    {
-      "type": "text",
-      "content": " after it."
-    }
+    { "type": "code", "content": "2" },
+    { "type": "text", "content": " after it." }
   ],
   "span": {
     "filename": "test-programs/suites/021-decimal-type/041-literal-with-too-many-digits-before-the-decimal-point/Test.zum",
-    "startp": {
-      "line": 3,
-      "column": 8
-    },
-    "end": {
-      "line": 3,
-      "column": 42
-    }
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 42 }
   },
   "context": [
-    [
-      1,
-      "module body Test is"
-    ],
-    [
-      2,
-      "    function main(): ExitCode is"
-    ],
-    [
-      3,
-      "        let x: Decimal[7, 2] := 100000.00;"
-    ],
-    [
-      4,
-      "        printLn(x);"
-    ],
-    [
-      5,
-      "        return ExitSuccess();"
-    ]
+    [ 1, "module body Test is" ],
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let x: Decimal[7, 2] := 100000.00;" ],
+    [ 4, "        printLn(x);" ],
+    [ 5, "        return ExitSuccess();" ]
   ]
 }
