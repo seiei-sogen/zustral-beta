@@ -345,7 +345,7 @@ let tables_are_consistent (place: place) (statement: LinearityErrors.branching) 
            if row_a.row_state <> row_b.row_state then Some (name, row_a, row_b) else None
         | (None, _) | (_, None) ->
            None)
-      (linear_rows_changed_since before a @ linear_rows_changed_since before b)
+      (List.append (linear_rows_changed_since before a) (linear_rows_changed_since before b))
   in
   (* The error names the variable changed last in A. *)
   match List.sort (fun (_, a, _) (_, b, _) -> compare b.row_last_change a.row_last_change) inconsistent with
@@ -479,14 +479,8 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
   match stmt with
   | TSkip _ ->
      tbl
-  | TLet (span, _, name, ty, body) ->
-     let place: place = place_inside place span in
-     (* Add an entry to the table. *)
-     let tbl: state_tbl = add_entry place tbl name ty in
-     let tbl: state_tbl = check_stmt place tbl body in
-     (* Once we leave the scope, remove the variable we added. *)
-     let tbl: state_tbl = remove_entry place tbl name in
-     tbl
+  | TLet _ | TDestructure _ | TBlock _ ->
+     check_rest_of_block place tbl stmt Fun.id
   | TLetTmp (name, ty, expr) ->
      (* Add an entry to the table. *)
      let tbl: state_tbl = add_entry place tbl name ty in
@@ -514,28 +508,6 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
       | None ->
          tbl
     end
-  | TDestructure (span, _, bindings, expr, body) ->
-     let place: place = place_inside place span in
-     (* First, check the expression. *)
-     let tbl: state_tbl = check_expr place tbl expr in
-     (* Iterate over the bidings, for each, add an entry to the table. Also,
-        keep track of the names of the variables. *)
-     let linear_names: identifier list =
-       List.filter_map (fun (TypedBinding { rename; _ }) ->
-           Some rename)
-         bindings
-     in
-     let tbl: state_tbl =
-       Util.iter_with_context
-         (fun tbl (TypedBinding { rename; ty; _ }) ->
-           add_entry place tbl rename ty)
-         tbl
-         bindings
-     in
-     let tbl: state_tbl = check_stmt place tbl body in
-     (* Once we leave the scope, remove the linear variables we added. *)
-     let tbl: state_tbl = remove_entries place tbl linear_names in
-     tbl
   | TAssign (span, lvalue, rvalue) ->
      let place: place = place_inside place span in
      check_later_expression_consumes_no_variable_borrowed_for_earlier_one place tbl
@@ -625,11 +597,6 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
      (* Remove the rename from the table. *)
      let tbl: state_tbl = remove_entry place tbl rename in
      tbl
-  | TBlock (span, a, b) ->
-     let place: place = place_inside place span in
-     let tbl: state_tbl = check_stmt place tbl a in
-     let tbl: state_tbl = check_stmt place tbl b in
-     tbl
   | TDiscarding (span, expr) ->
      let place: place = place_inside place span in
      let tbl: state_tbl = check_expr place tbl expr in
@@ -645,6 +612,46 @@ let rec check_stmt (place: place) (tbl: state_tbl) (stmt: tstmt): state_tbl =
            linearity_error place (NotConsumedAtReturn name))
        (linear_rows_changed_since empty_tbl tbl);
      tbl
+
+(* `finish` leaves the scopes of the variables declared before this statement:
+   see the rest of a block in Stages. *)
+and check_rest_of_block (place: place) (tbl: state_tbl) (stmt: tstmt) (finish: state_tbl -> state_tbl): state_tbl =
+  match stmt with
+  | TLet (span, _, name, ty, body) ->
+     let place: place = place_inside place span in
+     (* Add an entry to the table. *)
+     let tbl: state_tbl = add_entry place tbl name ty in
+     check_rest_of_block place tbl body (fun tbl ->
+         (* Once we leave the scope, remove the variable we added. *)
+         finish (remove_entry place tbl name))
+  | TDestructure (span, _, bindings, expr, body) ->
+     let place: place = place_inside place span in
+     (* First, check the expression. *)
+     let tbl: state_tbl = check_expr place tbl expr in
+     (* Iterate over the bidings, for each, add an entry to the table. Also,
+        keep track of the names of the variables. *)
+     let linear_names: identifier list =
+       List.filter_map (fun (TypedBinding { rename; _ }) ->
+           Some rename)
+         bindings
+     in
+     let tbl: state_tbl =
+       Util.iter_with_context
+         (fun tbl (TypedBinding { rename; ty; _ }) ->
+           add_entry place tbl rename ty)
+         tbl
+         bindings
+     in
+     check_rest_of_block place tbl body (fun tbl ->
+         (* Once we leave the scope, remove the linear variables we added. *)
+         finish (remove_entries place tbl linear_names))
+  | TBlock (span, a, b) ->
+     let place: place = place_inside place span in
+     let tbl: state_tbl = check_stmt place tbl a in
+     check_rest_of_block place tbl b finish
+  | TSkip _ | TAssign _ | TAssignVar _ | TInitialAssign _ | TIf _ | TCase _ | TWhile _ | TFor _
+  | TBorrow _ | TDiscarding _ | TReturn _ | TLetTmp _ | TAssignTmp _ ->
+     finish (check_stmt place tbl stmt)
 
 (* The body of a loop runs zero times or many times, so it leaves every
    variable in the state it found it in. *)
