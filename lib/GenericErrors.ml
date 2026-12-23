@@ -157,7 +157,9 @@ let render (error: t): err_text =
      ]
   | VariableAlreadyExists name ->
      [
-       Text ("push_var: var with the name " ^ (ident_string name) ^ " already exists")
+       Text "Another variable named ";
+       Code (ident_string name);
+       Text " is in scope here. A variable cannot hide another, so give one of the two another name."
      ]
   | ParameterNotFound ->
      [
