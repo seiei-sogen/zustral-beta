@@ -232,6 +232,18 @@
 |link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]
 |D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の残り
 
+|<<question-36,36>>
+|空の行と入力の終わりを区別できない `+readLine+`
+|A
+|下書き
+|標準ライブラリの直し
+
+|<<question-37,37>>
+|書けばよい形を言わない、Decimal のエラーの文面
+|B
+|下書き
+|文面の直し
+
 |===
 
 == 先に答えてほしいもの
@@ -1479,7 +1491,7 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 
 == 実装して見つかったもの
 
-Decimal の演算を入れているときに、仕様や issue の文から答えが決まらなかったものである。どちらも急がない。
+Decimal の演算を入れているときに、仕様や issue の文から答えが決まらなかったもの（34、35）と、Decimal を使うバッチを書いて見つけたもの（36、37）である。どれも急がない。
 
 [#question-34]
 === 34. 整数で受ける、2つの変換の和
@@ -1543,6 +1555,70 @@ let n: Int32 := (exact(x) : Int32) + exact(y);       -- いま: 通る
 *推す案は A。* いま要る内容は、もう16節にある。C は、いつか要るが、ベータ版で Decimal の章だけを先に書く理由は弱い。
 
 *決まると進むもの。* D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の残り。
+
+[#question-36]
+=== 36. 空の行と入力の終わりを区別できない `+readLine+`
+
+*問い。* 標準ライブラリの `+readLine+` が、空の行でも入力の終わりでも長さ 0 の文字列を返すのを、いま直すか。（link:batch-programs-written-with-decimal/issues-to-file/read-line-cannot-tell-an-empty-line-from-the-end-of-the-input.md[下書き]）
+
+*解説。* 呼ぶ側には、空の行なのか、終わりなのかが分からない。もう1つ、行の終わりを `+\r+` か `+\n+` のどちらか1バイトで見るので、CRLF の1行が、中身の行と空の行の2つになる。2つが重なると、CRLF のファイルを読むバッチが、1行目の後で終わりだと思い、残りを黙って捨てる。例の `+examples/total-transactions-per-account/+` で、そうなることを確かめた。`+readLine+` は、今日の作業の前からこうである。README は、I/O ライブラリの設計を本実装で行うと書いている。
+
+[cols="^1,5,8"]
+|===
+|選択肢 |すること |選ぶとどうなるか
+
+|*A* +
+（推す案）
+|直さない。本実装の I/O ライブラリの設計に含める。
+|作業はない。ベータ版で標準入力を読むバッチは、空の行のない、LF のファイルに限られる。
+
+|*B*
+|戻り値を `+Option[String]+` に変え、入力の終わりを `+None+` にする。`+\n+` だけを行の終わりとし、行の最後の `+\r+` を1つ落とす。
+|どのファイルも正しく読める。いま `+readLine+` を呼ぶプログラムは、コンパイルエラーになる。リポジトリの中では、例の2本である。
+
+|*C*
+|いまの `+readLine+` を残し、`+Option[String]+` を返す関数を、別の名前で足す。
+|いまのプログラムは動き続ける。間違えやすいほうが、短い名前のまま残る。
+
+|===
+
+*推す案は A。* README の方針のとおりである。ただし、利息計算のデモ（link:https://github.com/seiei-sogen/zustral-beta/issues/21[#21]）が標準入力から読むことになったら、その前に B へ変える。
+
+*決まると進むもの。* 標準ライブラリの直し。B と C なら、`+standard/src/IO/Terminal.zum+` と、例の2本を直す。
+
+[#question-37]
+=== 37. 書けばよい形を言わない、Decimal のエラーの文面
+
+*問い。* Decimal の7つのエラーの文面に、書けばよい形を足すか。（link:batch-programs-written-with-decimal/issues-to-file/errors-about-decimal-that-do-not-say-what-to-write.md[下書き]）
+
+*解説。* 業務バッチを、仕様だけを見て5本書いたところ、エラーを読んでも次に何を書けばよいか分からない形が7つあった。エラーになることは、どれも仕様のとおりである。README は、エラーメッセージの改善を、ベータ版ではやらないことに挙げている。だから、直さずに問いにした。
+
+[source]
+----
+let a: Decimal[13, 2] := price * quantity;      -- いま: (widen(x) : Decimal[10, 0]) に変換せよ
+let a: Decimal[13, 2] := price * (widen(quantity) : Decimal[10, 0]);
+                                                -- いま: Cannot cast to `Decimal[13, 2]` from `Decimal[19, 2]`
+let a: Decimal[13, 2] := exact(price * (widen(quantity) : Decimal[10, 0]));   -- いま: 通る
+----
+
+[cols="^1,5,8"]
+|===
+|選択肢 |すること |選ぶとどうなるか
+
+|*A*
+|ベータ版の間は直さない。
+|README の方針のとおりになる。上の「単価 × 数量」を書いた人は、`+exact+` で囲むことを、仕様から探す。
+
+|*B* +
+（推す案）
+|下書きの表の7つだけ、文面を足す。言語の規則は変えない。
+|書いた人が、エラーだけで直せる。変更は文面とテストだけである。ほかのエラーは、方針のとおり触らない。
+
+|===
+
+*推す案は B。* 金額の計算を書く人が、最初に当たる所だからである。
+
+*決まると進むもの。* 文面の直し。
 
 == 判断が要らないと分かったので、問いにしなかったもの
 
