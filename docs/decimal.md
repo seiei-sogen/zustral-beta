@@ -389,7 +389,7 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
 - `exact` で、丸めが要り、かつ範囲の外でもあるときは、`Inexact` を出す。
 - 終了コードは、整数の桁あふれと同じである。今は 255 である。
 - メッセージにソースの位置を足すことは、整数のトラップと一緒に issue #58 で扱う。
-- 今の実行時は、止まるときに stdout のバッファを書き出さない（issue #52）。
+- 止まる前に、stdout のバッファを書き出す（issue #52）。
 
 （issue #8）
 
