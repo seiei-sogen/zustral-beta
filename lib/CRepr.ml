@@ -35,6 +35,7 @@ type c_builtin_ty =
   | CRegionType
   | CSpanType
   | CFnPtrType
+  | CSourcePositionType
 
 type c_ty =
   | CBuiltinType of c_builtin_ty

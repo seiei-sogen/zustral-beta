@@ -79,6 +79,12 @@ val trapping_arithmetic_name : string
 (** The method an arithmetic operator is a call to. *)
 val arithmetic_method_name : arithmetic_operator -> string
 
+(** The method of [ModularArithmetic] that divides. *)
+val modular_divide_method_name : string
+
+(** The method of [Remainder]. *)
+val remainder_method_name : string
+
 (** The names every module imports from [Zustral.Pervasive], in the order
     they are imported. *)
 val pervasive_import_names : string list

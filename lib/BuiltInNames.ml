@@ -100,6 +100,9 @@ let arithmetic_method_name (op: arithmetic_operator): string =
   | Multiply -> "trappingMultiply"
   | Divide -> "trappingDivide"
 
+let modular_divide_method_name: string = "modularDivide"
+let remainder_method_name: string = "rem"
+
 let pervasive_import_names: string list = [
     "Option";
     "Some";
@@ -140,7 +143,7 @@ let pervasive_import_names: string list = [
     "modularAdd";
     "modularSubtract";
     "modularMultiply";
-    "modularDivide";
+    modular_divide_method_name;
     "BitwiseOperations";
     "bitwiseAnd";
     "bitwiseOr";
@@ -176,7 +179,7 @@ let pervasive_import_names: string list = [
     "ToFloat64";
     "toFloat64";
     "Remainder";
-    "rem"
+    remainder_method_name
   ]
 
 (* Pragmas *)
