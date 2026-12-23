@@ -15,7 +15,10 @@ a temporary file the compiler leaves is among the files it left behind. With
 which it cannot write, and the stderr to compare is empty. The compiler finds
 the programs in the directory `programs-at-the-front-of-path`, such as a `cc`,
 before the others. What the C compiler prints is not compared. With
-`first-line-of-the-c-compiler-stderr-is-compared.txt`, its first line is.
+`first-line-of-the-c-compiler-stderr-is-compared.txt`, its first line is. With
+`stack-limit-in-kilobytes.txt`, the compiler runs with a stack of that size, so
+that a short program shows a recursion as deep as the program is long. It then
+runs with no environment variable but `TMPDIR`, because they are on the stack.
 
 Some tests fix behaviour that an issue calls a bug. Their names end in the issue
 number. The fix for the issue rewrites their `expected.txt`.
@@ -23,6 +26,7 @@ number. The fix for the issue rewrites their `expected.txt`.
 import os
 import pathlib
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -34,6 +38,7 @@ UNSET_VARIABLES = "unset-environment-variables.txt"
 STDERR_IS_THE_FULL_DEVICE = "stderr-is-the-full-device.txt"
 PROGRAMS_AT_THE_FRONT_OF_PATH = "programs-at-the-front-of-path"
 FIRST_LINE_OF_THE_C_COMPILER_STDERR_IS_COMPARED = "first-line-of-the-c-compiler-stderr-is-compared.txt"
+STACK_LIMIT = "stack-limit-in-kilobytes.txt"
 NOT_INPUTS = {
     "args.txt",
     "expected.txt",
@@ -42,6 +47,7 @@ NOT_INPUTS = {
     STDERR_IS_THE_FULL_DEVICE,
     PROGRAMS_AT_THE_FRONT_OF_PATH,
     FIRST_LINE_OF_THE_C_COMPILER_STDERR_IS_COMPARED,
+    STACK_LIMIT,
 }
 
 
@@ -55,11 +61,19 @@ def arguments(test: pathlib.Path) -> list[str]:
 
 
 def environment(test: pathlib.Path) -> dict[str, str]:
+    if (test / STACK_LIMIT).exists():
+        return {}
     unset = test / UNSET_VARIABLES
     names = unset.read_text().split() if unset.exists() else []
     kept = {name: value for name, value in os.environ.items() if name not in names}
     programs = test / PROGRAMS_AT_THE_FRONT_OF_PATH
     return {**kept, "PATH": f"{programs}{os.pathsep}{kept['PATH']}"} if programs.exists() else kept
+
+
+def limit_the_stack(test: pathlib.Path) -> None:
+    limit = test / STACK_LIMIT
+    if limit.exists():
+        resource.setrlimit(resource.RLIMIT_STACK, (int(limit.read_text()) * 1024, resource.getrlimit(resource.RLIMIT_STACK)[1]))
 
 
 def scrub(text: str, cwd: str, test: pathlib.Path) -> str:
@@ -78,7 +92,7 @@ def run(compiler: str, test: pathlib.Path) -> str:
             shutil.copy(f, cwd)
         # A test can ask for a stderr that the compiler cannot write.
         stderr = open("/dev/full", "wb") if (test / STDERR_IS_THE_FULL_DEVICE).exists() else subprocess.PIPE
-        done = subprocess.run([compiler, *arguments(test)], cwd=cwd, env={**environment(test), "TMPDIR": cwd}, stdout=subprocess.PIPE, stderr=stderr, timeout=600)
+        done = subprocess.run([compiler, *arguments(test)], cwd=cwd, env={**environment(test), "TMPDIR": cwd}, stdout=subprocess.PIPE, stderr=stderr, timeout=600, preexec_fn=lambda: limit_the_stack(test))
         left = sorted(f.name for f in pathlib.Path(cwd).iterdir() if f.name not in {i.name for i in inputs})
         return (
             f"exit: {done.returncode}\n"

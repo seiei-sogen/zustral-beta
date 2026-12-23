@@ -254,7 +254,7 @@ let rec extract (env: env) (cmodule: combined_module): (env * linked_module) Out
             name;
             body_name_span;
             imported_instances;
-            imported_symbols = (imported_symbols interface_imports) @ (imported_symbols body_imports);
+            imported_symbols = List.append (imported_symbols interface_imports) (imported_symbols body_imports);
           }
         in
         add_module env input)

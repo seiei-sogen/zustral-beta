@@ -51,7 +51,7 @@ let rec abs_stmt (place: place) im stmt =
   | CBorrow { span; original; rename; declared_reference = (declared_mode, declared_referent); region; body; mode } ->
      ABorrow { span; original = qualify_identifier im original; rename; declared_reference = (declared_mode, qualify_typespec im declared_referent); region; body=abs_stmt place im body; mode }
   | CBlock (_, l) ->
-     let_reshape place im l
+     let_reshape place im l Fun.id
   | CDiscarding (span, e) ->
      ADiscarding (span, abs_expr place im e)
   | CReturn (span, e) ->
@@ -129,23 +129,24 @@ and abs_path_elem place im path_span elem =
 
 (* Given a list of statements, find the first let statement, if any, and put the
    remainder of the list under its body. Then call let_reshape on that
-   remainder. *)
-and let_reshape (place: place) (im: import_map) (l: concrete_block_elem list): astmt =
+   remainder. `finish` completes the statements before this list: see the rest
+   of a block in Stages. *)
+and let_reshape (place: place) (im: import_map) (l: concrete_block_elem list) (finish: astmt -> astmt): astmt =
   match l with
   | first::rest ->
      (match first with
       | CLet (span, mut, n, t, v) ->
-         ALet (span, mut, n, qualify_typespec im t, qualify_identifier im n, abs_expr place im v, let_reshape place im rest)
+         let_reshape place im rest (fun rest ->
+             finish (ALet (span, mut, n, qualify_typespec im t, qualify_identifier im n, abs_expr place im v, rest)))
       | CDestructure (span, mut, bs, e) ->
          let bs' = List.map (fun (ConcreteBinding {name; ty; rename; }) -> QBinding { name; ty = qualify_typespec im ty; rename; }) bs
          and e' = abs_expr place im e
-         and b = let_reshape place im rest
          in
-         ADestructure (span, mut, bs', e', b)
+         let_reshape place im rest (fun rest -> finish (ADestructure (span, mut, bs', e', rest)))
       | CStatement s ->
          (if rest = [] then
-            abs_stmt place im s
+            finish (abs_stmt place im s)
           else
-            ABlock (empty_span, abs_stmt place im s, let_reshape place im rest)))
+            let_reshape place im rest (fun rest -> finish (ABlock (empty_span, abs_stmt place im s, rest)))))
   | [] ->
-     ASkip empty_span
+     finish (ASkip empty_span)

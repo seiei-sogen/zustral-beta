@@ -70,14 +70,16 @@ let ident_set_eq a b =
   let sorter a b = compare (ident_string a) (ident_string b) in
   (List.sort sorter a) = (List.sort sorter b)
 
-let rec map_with_context (f: ('c * 'a) -> ('c * 'b)) (ctx: 'c) (list: 'a list): ('c * ('b list)) =
-  match list with
-  | first::rest ->
-     let (ctx', b) = f (ctx, first) in
-     let (ctx'', rest') = map_with_context f ctx' rest in
-     (ctx'', b :: rest')
-  | [] ->
-     (ctx, [])
+let map_with_context (f: ('c * 'a) -> ('c * 'b)) (ctx: 'c) (list: 'a list): ('c * ('b list)) =
+  let (ctx, results_from_last_to_first) =
+    List.fold_left
+      (fun (ctx, results) element ->
+        let (ctx, result) = f (ctx, element) in
+        (ctx, result :: results))
+      (ctx, [])
+      list
+  in
+  (ctx, List.rev results_from_last_to_first)
 
 let rec iter_with_context (f: ('c -> 'a -> 'c)) (ctx: 'c) (list: 'a list): 'c =
   match list with

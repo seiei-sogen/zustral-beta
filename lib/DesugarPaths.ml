@@ -98,10 +98,8 @@ and transform_stmt (stmt: AstLC.astmt): AstDP.astmt =
   match stmt with
   | AstLC.ASkip span ->
      AstDP.ASkip span
-  | AstLC.ALet (span, m, id, qt, s) ->
-     AstDP.ALet (span, m, id, qt, transform_stmt s)
-  | AstLC.ADestructure (span, m, qbl, e, s) ->
-     AstDP.ADestructure (span, m, qbl, transform_expr e, transform_stmt s)
+  | AstLC.ALet _ | AstLC.ADestructure _ | AstLC.ABlock _ ->
+     transform_rest_of_block stmt Fun.id
   | AstLC.AAssign (span, lv, e) -> begin
       match lv with
       | AstLC.LValue (name, []) ->
@@ -131,12 +129,25 @@ and transform_stmt (stmt: AstLC.astmt): AstDP.astmt =
      AstDP.AFor { span; name; initial=transform_expr initial; final=transform_expr final; body=transform_stmt body}
   | AstLC.ABorrow {span; original; rename; declared_reference; region; body; mode} ->
      AstDP.ABorrow {span; original; rename; declared_reference; region; body=transform_stmt body; mode}
-  | AstLC.ABlock (span, s1, s2) ->
-     AstDP.ABlock (span, transform_stmt s1, transform_stmt s2)
   | AstLC.ADiscarding (span, e) ->
      AstDP.ADiscarding (span, transform_expr e)
   | AstLC.AReturn (span, e) ->
      AstDP.AReturn (span, transform_expr e)
+
+(* `finish` completes the statements before this one: see the rest of a block
+   in Stages. *)
+and transform_rest_of_block (stmt: AstLC.astmt) (finish: AstDP.astmt -> AstDP.astmt): AstDP.astmt =
+  match stmt with
+  | AstLC.ALet (span, m, id, qt, s) ->
+     transform_rest_of_block s (fun s -> finish (AstDP.ALet (span, m, id, qt, s)))
+  | AstLC.ADestructure (span, m, qbl, e, s) ->
+     transform_rest_of_block s (fun s -> finish (AstDP.ADestructure (span, m, qbl, transform_expr e, s)))
+  | AstLC.ABlock (span, s1, s2) ->
+     transform_rest_of_block s2 (fun s2 -> finish (AstDP.ABlock (span, transform_stmt s1, s2)))
+  | AstLC.ASkip _ | AstLC.AAssign _ | AstLC.AInitialAssign _ | AstLC.AIf _ | AstLC.AWhen _ | AstLC.ACase _
+  | AstLC.AWhile _ | AstLC.AFor _ | AstLC.ABorrow _ | AstLC.ADiscarding _ | AstLC.AReturn _ | AstLC.LetTmp _
+  | AstLC.LetLoopBound _ | AstLC.AssignTmp _ ->
+     finish (transform_stmt stmt)
 
 and transform_abstract_when aw =
   match aw with

@@ -9,7 +9,17 @@
 (** Compiler stages. *)
 
 (** The AST is the CST, but imports are qualified and `let` statements are
-    reshaped. *)
+    reshaped.
+
+    A block of the source is a list of statements. From this stage to the code
+    generator, each statement of a block holds the rest of the block: a `let`
+    and a destructuring `let` as their body, which is the scope of the
+    variables they declare, and any other statement as the second part of an
+    `ABlock`. So a block of N statements is N levels deep. A stage goes down
+    the rest of a block with tail calls only, in a function whose last argument,
+    `finish`, is what is left to do with the statements before. A recursion
+    that returns to each statement would need a stack N frames deep
+    (issue #257). *)
 module Ast = struct
   open Identifier
   open Common
