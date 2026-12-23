@@ -1,0 +1,20 @@
+import Zustral.Decimal (TowardZero, divide as quotient, checkedDivide);
+
+module body Test is
+    function divide(x: Int32, y: Int32): Int32 is
+        return x / y;
+    end;
+
+    function apply(checkedDivide: Fn[Int32, Int32, Int32]): Unit is
+        printLn(checkedDivide(9, 2));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let q: Decimal[5, 2] := quotient(7, 2, TowardZero());
+        printLn(q);
+        printLn(divide(7, 2));
+        apply(divide);
+        return ExitSuccess();
+    end;
+end module body.

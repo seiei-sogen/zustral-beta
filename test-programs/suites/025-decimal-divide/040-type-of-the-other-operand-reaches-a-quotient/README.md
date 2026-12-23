@@ -1,0 +1,1 @@
+Test that the type of the other operand of `+`, `-` and a comparison reaches `divide`, on either side, through a negation and through the branches of an `if` expression, also where the type of the place is another one.

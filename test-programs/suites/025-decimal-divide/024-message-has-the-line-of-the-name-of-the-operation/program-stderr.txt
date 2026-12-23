@@ -1,0 +1,1 @@
+Division by zero in divide (Decimal[9, 4]) at test-programs/suites/025-decimal-divide/024-message-has-the-line-of-the-name-of-the-operation/Test.zum:7

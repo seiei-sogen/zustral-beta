@@ -1,0 +1,45 @@
+import Zustral.Decimal (RoundingMode, NearestEven, TowardZero, checkedDivide);
+
+module body Test is
+    function show(quotient: Option[Decimal[3, 2]]): Unit is
+        case quotient of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    record Row: Free is
+        rate: Option[Decimal[3, 2]];
+    end;
+
+    function rate(x: Int32, y: Int32, mode: RoundingMode): Option[Decimal[3, 2]] is
+        return checkedDivide(x, y, mode);
+    end;
+
+    function main(): ExitCode is
+        let third: Option[Decimal[3, 2]] := checkedDivide(1, 3, TowardZero());
+        show(third);
+        show(rate(-22, 7, NearestEven()));
+        show(rate(1, 0, TowardZero()));
+        show(rate(9996, 1000, TowardZero()));
+        show(rate(9996, 1000, NearestEven()));
+        show(checkedDivide(5, 4, TowardZero()));
+        let large: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        let small: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        show(checkedDivide(large, small, TowardZero()));
+        let row: Row := Row(rate => checkedDivide(large, large, TowardZero()));
+        show(row.rate);
+        let positive: Bool := true;
+        show(if positive then checkedDivide(7, 2, TowardZero()) else None());
+        case (checkedDivide(1, maximum_nat64, TowardZero()) : Option[Decimal[38, 38]]) of
+            when Some(value: Decimal[38, 38]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

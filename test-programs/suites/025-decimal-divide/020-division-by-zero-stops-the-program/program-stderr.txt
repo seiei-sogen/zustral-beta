@@ -1,0 +1,1 @@
+Division by zero in divide (Decimal[9, 4]) at test-programs/suites/025-decimal-divide/020-division-by-zero-stops-the-program/Test.zum:8

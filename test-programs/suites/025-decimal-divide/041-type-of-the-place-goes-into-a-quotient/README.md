@@ -1,0 +1,1 @@
+Test that a type that the place expects goes through parentheses, a negation, the branches of an `if` expression, and both operands of a sum or a difference that neither decides, as `docs/decimal.md`, section 4.3, says.

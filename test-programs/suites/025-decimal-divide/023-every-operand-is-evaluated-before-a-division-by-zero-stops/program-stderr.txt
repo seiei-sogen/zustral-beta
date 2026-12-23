@@ -1,0 +1,1 @@
+Division by zero in divide (Decimal[7, 2]) at test-programs/suites/025-decimal-divide/023-every-operand-is-evaluated-before-a-division-by-zero-stops/Test.zum:20
