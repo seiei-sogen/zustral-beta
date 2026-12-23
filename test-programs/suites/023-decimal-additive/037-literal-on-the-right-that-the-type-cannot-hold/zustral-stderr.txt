@@ -1,0 +1,30 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "type", "content": "Decimal[4, 4]" },
+    { "type": "text", "content": " cannot hold the value of the literal " },
+    { "type": "code", "content": "1" },
+    { "type": "text", "content": " exactly. It holds up to " },
+    { "type": "code", "content": "0" },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    { "type": "code", "content": "4" },
+    { "type": "text", "content": " after it." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/037-literal-on-the-right-that-the-type-cannot-hold/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 26 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let rate: Decimal[4, 4] := 0.0825;" ],
+    [ 4, "        printLn(rate + 1);" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

@@ -1,0 +1,9 @@
+module body Test is
+    function main(): ExitCode is
+        printLn("before");
+        var balance: Decimal[7, 2] := -99999.99;
+        balance := balance - 0.01;
+        printLn(balance);
+        return ExitSuccess();
+    end;
+end module body.

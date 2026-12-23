@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        printLn("before");
+        let largest: Decimal[38, 2] := 999999999999999999999999999999999999.99;
+        printLn(largest + largest);
+        return ExitSuccess();
+    end;
+end module body.

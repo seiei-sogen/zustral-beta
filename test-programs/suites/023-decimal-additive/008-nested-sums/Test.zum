@@ -1,0 +1,15 @@
+module body Test is
+    function main(): ExitCode is
+        let a: Decimal[7, 2] := 1.1;
+        let b: Decimal[7, 2] := 2.2;
+        let c: Decimal[7, 2] := 3.3;
+        printLn((a + b) + c);
+        printLn(a + (b + c));
+        printLn((a - b) - c);
+        printLn(a - (b - c));
+        printLn(((a + 1) + (2 + b)) - (c - 0.5));
+        printLn((a + b) = c);
+        printLn((a + b) < (c + 0.01));
+        return ExitSuccess();
+    end;
+end module body.

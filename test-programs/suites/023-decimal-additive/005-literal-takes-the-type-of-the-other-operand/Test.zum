@@ -1,0 +1,21 @@
+module body Test is
+    function main(): ExitCode is
+        let balance: Decimal[7, 2] := 100;
+        printLn(balance + 1);
+        printLn(1 + balance);
+        printLn(balance + 0.5);
+        printLn(0.5 + balance);
+        printLn(balance - 0.250);
+        printLn(0.25 - balance);
+        printLn(balance + (-1));
+        printLn(balance < 0);
+        printLn(0 < balance);
+        printLn(balance = 100.000);
+        printLn(100 = balance);
+        printLn(-0.01 >= balance);
+        if balance > 99.99 then
+            printLn("above");
+        end if;
+        return ExitSuccess();
+    end;
+end module body.

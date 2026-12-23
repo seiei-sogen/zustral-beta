@@ -1,0 +1,21 @@
+module body Test is
+    function printTotals(amount: Decimal[7, 2], premium: Bool, member: Bool): Unit is
+        printLn(amount + (if premium then 0.05 else 0));
+        printLn((if premium then 0.05 else 0) + amount);
+        printLn(amount - (if premium then (if member then 1 else 2) else 3.5));
+        printLn(amount - (-(if premium then 0.05 else 0)));
+        printLn(amount + ((if premium then 0.05 else 0) + (if member then 1 else 0.5)));
+        printLn(amount + (1 - (if member then 1 else 0.5)));
+        printLn(amount + (if premium then amount else 0));
+        printLn((if premium then 10 else 0.5) = amount);
+        printLn(amount > (if premium then 10 else 0.5));
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let amount: Decimal[7, 2] := 10;
+        printTotals(amount, true, false);
+        printTotals(amount, false, true);
+        return ExitSuccess();
+    end;
+end module body.

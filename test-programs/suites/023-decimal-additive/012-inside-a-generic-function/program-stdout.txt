@@ -1,0 +1,2 @@
+yen 1.25 -1.00 true
+true 2.75 -2.50 false

@@ -1,0 +1,10 @@
+module body Test is
+    constant NET: Decimal[7, 2] := 1;
+
+    constant TOTAL: Decimal[7, 2] := NET + 0.1;
+
+    function main(): ExitCode is
+        printLn(TOTAL);
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,1 @@
+Overflow in add (Decimal[3, 2]) at test-programs/suites/023-decimal-additive/021-sum-one-step-below-the-least-value/Test.zum:6

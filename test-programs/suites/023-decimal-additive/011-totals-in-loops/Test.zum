@@ -1,0 +1,16 @@
+module body Test is
+    function main(): ExitCode is
+        var total: Decimal[7, 2] := 0;
+        for i from 1 to 10 do
+            total := total + 0.1;
+        end for;
+        printLn(total);
+        printLn(total = 1);
+        var rest: Decimal[7, 2] := 1;
+        while rest > 0 do
+            rest := rest - 0.3;
+        end while;
+        printLn(rest);
+        return ExitSuccess();
+    end;
+end module body.
