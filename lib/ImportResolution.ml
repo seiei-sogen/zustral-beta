@@ -75,12 +75,8 @@ let rec resolve' (env: env) (imports: import_map) (list: import_decl list): impo
   | [] ->
      imports
 
-let rec add_instances (im: import_map) (is: instance_id list): import_map =
-  match is with
-  | first::rest ->
-     add_instance_to_imports (add_instances im rest) first
-  | [] ->
-     im
+let add_instances (im: import_map) (is: instance_id list): import_map =
+  List.fold_right (fun instance im -> add_instance_to_imports im instance) is im
 
 let module_defined_instances (env: env) (ConcreteImportList (span, mn, _): concrete_import_list): instance_id list =
   match (get_module_by_name env mn) with

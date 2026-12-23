@@ -63,7 +63,7 @@ lib/Id.ml	142	0	0	0	0	0	0	0	0	0	0
 lib/Identifier.ml	63	0	0	0	0	0	2	0	0	0	0
 lib/IdentifierMap.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/IdentifierSet.ml	25	0	0	0	0	0	0	0	0	0	0
-lib/ImportResolution.ml	101	5	0	0	0	0	0	0	0	0	0
+lib/ImportResolution.ml	97	5	0	0	0	0	0	0	0	0	0
 lib/Imports.ml	59	1	0	0	0	0	0	0	0	0	0
 lib/InstanceIdSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/InstanceMethodsMatchTypeclass.ml	79	3	0	0	0	0	0	0	0	0	0
@@ -74,6 +74,7 @@ lib/LiftControlPass.ml	221	0	0	0	0	0	0	0	0	0	0
 lib/LineageOfMonomorph.ml	88	1	0	0	0	0	0	0	0	0	0
 lib/LinearityCheck.ml	735	17	0	0	0	0	0	2	0	0	0
 lib/LinearityErrors.ml	205	0	0	0	0	0	0	0	0	0	0
+lib/List.ml	28	0	0	0	0	0	0	0	0	0	0
 lib/LiteralTyping.ml	183	2	0	0	0	0	0	0	0	0	0
 lib/MonoType.ml	38	0	0	0	0	0	0	0	0	0	0
 lib/MonoTypeBindings.ml	48	0	0	0	0	0	0	0	0	0	0
@@ -82,7 +83,7 @@ lib/NameOfGenericDeclaration.ml	27	0	0	0	0	0	0	0	0	0	0
 lib/NegatableType.ml	29	0	0	0	0	0	0	0	0	0	0
 lib/NestingOfMonoTypeArguments.ml	32	0	0	0	0	0	0	0	0	0	0
 lib/NumberLiteral.ml	93	0	0	0	0	0	2	0	0	0	0
-lib/Outcome.ml	59	0	1	0	0	0	0	0	0	0	0
+lib/Outcome.ml	65	0	1	0	0	0	0	0	0	0	0
 lib/ParseErrors.ml	51	0	0	0	0	0	2	0	0	0	0
 lib/Parser.mly	586	0	0	0	0	0	0	0	0	0	0
 lib/ParserInterface.ml	28	1	1	1	0	0	0	0	0	0	0
@@ -97,7 +98,7 @@ lib/SourceContext.ml	54	0	0	0	0	0	1	0	0	0	0
 lib/Span.ml	63	0	0	0	0	0	1	0	0	0	0
 lib/Stages.ml	764	0	0	0	0	0	8	0	0	0	0
 lib/StringSet.ml	9	0	0	0	0	0	0	0	0	0	0
-lib/Supply.ml	74	0	0	0	0	0	0	0	0	0	0
+lib/Supply.ml	76	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	185	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	300	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
@@ -116,6 +117,6 @@ lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
 lib/TypingPass.ml	825	36	0	0	0	1	0	0	0	0	0
-lib/Util.ml	96	0	0	0	0	1	0	0	0	0	0
+lib/Util.ml	98	0	0	0	0	1	0	0	0	0	0
 lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
 lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0
