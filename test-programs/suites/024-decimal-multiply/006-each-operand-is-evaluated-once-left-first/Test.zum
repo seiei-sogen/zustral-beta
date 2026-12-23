@@ -1,0 +1,25 @@
+pragma Unsafe_Module;
+
+module body Test is
+    generic [R: Region]
+    function shown(name: Span[Nat8, R], units: Int8): Decimal[7, 2] is
+        print(name);
+        print(" ");
+        var amount: Decimal[7, 2] := 0;
+        for i from 1 to 9 do
+            if i <= (@embed(Index, "$1", units)) then
+                amount := amount + 1;
+            end if;
+        end for;
+        return amount;
+    end;
+
+    function main(): ExitCode is
+        printLn(shown("a", 5) * shown("b", 3));
+        printLn((shown("c", 1) * shown("d", 2)) * (shown("e", 3) * shown("f", 4)));
+        printLn(3 * shown("g", 5));
+        printLn((if shown("h", 2) > 1 then 6 else 7) * shown("i", 1));
+        printLn((shown("j", 1) * shown("k", 2)) + (shown("l", 3) * shown("m", 4)));
+        return ExitSuccess();
+    end;
+end module body.

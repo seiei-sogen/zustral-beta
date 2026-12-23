@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "A " },
+    { "type": "type", "content": "Decimal[18, 2]" },
+    {
+      "type": "text",
+      "content": " cannot be multiplied by a value of the integer type "
+    },
+    { "type": "type", "content": "Nat64" },
+    { "type": "text", "content": ". Convert it to a " },
+    { "type": "code", "content": "Decimal" },
+    { "type": "text", "content": " first" },
+    { "type": "text", "content": ", as in " },
+    { "type": "code", "content": "(widen(x) : Decimal[20, 0])" },
+    { "type": "text", "content": ", a type that holds every " },
+    { "type": "type", "content": "Nat64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/067-nat64/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 34 }
+  },
+  "context": [
+    [ 3, "        let price: Decimal[18, 2] := 12.50;" ],
+    [ 4, "        let quantity: Nat64 := 3;" ],
+    [ 5, "        printLn(price * quantity);" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}

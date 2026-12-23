@@ -1,0 +1,9 @@
+module body Test is
+    constant PRICE: Decimal[9, 2] := 12.50;
+    constant TRIPLE: Decimal[10, 2] := PRICE * 3;
+
+    function main(): ExitCode is
+        printLn(TRIPLE);
+        return ExitSuccess();
+    end;
+end module body.

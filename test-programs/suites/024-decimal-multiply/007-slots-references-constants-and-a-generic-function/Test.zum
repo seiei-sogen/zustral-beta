@@ -1,0 +1,32 @@
+module body Test is
+    record Line: Free is
+        price: Decimal[9, 2];
+        count: Decimal[4, 0];
+    end;
+
+    constant TAX_RATE: Decimal[3, 2] := 0.10;
+
+    generic [R: Region]
+    function gross(line: &[Line, R]): Decimal[13, 2] is
+        return line->price * line->count;
+    end;
+
+    generic [T: Free(Printable)]
+    function printTwice(label: T, amount: Decimal[9, 2]): Unit is
+        print(label);
+        print(" ");
+        printLn((amount * 2) * TAX_RATE);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        var line: Line := Line(price => 12.50, count => 4);
+        printLn(line.price * line.count);
+        line.count := 5;
+        printLn(gross(&line));
+        printLn(line.price * TAX_RATE);
+        printTwice("yen", line.price);
+        printTwice(true, line.price);
+        return ExitSuccess();
+    end;
+end module body.
