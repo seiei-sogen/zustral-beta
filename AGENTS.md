@@ -15,6 +15,7 @@ Claude Code のクラウド環境では、先に `tools/coding-agent-setup/fetch
 - ビルド: `make`
 - OCaml の単体テスト（`test/`）: `make test`
 - end-to-end テスト（`test-programs/suites`）: `python test-programs/runner.py`
+- end-to-end テストを clang で: `nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command 'test-programs/run-the-end-to-end-suite-with-the-clang-16-of-nix.sh'`。runner.py は、C コンパイラを環境変数 `CC` から読む。既定は `gcc` である。
 - コマンドラインのテスト: `python test-programs/cli-runner.py`
 - Decimal の実行時の突き合わせ: `python test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py`
 - 例と標準ライブラリまで含めた一通りの確認: `./run-tests.sh`
