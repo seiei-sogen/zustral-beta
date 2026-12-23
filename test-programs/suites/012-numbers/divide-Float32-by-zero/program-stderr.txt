@@ -1,1 +1,1 @@
-Division by zero in trappingDivide (Float32)
+Division by zero in trappingDivide (Float32) at test-programs/suites/012-numbers/divide-Float32-by-zero/Test.zum:5

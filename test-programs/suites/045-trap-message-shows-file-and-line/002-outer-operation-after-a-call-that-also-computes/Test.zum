@@ -1,0 +1,14 @@
+module body Test is
+    function half(value: Int8): Int8 is
+        return value / 2;
+    end;
+
+    function main(): ExitCode is
+        let x: Int8 := 100;
+        printLn((x + 1)
+            * half(
+                x - 1
+            ));
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,1 +1,1 @@
-Array index out of bounds.
+Array index out of bounds at test-programs/suites/020-evaluation-order/013-call-runs-before-later-index-is-out-of-bounds/Test.zum:16

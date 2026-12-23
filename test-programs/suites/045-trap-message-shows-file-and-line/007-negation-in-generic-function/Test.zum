@@ -1,0 +1,12 @@
+module body Test is
+    generic [T: Free(TrappingArithmetic)]
+    function negated(value: T): T is
+        return -value;
+    end;
+
+    function main(): ExitCode is
+        let x: Int8 := -128;
+        printLn(negated(x));
+        return ExitSuccess();
+    end;
+end module body.

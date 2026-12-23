@@ -1,1 +1,1 @@
-Overflow in negation (Int64)
+Overflow in negation (Int64) at test-programs/suites/012-numbers/negate-least-Int64/Test.zum:4
