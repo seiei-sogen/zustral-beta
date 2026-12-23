@@ -1,0 +1,75 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The type "
+    },
+    {
+      "type": "type",
+      "content": "Decimal[38, 0]"
+    },
+    {
+      "type": "text",
+      "content": " cannot hold the value of the literal "
+    },
+    {
+      "type": "code",
+      "content": "100000000000000000000000000000000000000"
+    },
+    {
+      "type": "text",
+      "content": " exactly. It holds up to "
+    },
+    {
+      "type": "code",
+      "content": "38"
+    },
+    {
+      "type": "text",
+      "content": " digits before the decimal point and up to "
+    },
+    {
+      "type": "code",
+      "content": "0"
+    },
+    {
+      "type": "text",
+      "content": " after it."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/043-literal-one-above-the-largest-of-38-digits/Test.zum",
+    "startp": {
+      "line": 3,
+      "column": 8
+    },
+    "end": {
+      "line": 3,
+      "column": 73
+    }
+  },
+  "context": [
+    [
+      1,
+      "module body Test is"
+    ],
+    [
+      2,
+      "    function main(): ExitCode is"
+    ],
+    [
+      3,
+      "        let x: Decimal[38, 0] := 100000000000000000000000000000000000000;"
+    ],
+    [
+      4,
+      "        printLn(x);"
+    ],
+    [
+      5,
+      "        return ExitSuccess();"
+    ]
+  ]
+}

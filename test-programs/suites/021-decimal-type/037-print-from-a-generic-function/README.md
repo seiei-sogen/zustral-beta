@@ -1,0 +1,1 @@
+Test that every Decimal type is an instance of `Printable`: `print` takes one, and so does a generic function whose type parameter has the constraint `Printable`. Each type is printed with its own scale.
