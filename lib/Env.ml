@@ -18,10 +18,18 @@ open EnvUtils
 open HeadOfType
 open Error
 
-(** The module environment contains module metadata. *)
-type mod_env = mod_rec list
-
 (* IDs and names are plain data. *)
+module ModulesById = Map.Make (struct type t = mod_id let compare: t -> t -> int = Stdlib.compare end)
+module ModulesByName = Map.Make (struct type t = module_name let compare: t -> t -> int = Stdlib.compare end)
+
+(** The module environment contains module metadata. Each module is in two
+    tables, under its ID and under its name, so that neither lookup looks at
+    every module (#258). *)
+type mod_env = {
+    module_by_id: mod_rec ModulesById.t;
+    module_by_name: mod_rec ModulesByName.t;
+  }
+
 module DeclarationsByName = Map.Make (struct type t = mod_id * identifier let compare: t -> t -> int = Stdlib.compare end)
 module RecordsById = Map.Make (struct type t = record_id let compare: t -> t -> int = Stdlib.compare end)
 module FunctionsById = Map.Make (struct type t = function_id let compare: t -> t -> int = Stdlib.compare end)
@@ -170,6 +178,7 @@ type env = Env of {
     }
 
 let empty_env: env =
+  let mods: mod_env = { module_by_id = ModulesById.empty; module_by_name = ModulesByName.empty } in
   let monos: mono_env = {
       monomorphs = MonomorphsById.empty;
       record_ids = MonomorphKeyMap.empty;
@@ -190,7 +199,7 @@ let empty_env: env =
   in
   let instances: instance_env = { by_id = InstancesById.empty; by_typeclass_id_and_head = InstancesByTypeclassIdAndHead.empty } in
   let methods: ins_meth_env = { method_by_id = InstanceMethodsById.empty; method_id_by_instance_id_and_name = InstanceMethodIdsByInstanceIdAndName.empty } in
-  Env { mods = []; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
+  Env { mods; methods; decls; instances; monos; exports = []; supply = Supply.initial; }
 
 (* The lookups by an ID return what they find, not an option. This is the one
    place that reports a miss.
@@ -215,11 +224,11 @@ let registered (place: place) (what: unit -> string) (found: 'a option): 'a =
 let get_module_by_id (place: place) (env: env) (mod_id: mod_id): mod_rec =
   let (Env { mods; _ }) = env in
   registered place (fun () -> "module with this ID")
-    (List.find_opt (fun (ModRec { id; _ }) -> equal_mod_id mod_id id) mods)
+    (ModulesById.find_opt mod_id mods.module_by_id)
 
 let get_module_by_name (env: env) (mod_name: module_name): mod_rec option =
   let (Env { mods; _ }) = env in
-  List.find_opt (fun (ModRec { name; _ }) -> equal_module_name mod_name name) mods
+  ModulesByName.find_opt mod_name mods.module_by_name
 
 let ensure_no_mod_with_name (env: env) (name: module_name): unit =
   match get_module_by_name env name with
@@ -245,7 +254,12 @@ let add_module (env: env) (input: mod_input): (env * mod_id) =
                imported_symbols;
              }
   in
-  let env = Env { mods = md :: mods; methods; decls; instances; monos; exports; supply } in
+  let mods: mod_env = {
+      module_by_id = ModulesById.add id md mods.module_by_id;
+      module_by_name = ModulesByName.add name md mods.module_by_name;
+    }
+  in
+  let env = Env { mods; methods; decls; instances; monos; exports; supply } in
   (env, id)
 
 let get_decl_by_name (place: place) (env: env) (name: sident): decl option =
