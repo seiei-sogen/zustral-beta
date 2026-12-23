@@ -67,6 +67,10 @@ type t =
   | ArithmeticIncompatibleTypes of { lhs: ty; rhs: ty }
   | ArithmeticNotNumeric of ty
   | DecimalDividedWithOperator of ty
+  | ProductPrecisionAboveLargest of { lhs: ty; rhs: ty; precision: int }
+  | DecimalMultipliedByInteger of { decimal: PrecisionAndScaleOfDecimal.t; integer: ty; digits: int }
+  (** [digits]: of the least Decimal type that holds every value of the integer
+      type. *)
   | ComparisonOperandNotComparable of ty
   | ArithmeticNegationOperandNotSigned of ty
   | ArithmeticNegationTypeArgumentNotSigned of ty
@@ -132,6 +136,8 @@ type t =
   | DecimalTypeArgumentOutOfRange of PrecisionAndScaleOfDecimal.out_of_range
   | LiteralNotExactInDecimal of { literal: NumberLiteral.t; precision_and_scale: PrecisionAndScaleOfDecimal.t }
   | LiteralFormNotDecimal of { literal: NumberLiteral.t; ty: ty }
+  | LiteralWithoutDecimalType of NumberLiteral.t
+  | LiteralExpressionWithoutDecimalType
   | ComputedIntegerNotDecimal of ty
   (** The value of an expression of integer literals where a Decimal type is
       expected. *)
@@ -166,6 +172,55 @@ let render (error: t): err_text =
        Code "divide";
        Text ", which takes a rounding mode."
      ]
+  | ProductPrecisionAboveLargest { lhs; rhs; precision } ->
+     [
+       Text "The product of a ";
+       Type lhs;
+       Text " and a ";
+       Type rhs;
+       Text " has a precision of ";
+       Code (string_of_int precision);
+       Text ", but a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " has at most ";
+       Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
+       Text ". Convert one of the two to a type with a lower precision first."
+     ]
+  | DecimalMultipliedByInteger { decimal; integer; digits } ->
+     let largest: text_elem = Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision) in
+     let digits_that_fit: int = PrecisionAndScaleOfDecimal.largest_precision - decimal.precision in
+     let converted (operation: string) (digits: int): text_elem =
+       Code (Printf.sprintf "(%s(x) : Decimal[%d, 0])" operation digits)
+     in
+     [
+       Text "A ";
+       Type (Decimal decimal);
+       Text " cannot be multiplied by a value of the integer type ";
+       Type integer;
+       Text ". Convert it to a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " first"
+     ]
+     @ (if digits <= digits_that_fit then
+          [Text ", as in "; converted "widen" digits; Text ", a type that holds every "; Type integer; Text "."]
+        else if digits_that_fit > 0 then
+          [
+            Text ", as in ";
+            converted "exact" digits_that_fit;
+            Text ". With a type that holds every ";
+            Type integer;
+            Text ", the precision of the product would be above ";
+            largest;
+            Text "."
+          ]
+        else
+          [
+            Text ", and the ";
+            Type (Decimal decimal);
+            Text " to a type with a lower precision: the precision of the product can be at most ";
+            largest;
+            Text "."
+          ])
   | ComparisonOperandNotComparable ty ->
      [
        Text "Values of the type ";
@@ -709,6 +764,24 @@ let render (error: t): err_text =
        Type ty;
        Text ". Write it in decimal digits without an exponent, as in ";
        Code "1234.50";
+       Text "."
+     ]
+  | LiteralWithoutDecimalType literal ->
+     [
+       Text "No type reaches the literal ";
+       Code (NumberLiteral.written_text literal);
+       Text " here, so only an integer in decimal digits can be a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text ". Write the type of any other literal, as in ";
+       Code "(0.10 : Decimal[3, 2])";
+       Text ", or use a constant that has a type."
+     ]
+  | LiteralExpressionWithoutDecimalType ->
+     [
+       Text "No type reaches this expression made of number literals, so it cannot be a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text ". Write its value as one literal: an integer in decimal digits, or a literal with its type, as in ";
+       Code "(0.10 : Decimal[3, 2])";
        Text "."
      ]
   | ComputedIntegerNotDecimal ty ->
