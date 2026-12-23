@@ -1,7 +1,7 @@
 #include "decimal-runtime-under-check.h"
 #include "decimal-runtime/change-of-scale/raise-scale.h"
 
-/* Stands in for au_decimal_raise_scale. exact.c and round.c check that function for every
+/* Stands in for au_decimal_raise_scale. raise-scale.c checks that function for every
    coefficient of 38 digits and every scale; this checks that au_decimal_parse passes no other. */
 static au_decimal_outcome_t raise_scale_of_checked_arguments(au_decimal_t coefficient, int scale, int precision,
                                                              int new_scale, au_decimal_t *result) {

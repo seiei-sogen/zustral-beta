@@ -5,7 +5,7 @@
 # Run it inside the nix shell, from the root of the repository:
 #   nix-shell --command 'tools/refactoring/run-every-ci-check-locally.sh'
 # The output of each check is kept in $ZUSTRAL_CI_CHECK_LOG_DIR (default: a new temporary directory).
-# The check with clang enters a second nix shell, with clang 16 (shell.nix). The first time, that
+# The checks with clang enter a second nix shell, with clang 16 (shell.nix). The first time, that
 # shell fetches clang 16.
 #
 # The equivalence check with the base branch is not here: it compares two commits, and a bug
@@ -45,8 +45,7 @@ run_one_check examples                   bash run-examples.sh
 run_one_check stdlib-build               bash -c 'make -C standard clean && make -C standard'
 run_one_check stdlib-test                ./standard/test_bin
 
-# The checks of the Decimal runtime. Those with clang enter a second nix shell, with clang 16
-# (shell.nix). The first time, that shell fetches it.
+# The checks of the Decimal runtime (lib/decimal-runtime/).
 in_shell_with_clang() { nix-shell --arg withClang16ForChecksThatCompileCWithClang true --command "$1"; }
 COMPARE_DECIMAL="python3 test-decimal-runtime/compare-with-exact-arithmetic/compare-every-operation-and-its-mutants.py"
 run_one_check unsupported-c-is-rejected  in_shell_with_clang test-decimal-runtime/check-that-unsupported-c-compilers-and-targets-are-rejected.sh

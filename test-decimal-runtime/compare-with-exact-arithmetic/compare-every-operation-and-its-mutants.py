@@ -63,8 +63,7 @@ def compare_operation_and_its_mutants(operation: str) -> dict:
         stopped, mismatches = compare(operation, cases, pathlib.Path(temporary), ["-Wall", "-Wextra", "-Werror"])
         if stopped:
             mismatches = [f"the test program was stopped by {stopped}"] * len(cases)
-        failures = sum(isinstance(expected, str) for _, expected in cases)
-        report = [f"{operation}: {len(cases)} cases, {failures} expected to fail, {len(mismatches)} mismatches"]
+        report = [f"{operation}: {len(cases)} cases, {len(mismatches)} mismatches"]
         report += [f"  {mismatch}" for mismatch in mismatches[:5]]
         detected = 0
         for mutant in module.MUTANTS:
