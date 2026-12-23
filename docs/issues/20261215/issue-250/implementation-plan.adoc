@@ -39,7 +39,7 @@ end module body.
 
 == 現状
 
-この節は、直す前の状態を書いている。コンパイラの木は、base の `d19e4bc1`（このブランチの分かれ目、master と同じ）である。
+この節は、直す前の状態を書いている。コンパイラの木は、`d19e4bc1` である。実装のときの base は `07d6b1d9`（master と同じ）で、その間のコンパイラの変更は、`lib/Stages.ml` と `lib/TypeCheckExpr.mli` のコメントだけである。
 
 === 原因
 
@@ -212,13 +212,13 @@ D01 を `--target-type=c` で C にして、`clang -fsyntax-only -Wreserved-iden
 * `lib/Supply.mli`: `+next_borrow_rename+` の説明の名前の形。
 * `test/CompilerTest.ml`: `+test_numbers_in_order+` の名前の一覧と、名前を見つける関数。`+borrow_name+` を消す。
 * `tools/refactoring/equivalence.py`: `GENERATED` と `+normalize_ids+`、その上のコメント。
-* `test-programs/suites/009-names/` の 016、017、018 のテスト（新しく作る）。
+* `test-programs/suites/009-names/` の 018、019、020 のテスト（新しく作る）。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
 * `docs/issues/20261215/issue-250/`: この計画、事前調査、観察。
 
 `README.md` の「次にやること」と、`totals.txt` は、調整役が統合のときに書く。
 
-PR は1つで、`Closes #250` を付ける。依存する PR はない。base は master の `d19e4bc1` である。issue #245 の PR も、`009-names` にテストを足すかもしれない。番号が重なったら、後に統合する方が番号を送る。
+PR は1つで、`Closes #250` を付ける。依存する PR はない。base は master の `07d6b1d9` である。issue #245 が `009-names` の 016 と 017 を使うので、この issue のテストは 018 から始める。
 
 === CI の検査への影響
 
@@ -241,14 +241,14 @@ PR は1つで、`Closes #250` を付ける。依存する PR はない。base �
 
 == 単位 1: 落ちるテストを足す
 
-* [ ] `test-programs/suites/009-names/016-variable-declared-after-an-anonymous-borrow-under-the-name-of-its-reference`。issue のプログラム（表の A01）である。期待する出力は、`3`、`4` である。README に、直す前は C コンパイラのエラーだったことと、名前 `+i_tmp_ref1+` の出どころを書く。
-* [ ] `test-programs/suites/009-names/017-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference`。表の A02 の形である。期待する出力は、`3`、`4` である。
-* [ ] `test-programs/suites/009-names/018-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow`。表の A03 の形である。期待する出力は、`3`、`4` である。
+* [ ] `test-programs/suites/009-names/018-variable-declared-after-an-anonymous-borrow-under-the-name-of-its-reference`。issue のプログラム（表の A01）である。期待する出力は、`3`、`4` である。README に、直す前は C コンパイラのエラーだったことと、名前 `+i_tmp_ref1+` の出どころを書く。
+* [ ] `test-programs/suites/009-names/019-variable-declared-before-an-anonymous-borrow-under-the-name-of-its-reference`。表の A02 の形である。期待する出力は、`3`、`4` である。
+* [ ] `test-programs/suites/009-names/020-function-declared-under-the-name-of-the-reference-of-an-anonymous-borrow`。表の A03 の形である。期待する出力は、`3`、`4` である。
 * [ ] `test/CompilerTest.ml` の `+test_numbers_in_order+` で、期待する一覧の `+box_tmp_ref2+` と `+box_tmp_ref1+` を、`+_tmp_ref2+` と `+_tmp_ref1+` にする。名前を見つける所を `+prefix_and_number "_tmp_ref" word+` にして、`+borrow_name+` を消す。ファイルの上のコメント（`+numbered_names+` の説明）の `+_tmp_ref+` は、そのままで合う。
 * [ ] 検査。直す前のコンパイラで、3件のテストが `FAIL` になる。原因は、それぞれ、C コンパイラの `+conflicting types for 'i_tmp_ref1'+`、`+push_var+` のエラー、宣言との衝突のエラーである。`make test` は、`+test_numbers_in_order+` だけが落ちる。
 * [ ] テストの変更だけをコミットする。落ちるテストが、修正より先に履歴に入る。
 
-3件は、それぞれ、違う段の重なりを見る。016 は C の生成、017 は字句環境（`+push_var+`）、018 は宣言との衝突（`+check_var_doesnt_collide_with_decl+`）である。名前を変える直し方なら、3件とも通る。1つの段だけを直す変更（たとえば、C の波括弧で包む形。観察 2）は、ほかの2件が捕まえる。
+3件は、それぞれ、違う段の重なりを見る。018 は C の生成、019 は字句環境（`+push_var+`）、020 は宣言との衝突（`+check_var_doesnt_collide_with_decl+`）である。名前を変える直し方なら、3件とも通る。1つの段だけを直す変更（たとえば、C の波括弧で包む形。観察 2）は、ほかの2件が捕まえる。
 
 足さないテストもある。表の A04、A05、A06 は、テストにしない。`+make_rename+` は、読み、書き込み、借り直しのどれでも、同じ関数で名前を作る。取り込みの別名でも、同じである。3件が通る直し方なら、これらも通り、3件より先に約束を破る変更を捕まえることがない。表とスクリプトが記録する。B と C と D の形も、テストにしない。B と D は、直す前も後も変わらない。C は、別の issue である。
 
@@ -260,7 +260,8 @@ PR は1つで、`Closes #250` を付ける。依存する PR はない。base �
 +
 [source,ocaml]
 ----
-(* The name starts with `_`, which no name the user writes does (issue #250). *)
+(* A name that starts with `_`, so that no variable or declaration the user
+   writes has it (issue #250). *)
 let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
   let (fresh_id, supply) = Supply.next_borrow_rename supply in
   let rename = make_ident ("_tmp_ref" ^ string_of_int fresh_id) in
@@ -269,13 +270,13 @@ let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
 * [ ] `lib/Supply.mli` の `+next_borrow_rename+` の説明の `+[<variable>_tmp_ref<n>]+` を、`+[_tmp_ref<n>]+` にする。
 * [ ] `tools/refactoring/equivalence.py` の `GENERATED` を、固定の接頭辞の並びに `+_tmp_ref+` を足した形にする。`+normalize_ids+` から、接尾の形のための処理を消す。上のコメントの「a fixed prefix or a suffix」を「a fixed prefix」にする。差分は、選んだ案のパッチにある。
 * [ ] `tools/refactoring/measure.sh --record` で、計測値を記録し直す。`lib/DesugarBorrows.ml` の行数が変わる。
-* [ ] 検査。016、017、018 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
+* [ ] 検査。018、019、020 が `PASS` になる。スイートの全件が `PASS` である。`make test` が通る。
 * [ ] 検査。直した後の木の `equivalence.py` で、観察 7 と同じ3行を振り直す。`+_tmp_ref7+` が `+_tmp_ref0+` になり、`+_t130+`、`tmp4`、`+mono_15+` の振り直しが変わらない。`equivalence.py` には、単体テストがない。この変更のためにテストの仕組みを作るのは、見合わないので、この検査で代える。
 
 == 単位 3: 観察の記録と検査
 
 * [ ] コミットした後の、変更のない木で、`check-the-table-of-observations-of-the-plan.py` を実行する。「直した後」の列を、この木のコンパイラ（`./zustral`）で、nix の gcc、nix の外の gcc、clang で確かめる。「いまのコンパイラ」の列は、`d19e4bc1` でビルドしたコンパイラで確かめる。出力を、`observations/recorded-observations-after-the-fix.txt` に置く。clang では、C の行だけが食い違う（観察 1）。
-* [ ] 同じ木で、`compare-every-program-with-the-base-after-renaming-the-references.py` を、`d19e4bc1` のコンパイラと、この木のコンパイラで実行する。置き換えた後に違うのが、ソースに `+_tmp_ref+` を書いた 016、017、018 だけで、「そのほか」と「直す前の形の名前が残る」が「なし」であることを見る。出力を、同じ記録に足す。
+* [ ] 同じ木で、`compare-every-program-with-the-base-after-renaming-the-references.py` を、`d19e4bc1` のコンパイラと、この木のコンパイラで実行する。置き換えた後に違うのが、ソースに `+_tmp_ref+` を書いた 018、019、020 だけで、「そのほか」と「直す前の形の名前が残る」が「なし」であることを見る。出力を、同じ記録に足す。
 * [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。変えた所は戻す。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。
 * [ ] 検査。`+tools/refactoring/check.sh FETCH_HEAD --quick+`（base との比較）は、C を生成するすべてのプログラムで差を出す（観察 6）。CI は、これを警告にする。違いが名前だけであることは、上の比べ直しが示す。
