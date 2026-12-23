@@ -1,0 +1,1 @@
+Test that the variable of a `for` loop cannot have the name of a declaration of the module, like a `let` variable (lib/TypingPass.ml, augment_for; issue #245). Before, the variable hid the function in the body of the loop.

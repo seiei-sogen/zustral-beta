@@ -1,0 +1,12 @@
+module body Test is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        for helper from 0 to 2 do
+            printLn(helper);
+        end for;
+        return ExitSuccess();
+    end;
+end module body.

@@ -1,0 +1,15 @@
+module body C10ErrorInCaseValueAndBindingRenamedLikeFunction is
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        case undefinedOption of
+            when Some(value as helper: Int32) do
+                printLn(helper);
+            when None do
+                skip;
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

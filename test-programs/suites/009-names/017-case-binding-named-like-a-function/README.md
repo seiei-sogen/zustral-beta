@@ -1,0 +1,1 @@
+Test that a binding of a `when` cannot have the name of a declaration of the module, like a `let` variable (lib/TypingPass.ml, augment_case; issue #245). The name checked is the name after `as`, not the name of the slot. Before, the binding hid the function in the body of the `when`.

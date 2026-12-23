@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Generic Error",
+  "text": [
+    { "type": "text", "content": "The variable " },
+    { "type": "code", "content": "helper" },
+    {
+      "type": "text",
+      "content": " collides with the name of a declaration."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/009-names/017-case-binding-named-like-a-function/Test.zum",
+    "startp": { "line": 8, "column": 8 },
+    "end": { "line": 13, "column": 17 }
+  },
+  "context": [
+    [ 6, "    function main(): ExitCode is" ],
+    [ 7, "        let option: Option[Int32] := Some(value => 3);" ],
+    [ 8, "        case option of" ],
+    [ 9, "            when Some(value as helper: Int32) do" ],
+    [ 10, "                printLn(helper);" ],
+    [ 11, "            when None do" ],
+    [ 12, "                skip;" ],
+    [ 13, "        end case;" ],
+    [ 14, "        return ExitSuccess();" ],
+    [ 15, "    end;" ]
+  ]
+}
