@@ -6,7 +6,7 @@
     { "type": "code", "content": "widen" },
     {
       "type": "text",
-      "content": " has the Decimal type that its place expects, but "
+      "content": " has the Decimal type or the integer type that its place expects, but "
     },
     { "type": "text", "content": "no type reaches this place" },
     {

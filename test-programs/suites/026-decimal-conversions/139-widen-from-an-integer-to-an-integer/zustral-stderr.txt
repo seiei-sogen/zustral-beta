@@ -2,23 +2,18 @@
   "module": "Test",
   "kind": "Type Error",
   "text": [
-    { "type": "text", "content": "The result of " },
     { "type": "code", "content": "widen" },
     {
       "type": "text",
-      "content": " has the Decimal type that its place expects, but "
+      "content": " converts from a Decimal type or to one, and not from the type "
     },
-    { "type": "text", "content": "this place expects the type " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " to the type " },
     { "type": "type", "content": "Int64" },
-    {
-      "type": "text",
-      "content": ". Annotate the call with the type of its result, as in "
-    },
-    { "type": "code", "content": "(widen(x) : Decimal[9, 2])" },
     { "type": "text", "content": "." }
   ],
   "span": {
-    "filename": "test-programs/suites/026-decimal-conversions/111-widen-where-an-integer-type-reaches/Test.zum",
+    "filename": "test-programs/suites/026-decimal-conversions/139-widen-from-an-integer-to-an-integer/Test.zum",
     "startp": { "line": 5, "column": 8 },
     "end": { "line": 5, "column": 39 }
   },

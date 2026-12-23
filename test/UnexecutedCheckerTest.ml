@@ -670,6 +670,35 @@ let test_rounding_of_every_type _ =
       | _ -> assert_equal (Type (OperandNotRoundable { operation = round; ty })) (raised converted))
     (WriteRef (int32, static) :: all_types ())
 
+(* The rule of docs/decimal.md, section 9.2, from its definition: a type is
+   widened to an integer type that holds every value of it. *)
+let test_widening_to_every_integer_type _ =
+  let open ConversionOfDecimals in
+  let widen = i "widen" in
+  let accepts (source: ty) (target: ty): bool =
+    let widened () =
+      convert NoSpan Span.empty_span widen (fun _ _ -> TNilConstant) (Option.get (conversion_at_place Widen (Some target))) ~operand:(TLocalVar (i "x", source)) ~mode:[] in
+    match widened () with
+    | TNilConstant -> true
+    | _ -> assert_failure "another expression"
+    | exception Error.Zustral_error _ -> false
+  in
+  let widen_every_type_to (signedness: signedness) (width: integer_width): unit =
+    let target = Integer (signedness, width) in
+    let (least, greatest) = Option.get (LiteralTyping.range_of_integer_type target) in
+    for precision = 1 to PrecisionAndScaleOfDecimal.largest_precision do
+      for scale = 0 to precision do
+        let source = Decimal (Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision:(Z.of_int precision) ~scale:(Z.of_int scale))) in
+        let greatest_of_source = Z.pred (Z.pow (Z.of_int 10) precision) in
+        let holds = scale = 0 && Z.leq greatest_of_source greatest && Z.leq least (Z.neg greatest_of_source) in
+        assert_equal ~msg:(type_string source ^ " to " ^ type_string target) ~printer:string_of_bool holds (accepts source target)
+      done
+    done;
+    assert_equal false (accepts int32 target)
+  in
+  List.iter (fun width -> widen_every_type_to Signed width; widen_every_type_to Unsigned width)
+    [Width8; Width16; Width32; Width64; WidthByteSize; WidthIndex]
+
 let test_operations_whose_result_the_place_decides _ =
   List.iter (fun (expected, operation) ->
       assert_equal expected (OperationOfDecimalModule.place_decides_type_of_result operation))
@@ -704,6 +733,7 @@ let suite =
       "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
       "the division of Decimals, with every type and every expression" >:: test_division_of_decimals;
       "the rounding of every type" >:: test_rounding_of_every_type;
+      "widening to every integer type" >:: test_widening_to_every_integer_type;
       "the operations whose result the place decides" >:: test_operations_whose_result_the_place_decides;
       "the integer division in every operand" >:: test_integer_division_in_operand;
       "the arithmetic methods do not take a Decimal" >:: test_decimal_is_not_numeric;

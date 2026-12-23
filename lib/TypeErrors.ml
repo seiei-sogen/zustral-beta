@@ -151,6 +151,8 @@ type t =
   | WidenedTypeTooNarrow of { operation: identifier; source: ty; integer_digits: int; fraction_digits: int; target: PrecisionAndScaleOfDecimal.t }
   (** The digits are the most that a value of [source] has before and after the
       decimal point. *)
+  | IntegerTypeDoesNotHoldDecimal of { operation: identifier; source: ty; target: ty; widest: PrecisionAndScaleOfDecimal.t option }
+  (** [widest] is the widest Decimal type of which [target] holds every value. *)
   | ConversionWithoutDecimal of { operation: identifier; source: ty; target: ty }
   | OperandOfCheckedSumNotDecimal of { operation: identifier; ty: ty }
   | DecimalOperationNamedArgs of identifier
@@ -811,7 +813,7 @@ let render (error: t): err_text =
        match operation with
        | DecimalDivision DivideOrStop -> ("Decimal type", "a, b, mode", "Decimal[9, 2]")
        | DecimalDivision DivideOrNone -> ("Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]")
-       | DecimalConversion Widen -> ("Decimal type", "x", "Decimal[9, 2]")
+       | DecimalConversion Widen -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
        | DecimalConversion Approximate -> ("Decimal type", "x", "Decimal[9, 2]")
        | DecimalConversion (Exact StopsTheProgram) -> ("Decimal type or the integer type", "x", "Decimal[9, 2]")
        | DecimalConversion (Exact GivesNone) -> ("Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]")
@@ -890,6 +892,25 @@ let render (error: t): err_text =
      @ lacking "after" ~needed:fraction_digits ~held:target.scale
      @ [
          Text " Write a wider type, or convert with ";
+         Code BuiltInNames.exact_name;
+         Text ", which stops the program when the type does not hold the value, or with ";
+         Code BuiltInNames.round_name;
+         Text "."
+       ]
+  | IntegerTypeDoesNotHoldDecimal { operation; source; target; widest } ->
+     [
+       Code (ident_string operation);
+       Text " converts to a type that holds every value of the type of its operand, and ";
+       Type target;
+       Text " does not hold every ";
+       Type source;
+       Text "."
+     ]
+     @ (match widest with
+        | Some widest -> [Text " The widest Decimal type that it holds is "; Type (Decimal widest); Text "."]
+        | None -> [Text " It holds no negative value."])
+     @ [
+         Text " Convert with ";
          Code BuiltInNames.exact_name;
          Text ", which stops the program when the type does not hold the value, or with ";
          Code BuiltInNames.round_name;

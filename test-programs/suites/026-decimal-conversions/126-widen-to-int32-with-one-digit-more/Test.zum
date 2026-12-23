@@ -1,0 +1,8 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function calculate(total: Decimal[10, 0]): Unit is
+        let count: Int32 := widen(total);
+        return nil;
+    end;
+end module body.

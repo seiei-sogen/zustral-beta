@@ -383,7 +383,7 @@ balance_days + (balance * day_count)  -- `+` の両辺の型が違う（積そ�
 exact(7 / 100)                        -- リテラルだけの式に `/` がある
 printLn(widen(amount) + 1)            -- `widen` を、型が届かない位置に書いた
 divide(total, ratio, TowardZero())    -- `divide` に Float64 の値を渡した（同じ式の中で、条件の狭い行）
-count + widen(x)                      -- 届いた Int32 が `widen` の求める形でない
+count + widen(x)                      -- 届いた Int32 は、`widen(x)` のどの値も持てる型ではない（x に小数部がある）
 
 相手から型を受け取る側（ここでは `widen` やリテラル）は、相手の後に調べる。
 ----
@@ -1695,7 +1695,7 @@ constant E: Decimal[7, 2] := K + 1;                           -- いま: エラ�
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/70[#70] の3
 |`widen` で、小数部のない Decimal を整数型へ移せるようにするか
-|する。`docs/plan.md` の E9 が、決定は要らない項目として予定に入れている。通る組み合わせは、型の範囲から1通りに決まる
+|する。2026-12-23 に入れた。`docs/plan.md` の E9 が、決定は要らない項目として予定に入れていた。通る組み合わせは、型の範囲から1通りに決まる
 
 |link:https://github.com/seiei-sogen/zustral-beta/issues/67[#67]
 |`divide` などの演算を、関数の値として渡せるようにするか

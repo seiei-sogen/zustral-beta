@@ -1,0 +1,23 @@
+import Zustral.Decimal (widen);
+
+module body Test is
+    function main(): ExitCode is
+        let greatest_of_2_digits: Decimal[2, 0] := 99;
+        printLn((widen(greatest_of_2_digits) : Int8));
+        printLn((widen(-greatest_of_2_digits) : Int8));
+        let greatest_of_4_digits: Decimal[4, 0] := 9999;
+        printLn((widen(greatest_of_4_digits) : Int16));
+        printLn((widen(-greatest_of_4_digits) : Int16));
+        let greatest_of_9_digits: Decimal[9, 0] := 999999999;
+        printLn((widen(greatest_of_9_digits) : Int32));
+        printLn((widen(-greatest_of_9_digits) : Int32));
+        let greatest_of_18_digits: Decimal[18, 0] := 999999999999999999;
+        printLn((widen(greatest_of_18_digits) : Int64));
+        printLn((widen(-greatest_of_18_digits) : Int64));
+        let days: Int64 := widen(greatest_of_2_digits);
+        printLn(days);
+        let count: Int32 := 1;
+        printLn(count + widen(greatest_of_9_digits));
+        return ExitSuccess();
+    end;
+end module body.

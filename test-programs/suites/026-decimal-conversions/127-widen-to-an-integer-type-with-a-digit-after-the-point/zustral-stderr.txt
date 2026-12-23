@@ -1,0 +1,41 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "widen" },
+    {
+      "type": "text",
+      "content": " converts to a type that holds every value of the type of its operand, and "
+    },
+    { "type": "type", "content": "Int64" },
+    { "type": "text", "content": " does not hold every " },
+    { "type": "type", "content": "Decimal[3, 1]" },
+    { "type": "text", "content": "." },
+    {
+      "type": "text",
+      "content": " The widest Decimal type that it holds is "
+    },
+    { "type": "type", "content": "Decimal[18, 0]" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " Convert with " },
+    { "type": "code", "content": "exact" },
+    {
+      "type": "text",
+      "content": ", which stops the program when the type does not hold the value, or with "
+    },
+    { "type": "code", "content": "round" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/127-widen-to-an-integer-type-with-a-digit-after-the-point/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 41 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(price: Decimal[3, 1]): Unit is" ],
+    [ 5, "        let count: Int64 := widen(price);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

@@ -224,7 +224,6 @@
   025-decimal-divide/061-divide-next-to-an-integer
   025-decimal-divide/062-divide-where-the-type-variable-of-the-place-is-an-integer
   025-decimal-divide/064-checked-divide-where-another-type-around-a-decimal-reaches
-  026-decimal-conversions/111-widen-where-an-integer-type-reaches
   026-decimal-conversions/113-exact-where-a-float-reaches
   026-decimal-conversions/114-exact-where-an-option-reaches
   026-decimal-conversions/115-checked-exact-where-a-decimal-reaches
@@ -249,6 +248,9 @@
   026-decimal-conversions/106-widen-int64-to-one-digit-less
   026-decimal-conversions/107-widen-nat64-to-one-digit-less
   026-decimal-conversions/108-widen-index-to-one-digit-less
+  026-decimal-conversions/126-widen-to-int32-with-one-digit-more
+  026-decimal-conversions/127-widen-to-an-integer-type-with-a-digit-after-the-point
+  026-decimal-conversions/128-widen-to-an-unsigned-type
 
 - 演算の引数が、5節の表の入力の型でない。`exact` と `widen` に `Float64` を渡した、`approximate` に整数型を渡した、など。
   025-decimal-divide/070-dividend-that-is-a-float
@@ -265,10 +267,11 @@
   027-decimal-parse/030-argument-that-is-an-integer
   027-decimal-parse/031-span-of-another-type
 
-- `exact` か `round` で、元も先も Decimal でない。
+- `widen` か `exact` か `round` で、元も先も Decimal でない。
   026-decimal-conversions/135-exact-from-an-integer-to-an-integer
   026-decimal-conversions/136-round-from-an-integer-to-an-integer
   026-decimal-conversions/137-round-from-a-float-to-an-integer
+  026-decimal-conversions/139-widen-from-an-integer-to-an-integer
 
 - `round` の元が `Float32` である。
   026-decimal-conversions/133-round-of-a-float32

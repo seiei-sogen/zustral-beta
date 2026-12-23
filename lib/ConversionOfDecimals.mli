@@ -17,7 +17,7 @@ type target
 
 (** A conversion with the type it converts to. *)
 type conversion_at_place =
-  | WidenTo of PrecisionAndScaleOfDecimal.t
+  | WidenTo of target
   | ExactTo of target * decimal_failure
   | RoundTo of target * decimal_failure
   | ApproximateToFloat64

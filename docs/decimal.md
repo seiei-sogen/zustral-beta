@@ -143,8 +143,8 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 
 | 演算 | 届いた型 |
 |---|---|
-| `divide`、`widen` | `Decimal[P, S]` |
-| `round`、`exact` | `Decimal[P, S]` か整数型 |
+| `divide` | `Decimal[P, S]` |
+| `widen`、`round`、`exact` | `Decimal[P, S]` か整数型 |
 | `checkedDivide`、`parse` | `Option[Decimal[P, S]]` |
 | `checkedRound`、`checkedExact` | `Option[Decimal[P, S]]` か、整数型の `Option` |
 
@@ -213,7 +213,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 | `a * b` | Decimal どうし | `Decimal[P1 + P2, S1 + S2]` | なし | しない |
 | `divide(a, b, mode)` | Decimal か整数型 | 位置から取る Decimal | あり | 桁あふれとゼロ除算で止まる |
 | `checkedDivide(a, b, mode)` | Decimal か整数型 | 位置から取る `Option` | あり | `None` |
-| `widen(x)` | Decimal か整数型 | 位置から取る Decimal | なし | しない |
+| `widen(x)` | Decimal か整数型 | 位置から取る | なし | しない |
 | `exact(x)` | Decimal か整数型 | 位置から取る | なし | 正確に表せなければ止まる |
 | `checkedExact(x)` | Decimal か整数型 | 位置から取る `Option` | なし | `None` |
 | `round(x, mode)` | Decimal、整数型、`Float64` | 位置から取る | あり | 桁あふれと、NaN、無限大で止まる |
@@ -411,12 +411,12 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
 
 | 演算 | 元 | 先 |
 |---|---|---|
-| `widen` | Decimal、整数型 | Decimal |
+| `widen` | Decimal、整数型 | Decimal、整数型 |
 | `exact` | Decimal、整数型 | Decimal、整数型 |
 | `round` | Decimal、整数型、`Float64` | Decimal、整数型 |
 | `approximate` | Decimal | `Float64` |
 
-- `exact` と `round` では、元と先の少なくとも一方が Decimal でなければならない。両方が Decimal でもよい。整数から整数、`Float64` から整数は、この演算の仕事ではない。
+- `widen`、`exact`、`round` では、元と先の少なくとも一方が Decimal でなければならない。両方が Decimal でもよい。整数から整数、`Float64` から整数は、この演算の仕事ではない。
 - 整数型とは、`Nat8`、`Nat16`、`Nat32`、`Nat64`、`Int8`、`Int16`、`Int32`、`Int64`、`Index`、`ByteSize` である。
 - `Float32` は受け付けない。先に `Float64` へ変換する。
 - Decimal は、`ToInt64` や `ToFloat64` などの変換の型クラスのインスタンスではない。
@@ -436,7 +436,8 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
   | `Int64` | 19 |
   | `Nat64`、`Index`、`ByteSize` | 20 |
 
-この表は、`*` に整数型の値を書いたときのエラーが示す型にも使う（5.2節）。
+  この表は、`*` に整数型の値を書いたときのエラーが示す型にも使う（5.2節）。
+- `Decimal[P, 0]` から整数型へは、P 桁のどの数も、その型に入るときに通る。`Int8` へは P が 2 まで、`Int16` へは 4 まで、`Int32` へは 9 まで、`Int64` へは 18 までである。小数部のある Decimal からは、通らない。`Nat8`、`Nat16`、`Nat32`、`Nat64`、`Index`、`ByteSize` へは、どの Decimal からも通らない。Decimal は負の値を持ち、これらの型は持たないためである。
 
 ### 9.3 `exact` と `round`
 
@@ -598,7 +599,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 
 - `widen` の元と先の型が、通る条件（9.2節）を満たさない。
 - 演算の引数が、5節の表の入力の型でない。`exact` と `widen` に `Float64` を渡した、`approximate` に整数型を渡した、など。
-- `exact` か `round` で、元も先も Decimal でない。
+- `widen` か `exact` か `round` で、元も先も Decimal でない。
 - `round` の元が `Float32` である。
 
 **その他**
@@ -622,7 +623,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 | 絶対値、最小、最大。`if` 式で書ける | #66 |
 | 演算の名前付きの引数と、演算を関数の値として渡すこと | #67 |
 | メモリ上の並びの約束と、外部形式（パック10進など）との変換 | #69 |
-| 定数の宣言での演算、整数型で受ける `divide`、整数型への `widen` | #70 |
+| 定数の宣言での演算、整数型で受ける `divide` | #70 |
 | 型の別名。`Decimal[13, 2]` に名前を付ける手段 | #56 |
 | 編集項目の書式。桁区切り、ゼロ抑制、通貨記号は、言語に入れない | #21 |
 | 通貨と Money 型、複式簿記の線形リソース、按分 | #21 |
@@ -770,4 +771,5 @@ COBOL は、`ON SIZE ERROR` を書かなければ、あふれた上位の桁を�
 
 | 決めたこと | 節 | 元の決定 |
 |---|---|---|
+| `widen` で、小数部のない Decimal を符号付きの整数型へ移せる（issue #70） | 9.1、9.2 | #15 を拡張。元の先は Decimal だけ |
 | 型変数で宣言された引数と欄にも、呼び出しに届いた型が型変数を決めるときは、型が届く（issue #55） | 4.2、4.3 | #23 を変更。元は「型変数を含むなら届かない」 |

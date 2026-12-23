@@ -1,0 +1,36 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "widen" },
+    {
+      "type": "text",
+      "content": " converts to a type that holds every value of the type of its operand, and "
+    },
+    { "type": "type", "content": "Nat64" },
+    { "type": "text", "content": " does not hold every " },
+    { "type": "type", "content": "Decimal[1, 0]" },
+    { "type": "text", "content": "." },
+    { "type": "text", "content": " It holds no negative value." },
+    { "type": "text", "content": " Convert with " },
+    { "type": "code", "content": "exact" },
+    {
+      "type": "text",
+      "content": ", which stops the program when the type does not hold the value, or with "
+    },
+    { "type": "code", "content": "round" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/026-decimal-conversions/128-widen-to-an-unsigned-type/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 41 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [ 4, "    function calculate(digit: Decimal[1, 0]): Unit is" ],
+    [ 5, "        let count: Nat64 := widen(digit);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

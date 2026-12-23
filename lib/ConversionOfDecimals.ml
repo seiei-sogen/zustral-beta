@@ -18,7 +18,7 @@ type target =
   | ToInteger of { ty: ty; least: Z.t; greatest: Z.t }
 
 type conversion_at_place =
-  | WidenTo of PrecisionAndScaleOfDecimal.t
+  | WidenTo of target
   | ExactTo of target * decimal_failure
   | RoundTo of target * decimal_failure
   | ApproximateToFloat64
@@ -41,7 +41,7 @@ let conversion_at_place (conversion: decimal_conversion) (expected: ty option): 
     | GivesNone -> Option.bind (Option.bind expected TypeInOption.type_in_option) target_of_type
   in
   match conversion with
-  | Widen -> Option.map (fun decimal -> WidenTo decimal) (Option.bind expected precision_and_scale_of_type)
+  | Widen -> Option.map (fun target -> WidenTo target) (Option.bind expected target_of_type)
   | Exact failure -> Option.map (fun target -> ExactTo (target, failure)) (target failure)
   | Round failure -> Option.map (fun target -> RoundTo (target, failure)) (target failure)
   | Approximate -> Some ApproximateToFloat64
@@ -58,16 +58,31 @@ let exact_source_of_type (ty: ty): exact_source option =
 
 type call = string -> texpr list -> texpr
 
-let widen (place: place) (operation: identifier) (call: call) (operand: texpr) (target: PrecisionAndScaleOfDecimal.t): texpr =
-  let ty: ty = TastUtil.get_type place operand in
-  match exact_source_of_type ty with
-  | None ->
-     type_error place (OperandNotDecimalOrInteger { operation; ty })
-  | Some { integer_digits; scale; _ } ->
-     if integer_digits <= target.precision - target.scale && scale <= target.scale then
-       call "widenTo" [operand; int_constant scale; int_constant target.scale]
-     else
-       type_error place (WidenedTypeTooNarrow { operation; source = ty; integer_digits; fraction_digits = scale; target })
+(* The widest Decimal type of which the target holds every value. An unsigned
+   integer type holds no negative value, so it holds no Decimal type. *)
+let widest_decimal_in_target (target: target): PrecisionAndScaleOfDecimal.t option =
+  match target with
+  | ToDecimal precision_and_scale -> Some precision_and_scale
+  | ToInteger { least; greatest; _ } when Z.sign least < 0 ->
+     (* The greatest value of a type is no power of ten less one, so the type
+        holds the numbers with one digit less than that value has. *)
+     let precision: Z.t = Z.of_int (String.length (Z.to_string greatest) - 1) in
+     Some (Result.get_ok (PrecisionAndScaleOfDecimal.of_integers ~precision ~scale:Z.zero))
+  | ToInteger _ -> None
+
+let widen (place: place) (operation: identifier) (call: call) (operand: texpr) (target: target): texpr =
+  let source: ty = TastUtil.get_type place operand in
+  match (exact_source_of_type source, target, widest_decimal_in_target target) with
+  | (None, _, _) ->
+     type_error place (OperandNotDecimalOrInteger { operation; ty = source })
+  | (Some { is_integer = true; _ }, ToInteger { ty; _ }, _) ->
+     type_error place (ConversionWithoutDecimal { operation; source; target = ty })
+  | (Some { integer_digits; scale; _ }, _, Some widest) when integer_digits <= widest.precision - widest.scale && scale <= widest.scale ->
+     call "widenTo" [operand; int_constant scale; int_constant widest.scale]
+  | (Some { integer_digits; scale; _ }, ToDecimal target, _) ->
+     type_error place (WidenedTypeTooNarrow { operation; source; integer_digits; fraction_digits = scale; target })
+  | (Some _, ToInteger { ty; _ }, widest) ->
+     type_error place (IntegerTypeDoesNotHoldDecimal { operation; source; target = ty; widest })
 
 (* The arguments that say what the result has to fit. *)
 let arguments_of_target (target: target): texpr list =
