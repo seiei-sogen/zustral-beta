@@ -197,7 +197,7 @@ let render (error: t): err_text =
      let largest: text_elem = Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision) in
      let digits_that_fit: int = PrecisionAndScaleOfDecimal.largest_precision - decimal.precision in
      let converted (operation: string) (digits: int): text_elem =
-       Code (Printf.sprintf "(%s(x) : Decimal[%d, 0])" operation digits)
+       Code ("(" ^ operation ^ "(x) : Decimal[" ^ string_of_int digits ^ ", 0])")
      in
      [
        Text "A ";

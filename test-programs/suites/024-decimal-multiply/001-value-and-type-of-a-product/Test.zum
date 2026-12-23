@@ -5,8 +5,10 @@ module body Test is
         let zero: Decimal[3, 2] := 0;
         let tax: Decimal[12, 4] := price * rate;
         let tax_of_rate: Decimal[12, 4] := rate * price;
+        let tax_of_annotated_literal: Decimal[12, 4] := price * (0.15 : Decimal[3, 2]);
         printLn(tax);
         printLn(tax_of_rate);
+        printLn(tax_of_annotated_literal);
         printLn((-price) * rate);
         printLn(price * (-rate));
         printLn((-price) * (-rate));
