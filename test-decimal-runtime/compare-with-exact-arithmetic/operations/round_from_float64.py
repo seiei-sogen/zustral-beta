@@ -21,4 +21,12 @@ def cases(rng, random_cases):
             yield (bits_of(value), precision, scale, mode, setting), expected
 
 
-MUTANTS = []
+RUNTIME_FILE = "conversion-with-float64/round-from-float64.h"
+MUTANTS = [
+    Mutant("round-from-float64-calls-more-than-a-half-a-half", RUNTIME_FILE,
+           "bits_below_half ? AU_DROPPED_ABOVE_HALF : AU_DROPPED_HALF", "AU_DROPPED_HALF"),
+    Mutant("round-from-float64-drops-the-product-above-128-bits", RUNTIME_FILE,
+           "+ (low_product >> 64);", "+ (low_product >> 64); high = (unsigned long long)high;"),
+    Mutant("round-from-float64-takes-infinity-and-nan-for-numbers", RUNTIME_FILE,
+           "if (biased_exponent == 0x7ff) return AU_DECIMAL_NOT_FINITE;", ""),
+]
