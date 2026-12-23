@@ -218,11 +218,11 @@ let render (error: t): err_text =
        Text " first"
      ]
      @ (if digits <= digits_that_fit then
-          [Text ", as in "; converted "widen" digits; Text ", a type that holds every "; Type integer; Text "."]
+          [Text ", as in "; converted BuiltInNames.widen_name digits; Text ", a type that holds every "; Type integer; Text "."]
         else if digits_that_fit > 0 then
           [
             Text ", as in ";
-            converted "exact" digits_that_fit;
+            converted BuiltInNames.exact_name digits_that_fit;
             Text ". With a type that holds every ";
             Type integer;
             Text ", the precision of the product would be above ";
