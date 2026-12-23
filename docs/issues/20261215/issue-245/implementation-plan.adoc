@@ -223,6 +223,11 @@ issue の「期待する動き」は、1つだけである。`for` ループの�
 | `+Type Error（8 行目）: Cannot cast to Int32 from Bool+`
 | `+Type Error（8 行目）: Cannot cast to Int32 from Bool+`
 
+| `C10ErrorInCaseValueAndBindingRenamedLikeFunction`
+| `case` の値に、ない変数を書き、束縛が関数と同じ名前
+| `+Generic Error（7 行目）: I can't find a variable named undefinedOption.+`
+| `+Generic Error（7 行目）: I can't find a variable named undefinedOption.+`
+
 | `D01LetValueOfWrongTypeAndNamedLikeFunction`
 | `let` の値の型が違い、変数が関数と同じ名前
 | `+Generic Error（7 行目）: The variable helper collides with the name of a declaration.+`
@@ -237,6 +242,11 @@ issue の「期待する動き」は、1つだけである。`for` ループの�
 | 分解の slot の名前が違い（`valu`）、束縛が関数と同じ名前
 | `+Generic Error（12 行目）: The variable helper collides with the name of a declaration.+`
 | `+Generic Error（12 行目）: The variable helper collides with the name of a declaration.+`
+
+| `D04ErrorInDestructuredValueAndBindingRenamedLikeFunction`
+| 分解する値に、ない変数を書き、束縛が関数と同じ名前
+| `+Generic Error（11 行目）: The variable helper collides with the name of a declaration.+`
+| `+Generic Error（11 行目）: The variable helper collides with the name of a declaration.+`
 |===
 
 A の形は、いまは、どれも通る（A02 は、関数を呼べない型エラーになる）。直した後は、どれも、`let` の変数（B01）と同じ種類と文面のエラーになる。宣言の種類（A01、A03 から A08、A11、A12、A14）、`as` のある束縛とない束縛（A09、A10）、参照で受ける `case`（A13）で、違いはない。
@@ -308,7 +318,8 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 | `+Type Error（12 行目）: Cannot cast to Int32 from Bool+`
 |===
 
-* 計画の直し方は、`case` の束縛の重なりを、`case` 文のほかの検査より先に出す。C03 から C05、C07、C08 のどれでも、重なりのエラーである。`let` と分解も、同じ順である。D01 から D03 で、値の型の誤り、レコードでない値、slot の名前の誤りより先に、重なりのエラーが出る。
+* 計画の直し方は、`case` の束縛の重なりを、`augment_case` のほかの検査（値が union か、slot の集合と型、`when` の本体）より先に出す。C03 から C05、C07、C08 のどれでも、重なりのエラーである。`let` と分解も、D01 から D03 で、値の型の誤り、レコードでない値、slot の名前の誤りより先に、重なりのエラーを出す。
+* 例外が1つある。`case` の値の式そのものの誤りは、重なりより先に出る（C10）。`LiftControlPass` が、値の式を、`case` 文より前の一時変数の文（`LetTmp`）に移すからである。`augment_case` に届くのは、その一時変数である。だから、`augment_case` の中のどこに検査を置いても、C10 の結果は変わらない。分解は、値を移さないので、重なりを先に出す（D04）。
 * `when` の頭に置く形は、`case` の値の検査（C05）と、前の `when` の本体の検査（C07）より後に、重なりを検査する。C08 では、後に書いた `when None` の本体のエラーが、先に書いた `when Some` の束縛の重なりより先に出る。`augment_case` が、`when` を、書いた順でなく、union が case を宣言した順（`Option` では `None` が先）に並べ替えて検査するからである。この並べ替えは、直す前からある。両方の `when` の本体に型の誤りがある C09 で、いまのコンパイラも、後に書いた `when None` のエラーを出す。
 * `push_vars` の直前に置く形は、slot の名前の誤り（C03）と型の誤り（C04）を、重なりより先に出す。
 * `for` の変数は、どのパッチでも、範囲の誤りが先に出る（C01）。`LiftControlPass` が、範囲の2つの式を、`for` 文より前の一時変数の文（`LetLoopBound`）に移すからである。`augment_for` に届くのは、その一時変数である。だから、`augment_for` の中のどこに検査を置いても、C01 の結果は変わらない。`let` の値は、`let` 文の本体の最初の文に移るので、重なりが先に出る（D01）。
@@ -325,13 +336,13 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 下の単位 2 の2件（016、017）を、試作の木に置いて実行した。いまのコンパイラでは、2件とも `FAIL` である。理由は、「Zustral compiler succeeded, but was expected to fail.」である。計画の直し方では、2件とも `PASS` である。slot の名前を検査する誤った形では、016 は `PASS`、017 と、束縛を付け替えた 029 が `FAIL` である。期待するエラーのファイルは、計画の直し方のコンパイラの出力から作った。単位 2 では、既存の 005 の形に合わせて書いてから、出力と比べる。
 
 観察 6。計画の直し方は、計測値の記録のほかの、CI の検査を通る。::
-`d19e4bc1` の木に、計画の直し方のパッチと、計画のテストのパッチ（`the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch`。016、017、付け替えた 029）を当てて、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。落ちたのは、`metrics-equal-the-record` だけである。違いは、`tools/refactoring/expected/metrics.tsv` の `lib/TypingPass.ml` の行の `lines` の列だけである。単位 3 で、記録し直す。エラーメッセージにはどれもテストがあることと、コンパイラのどの行もテストで実行されることの検査は、通った。
+`d19e4bc1` の木に、計画の直し方のパッチと、計画のテストのパッチ（`the-tests-as-planned-016-017-and-the-binding-of-029-renamed.patch`。016、017、付け替えた 029）を当てて、`tools/refactoring/run-every-ci-check-locally.sh` を実行した。落ちたのは、`metrics-equal-the-record` だけである。違いは、`tools/refactoring/expected/metrics.tsv` の `lib/TypingPass.ml` の行の `lines` の列だけである。試作のパッチは、`augment_case` の検査を1行に書いているので、836 から 838 になる。単位 3 の3行の形では、840 になる。単位 3 で、記録し直す。エラーメッセージにはどれもテストがあることと、コンパイラのどの行もテストで実行されることの検査は、通った。
 +
 同じ木のすべてのプログラムを、いまのコンパイラと計画の直し方のコンパイラで比べた（CI の「equivalence with the base branch」と同じ比べ方）。差が出たのは、016 と 017 だけである。付け替えた 029 は、差が出ない。
 +
 この2つは、`observations/record-the-ci-checks-on-the-fix-and-the-tests-as-planned.sh` が取り直す。出力は、`observations/recorded-ci-checks-on-the-fix-and-the-tests-as-planned.txt` にある。
 
-観察は、`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` が取り直す。`d19e4bc1` の木と、4つのパッチを当てた木で、コンパイラをビルドし、表の列ごとに `observations/check-the-tables-of-observations-of-the-plan.py` を実行する。続けて、観察 3 の比較と、計画の直し方の木での `make test` を行う。出力は、`observations/recorded-observations.txt` にある。スクリプトは、表を読んで、プログラムを実行し、列と比べる。対応は、表だけが持つ。
+観察は、`observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` が取り直す。`d19e4bc1` の木と、4つのパッチを当てた木で、コンパイラをビルドし、表の列ごとに `observations/check-the-tables-of-observations-of-the-plan.py` を実行する。続けて、観察 3 の比較（`d19e4bc1` の木のプログラムで比べるので、029 を付け替えた後に取り直しても、同じ結果になる）と、計画の直し方の木での `make test` を行う。出力は、`observations/recorded-observations.txt` にある。スクリプトは、表を読んで、プログラムを実行し、列と比べる。対応は、表だけが持つ。
 
 == 判断
 
@@ -340,10 +351,10 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 *`for` は `augment_for` の頭で、`case` は `augment_case` の頭で、書いた順にすべての `when` の束縛を検査する。どちらも、`stmt_at` で文の位置に移った直後に置く。*
 
 * 既にある3つの文（`let`、分解、`borrow`）と、同じ置き方である。どれも、文の位置に移った直後に、文のほかの検査より先に、重なりを検査する。
-* エラーの順が、`let` と分解にそろう。2つのエラーが当てはまるとき、重なりが先に出る（観察 2 の C03 から C05 と、D01 から D03）。分解の値がレコードでないとき（D02）と、`case` の値が union でないとき（C05）が、同じ順になる。
+* エラーの順が、`augment_case` で決められる範囲で、`let` と分解にそろう。2つのエラーが当てはまるとき、重なりが先に出る（観察 2 の C03 から C05 と、D01 から D03）。分解の値がレコードでないとき（D02）と、`case` の値が union でないとき（C05）が、同じ順になる。そろわないのは、`case` の値の式そのものの誤りである（C10 と D04）。`for` の範囲（C01）と同じく、前の文で検査されるので、どの置き場所でも変わらない。
 * 書いた順に、最初に重なった束縛のエラーが出る。`when` ごとに置く形は、`when` を union の宣言の順に検査する並べ替えを受け継ぎ、後に書いた `when` のエラーを先に出す（C08）。
 * `for` には、選ぶ余地がない。範囲は `augment_for` より前の文で検査されるので、`augment_for` の中のどこに置いても、結果は変わらない（C01）。頭に置くのは、ほかの文とそろえるためである。
-* 直す量は、どの置き場所も同じである。パッチは、どれも、`augment_for` に1行と、束縛の検査に1行を足す。
+* 直す量は、どの置き場所も同じである。どれも、`augment_for` に変数の検査を1つと、束縛の検査を1つ足す。
 
 誰が決めたか。エージェントが選んだ。issue は、置き場所を書いていない。どの置き場所でも、通るプログラムと断られるプログラムは同じで、違うのは、エラーが2つ当てはまるプログラムで、どちらのエラーを出すかだけである（観察 2）。
 
@@ -374,7 +385,7 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 
 * エラーは、issue の「期待する動き」のとおり、`let` と同じ `VarCollidesWithDecl` を使う。新しい文面を足さないので、エラーメッセージのテストの検査に、影響がない。
 * `check_var_doesnt_collide_with_decl` は、動詞と目的語で、何を確かめるかを言っている。名前を変えると、既に呼んでいる5つの所と、`lib/TypeCheckExpr.ml` のコメントが、この修正と関係なく変わる。
-* `lib/TypingPass.ml` は、`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。この修正が足すのは、2行である。分けるリファクタリングは、この issue の範囲の外である。#191 も、`lib/LinearityCheck.ml` を分けていない。
+* `lib/TypingPass.ml` は、`AGENTS.md` の「1ファイルは 200 行以内」より、ずっと長い。この修正が足すのは、4行である（`augment_for` に1行、`augment_case` に3行）。分けるリファクタリングは、この issue の範囲の外である。#191 も、`lib/LinearityCheck.ml` を分けていない。
 * `coverage.txt` は、引数なしの `coverage.sh` の記録で、CI は比べない。記録が PR #170 から古いことは、#248（所有者の判断待ち）が扱っている。#191 も、記録し直していない。
 
 == 変わること、PR、依存
@@ -387,7 +398,7 @@ B の形は、変わらない。取り込んだ名前（B02、B03）とレコー
 
 変えるファイルは、次のとおりである。
 
-* `lib/TypingPass.ml`: `augment_for` と `augment_case` に1行ずつ。
+* `lib/TypingPass.ml`: `augment_for` に1行、`augment_case` に3行。
 * `test-programs/suites/020-evaluation-order/029-right-side-of-an-assignment-runs-before-the-index-of-its-left-side/Test.zum`: 束縛の名前。
 * `test-programs/suites/009-names/016-for-variable-named-like-a-function/` と `017-case-binding-named-like-a-function/`: 新しいテスト。
 * `tools/refactoring/expected/metrics.tsv`: 計測値の記録。
@@ -422,7 +433,7 @@ PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issu
 | 変わらない。文面を足さない。`VarCollidesWithDecl` の文面は、既存のテスト 005 などが出す。
 
 | every line is executed（`coverage.sh --unexecuted --check`）
-| 通る（観察 6）。足す2行は、`for` の文と、束縛のある `when` を持つ `case` 文のたびに実行される。
+| 通る（観察 6）。足す行は、`for` の文と、束縛のある `when` を持つ `case` 文のたびに実行される。
 
 | examples、stdlib build、stdlib test
 | 変わらない（観察 3）。
@@ -473,7 +484,7 @@ PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issu
 
 == 単位 4: 観察の記録と検査
 
-* [ ] `observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。
+* [ ] `observations/record-the-observations-with-the-compilers-before-and-after-the-fix.sh` を、コミットした後の、変更のない木で実行し直す。表の5つの列と、base との比較と、`make test` が、記録と合うことを見る。base との比較は、`d19e4bc1` の木のプログラムで行うので、差は 029 だけのままである。実装の後の木での差（016 と 017）は、下の `check.sh` で見る。
 * [ ] 表の「直した後」の列を、このブランチでビルドしたコンパイラでも確かめる（`check-the-tables-of-observations-of-the-plan.py --compiler ./zustral --column 直した後`）。パッチの試作と、実装が、同じ振る舞いであることを見る。
 * [ ] スクリプトが初回から全部通ったら、表の1行をわざと変えて、`NG` と終了コード 1 になることを見る。
 * [ ] 検査。`tools/refactoring/run-every-ci-check-locally.sh` の 14 個が `ok` である。コミットした後の、変更のない木で実行する。
@@ -481,7 +492,7 @@ PR は1つで、`Closes #245` を付ける。ブランチは `pipe-20261215/issu
 
 == 別の issue にするもの
 
-* `case` の `when` は、書いた順でなく、union が case を宣言した順に検査されるので、後に書いた `when` のエラーが先に出る（観察 2 の C09）。直す前からあり、この修正とは関係がない。計画の置き場所は、この順に頼らない。不具合である。下書きは `issues-to-file/case-checks-its-whens-in-the-order-the-union-declares-its-cases.md` にある。下書きを書く前に、`gh api` で取った issue の一覧（閉じたものも含む全件の題）で、同じ内容の issue がないことを見た。
+* `case` の `when` は、書いた順でなく、union が case を宣言した順に検査されるので、後に書いた `when` のエラーが先に出る（観察 2 の C09）。直す前からあり、この修正とは関係がない。エラーが2つあるプログラムで、どちらを出すかの違いである。計画の置き場所は、この順に頼らない。`if` 文も、`else` の枝を先に検査する。`lib/TypingPass.ml` のコメントは、どちらのエラーが出るかが順で決まるので、順を残す（`so it stays`）と書いている。だから、不具合ではなく、「提案・判断」の issue の形にした。下書きは `issues-to-file/case-checks-its-whens-in-the-order-the-union-declares-its-cases.md` にある。下書きを書く前に、`gh api` で取った issue の一覧（閉じたものも含む全件の題）で、同じ内容の issue がないことを見た。
 
 ほかに、観察で見えたことは、issue にしない。
 
@@ -510,7 +521,7 @@ issue の「期待する動き」は、`let` と同じエラーである。文�
 
 == 範囲外
 
-* `lib/TypingPass.ml` を分けるリファクタリング。前から 200 行を大きく超えている。この修正が足すのは2行である。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
+* `lib/TypingPass.ml` を分けるリファクタリング。前から 200 行を大きく超えている。この修正が足すのは4行である。行数は、`tools/refactoring/expected/metrics.tsv` が記録する。
 * `case` の `when` を検査する順（別の issue にするもの）。
 * #250（無名の借用が作る参照の名前が、利用者の変数と重なる）。同じ実行で、別に扱う。
 * #244（代入の評価順）。029 が確かめる出力は、変えない。
@@ -527,7 +538,19 @@ issue の「期待する動き」は、`let` と同じエラーである。文�
 
 == レビュー
 
-（計画の検証と、2回のレビューの後に書く。）
+敵対的な検証の3つの席の報告は、`reports-of-the-seats-that-attacked-the-plan.json` にある。指摘は6件で、重なりを除くと4つである。2026-12-23 に、`d19e4bc1` の写しに計画のパッチを当てて、1つずつ実行し直した。どれも再現した。修正の振る舞いを変えるものは、なかった。
+
+足す行の数が、単位 3 のコードと合わない（席 1、3）。::
+単位 3 のコードを、書いたとおりの改行で入れると、`lib/TypingPass.ml` は 836 行から 840 行になった。838 行になるのは、`augment_case` の検査を1行に書いたパッチの形である。数を、コードのとおりの4行に直した。
+
+単位 4 で記録を取り直すと、観察 3 の記録が上書きされる（席 1、3）。::
+計画のテストを入れた木のプログラムで比べると、差は 016 と 017 だけになり、029 は消えた。`d19e4bc1` の木のプログラムで比べると、029 だけだった。記録のスクリプトの比較を、`d19e4bc1` の木のプログラムで行う形に直した。
+
+`case` の値の誤りは、束縛の重なりより先に出る（席 2）。::
+値にない変数を書いた `case` では、直した後も ``I can't find a variable named `undefinedOption`.`` が出た。同じ形の分解では、重なりが先に出た。2つを、C10 と D04 として観察の表に足した。「ほかの検査より先」という主張に、この例外を書いた。
+
+`when` を検査する順は、不具合とは言えない（席 3）。::
+`if` 文の両方の枝に型の誤りを書くと、後に書いた `else` のエラーが出た。`lib/TypingPass.ml` のコメントは、`else` を先に検査することを挙げて、順を残すと書いている。下書きを「提案・判断」の形に書き直し、変えない案を推した。席が引いたコミット `aa0783e3` は、この木の履歴（浅い複製）にないので、確かめていない。
 
 == 実行の記録
 

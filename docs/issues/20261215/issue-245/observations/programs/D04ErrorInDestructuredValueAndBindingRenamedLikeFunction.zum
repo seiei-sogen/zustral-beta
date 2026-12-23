@@ -1,0 +1,15 @@
+module body D04ErrorInDestructuredValueAndBindingRenamedLikeFunction is
+    record Pair: Free is
+        value: Int32;
+    end;
+
+    function helper(): Int32 is
+        return 7;
+    end;
+
+    function main(): ExitCode is
+        let { value as helper: Int32 } := undefinedPair;
+        printLn(helper);
+        return ExitSuccess();
+    end;
+end module body.
