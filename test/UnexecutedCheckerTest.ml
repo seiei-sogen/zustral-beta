@@ -645,6 +645,31 @@ let test_division_of_decimals _ =
   List.iter (fun e -> assert_equal false (is_literal_zero e)) every_aexpr;
   assert_equal true (is_literal_zero (A.IntConstant (NumberLiteral.of_decimal "0")))
 
+(* The rules of docs/decimal.md, sections 4.1 and 9.1, for every type of the
+   place and every type of the operand. *)
+let test_rounding_of_every_type _ =
+  let open ConversionOfDecimals in
+  let round = i "round" in
+  let to_type ty = conversion_at_place (Round StopsTheProgram) (Some ty) in
+  let to_decimal = Option.get (to_type (Decimal decimal_7_2)) in
+  List.iter (fun ty ->
+      assert_equal (match ty with Decimal _ | Integer _ -> true | _ -> false) (Option.is_some (to_type ty));
+      let converted () =
+        convert NoSpan Span.empty_span round (fun _ _ -> TNilConstant) to_decimal ~operand:(TLocalVar (i "x", ty)) ~mode:[] in
+      match ty with
+      | Decimal _ | Integer _ | DoubleFloat -> assert_equal TNilConstant (converted ())
+      | _ -> assert_equal (Type (OperandNotRoundable { operation = round; ty })) (raised converted))
+    (WriteRef (int32, static) :: all_types ())
+
+let test_operations_whose_result_the_place_decides _ =
+  List.iter (fun (expected, operation) ->
+      assert_equal expected (OperationOfDecimalModule.place_decides_type_of_result operation))
+    [(true, DecimalDivision DivideOrStop); (true, DecimalDivision DivideOrNone); (true, DecimalConversion Widen);
+     (true, DecimalConversion (Exact StopsTheProgram)); (true, DecimalConversion (Exact GivesNone));
+     (true, DecimalConversion (Round StopsTheProgram)); (true, DecimalConversion (Round GivesNone));
+     (true, ParseDecimal); (false, DecimalConversion Approximate);
+     (false, CheckedSum AddDecimals); (false, CheckedSum SubtractDecimals)]
+
 let test_integer_division_in_operand _ =
   let open IntegerDivisionInOperand in
   let x = A.Variable (q "x") in
@@ -669,6 +694,8 @@ let suite =
       "is_numeric_literal of every expression" >:: test_numeric_literal;
       "the place decides the type of an expression made of literals" >:: test_expression_whose_type_the_place_decides;
       "the division of Decimals, with every type and every expression" >:: test_division_of_decimals;
+      "the rounding of every type" >:: test_rounding_of_every_type;
+      "the operations whose result the place decides" >:: test_operations_whose_result_the_place_decides;
       "the integer division in every operand" >:: test_integer_division_in_operand;
       "the arithmetic methods do not take a Decimal" >:: test_decimal_is_not_numeric;
       "literal_matches of every expression" >:: test_literal_matches;
