@@ -10,8 +10,10 @@ open Identifier
 
 let operation_of_name (name: string): decimal_operation option =
   List.assoc_opt name [
-      (BuiltInNames.divide_name, DecimalDivision DivideOrStop);
-      (BuiltInNames.checked_divide_name, DecimalDivision DivideOrNone);
+      (BuiltInNames.divide_name, RoundedOperation (DivideAndRound, StopsTheProgram));
+      (BuiltInNames.checked_divide_name, RoundedOperation (DivideAndRound, GivesNone));
+      (BuiltInNames.multiply_name, RoundedOperation (MultiplyAndRound, StopsTheProgram));
+      (BuiltInNames.checked_multiply_name, RoundedOperation (MultiplyAndRound, GivesNone));
       (BuiltInNames.widen_name, DecimalConversion Widen);
       (BuiltInNames.exact_name, DecimalConversion (Exact StopsTheProgram));
       (BuiltInNames.checked_exact_name, DecimalConversion (Exact GivesNone));
@@ -31,5 +33,5 @@ let operation_named (name: qident): decimal_operation option =
 
 let place_decides_type_of_result (operation: decimal_operation): bool =
   match operation with
-  | DecimalDivision (DivideOrStop | DivideOrNone) | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal -> true
+  | RoundedOperation _ | DecimalConversion (Widen | Exact _ | Round _) | ParseDecimal -> true
   | DecimalConversion Approximate | CheckedSum (AddDecimals | SubtractDecimals) -> false

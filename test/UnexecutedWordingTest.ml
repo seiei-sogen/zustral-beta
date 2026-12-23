@@ -49,8 +49,10 @@ let test_wording_of_every_decimal_operation _ =
       eq ("`operation` takes " ^ source_of_type ^ ", so it can only be called, and is not a value.")
         (wording (Type (TypeErrors.DecimalOperationAsValue { name; operation }))))
     (let from_place = "the type of its result from the place it is called in" and from_operands = "the type of its result from its operands" in
-     [(DecimalDivision DivideOrStop, "Decimal type", "a, b, mode", "Decimal[9, 2]", from_place);
-      (DecimalDivision DivideOrNone, "Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]", from_place);
+     [(RoundedOperation (DivideAndRound, StopsTheProgram), "Decimal type", "a, b, mode", "Decimal[9, 2]", from_place);
+      (RoundedOperation (DivideAndRound, GivesNone), "Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]", from_place);
+      (RoundedOperation (MultiplyAndRound, StopsTheProgram), "Decimal type", "a, b, mode", "Decimal[9, 2]", from_place);
+      (RoundedOperation (MultiplyAndRound, GivesNone), "Option of a Decimal type", "a, b, mode", "Option[Decimal[9, 2]]", from_place);
       (DecimalConversion Widen, "Decimal type or the integer type", "x", "Decimal[9, 2]", from_place);
       (DecimalConversion (Exact StopsTheProgram), "Decimal type or the integer type", "x", "Decimal[9, 2]", from_place);
       (DecimalConversion (Exact GivesNone), "Option of a Decimal type or of an integer type", "x", "Option[Decimal[9, 2]]", from_place);

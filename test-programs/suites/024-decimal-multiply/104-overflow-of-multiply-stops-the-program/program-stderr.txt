@@ -1,0 +1,1 @@
+Overflow in multiply (Decimal[3, 2]) at test-programs/suites/024-decimal-multiply/104-overflow-of-multiply-stops-the-program/Test.zum:9

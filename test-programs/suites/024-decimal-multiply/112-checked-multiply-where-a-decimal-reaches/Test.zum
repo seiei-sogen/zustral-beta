@@ -1,0 +1,9 @@
+import Zustral.Decimal (TowardZero, checkedMultiply);
+
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 1.00;
+        let product: Decimal[9, 2] := checkedMultiply(price, price, TowardZero());
+        return ExitSuccess();
+    end;
+end module body.

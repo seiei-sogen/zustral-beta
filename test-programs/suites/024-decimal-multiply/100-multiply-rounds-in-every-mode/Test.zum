@@ -1,0 +1,32 @@
+import Zustral.Decimal (RoundingMode, NearestEven, NearestAwayFromZero, NearestTowardZero, AwayFromZero, TowardZero, TowardGreater, TowardLesser, multiply);
+
+module body Test is
+    function show(mode: RoundingMode): Unit is
+        show_product(2.5, 0.5, mode);
+        show_product(-2.5, 0.5, mode);
+        show_product(3.5, 0.5, mode);
+        show_product(1.1, 1.1, mode);
+        show_product(-1.1, 1.1, mode);
+        show_product(4.0, 0.5, mode);
+        printLn("");
+        return nil;
+    end;
+
+    function show_product(left: Decimal[3, 1], right: Decimal[2, 1], mode: RoundingMode): Unit is
+        let product: Decimal[4, 1] := multiply(left, right, mode);
+        print(product);
+        print(" ");
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(NearestEven());
+        show(NearestAwayFromZero());
+        show(NearestTowardZero());
+        show(AwayFromZero());
+        show(TowardZero());
+        show(TowardGreater());
+        show(TowardLesser());
+        return ExitSuccess();
+    end;
+end module body.

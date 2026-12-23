@@ -83,7 +83,7 @@ Decimal になるのは、指数のない10進の数値リテラルである。
 | `1.234` | エラー。小数3桁目が 0 でない |
 | `100000.00` | エラー。整数部が5桁を超える |
 
-**Decimal の演算の引数で、型が届かない位置。** `*` の片方（もう片方が Decimal の式のとき）と、`divide`、`round`、`exact`、`widen`、`approximate`、`checkedDivide`、`checkedRound`、`checkedExact` の引数である。括弧、単項の `-`、`if` 式の枝を通して、中のリテラルもこの位置にある。
+**Decimal の演算の引数で、型が届かない位置。** `*` の片方（もう片方が Decimal の式のとき）と、`divide`、`multiply`、`round`、`exact`、`widen`、`approximate`、`checkedDivide`、`checkedMultiply`、`checkedRound`、`checkedExact` の引数である。括弧、単項の `-`、`if` 式の枝を通して、中のリテラルもこの位置にある。
 
 - **小数点を書いたリテラルは、この位置に書けない。** コンパイルエラーになる。`5.` も、小数点を書いたリテラルである。型注釈を付けるか、型を付けた定数にする。型注釈は型が届く位置なので、そこでは値だけで決まる。
 - **整数のリテラル（小数点を書かないリテラル）は、自分の型を持つ。** 型は `Decimal[値の桁数, 0]` である。符号は桁に数えない。38桁に収まらなければ、コンパイルエラーになる。
@@ -143,9 +143,9 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 
 | 演算 | 届いた型 |
 |---|---|
-| `divide` | `Decimal[P, S]` |
+| `divide`、`multiply` | `Decimal[P, S]` |
 | `widen`、`round`、`exact` | `Decimal[P, S]` か整数型 |
-| `checkedDivide`、`parse` | `Option[Decimal[P, S]]` |
+| `checkedDivide`、`checkedMultiply`、`parse` | `Option[Decimal[P, S]]` |
 | `checkedRound`、`checkedExact` | `Option[Decimal[P, S]]` か、整数型の `Option` |
 
 届いた型がこの形でなければ、コンパイルエラーになる。
@@ -197,7 +197,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 届いた型は、次のものを通らない。ここに結果の型を位置から取る演算を書くときは、型注釈を付ける。
 
 - `*` の両辺。
-- `divide`、`round`、`exact`、`widen`、`approximate` と、その `checked` の形の引数。`round(divide(a, b, m), m2)` は通らず、`round(divide(a, b, m) : Decimal[13, 6], m2)` と書く。
+- `divide`、`multiply`、`round`、`exact`、`widen`、`approximate` と、その `checked` の形の引数。`round(divide(a, b, m), m2)` は通らず、`round(divide(a, b, m) : Decimal[13, 6], m2)` と書く。
 - 比較の両辺へは、相手の型だけが届く。比較の式に届いた型（`Bool`）は進まない。
 - `case` 文で調べる式と、`if` の条件。
 
@@ -211,6 +211,8 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 | `checkedAdd(a, b)`、`checkedSubtract(a, b)` | 同じ型の Decimal どうし | `Option`（入力と同じ型） | なし | `None` |
 | `-a` | Decimal | 入力と同じ | なし | しない |
 | `a * b` | Decimal どうし | `Decimal[P1 + P2, S1 + S2]` | なし | しない |
+| `multiply(a, b, mode)` | Decimal か整数型 | 位置から取る Decimal | あり | 桁あふれで止まる |
+| `checkedMultiply(a, b, mode)` | Decimal か整数型 | 位置から取る `Option` | あり | `None` |
 | `divide(a, b, mode)` | Decimal か整数型 | 位置から取る Decimal | あり | 桁あふれとゼロ除算で止まる |
 | `checkedDivide(a, b, mode)` | Decimal か整数型 | 位置から取る `Option` | あり | `None` |
 | `widen(x)` | Decimal か整数型 | 位置から取る | なし | しない |
@@ -233,7 +235,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 
 - **`*` は、Decimal どうしの演算である。**
 - 結果は正確な積である。型は `Decimal[P1 + P2, S1 + S2]` になる。丸めも桁あふれも起きない。
-- P1 + P2 が 38 を超えると、コンパイルエラーになる。先にどちらかを狭い型へ変換してから掛ける。
+- P1 + P2 が 38 を超えると、コンパイルエラーになる。`multiply` で掛けるか、先にどちらかを狭い型へ変換してから掛ける。
 - 積の型が、届いた型と違えば、コンパイルエラーになる。積を暗黙に広げることはない。
 - 片方が整数のリテラルか、整数のリテラルだけの式なら、書ける。リテラルは `Decimal[値の桁数, 0]` になる（3.2節）。`price * 3` は、`price` が `Decimal[9, 2]` なら `Decimal[10, 2]` である。
 - **Decimal に、整数型の値は掛けられない。** 片方が Decimal の式で、もう片方が整数型の値である `*` は、コンパイルエラーになる。整数型の値とは、整数型の変数、欄、呼び出しの結果、整数型の式である。リテラルだけの式は、整数型の値ではない（3.3節）。Decimal に変換してから掛ける。`quantity` が `Int32` なら、書き方は3つある。
@@ -243,6 +245,12 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 - このエラーの文面は、書き方を示す。整数型の名前と、`widen` で書ける最小の型を挙げる。`quantity` が `Int32` なら、`(widen(quantity) : Decimal[10, 0])` と書けることを伝える。その型では P1 + P2 が 38 を超えるときは、`exact` で狭い型へ移す書き方を伝える。
 - 両辺とも整数型なら、今までどおりの整数の乗算である。Decimal の演算ではない。
 - `Float64` は掛けられない。先に `round` で Decimal にする。
+- **`multiply(a, b, mode)` は、掛けながら丸める。** 正確な積を、位置から取った型のスケールへ、1回だけ丸める。P1 + P2 が 38 を超えてもよい。`round(a * b, mode)` が書けるときは、それと同じ値になる。引数の決まりは `divide` と同じで（5.3節）、整数型の値もそのまま渡せる。結果は Decimal に限る。
+
+  ```zustral
+  -- principal: Decimal[20, 2]、factor: Decimal[25, 24]。積の精度は 45 で、* では書けない
+  let balance: Decimal[20, 2] := multiply(principal, factor, NearestEven());
+  ```
 
 ### 5.3 除算
 
@@ -251,7 +259,7 @@ let fee: Decimal[11, 0] := round(amount * FEE_RATE, TowardZero());             -
 - 小数点を書いたリテラルは、`divide` の引数にも書けない（3.2節）。
 - 結果は Decimal に限る。整数型では受けられない。
 - 割る数がリテラルで、値が 0 なら、コンパイルエラーになる。リテラルだけの式でも同じである。
-- **Decimal の演算の引数に、整数の `/` は書けない。** `divide`、`round`、`exact`、`widen` と、その `checked` の形の引数の式に、整数の `/` があれば、コンパイルエラーになる。括弧、単項の `-`、`+`、`-`、`*`、`if` 式の枝を通して調べる。ここでの `+`、`-`、`*` は、整数どうしの演算である。関数の呼び出しの中までは調べない。`*` の片方（もう片方が Decimal の式のとき）は、この検査の対象にしない。そこに書いた整数型の式は、`/` があってもなくても、5.2節のエラーになる。
+- **Decimal の演算の引数に、整数の `/` は書けない。** `divide`、`multiply`、`round`、`exact`、`widen` と、その `checked` の形の引数の式に、整数の `/` があれば、コンパイルエラーになる。括弧、単項の `-`、`+`、`-`、`*`、`if` 式の枝を通して調べる。ここでの `+`、`-`、`*` は、整数どうしの演算である。関数の呼び出しの中までは調べない。`*` の片方（もう片方が Decimal の式のとき）は、この検査の対象にしない。そこに書いた整数型の式は、`/` があってもなくても、5.2節のエラーになる。
 
   ```zustral
   -- days: Int32
@@ -299,7 +307,7 @@ let total: Decimal[20, 0] := widen(subtotal) + widen(tax);
 ## 7. 丸め
 
 暗黙の丸めはない。既定の丸めモードもない。
-Decimal か整数を返す演算で、桁を落としうるものは、必ず丸めモードを引数に取る。丸めモードを取るのは、`divide` と `round`、その `checked` の形だけである。
+Decimal か整数を返す演算で、桁を落としうるものは、必ず丸めモードを引数に取る。丸めモードを取るのは、`divide` と `multiply` と `round`、その `checked` の形だけである。
 `Float64` を返す `approximate` だけは、丸めモードを取らない。最も近い値にする（9.4節）。
 
 丸めモードは、組み込みの union 型 `RoundingMode` の値である。case は7つある。
@@ -381,6 +389,7 @@ GnuCOBOL での実測は `docs/research/cobol-decimal-semantics/` にある。
 |---|---|---|
 | `a + b` | 桁あふれ | `Overflow in add (Decimal[7, 2]) at Interest.zum:42` |
 | `a - b` | 桁あふれ | `Overflow in subtract (Decimal[7, 2]) at Interest.zum:42` |
+| `multiply` | 桁あふれ | `Overflow in multiply (Decimal[11, 0]) at Interest.zum:42` |
 | `divide` | ゼロ除算 | `Division by zero in divide (Decimal[9, 4]) at Interest.zum:42` |
 | `divide` | 桁あふれ | `Overflow in divide (Decimal[9, 4]) at Interest.zum:42` |
 | `round` | 桁あふれ | `Overflow in round (Decimal[4, 1]) at Interest.zum:42` |
@@ -524,7 +533,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 このモジュールが持つ名前は、次のとおりである。
 
 - `RoundingMode` と、その7つの case
-- `divide`、`checkedDivide`、`checkedAdd`、`checkedSubtract`
+- `divide`、`checkedDivide`、`multiply`、`checkedMultiply`、`checkedAdd`、`checkedSubtract`
 - `widen`、`exact`、`checkedExact`、`round`、`checkedRound`、`approximate`
 - `parse`
 
@@ -585,7 +594,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 - `*` で、P1 + P2 が 38 を超える。
 - `*` の結果の型が、届いた型と違う。
 - `*` の片方が Decimal の式で、もう片方が整数型の値である。整数のリテラルと、整数のリテラルだけの式は除く。
-- `*` か `divide` に、`Float64` の値を渡した。
+- `*` か `divide` か `multiply` に、`Float64` の値を渡した。
 - Decimal に `/` を使った。
 - Decimal の演算の引数に、整数の `/` がある。
 - `divide` と `checkedDivide` の割る数が、値が 0 のリテラルである。
@@ -617,7 +626,7 @@ import Zustral.Decimal (RoundingMode, NearestEven, divide, round, widen);
 |---|---|
 | P と S を型変数にする汎用の関数。「どの精度とスケールでも受ける関数」は、利用者には書けない | #61 |
 | 割り切れなければ失敗する除算と、商と剰余を同時に返す除算 | #62 |
-| 結果の型を指定して掛けながら丸める乗算と、べき乗 | #63 |
+| べき乗 | #63 |
 | バイト列へ書き出す演算。いまは `print` と `printLn` だけである | #64 |
 | 10円、100円、1000円単位への丸め。スケールは 0 以上である | #65 |
 | 絶対値、最小、最大。`if` 式で書ける | #66 |
@@ -772,4 +781,5 @@ COBOL は、`ON SIZE ERROR` を書かなければ、あふれた上位の桁を�
 | 決めたこと | 節 | 元の決定 |
 |---|---|---|
 | `widen` で、小数部のない Decimal を符号付きの整数型へ移せる（issue #70） | 9.1、9.2 | #15 を拡張。元の先は Decimal だけ |
+| 掛けながら1回だけ丸める `multiply` と `checkedMultiply`（issue #63） | 4.1、5.2、8.1 | 新規。元は 15節の「含めていないこと」 |
 | 型変数で宣言された引数と欄にも、呼び出しに届いた型が型変数を決めるときは、型が届く（issue #55） | 4.2、4.3 | #23 を変更。元は「型変数を含むなら届かない」 |

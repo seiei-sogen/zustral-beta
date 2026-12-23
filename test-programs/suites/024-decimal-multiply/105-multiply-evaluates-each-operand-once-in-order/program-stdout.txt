@@ -1,0 +1,4 @@
+left
+right
+mode
+37

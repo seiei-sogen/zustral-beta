@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "multiply" },
+    {
+      "type": "text",
+      "content": " has a Decimal type or an integer type, but this one has the type "
+    },
+    { "type": "type", "content": "Float64" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/113-operand-of-multiply-that-is-a-float/Test.zum",
+    "startp": { "line": 7, "column": 8 },
+    "end": { "line": 7, "column": 74 }
+  },
+  "context": [
+    [ 5, "        let price: Decimal[9, 2] := 1.00;" ],
+    [ 6, "        let rate: Float64 := 0.5;" ],
+    [
+      7,
+      "        let product: Decimal[9, 2] := multiply(price, rate, TowardZero());"
+    ],
+    [ 8, "        return ExitSuccess();" ],
+    [ 9, "    end;" ]
+  ]
+}

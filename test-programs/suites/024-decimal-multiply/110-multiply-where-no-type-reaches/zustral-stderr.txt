@@ -1,0 +1,31 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "multiply" },
+    {
+      "type": "text",
+      "content": " has the Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "no type reaches this place" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    { "type": "code", "content": "(multiply(a, b, mode) : Decimal[9, 2])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/110-multiply-where-no-type-reaches/Test.zum",
+    "startp": { "line": 6, "column": 8 },
+    "end": { "line": 6, "column": 54 }
+  },
+  "context": [
+    [ 4, "    function main(): ExitCode is" ],
+    [ 5, "        let price: Decimal[9, 2] := 1.00;" ],
+    [ 6, "        printLn(multiply(price, price, TowardZero()));" ],
+    [ 7, "        return ExitSuccess();" ],
+    [ 8, "    end;" ]
+  ]
+}
