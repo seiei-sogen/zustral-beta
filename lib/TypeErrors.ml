@@ -850,12 +850,10 @@ let render (error: t): err_text =
        Type ty;
        Text "."
      ]
-     @ (match ty with
-        | SingleFloat ->
-           [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text "."]
-        | Unit | Boolean | Integer _ | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
-        | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
-           [])
+     @ (if equal_ty ty SingleFloat then
+          [Text " Convert it to "; Type DoubleFloat; Text " first, with "; Code "toFloat64"; Text "."]
+        else
+          [])
   | OperandNotDecimal { operation; ty } ->
      [
        Text "The operand of ";
