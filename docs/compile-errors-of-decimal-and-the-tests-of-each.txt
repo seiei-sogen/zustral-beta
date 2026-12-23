@@ -272,6 +272,7 @@
 # その他
 
 - 定数の初期値に、リテラル、リテラルだけの式、同じ型の他の定数の名前のどれでもない式を書いた。
+  022-decimal-literals/031-constant-of-another-decimal-type
   023-decimal-additive/051-sum-as-the-value-of-a-constant
   023-decimal-additive/052-negation-as-the-value-of-a-constant
   023-decimal-additive/143-checked-sum-as-the-value-of-a-constant
