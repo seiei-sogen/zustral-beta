@@ -158,9 +158,9 @@ let rec monomorphize_expr (env: env) (expr: texpr): (mexpr * env) =
      (MFloatConstant f, env)
   | TStringConstant s ->
      (MStringConstant s, env)
-  | TConstVar (name, ty) ->
+  | TConstVar (id, ty) ->
      let (ty, env) = strip_and_mono env ty in
-     (MConstVar (name, ty), env)
+     (MConstVar (id, ty), env)
   | TParamVar (name, ty) ->
      let (ty, env) = strip_and_mono env ty in
      (MParamVar (name, ty), env)

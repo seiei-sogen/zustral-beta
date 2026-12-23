@@ -1,0 +1,14 @@
+import A.B (c as dot);
+import A__B (c as underscores);
+import M (a____b as short);
+import M____a (b as long);
+
+module body Test is
+    function main(): ExitCode is
+        printLn(dot);
+        printLn(underscores);
+        printLn(short);
+        printLn(long);
+        return ExitSuccess();
+    end;
+end module body.

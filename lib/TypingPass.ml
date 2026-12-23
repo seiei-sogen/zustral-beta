@@ -339,7 +339,7 @@ and augment_assign_var (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span
                  ()
               | VarLexical (VarLocal Immutable) ->
                  generic_error place (CantAssignToImmutableVar name)
-              | VarConstant ->
+              | VarConstant _ ->
                  generic_error place CannotAssignToConstant
               | VarLexical VarParam ->
                  generic_error place CannotAssignToParameter
@@ -418,7 +418,7 @@ and augment_borrow (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (span: sp
          module that declares it (issue #178). *)
       let original: identifier = local_name borrowed_variable in
       (match get_variable place env lexenv borrowed_variable with
-       | Some (_, VarConstant) ->
+       | Some (_, VarConstant _) ->
           type_error place (CannotBorrowConstant original)
        | Some (orig_ty, VarLexical src) ->
           (* Check we can borrow the variable. *)

@@ -24,7 +24,7 @@ lib/CIntegerConstant.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/CRenderer.ml	280	0	0	0	0	1	1	0	0	0	0
 lib/CRepr.ml	111	0	0	0	0	0	5	0	0	0	0
 lib/CliErrors.ml	150	0	1	0	0	0	13	0	0	0	0
-lib/CodeGen.ml	726	0	0	0	0	0	0	0	0	0	0
+lib/CodeGen.ml	717	0	0	0	0	0	0	0	0	0	0
 lib/CombiningPass.ml	398	15	0	0	0	0	0	0	0	0	0
 lib/Common.ml	71	0	0	0	0	0	3	0	0	0	0
 lib/Compiler.ml	147	0	0	0	0	0	0	0	0	0	0
@@ -59,7 +59,7 @@ lib/ForeignType.ml	138	2	0	0	0	0	0	0	0	0	0
 lib/GenericDeclarationCopiedByMonomorph.ml	37	0	0	0	0	0	0	0	0	0	0
 lib/GenericErrors.ml	214	0	0	0	0	0	1	0	0	0	0
 lib/HeadOfType.ml	46	0	0	0	0	0	0	0	0	0	0
-lib/Id.ml	139	0	0	0	0	0	0	0	0	0	0
+lib/Id.ml	142	0	0	0	0	0	0	0	0	0	0
 lib/Identifier.ml	63	0	0	0	0	0	2	0	0	0	0
 lib/IdentifierMap.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/IdentifierSet.ml	25	0	0	0	0	0	0	0	0	0	0
@@ -68,7 +68,7 @@ lib/Imports.ml	59	1	0	0	0	0	0	0	0	0	0
 lib/InstanceIdSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/InstanceMethodsMatchTypeclass.ml	79	3	0	0	0	0	0	0	0	0	0
 lib/InterfaceAndBodyByName.ml	68	0	0	0	0	0	0	0	0	0	0
-lib/LexEnv.ml	86	2	0	0	0	0	0	1	0	0	0
+lib/LexEnv.ml	87	2	0	0	0	0	0	1	0	0	0
 lib/Lexer.mll	197	4	0	4	0	0	0	0	0	0	0
 lib/LiftControlPass.ml	221	0	0	0	0	0	0	0	0	0	0
 lib/LineageOfMonomorph.ml	88	1	0	0	0	0	0	0	0	0	0
@@ -116,6 +116,6 @@ lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
 lib/TypingPass.ml	825	36	0	0	0	1	0	0	0	0	0
-lib/Util.ml	105	0	0	0	0	1	0	0	0	0	0
+lib/Util.ml	96	0	0	0	0	1	0	0	0	0	0
 lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
 lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0

@@ -16,7 +16,6 @@ open MonoTypeBindings
 open Stages.Tast
 open Stages.Mtast
 open CRepr
-open Util
 open Escape
 open Error
 open ForeignType
@@ -86,16 +85,8 @@ let new_variable (supply: Supply.t): CIdent.t * Supply.t =
 let gen_ident (i: identifier): CIdent.t =
   CIdent.user_written_name_escaped_if_c_reserved (ident_string i)
 
-let gen_module_name (n: module_name): string =
-  replace_char (mod_name_string n) '.' "__"
-
-(* A constant where it is used. *)
-let gen_qident (i: qident): CIdent.t =
-  CIdent.user_written_name_escaped_if_c_reserved ((gen_module_name (source_module_name i)) ^ "____" ^ (ident_string (original_name i)))
-
-(* A constant where it is defined. *)
-let gen_sident (mn: module_name) (i: identifier): CIdent.t =
-  CIdent.user_written_name_escaped_if_c_reserved ((gen_module_name mn) ^ "____" ^ (ident_string i))
+let gen_constant_id (id: constant_id): CIdent.t =
+  CIdent.generated ("decl_" ^ (string_of_int (constant_id_number id)))
 
 let gen_function_id (id: function_id): CIdent.t =
   CIdent.generated ("decl_" ^ (string_of_int (function_id_number id)))
@@ -243,8 +234,8 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
            CInt (string_of_int (String.length (escaped_to_string s)))
          ]
        )
-  | MConstVar (n, _) ->
-     CVar (gen_qident n)
+  | MConstVar (id, _) ->
+     CVar (gen_constant_id id)
   | MParamVar (n, _) ->
      CVar (gen_ident n)
   | MLocalVar (n, _) ->
@@ -523,10 +514,10 @@ and tyargs_string (args: mono_type_bindings): string =
 
 let gen_decl (env: env) (mn: module_name) (supply: Supply.t) (decl: mdecl): c_decl list * Supply.t =
   match decl with
-  | MConstant (_, n, _, e) ->
-     let d = Desc "Constant" in
+  | MConstant (id, name, _, e) ->
+     let d = Desc ("Constant: " ^ (ident_string name)) in
      ([
-       CMacro (d, gen_sident mn n, gen_exp mn e)
+       CMacro (d, gen_constant_id id, gen_exp mn e)
      ], supply)
   | MRecord _ ->
      ([], supply)

@@ -21,9 +21,9 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      TFloatConstant f
   | TStringConstant s ->
      TStringConstant s
-  | TConstVar (name, ty) ->
+  | TConstVar (id, ty) ->
      let ty = replace_variables bindings ty in
-     TConstVar (name, ty)
+     TConstVar (id, ty)
   | TParamVar (name, ty) ->
      let ty = replace_variables bindings ty in
      TParamVar (name, ty)
