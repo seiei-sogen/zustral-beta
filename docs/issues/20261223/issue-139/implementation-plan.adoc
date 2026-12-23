@@ -1,0 +1,150 @@
+= issue #139 の記録: Decimal の仕様の Lean の形式化を取り込み、定理を証明する
+
+== 目的
+
+`docs/decimal.md` の算術の意味論を Lean 4 で書いた `Decimal.lean` を、リポジトリに入れる。定義が仕様と合うことを確かめ、仕様が主張する性質を証明する。対象は仕様である。コンパイラと実行時の C の正しさは、扱わない。
+
+== 終わりの条件
+
+. [x] `spec/lean/Decimal.lean` があり、`lean-toolchain` が Lean 4.35.0 に固定している。
+. [x] `docs/Makefile` に、検査のターゲットがある。
+. [x] 定義の1つずつを、仕様と読み比べた結果が、下の表にある。
+. [x] `sorry` がなく、`lean` が警告なしで通る。
+. [x] `docs/decimal.md` の17節と、`AGENTS.md` の「配置」に、Lean の層がある。
+
+== 現状
+
+元のファイルは、ブランチ `issue-139-lean-decimal`（`222e7661`、2026-11-14）にある。定理は 26 本で、24 本が `sorry` である。`master` に、Lean のファイルはない。
+
+== 定義と仕様の比較
+
+仕様は、コミット `07d6b1d` の `docs/decimal.md` である。食い違いは1つで、`literalPrecision` にある。issue の決まりに従い、どちらも直していない。
+
+[cols="3,2,7"]
+|===
+| 定義 | 節 | 結果
+
+| `ValidType`、`InRange` | 1、2、6 | 一致。1 ≤ P ≤ 38、S ≤ P、係数の絶対値が 10^P^ 未満。
+
+| `roundDiv` | 6、7.1、7.2 | 一致。7つのモードの取る目盛りが、7.1節の表と同じである。`#guard` は、7.2節の表の 28 個のマスを全部含む。
+
+| `rescale` | 6、9.3 | 一致。スケールが減らないときは、モードを使わない。範囲の検査は、定義の外にある。定義のコメントも、そう書いている。
+
+| `divideCoeff` | 5.3、6 | 一致。正確な商を1回だけ丸める。割る数が 0 なら `none`。整数型の引数は、スケール 0 として渡せる。
+
+| `WidenOk` | 9.2 | 一致。引き算は自然数の引き算（負なら 0）なので、S ≤ P と S' ≤ P' が前提になる。使う定理は、どれもこの2つを仮定に持つ。
+
+| `IntType.minValue`、`maxValue` | 9.1、9.3 | 一致。`Index` と `ByteSize` の幅は、下に書く。
+
+| `IntType.digits` | 9.2 | 一致。桁数の表と、10 個の型の全部で同じである。
+
+| `render` | 11.1 | 一致。
+
+| `parse` | 11.3 | 一致。仕様の入力はバイト列で、Lean の入力は `String` である。UTF-8 でないバイト列は、Lean では書けない。仕様では、ASCII でない文字があれば `None` なので、結論は変わらない。
+
+| `literalPrecision` | 3.2、3.3 | *食い違う。* 下に書く。
+|===
+
+=== 食い違い: 小数点を書いたリテラルの型
+
+* 仕様の3.2節は、型が届かない位置に小数点を書いたリテラルを、コンパイルエラーにする。整数のリテラルだけが型を持ち、`Decimal[値の桁数, 0]` になる。3.3節の、リテラルだけの式も同じである。
+* Lean は、小数点を書いたリテラルにも型を付ける。`#guard` は、`0.0825` を `Decimal[4, 4]`、`1 + 0.0825` を `Decimal[5, 4]` とする。
+* 原因は、仕様が後で変わったことである。所有者が 2026-12-01 に決め直し、PR #221（`7585956c`）が3.2節を書き換えた。Lean は、それより前の仕様を写している。前の仕様には、「係数の桁数、S、1 のうち、いちばん大きい数」という、Lean と同じ規則があった。
+* スケールが 0 のときは、今の仕様と一致する。0 から 100000 までの整数で、`literalPrecision n 0` は `n` の桁数と等しい。
+* 影響を受けるのは、「3.2節の表」の `#guard` 8 行のうち、スケールが 0 でない 6 行と、定理5の2本のうち、スケールが 0 でない場合である。定理5の文は、数の性質としては意味を持つ。ただし、その場合に対応する規則が、今の仕様にない。
+
+どう直すかは、所有者に聞く。`#guard` を消すことと、定理の文を変えることは、issue が、報告の前にすることを禁じている。推す案は、`literalPrecision` を整数のリテラルだけの定義に狭め、スケールが 0 でない `#guard` の 6 行を消して、今の3.2節の表にある `0` の行を足すことである。
+
+=== `Index` と `ByteSize` の幅
+
+Lean の仮定は、64 ビットの符号なしである。コンパイラと一致する。ただし、64 ビットの環境に限る。
+
+* 生成する C の型は、`Index` が `au_index_t`（`lib/prelude.c` で `size_t`）、`ByteSize` が `size_t` である（`lib/CodeGen.ml`、`lib/CRenderer.ml`）。幅は、C のコンパイル先が決める。
+* `lib/builtin/Pervasive.zum` の `maximum_index` と `maximum_bytesize` は、`SIZE_MAX` である。x86-64 の Linux で実行すると、どちらも 18446744073709551615 で、`sizeof` は 8 である。
+* リテラルの検査（`lib/LiteralTyping.ml` の `fits`）は、コンパイル先によらず、64 ビットと決めている。`TODO: Assuming 64-bit size_t` というコメントがある。
+* `size_t` が 64 ビットより狭い環境でも、桁数 20 は足りる。最小ではなくなるだけである。
+
+=== 比べ方
+
+読み比べた後で、定義を実行して確かめた。7.1節、9.3節、11.1節、11.3節の文から、Python の `fractions` で別に書いた計算と、278083 件を突き合わせた。違いは 0 件だった。内訳は、`roundDiv` が 10164、`rescale` が 21924、`divideCoeff` が 35700、`parse` が 199290、`render` が 11005 である。`parse` の入力は、`+-.015'e` と空白の9文字でできる、5文字までの文字列の全部である。`roundDiv` の `towardZero` をわざと壊すと、2493 件の違いが出た。スクリプトは使い捨てで、リポジトリに入れていない。
+
+== 判断
+
+どれも、作業役が選んだ。
+
+検査のターゲットは1つにし、警告を失敗にする。::
+`lean -DwarningAsError=true` は、`sorry` の警告も失敗にする。証明が終わるまでは、変数 `IGNORE_REMAINING_SORRY` で `sorry` だけを見逃した。最後の `sorry` を証明したコミットで、この変数を消した。
+
+証明に要らない仮定は、文に残す。::
+`roundDiv_neighbors` の `0 < d` と、`parse_render` の `S ≤ P` は、証明に要らない。文を変えない約束なので、仮定を消さずに、証明の1行目で `have _ := hd` のように触れて、使われない変数の警告を避けた。どちらも、理由のコメントがある。
+
+補題は、最初に使う定理のすぐ前に置く。::
+足した補題は 11 本である。証明を書いた3人の間で、同じことを言う補題はなかった。ファイルは 664 行で、200 行の目安を超える。issue が1つのファイルと決めているので、分けない。
+
+版の違いは、`lean --version` と `lean-toolchain` を比べて止める。::
+`elan` を使う人には、`lean-toolchain` が版を選ぶ。使わない人には、違う版の `lean` が分かりにくいエラーを出す前に、版が違うと言う。
+
+CI と Nix の環境には、足さない。::
+issue が求めていない。`lean` は、PATH にある前提である。
+
+== 変わること
+
+* `spec/lean/Decimal.lean`、`spec/lean/lean-toolchain`: 足す。`Decimal.lean` の元のブランチとの違いは、証明、補題 11 本、冒頭の説明の1行だけである。
+* `docs/Makefile`: ターゲット `check-decimal-spec-in-lean` を足す。引数のない `make` は、これまでどおり `pipeline.png` を作る。
+* `docs/decimal.md` の17節: 2層を実装の検証と呼び、その外に、仕様を検査する Lean の層を足す。
+* `AGENTS.md` の「配置」: `spec/lean/` の行を足す。
+
+コンパイラのコードは変えない。
+
+== 実行の記録
+
+2026-12-23。Lean 4.35.0（x86_64 の Linux）で実行した。
+
+[cols="6,5"]
+|===
+| すること | 結果
+
+| `make -C docs check-decimal-spec-in-lean` | 通る
+| 証明を1つ `sorry` に戻す | 失敗する
+| `#guard` の期待値を1つ変える | 失敗する
+| 使わない仮定のある定理を足す | 失敗する
+| `lean-toolchain` を 4.35.1 にする。`lean` を PATH から外す | どちらも、版が違うと言って失敗する
+| `python3 docs/check-decimal-tables.py` | 通る
+|===
+
+=== 証明の結果
+
+26 本の定理を、全部証明した。偽の文も、反例もなかった。`sorry`、`axiom`、`native_decide` は残っていない。
+
+[cols="2,7,3"]
+|===
+| 仕様の節 | 定理（どれも証明した） | 足した補題
+
+| 5.2 | `mul_inRange` | なし
+| 2、5.2 | `pow38_lt_pow127`（元から）、`inRange_fits_int128`、`mul_fits_int128` | なし
+| 7.1 | `roundDiv_exact`、`roundDiv_neighbors`、`roundDiv_error_lt` | `roundDiv_floor`
+| 7.1 | `roundDiv_towardLesser`、`roundDiv_towardGreater`、`roundDiv_towardZero`、`roundDiv_awayFromZero`、`roundDiv_nearest`、`roundDiv_neg`、`roundDiv_neg_towardGreater`、`roundDiv_mono` | `roundDiv_floor_neg_iff`、`roundDiv_floor_of_neg`、`roundDiv_neg_of_exact`
+| 9.2 | `widen_inRange`、`widen_complete`、`intType_digits_sound`、`intType_digits_minimal`、`widen_int_inRange` | `widen_natAbs_eq`
+| 3.2 | `literalPrecision_sound`、`literalPrecision_minimal` | `numDigits_le_iff_inRange`
+| 11 | `parse_inRange`、`render_length`、`parse_render` | `digitsValue_of_isDigit`、`padZeros_toString_toList`、`padZeros_toString_length`、`parse_span_stops_at_dot`、`parse_of_digit_lists`
+| 9.4 | `pow38_lt_float64_max`（元から） | なし
+|===
+
+補題も含む 37 本に `#print axioms` を実行した。頼る公理は、Lean に元からある `propext`、`Classical.choice`、`Quot.sound` だけである。`sorryAx` と `Lean.ofReduceBool` は出ない。
+
+== レビュー
+
+証明を合わせた役が見直した後で、別の役が、壊す側で検証した。証明と定義に、誤りは見つからなかった。
+
+* 消えた行は、`sorry` の 24 行と、冒頭の説明の1行だけである。足したのは、証明と、補題の `theorem` だけである。`pp.all` で出力した定義と定理の文も、元と同じである。
+* 26 本の定理は、どれも具体的な値で仮定を満たせる。偽の仮定で通る定理はない。
+* `parse` は、11.3節から作った 55 の入力で、仕様どおりだった。定義の全体も、仕様から書き直した別の計算と、49872 件で一致した。
+* 直したこと: 17節の「主張する性質を定理にする」を、「一部を」に直した。定理だけでは決まらない主張があるためである（下に書く）。
+* コミットは issue の6つの組の順で、どのコミットでも検査のターゲットが通る。
+
+== 確かめていないこと
+
+* `elan` が `lean-toolchain` を読んで 4.35.0 を選ぶこと。`elan` を入れていない。
+* `size_t` が 64 ビットでない環境での、`Index` と `ByteSize` の動き。
+* 検査のターゲットは、`axiom` と `native_decide` を見つけない。`lean` が、どちらにも警告を出さないためである。いまは残っていないことを、`grep` と `#print axioms` で確かめた。後から足されても、検査は通ってしまう。
+* 中間値の取り方と、`parse` が丸めないことは、定理では決まらない。`#guard` を外すと、壊した定義でも全部の証明が通る。`rescale` と `divideCoeff` には、定理がない。負の数で割る枝は `#guard` もなく、壊しても検査が通る。突き合わせだけで確かめた。
