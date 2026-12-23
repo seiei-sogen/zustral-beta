@@ -16,15 +16,12 @@ open Span
 type acc_rec = { original: qident; rename: qident; mode: borrow_stmt_kind }
 type acc = acc_rec list
 
+(* A name that starts with `_`, so that no variable or declaration the user
+   writes has it (issue #250). *)
 let make_rename (supply: Supply.t) (original: qident): qident * Supply.t =
-  let a = source_module_name original
-  and b = original_name original
-  and c = local_name original in
   let (fresh_id, supply) = Supply.next_borrow_rename supply in
-  let id = string_of_int fresh_id in
-  let b = make_ident ((ident_string b) ^ "_tmp_ref" ^ id) in
-  let c = make_ident ((ident_string c) ^ "_tmp_ref" ^ id) in
-  (make_qident (a, b, c), supply)
+  let rename = make_ident ("_tmp_ref" ^ string_of_int fresh_id) in
+  (make_qident (source_module_name original, rename, rename), supply)
 
 let make_mode (mode: borrowing_mode): borrow_stmt_kind =
   match mode with

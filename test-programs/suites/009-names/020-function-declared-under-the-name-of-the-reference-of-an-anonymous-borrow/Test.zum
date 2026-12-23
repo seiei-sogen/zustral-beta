@@ -1,0 +1,17 @@
+module body Test is
+    generic [R: Region]
+    function peek(n: &[Int32, R]): Int32 is
+        return !n;
+    end;
+
+    function i_tmp_ref1(): Int32 is
+        return 4;
+    end;
+
+    function main(): ExitCode is
+        let i: Int32 := 3;
+        printLn(peek(&i));
+        printLn(i_tmp_ref1());
+        return ExitSuccess();
+    end;
+end module body.

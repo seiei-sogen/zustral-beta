@@ -1,0 +1,1 @@
+Test that a function can have the name `i_tmp_ref1` in a module that has an anonymous borrow (`&i`) (issue #250). Before, this was the name of the reference of the borrow (see 018), and the error was ``The variable `i_tmp_ref1` collides with the name of a declaration.``

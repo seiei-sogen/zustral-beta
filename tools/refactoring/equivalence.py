@@ -50,18 +50,17 @@ CLI_NOT_INPUTS = {"args.txt", "expected.txt", "README.md", CLI_UNSET_VARIABLES, 
 FILES = ("exit", "out.c", "stdout", "stderr", "files")
 # The slowest program of the repository compiles in a few seconds.
 SECONDS_A_COMPILER_MAY_TAKE = 60
-# Generated names: a fixed prefix or a suffix, then the number.
-GENERATED = re.compile(r"\b(?:(decl_|mono_|meth_|_t|tmp)|([A-Za-z_][A-Za-z0-9_]*?_tmp_ref))(\d+)\b")
+# Generated names: a fixed prefix, then the number.
+GENERATED = re.compile(r"\b(decl_|mono_|meth_|_tmp_ref|_t|tmp)(\d+)\b")
 
 
 def normalize_ids(text: str) -> str:
     seen: dict[tuple[str, str], int] = {}
 
     def rename(match: re.Match) -> str:
-        kind = match.group(1) or "_tmp_ref"
-        stem = match.group(1) or match.group(2)
-        index = seen.setdefault((kind, match.group(3)), len([k for k in seen if k[0] == kind]))
-        return f"{stem}{index}"
+        kind = match.group(1)
+        index = seen.setdefault((kind, match.group(2)), len([k for k in seen if k[0] == kind]))
+        return f"{kind}{index}"
 
     return GENERATED.sub(rename, text)
 

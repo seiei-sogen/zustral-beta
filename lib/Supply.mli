@@ -44,7 +44,7 @@ val next_mono_id : t -> int * t
 val next_temporary : t -> int * t
 
 (** For the reference an anonymous borrow is given as a name
-    ([<variable>_tmp_ref<n>]). *)
+    ([_tmp_ref<n>]). *)
 val next_borrow_rename : t -> int * t
 
 (** For the region of an anonymous borrow ([_tmp_region_<n>]). *)

@@ -120,16 +120,6 @@ let number_from (word: string) (i: int): bool =
 let prefix_and_number (prefix: string) (word: string): bool =
   String.starts_with ~prefix word && number_from word (String.length prefix)
 
-(* `<variable>_tmp_ref<n>`, the name of an anonymous borrow. *)
-let borrow_name (word: string): bool =
-  let marker = "_tmp_ref" in
-  let n = String.length marker in
-  let rec at (i: int): bool =
-    i + n <= String.length word
-    && ((String.equal (String.sub word i n) marker && number_from word (i + n)) || at (i + 1))
-  in
-  at 0
-
 let rec first_appearances (seen: string list) (words: string list): string list =
   match words with
   | [] -> List.rev seen
@@ -141,14 +131,14 @@ let rec first_appearances (seen: string list) (words: string list): string list 
    not the order of the source: the last statement of a block first. They go on
    from the numbers of the built-in modules, so a change to those modules
    shifts `_t128`, and this list is written again then. The base compiler of
-   the refactoring gives the same names (compared when this test was written). *)
+   the refactoring gives the same numbers (compared when this test was written). *)
 let test_numbers_in_order _ =
   let c: string list = words (test_unit (render (compile numbered_names))) in
   let numbered (word: string): bool =
-    prefix_and_number "_t" word || prefix_and_number "tmp" word || borrow_name word
+    prefix_and_number "_t" word || prefix_and_number "tmp" word || prefix_and_number "_tmp_ref" word
   in
   assert_equal ~printer:(String.concat " ")
-    ["box_tmp_ref2"; "_t128"; "tmp2"; "_t129"; "_t130"; "tmp1"; "box_tmp_ref1"]
+    ["_tmp_ref2"; "_t128"; "tmp2"; "_t129"; "_t130"; "tmp1"; "_tmp_ref1"]
     (first_appearances [] (List.filter numbered c));
   List.iter
     (fun (prefix: string) ->
