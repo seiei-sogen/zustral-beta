@@ -34,6 +34,10 @@ issue の対象のうち、`CIdent.zustral_unescaped` と `external_escaped` は
 * `make` と `make test` は通った。名前を変えるだけなので、新しいテストは足していない。`test/CRendererTest.ml` の `render_identifier` が、3 つの作り方の綴りを固定している。
 * `tools/refactoring/check.sh 07d6b1d --quick` は、すべて ok である。`programs 3172, differing 0` と出た。
 
+== レビュー
+
+別のレビュアーが見た。直すものは、なかった。古い名前は、`lib/`、`test/`、`tools/` に残っていない。`c_reserved_words` の 62 語は、#258 で集合にした後も、`07d6b1d` と同じである。
+
 == 確かめていないこと
 
 `expected/coverage.txt` は記録し直していない。master の時点で、ほかのファイルの行がもう古い。
