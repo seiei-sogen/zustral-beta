@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The divisor of this division is zero." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/081-divisor-that-is-a-zero-with-a-sign-and-more-digits/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 76 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total, -(0'00), TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

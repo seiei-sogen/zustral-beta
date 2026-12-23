@@ -7,6 +7,7 @@
 *)
 
 open Common
+open Identifier
 open Stages.AstDB
 
 let rec is_made_of_literals (expr: aexpr): bool =
@@ -22,7 +23,8 @@ let rec is_made_of_literals (expr: aexpr): bool =
   | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->
      false
 
-let rec place_decides_type (expr: aexpr): bool =
+let rec place_decides_type (place_decides_type_of_call: qident -> bool) (expr: aexpr): bool =
+  let place_decides_type = place_decides_type place_decides_type_of_call in
   match expr with
   | IntConstant _ | FloatConstant _ ->
      true
@@ -34,7 +36,9 @@ let rec place_decides_type (expr: aexpr): bool =
      is_made_of_literals expr
   | IfExpression (_, then_branch, else_branch) ->
      place_decides_type then_branch || place_decides_type else_branch
-  | NilConstant | BoolConstant _ | StringConstant _ | Variable _ | Temporary _ | FunctionCall _
+  | FunctionCall (_, name, _) ->
+     place_decides_type_of_call name
+  | NilConstant | BoolConstant _ | StringConstant _ | Variable _ | Temporary _
   | Comparison _ | Conjunction _ | Disjunction _ | Negation _ | Embed _ | Deref _
   | Typecast _ | SizeOf _ | SlotAccessor _ | PointerSlotAccessor _ | ArrayIndex _ ->
      false

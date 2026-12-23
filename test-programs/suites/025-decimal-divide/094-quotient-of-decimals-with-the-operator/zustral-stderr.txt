@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The operator " },
+    { "type": "code", "content": "/" },
+    { "type": "text", "content": " does not divide a value of the type " },
+    { "type": "type", "content": "Decimal[9, 2]" },
+    {
+      "type": "text",
+      "content": ": the result has to be rounded, and the operator does not say how. Use "
+    },
+    { "type": "code", "content": "divide" },
+    { "type": "text", "content": ", which takes a rounding mode." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/094-quotient-of-decimals-with-the-operator/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 78 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total / total, 3, TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

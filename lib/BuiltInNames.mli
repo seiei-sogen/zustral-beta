@@ -54,6 +54,7 @@ val span_mut_name : string
 
 val pervasive_module : string
 val memory_module : string
+val decimal_module : string
 
 (** The module the monomorphs of exported functions are generated in, and the
     C unit that holds the wrappers of those functions. *)
@@ -65,8 +66,18 @@ val wrappers_unit_name : string
 val address_name : string
 val pointer_name : string
 
+(* Zustral.Decimal *)
+
+val divide_name : string
+val checked_divide_name : string
+
+(** The function in the body of the module that a call of the operation
+    becomes. *)
+val division_function_name : decimal_division -> string
+
 (* Zustral.Pervasive *)
 
+val option_name : string
 val abort_name : string
 val root_capability_name : string
 val exit_code_name : string

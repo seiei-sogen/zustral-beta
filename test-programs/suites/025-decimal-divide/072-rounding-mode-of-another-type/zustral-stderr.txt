@@ -1,0 +1,25 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Expected a value of type " },
+    { "type": "type", "content": "RoundingMode" },
+    { "type": "text", "content": ", but got a value of type " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/072-rounding-mode-of-another-type/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 62 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [ 5, "        let quotient: Decimal[9, 4] := divide(total, 3, days);" ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

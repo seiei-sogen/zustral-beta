@@ -1,0 +1,13 @@
+import Zustral.Decimal (TowardZero, checkedDivide);
+
+module body Test is
+    function calculate(total: Decimal[9, 2], days: Int32): Unit is
+        case checkedDivide(total, 3, TowardZero()) of
+            when Some(value: Decimal[9, 4]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+end module body.

@@ -141,6 +141,13 @@ type t =
   | ComputedIntegerNotDecimal of ty
   (** The value of an expression of integer literals where a Decimal type is
       expected. *)
+  | ResultTypeNotFromPlace of { operation: identifier; division: Common.decimal_division; expected: ty option }
+  (** [expected] is [None] where no type reaches the call. *)
+  | OperandNotDecimalOrInteger of { operation: identifier; ty: ty }
+  | IntegerDivisionInDecimalOperand of identifier
+  | ComputedIntegerInDecimalOperand of identifier
+  | DecimalOperationNamedArgs of identifier
+  | DecimalOperationAsValue of identifier
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -791,4 +798,60 @@ let render (error: t): err_text =
        Text ". Write its value as one literal, as in ";
        Code "1234.50";
        Text "."
+     ]
+  | ResultTypeNotFromPlace { operation; division; expected } ->
+     let (kind, example): string * string =
+       match division with
+       | DivideOrStop -> ("Decimal type", "Decimal[9, 2]")
+       | DivideOrNone -> ("Option of a Decimal type", "Option[Decimal[9, 2]]")
+     in
+     [
+       Text "The result of ";
+       Code (ident_string operation);
+       Text (" has the " ^ kind ^ " that its place expects, but ")
+     ]
+     @ (match expected with
+        | Some ty -> [Text "this place expects the type "; Type ty]
+        | None -> [Text "no type reaches this place"])
+     @ [
+         Text ". Annotate the call with the type of its result, as in ";
+         Code ("(" ^ ident_string operation ^ "(a, b, mode) : " ^ example ^ ")");
+         Text "."
+       ]
+  | OperandNotDecimalOrInteger { operation; ty } ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has a Decimal type or an integer type, but this one has the type ";
+       Type ty;
+       Text "."
+     ]
+  | IntegerDivisionInDecimalOperand operation ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " divides integers with ";
+       Code "/";
+       Text ", which drops the fraction. Divide with ";
+       Code BuiltInNames.divide_name;
+       Text ", or, when the whole part is what you want, give it a name with ";
+       Code "let";
+       Text " first."
+     ]
+  | ComputedIntegerInDecimalOperand operation ->
+     [
+       Text "An operand of ";
+       Code (ident_string operation);
+       Text " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
+     ]
+  | DecimalOperationNamedArgs operation ->
+     [
+       Text "The arguments of ";
+       Code (ident_string operation);
+       Text " are given by position, without names."
+     ]
+  | DecimalOperationAsValue operation ->
+     [
+       Code (ident_string operation);
+       Text " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
      ]

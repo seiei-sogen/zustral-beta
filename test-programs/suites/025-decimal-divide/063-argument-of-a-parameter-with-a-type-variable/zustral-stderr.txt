@@ -1,0 +1,33 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The result of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has the Decimal type that its place expects, but "
+    },
+    { "type": "text", "content": "no type reaches this place" },
+    {
+      "type": "text",
+      "content": ". Annotate the call with the type of its result, as in "
+    },
+    { "type": "code", "content": "(divide(a, b, mode) : Decimal[9, 2])" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/063-argument-of-a-parameter-with-a-type-variable/Test.zum",
+    "startp": { "line": 10, "column": 8 },
+    "end": { "line": 10, "column": 54 }
+  },
+  "context": [
+    [ 8, "" ],
+    [
+      9, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [ 10, "        printLn(same(divide(total, 3, TowardZero())));" ],
+    [ 11, "        return nil;" ],
+    [ 12, "    end;" ]
+  ]
+}

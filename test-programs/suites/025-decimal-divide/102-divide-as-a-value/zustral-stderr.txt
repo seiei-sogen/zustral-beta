@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " takes the type of its result from the place it is called in, so it can only be called, and is not a value."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/102-divide-as-a-value/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 78 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let division: Fn[Int32, Int32, RoundingMode, Decimal[9, 4]] := divide;"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

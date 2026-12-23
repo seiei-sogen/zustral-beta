@@ -1,0 +1,29 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "An operand of " },
+    { "type": "code", "content": "divide" },
+    {
+      "type": "text",
+      "content": " has an expression made of integer literals in it, which is computed with integers. Write its value as one literal."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/025-decimal-divide/093-quotient-of-literals-inside-an-integer-expression/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 83 }
+  },
+  "context": [
+    [ 3, "module body Test is" ],
+    [
+      4, "    function calculate(total: Decimal[9, 2], days: Int32): Unit is"
+    ],
+    [
+      5,
+      "        let quotient: Decimal[9, 4] := divide(total, days * (7 / 2), TowardZero());"
+    ],
+    [ 6, "        return nil;" ],
+    [ 7, "    end;" ]
+  ]
+}

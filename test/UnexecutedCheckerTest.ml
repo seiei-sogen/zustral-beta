@@ -174,6 +174,7 @@ let test_numeric_literal _ =
    answer only through the type that reaches the expression. *)
 let test_expression_whose_type_the_place_decides _ =
   let open ExpressionWhoseTypeThePlaceDecides in
+  let place_decides_type = place_decides_type (equal_qident (q "divide")) in
   let literal = A.IntConstant one and x = A.Variable (q "x") in
   let negation e = A.ArithmeticNegation (Span.empty_span, e)
   and arithmetic op l r = A.ArithmeticExpression (Span.empty_span, op, l, r) in
@@ -190,6 +191,7 @@ let test_expression_whose_type_the_place_decides _ =
      (true, true, arithmetic Multiply literal literal);
      (false, true, arithmetic Subtract literal (branches literal x));
      (false, true, negation (branches x literal));
+     (false, true, A.FunctionCall (Span.empty_span, q "divide", A.Positional []));
      (false, false, arithmetic Add literal x);
      (false, false, arithmetic Multiply literal (branches literal literal));
      (false, false, branches x x)]

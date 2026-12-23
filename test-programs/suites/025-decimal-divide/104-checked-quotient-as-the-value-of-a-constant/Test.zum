@@ -1,0 +1,5 @@
+import Zustral.Decimal (TowardZero, checkedDivide);
+
+module body Test is
+    constant THIRD: Option[Decimal[9, 4]] := checkedDivide(1, 3, TowardZero());
+end module body.

@@ -73,6 +73,7 @@ let span_mut_name: string = "Span!"
 
 let pervasive_module: string = "Zustral.Pervasive"
 let memory_module: string = "Zustral.Memory"
+let decimal_module: string = "Zustral.Decimal"
 
 (* The module the monomorphs of exported functions are generated in, and the
    C unit that holds the wrappers of those functions. *)
@@ -84,8 +85,19 @@ let wrappers_unit_name: string = "Wrappers"
 let address_name: string = "Address"
 let pointer_name: string = "Pointer"
 
+(* Zustral.Decimal *)
+
+let divide_name: string = "divide"
+let checked_divide_name: string = "checkedDivide"
+
+let division_function_name (division: decimal_division): string =
+  match division with
+  | DivideOrStop -> "divideOrStop"
+  | DivideOrNone -> "divideOrNone"
+
 (* Zustral.Pervasive *)
 
+let option_name: string = "Option"
 let abort_name: string = "abort"
 let root_capability_name: string = "RootCapability"
 let exit_code_name: string = "ExitCode"
@@ -105,7 +117,7 @@ let modular_divide_method_name: string = "modularDivide"
 let remainder_method_name: string = "rem"
 
 let pervasive_import_names: string list = [
-    "Option";
+    option_name;
     "Some";
     "None";
     "Either";

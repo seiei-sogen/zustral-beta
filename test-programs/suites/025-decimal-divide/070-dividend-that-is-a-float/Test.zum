@@ -1,0 +1,8 @@
+import Zustral.Decimal (TowardZero, divide);
+
+module body Test is
+    function calculate(total: Decimal[9, 2], ratio: Float64): Unit is
+        let quotient: Decimal[9, 4] := divide(ratio, total, TowardZero());
+        return nil;
+    end;
+end module body.

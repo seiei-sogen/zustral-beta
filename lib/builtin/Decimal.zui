@@ -16,4 +16,15 @@ module Zustral.Decimal is
         case TowardGreater;
         case TowardLesser;
     end;
+
+    -- The type checker gives the operations below their types: an operand is a
+    -- Decimal or an integer, and Q is the Decimal type of the place of the call.
+    -- It replaces every call with one of a function of the body, so the
+    -- functions here are never called. They are what a program imports.
+
+    generic [A: Free, B: Free, Q: Free]
+    function divide(dividend: A, divisor: B, mode: RoundingMode): Q;
+
+    generic [A: Free, B: Free, Q: Free]
+    function checkedDivide(dividend: A, divisor: B, mode: RoundingMode): Option[Q];
 end module.
