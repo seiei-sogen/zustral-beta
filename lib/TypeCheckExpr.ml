@@ -32,6 +32,8 @@ open SignatureOfCallable
 open TypesOfParametersFixedByPlaceOfCall
 open ArgumentsOfCallTypedByItsPlace
 open DefinitionOfTypeIsVisibleInModule
+open ExpressionWhoseTypeThePlaceDecides
+open ArithmeticOnDecimals
 open Error
 open Util
 
@@ -553,9 +555,9 @@ and infer_before_place_types_literal (ctx: expr_ctx) (expr: aexpr): texpr =
      let arglist: typed_arglist = augment_arglist ctx args in
      augment_call ctx span name arglist (no_expected_type (ctx_place ctx))
   | ArithmeticExpression (span, op, lhs, rhs) ->
-     augment_arithmetic ctx span op lhs rhs (no_expected_type (ctx_place ctx))
+     augment_arithmetic ctx span op lhs rhs (infer_operands_of_arithmetic ctx op lhs rhs) (no_expected_type (ctx_place ctx))
   | ArithmeticNegation (span, operand) ->
-     augment_arithmetic_negation ctx span operand
+     augment_arithmetic_negation ctx span (infer ctx operand)
   | Comparison (op, lhs, rhs) ->
      augment_comparison ctx op lhs rhs
   | Conjunction (lhs, rhs) ->
@@ -595,9 +597,12 @@ and check (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
    expression, where it fixes the type variables that the expression does not,
    the arguments of a call, through the type variables of its signature (#55),
    and the two branches of an `if` expression (#35). A number literal where a
-   Decimal type is expected becomes a constant of that type here. Every other
-   expression is inferred as if nothing were expected, and so are the operands
-   of an arithmetic expression, and the condition of the `if` expression. *)
+   Decimal type is expected becomes a constant of that type here. A Decimal type
+   also reaches the operand of a negation, and both operands of a sum or a
+   difference when neither decides its type (docs/decimal.md, section 4.3).
+   Every other expression is inferred as if nothing were expected, and so are
+   the operands of any other arithmetic expression, and the condition of the
+   `if` expression. *)
 and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
   match expr with
   | Variable name ->
@@ -606,7 +611,16 @@ and infer_with_expected (ctx: expr_ctx) (expr: aexpr) (expected: ty): texpr =
      let arglist: typed_arglist = augment_arglist_with_expected ctx name args expected in
      augment_call ctx span name arglist (expected_type ctx expected)
   | ArithmeticExpression (span, op, lhs, rhs) ->
-     augment_arithmetic ctx span op lhs rhs (expected_type ctx expected)
+     let operands: texpr * texpr =
+       if Option.is_some (precision_and_scale_of_type expected) && place_decides_type expr && not (is_made_of_literals expr) then
+         let lhs' = infer_with_expected ctx lhs expected in
+         (lhs', infer_with_expected ctx rhs expected)
+       else
+         infer_operands_of_arithmetic ctx op lhs rhs
+     in
+     augment_arithmetic ctx span op lhs rhs operands (expected_type ctx expected)
+  | ArithmeticNegation (span, operand) when Option.is_some (precision_and_scale_of_type expected) ->
+     augment_arithmetic_negation ctx span (infer_with_expected ctx operand expected)
   | IfExpression (condition, then_branch, else_branch) ->
      augment_if_expr ctx condition then_branch else_branch (fun branch -> infer_branch_with_expected ctx branch expected)
   | IntConstant literal ->
@@ -644,6 +658,35 @@ and infer_operand (ctx: expr_ctx) (operand: aexpr) (other_operand: aexpr): texpr
     infer_before_place_types_literal ctx operand
   else
     infer ctx operand
+
+(* The two operands of a comparison, a sum or a difference. When one of them
+   does not decide its type and the other is a Decimal, the type of the other
+   goes into it (docs/decimal.md, section 4.3), so the other is typed first. *)
+and infer_operands (ctx: expr_ctx) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
+  let infer_next_to (operand: aexpr) (other: aexpr) (typed_other: texpr): texpr =
+    let other_ty: ty = get_type (ctx_place ctx) typed_other in
+    if Option.is_some (precision_and_scale_of_type other_ty) then
+      infer_with_expected ctx operand other_ty
+    else
+      infer_operand ctx operand other
+  in
+  if place_decides_type lhs && not (place_decides_type rhs) then
+    let rhs' = infer_operand ctx rhs lhs in
+    (infer_next_to lhs rhs rhs', rhs')
+  else
+    let lhs' = infer_operand ctx lhs rhs in
+    if place_decides_type rhs && not (place_decides_type lhs) then
+      (lhs', infer_next_to rhs lhs lhs')
+    else
+      (lhs', infer_operand ctx rhs lhs)
+
+and infer_operands_of_arithmetic (ctx: expr_ctx) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr): texpr * texpr =
+  match op with
+  | Add | Subtract ->
+     infer_operands ctx lhs rhs
+  | Multiply | Divide ->
+     let lhs' = infer_operand ctx lhs rhs in
+     (lhs', infer_operand ctx rhs lhs)
 
 (* Type Checking: Internals *)
 
@@ -693,8 +736,7 @@ and augment_temporary (ctx: expr_ctx) (name: identifier): texpr =
   TTemporary (name, get_temporary_type (ctx_place ctx) (ctx_lexenv ctx) name)
 
 and augment_comparison ctx op lhs rhs =
-  let lhs' = infer_operand ctx lhs rhs
-  and rhs' = infer_operand ctx rhs lhs in
+  let (lhs', rhs') = infer_operands ctx lhs rhs in
   let operand_type: ty =
     (* Two types of the body being checked: a type variable stands for itself
        (TypeMatch.expect_same_type), and no literal has its type. *)
@@ -739,9 +781,8 @@ and augment_negation ctx e =
 
 (* `-x` negates in the type of `x`. A literal operand was negated before type
    checking (LiteralTyping.negation_of_operand). *)
-and augment_arithmetic_negation (ctx: expr_ctx) (span: Span.span) (operand: aexpr): texpr =
-  let operand': texpr = infer ctx operand in
-  let ty: ty = get_type (ctx_place ctx) operand' in
+and augment_arithmetic_negation (ctx: expr_ctx) (span: Span.span) (operand: texpr): texpr =
+  let ty: ty = get_type (ctx_place ctx) operand in
   let trapping_arithmetic: sident =
     make_sident pervasive_module_name (make_ident BuiltInNames.trapping_arithmetic_name)
   in
@@ -754,7 +795,7 @@ and augment_arithmetic_negation (ctx: expr_ctx) (span: Span.span) (operand: aexp
   in
   if Option.is_some (NegatableType.of_type ty)
      || List.exists is_parameter_with_trapping_arithmetic (typarams_as_list (ctx_typarams ctx)) then
-    TArithmeticNegation (span, operand')
+    TArithmeticNegation (span, operand)
   else
     type_error (ctx_place ctx) (ArithmeticNegationOperandNotSigned ty)
 
@@ -1044,10 +1085,16 @@ and infer_argument_with_expected (ctx: expr_ctx) (arg: aexpr) (expected: ty): te
   else
     None
 
-and augment_arithmetic (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) (from_context: context_bindings): texpr =
-  (* Augment operands. *)
-  let lhs' = infer_operand ctx lhs rhs
-  and rhs' = infer_operand ctx rhs lhs in
+(* The operands are given twice: as written, which says whether one is a lone
+   literal, and with their types. *)
+and augment_arithmetic (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) ((lhs', rhs'): texpr * texpr) (from_context: context_bindings): texpr =
+  match arithmetic_on_decimals (ctx_place ctx) span op lhs' rhs' with
+  | Some arithmetic ->
+     arithmetic
+  | None ->
+     augment_arithmetic_as_method_call ctx span op lhs rhs (lhs', rhs') from_context
+
+and augment_arithmetic_as_method_call (ctx: expr_ctx) (span: Span.span) (op: arithmetic_operator) (lhs: aexpr) (rhs: aexpr) ((lhs', rhs'): texpr * texpr) (from_context: context_bindings): texpr =
   (* Get the types. *)
   let lhs_ty = get_type (ctx_place ctx) lhs'
   and rhs_ty = get_type (ctx_place ctx) rhs'

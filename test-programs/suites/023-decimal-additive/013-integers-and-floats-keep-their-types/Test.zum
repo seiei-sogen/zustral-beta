@@ -1,0 +1,18 @@
+module body Test is
+    function main(): ExitCode is
+        let yes: Bool := true;
+        let y: Int64 := 40;
+        printLn(1 + 2);
+        printLn(1 < 2);
+        printLn((if yes then 1 else 2) + (if yes then 3 else 4));
+        printLn(-(if yes then 1 else 2));
+        printLn((if yes then 1 else 2) < 2);
+        let x: Int32 := (if yes then 1 else 2) + 3;
+        printLn(x);
+        let z: Int64 := (if yes then (1 : Int64) else (2 : Int64)) + y;
+        printLn(z);
+        printLn(0.5 + 0.25);
+        printLn((if yes then 0.5 else 1.5) + 1.0);
+        return ExitSuccess();
+    end;
+end module body.

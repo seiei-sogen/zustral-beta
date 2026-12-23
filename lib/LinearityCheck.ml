@@ -294,6 +294,8 @@ let rec count_appearances_of_variables (expr: texpr): appearances_by_variable =
      c e
   | TArithmeticNegation (_, e) ->
      c e
+  | TDecimalAdditive (_, _, _, lhs, rhs) ->
+     combine_by_variable merge (c lhs) (c rhs)
   | TIfExpression (e, t, f) ->
      combine_by_variable merge (c e) (combine_by_variable merge_if_expression_branches (c t) (c f))
   | TRecordConstructor (_, args) ->

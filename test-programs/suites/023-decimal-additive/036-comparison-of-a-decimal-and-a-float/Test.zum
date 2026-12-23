@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let x: Decimal[7, 2] := 1;
+        let f: Float64 := 1.0;
+        printLn(x >= f);
+        return ExitSuccess();
+    end;
+end module body.

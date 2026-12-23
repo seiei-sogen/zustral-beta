@@ -83,6 +83,8 @@ let rec replace_tyvars_expr (bindings: type_bindings) (expr: texpr): texpr =
      TDisjunction (lhs, rhs)
   | TArithmeticNegation (span, operand) ->
      TArithmeticNegation (span, replace_tyvars_expr bindings operand)
+  | TDecimalAdditive (span, operator, precision_and_scale, lhs, rhs) ->
+     TDecimalAdditive (span, operator, precision_and_scale, replace_tyvars_expr bindings lhs, replace_tyvars_expr bindings rhs)
   | TNegation expr ->
      let expr = replace_tyvars_expr bindings expr in
      TNegation expr

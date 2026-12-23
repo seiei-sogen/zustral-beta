@@ -15,6 +15,7 @@ type t =
   | NegatableInt64
   | NegatableFloat32
   | NegatableFloat64
+  | NegatableDecimal
 
 let negatable_types: (ty * t) list = [
     (Integer (Signed, Width8), NegatableInt8);
@@ -26,4 +27,7 @@ let negatable_types: (ty * t) list = [
   ]
 
 let of_type (ty: ty): t option =
-  Option.map snd (List.find_opt (fun (negatable, _) -> equal_ty negatable ty) negatable_types)
+  if Option.is_some (precision_and_scale_of_type ty) then
+    Some NegatableDecimal
+  else
+    Option.map snd (List.find_opt (fun (negatable, _) -> equal_ty negatable ty) negatable_types)

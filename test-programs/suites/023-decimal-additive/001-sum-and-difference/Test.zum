@@ -1,0 +1,32 @@
+module body Test is
+    function main(): ExitCode is
+        let a: Decimal[7, 2] := 1234.56;
+        let b: Decimal[7, 2] := 0.44;
+        let c: Decimal[7, 2] := -2000;
+        let zero: Decimal[7, 2] := 0;
+        printLn(a + b);
+        printLn(a - b);
+        printLn(b - a);
+        printLn(a + c);
+        printLn(c - a);
+        printLn(a - a);
+        printLn(a + zero);
+        printLn(zero - a);
+        let yen: Decimal[9, 0] := 999999;
+        let one_yen: Decimal[9, 0] := 1;
+        printLn(yen + one_yen);
+        let rate: Decimal[4, 4] := 0.0825;
+        let step: Decimal[4, 4] := 0.0175;
+        printLn(rate + step);
+        printLn(step - rate);
+        let large: Decimal[38, 0] := 12345678901234567890123456789012345678;
+        let other: Decimal[38, 0] := 87654321098765432109876543210987654321;
+        printLn(large + other);
+        printLn(large - other);
+        let small: Decimal[38, 38] := 0.00000000000000000000000000000000000001;
+        let half: Decimal[38, 38] := 0.5;
+        printLn(half + small);
+        printLn(half - small);
+        return ExitSuccess();
+    end;
+end module body.

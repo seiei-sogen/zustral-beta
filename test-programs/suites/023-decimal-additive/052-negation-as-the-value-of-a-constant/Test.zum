@@ -1,0 +1,10 @@
+module body Test is
+    constant NET: Decimal[7, 2] := 1;
+
+    constant REFUND: Decimal[7, 2] := -NET;
+
+    function main(): ExitCode is
+        printLn(REFUND);
+        return ExitSuccess();
+    end;
+end module body.

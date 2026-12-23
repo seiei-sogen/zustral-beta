@@ -1,0 +1,17 @@
+module body Test is
+    function main(): ExitCode is
+        let least: Decimal[3, 2] := -9.99;
+        printLn(-least);
+        printLn(-(-least));
+        let zero: Decimal[3, 2] := 0;
+        printLn(-zero);
+        let least_38: Decimal[38, 0] := -99999999999999999999999999999999999999;
+        printLn(-least_38);
+        let x: Decimal[7, 2] := 1.25;
+        let y: Decimal[7, 2] := 3;
+        printLn(-(x + y));
+        printLn(-(x - y));
+        printLn((-x) + y);
+        return ExitSuccess();
+    end;
+end module body.

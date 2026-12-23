@@ -1,0 +1,1 @@
+Overflow in add (Decimal[3, 2]) at test-programs/suites/023-decimal-additive/025-inner-sum-overflows-though-the-whole-fits/Test.zum:5

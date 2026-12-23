@@ -1,0 +1,15 @@
+module body Test is
+    generic [T: Free]
+    function isLarge(unused: T, amount: Decimal[3, 2]): Bool is
+        if (amount + 1) > 5 then
+            return true;
+        end if;
+        return false;
+    end;
+
+    function main(): ExitCode is
+        printLn("before");
+        printLn(isLarge(true, 9.5 : Decimal[3, 2]));
+        return ExitSuccess();
+    end;
+end module body.

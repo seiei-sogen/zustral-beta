@@ -1,0 +1,10 @@
+module body Test is
+    function main(): ExitCode is
+        printLn("before");
+        let balance: Decimal[3, 2] := -9.99;
+        let withdrawal: Decimal[3, 2] := -0.01;
+        let rest: Decimal[3, 2] := balance + withdrawal;
+        printLn(rest);
+        return ExitSuccess();
+    end;
+end module body.

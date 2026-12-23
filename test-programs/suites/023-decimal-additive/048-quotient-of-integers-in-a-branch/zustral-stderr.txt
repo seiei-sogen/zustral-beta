@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The branches of the " },
+    { "type": "code", "content": "if" },
+    { "type": "text", "content": "-expression have different types: " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": " and " },
+    { "type": "type", "content": "Decimal[7, 2]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/048-quotient-of-integers-in-a-branch/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 52 }
+  },
+  "context": [
+    [ 3, "        let x: Decimal[7, 2] := 1;" ],
+    [ 4, "        let n: Int32 := 7;" ],
+    [ 5, "        printLn(x + (if x > 0 then (n / 2) else 0));" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}

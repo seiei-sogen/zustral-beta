@@ -1,0 +1,52 @@
+pragma Unsafe_Module;
+
+import Zustral.Memory (Address, Pointer, allocateBuffer, nullCheck, deallocate, positiveOffset, store);
+
+module body Test is
+    record Invoice: Free is
+        net: Decimal[9, 2];
+        tax: Decimal[9, 2];
+    end;
+
+    constant FEE: Decimal[9, 2] := 0.75;
+    constant FEE_IS_CHARGED: Bool := FEE > 0;
+
+    function makeInvoice(net: Decimal[9, 2], tax: Decimal[9, 2]): Invoice is
+        return Invoice(net => net, tax => tax);
+    end;
+
+    generic [R: Region]
+    function total(invoice: &[Invoice, R]): Decimal[9, 2] is
+        return invoice->net + invoice->tax;
+    end;
+
+    function allocateTwo(): Pointer[Decimal[9, 2]] is
+        let address: Address[Decimal[9, 2]] := allocateBuffer(2);
+        case nullCheck(address) of
+            when Some(value: Pointer[Decimal[9, 2]]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    function main(): ExitCode is
+        var invoice: Invoice := makeInvoice(100 : Decimal[9, 2], 10.5 : Decimal[9, 2]);
+        printLn(invoice.net + invoice.tax);
+        invoice.net := invoice.net - 0.5;
+        printLn(invoice.net);
+        printLn(invoice.net < invoice.tax);
+        printLn(total(&invoice));
+        printLn(-invoice.tax);
+        var amounts: Pointer[Decimal[9, 2]] := allocateTwo();
+        store(amounts, 1.25 : Decimal[9, 2]);
+        store(positiveOffset(amounts, 1), 2.5 : Decimal[9, 2]);
+        let elements: Span[Decimal[9, 2], Static] := @embed(Span[Decimal[9, 2], Static], "((au_span_t){ .data = $1, .size = 2 })", amounts);
+        printLn(elements[0] + elements[1]);
+        printLn(elements[1] > 2.49);
+        deallocate(amounts);
+        printLn(FEE + total(&invoice));
+        printLn(FEE_IS_CHARGED);
+        return ExitSuccess();
+    end;
+end module body.

@@ -7,7 +7,7 @@
 *)
 
 (** The types whose values the arithmetic negation `-x` applies to: the signed
-    integer types and the float types. Negating a value of an unsigned type
+    integer types, the float types and the Decimal types. Negating a value of an unsigned type
     fails for every value but zero, so no such type is here (issue #26). *)
 
 type t =
@@ -17,6 +17,7 @@ type t =
   | NegatableInt64
   | NegatableFloat32
   | NegatableFloat64
+  | NegatableDecimal
 
 (** The negatable type that the type is, if it is one. A type parameter is
     none: the type checker accepts its value when the parameter has the

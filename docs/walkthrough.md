@@ -130,6 +130,8 @@ type check_types = env -> Supply.t -> Linked.linked_module -> (Tast.typed_module
 - 関数ポインタの呼び出しの引数と、その呼び出しの型。関数ポインタは、自分の型引数を持たない。呼び出しの型は、関数ポインタの型の戻り値の型そのものである。
 - 比較の2つの辺と、算術の演算子の2つの辺。片方だけが数値リテラルのとき、リテラルは、もう片方の型になる。その型が型変数なら、エラーである。型変数の位置には、リテラルを書けない（issue #25）。単項のマイナス（`-x`）は、被演算子の型を持つ。型変数の型の値は、型変数に `TrappingArithmetic` の制約があれば受け付ける。単相化が、その型変数に与えられた型が符号付きの整数型か浮動小数点数型であることを確かめる（issue #26、#162）。
 
+  片方の辺が Decimal で、もう片方が自分で型の決まらない式なら、比較と `+` と `-` では、Decimal の型がその式の中へ届く（`infer_operands`、issue #76）。自分で型の決まらない式は、`lib/ExpressionWhoseTypeThePlaceDecides.ml` が答える。規則は `docs/decimal.md` の4.3節にある。`amount + (if premium then 0.05 else 0)` の枝は、`amount` の型になる。整数型と浮動小数点数型は、式の中へは届かない。Decimal どうしの `+` と `-` は、型クラスのメソッドではなく、`TDecimalAdditive` の節になる（`lib/ArithmeticOnDecimals.ml`）。
+
 呼び出しの型は、宣言された戻り値の型に、束縛を当てはめたものである（`handle_return_type_polymorphism`）。戻り値の型に、どの引数の型にも出ない型引数があるときは、呼び出しの位置が、その型引数を決める。位置の求める型を、宣言された戻り値の型の全体と照らすので、位置は、引数が束縛した型引数にも型を与える。その型が、引数の与えた型と違えば、型が合わないというエラーである。束縛は、宣言された戻り値の型に、1回だけ当てはめる。当てはめて入ってきた型の中の型引数は、囲んでいる宣言のもので、置き換えない。自分を呼ぶ呼び出しでは、その型引数が、束縛を持つ型引数と同じ名前を持つ。
 
 位置の求める型は、引数へも届く（`augment_arglist_with_expected`、issue #55）。引数に型を付ける前に、宣言された戻り値の型を、位置の求める型と照らす。型引数を含み、そのすべてがこの照合で決まる仮引数だけが、型を引数へ届ける（`lib/TypesOfParametersFixedByPlaceOfCall.ml`）。`let o: Option[Int64] := Some(value => 5);` の `5` は、`Int64` になる。届いた型と違う型の引数が1つでもあれば、すべての引数に、位置の型を届けずに型を付け直す。そのときは、引数が型引数を決める。書き込みの参照を渡す `let r: &[Int32, R] := same(w);` が、この形である。位置の決める `T` は読み取りの参照で、引数の決める `T` は書き込みの参照だが、`let` は、書き込みの参照を読み取りの参照に変えるので、通る。
@@ -225,7 +227,7 @@ type generate = env -> Supply.t -> Mtast.mono_module -> (c_unit * Supply.t) Outc
 失敗するとプログラムを止める演算は、ソースの位置を文面に出す（issue #58）。
 
 - **木の節。** `Ast` から `Mtast` までの、呼び出し、算術の演算、符号の反転、添字の節が、`span` を持つ。算術の演算の `span` は演算子のもの、添字の `span` は経路の全体のものである。型検査が、算術の演算とメソッドの名前の呼び出しを、`span` を持つメソッドの呼び出しの節にする。
-- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッドである。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
+- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
 - **文面。** 止まるときだけ、`lib/prelude.c` の `au_abort_at` が、文面と位置を並べて出す。
 
 ## 仕上げ

@@ -1,0 +1,26 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "Both operands to an arithmetic expression must be compatible types. The LHS has type "
+    },
+    { "type": "type", "content": "Decimal[7, 2]" },
+    { "type": "text", "content": " but the RHS has type " },
+    { "type": "type", "content": "Int32" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/023-decimal-additive/033-sum-of-a-decimal-and-an-integer/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 23 }
+  },
+  "context": [
+    [ 3, "        let x: Decimal[7, 2] := 1;" ],
+    [ 4, "        let n: Int32 := 1;" ],
+    [ 5, "        printLn(x + n);" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}

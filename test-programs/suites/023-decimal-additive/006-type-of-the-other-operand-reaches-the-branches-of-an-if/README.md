@@ -1,0 +1,1 @@
+Test that the type of one operand reaches the literals in the branches of an `if` expression that is the other operand, through a negation and through a sum of such expressions (`docs/decimal.md`, section 4.3).

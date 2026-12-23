@@ -1,0 +1,7 @@
+module body Test is
+    function main(): ExitCode is
+        let x: Decimal[7, 2] := 1;
+        printLn(x + (if x > 0 then 0.005 else 0));
+        return ExitSuccess();
+    end;
+end module body.

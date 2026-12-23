@@ -1,0 +1,1 @@
+Overflow in add (Decimal[3, 2]) at test-programs/suites/023-decimal-additive/026-sum-in-a-generic-function-in-the-condition-of-an-if/Test.zum:4

@@ -1,0 +1,34 @@
+module body Test is
+    function compare(x: Decimal[7, 2], y: Decimal[7, 2]): Unit is
+        print(x = y);
+        print(" ");
+        print(x /= y);
+        print(" ");
+        print(x < y);
+        print(" ");
+        print(x <= y);
+        print(" ");
+        print(x > y);
+        print(" ");
+        printLn(x >= y);
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let one: Decimal[7, 2] := 1;
+        let also_one: Decimal[7, 2] := 1.00;
+        let two: Decimal[7, 2] := 2;
+        compare(one, two);
+        compare(one, also_one);
+        compare(two, one);
+        compare(-two, one);
+        compare(-one, -two);
+        compare(-(one - also_one), one - also_one);
+        let large: Decimal[38, 0] := 99999999999999999999999999999999999998;
+        let larger: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        printLn(large < larger);
+        printLn(large = larger);
+        printLn((-large) < (-larger));
+        return ExitSuccess();
+    end;
+end module body.

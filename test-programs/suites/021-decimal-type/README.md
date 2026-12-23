@@ -6,7 +6,6 @@ Tests 003 to 008 and 011 make a value from its coefficient, with an `@embed` of 
 C expression, and read it back in the same way. They look at the representation,
 which a literal and `printLn` do not show.
 
-Tests 030 and 031 show that arithmetic and comparisons are not there yet. The
-work that adds them (issue #76) replaces both. Tests 050 and 051 show that an
-expression of integer literals is an error. The decision on issue #37 replaces
-them.
+Tests 050 and 051 show that an expression of integer literals is an error. The
+decision on issue #37 replaces them. The operators are in the suite
+`023-decimal-additive`.

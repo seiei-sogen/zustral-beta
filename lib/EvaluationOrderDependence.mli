@@ -11,7 +11,8 @@ open Stages.Tast
     one operation (issue #53). It can for an expression that does something a
     program can see: a call, an [@embed], or an operation that can stop the
     program (an index, the negation of the least value of a signed integer
-    type). The arithmetic operators are calls.
+    type, a sum or a difference of Decimals). The arithmetic operators on other
+    types are calls.
 
     Nothing else that a safe module reads can change while an expression is
     evaluated. A read borrow keeps its variable from being written. The

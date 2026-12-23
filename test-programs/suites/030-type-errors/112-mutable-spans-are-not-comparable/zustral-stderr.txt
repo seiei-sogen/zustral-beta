@@ -10,7 +10,10 @@
     { "type": "code", "content": "Unit" },
     { "type": "text", "content": ", " },
     { "type": "code", "content": "Bool" },
-    { "type": "text", "content": ", an integer type, a float type, " },
+    {
+      "type": "text",
+      "content": ", an integer type, a float type, a Decimal type, "
+    },
     { "type": "code", "content": "Address" },
     { "type": "text", "content": ", " },
     { "type": "code", "content": "Pointer" },
