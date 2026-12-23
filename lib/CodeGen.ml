@@ -301,6 +301,8 @@ let rec gen_exp (mn: module_name) (e: mexpr): c_expr =
          CIdent.generated c_function,
          [g lhs; g rhs; CInt (string_of_int precision_and_scale.precision); CString (escaped_string_of_value operation); gen_position span]
        )
+  | MDecimalProduct (lhs, rhs) ->
+     CFuncall (CIdent.generated "au_decimal_multiply", [g lhs; g rhs])
   | MIfExpression (c, t, f) ->
      CIfExpression (g c, g t, g f)
   | MRecordConstructor (ty, values) ->

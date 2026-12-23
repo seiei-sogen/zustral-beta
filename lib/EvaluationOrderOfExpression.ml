@@ -53,6 +53,9 @@ let rec fix_evaluation_order_of_expression (next_temporary: int) (expr: texpr): 
   | TDecimalAdditive (span, operator, precision_and_scale, left, right) ->
      let (steps, left, right, next_temporary) = fix_evaluation_order_of_two_operands next_temporary left right in
      (steps, TDecimalAdditive (span, operator, precision_and_scale, left, right), next_temporary)
+  | TDecimalProduct (precision_and_scale, left, right) ->
+     let (steps, left, right, next_temporary) = fix_evaluation_order_of_two_operands next_temporary left right in
+     (steps, TDecimalProduct (precision_and_scale, left, right), next_temporary)
   | TArrayIndex (span, indexed, index, element_type, region, mode) ->
      let (steps, indexed, index, next_temporary) = fix_evaluation_order_of_two_operands next_temporary indexed index in
      (steps, TArrayIndex (span, indexed, index, element_type, region, mode), next_temporary)

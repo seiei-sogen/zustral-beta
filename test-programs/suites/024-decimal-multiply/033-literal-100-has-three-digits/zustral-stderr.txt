@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot cast to " },
+    { "type": "type", "content": "Decimal[11, 2]" },
+    { "type": "text", "content": " from " },
+    { "type": "type", "content": "Decimal[12, 2]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/033-literal-100-has-three-digits/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 50 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        let result: Decimal[11, 2] := price * 100;" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

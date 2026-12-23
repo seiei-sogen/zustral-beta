@@ -1,0 +1,7 @@
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 12.50;
+        printLn(price * #b101);
+        return ExitSuccess();
+    end;
+end module body.

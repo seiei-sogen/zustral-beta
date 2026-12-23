@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The branches of the " },
+    { "type": "code", "content": "if" },
+    { "type": "text", "content": "-expression have different types: " },
+    { "type": "type", "content": "Decimal[1, 0]" },
+    { "type": "text", "content": " and " },
+    { "type": "type", "content": "Decimal[2, 0]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/049-branches-of-one-and-two-digits/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 55 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        printLn(price * (if price > 1 then 1 else 20));" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

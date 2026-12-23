@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 12.50;
+        let quantity: Int8 := 3;
+        printLn(quantity * price);
+        return ExitSuccess();
+    end;
+end module body.

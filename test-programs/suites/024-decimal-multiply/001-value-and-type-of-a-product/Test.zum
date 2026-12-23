@@ -1,0 +1,29 @@
+module body Test is
+    function main(): ExitCode is
+        let price: Decimal[9, 2] := 1234.56;
+        let rate: Decimal[3, 2] := 0.15;
+        let zero: Decimal[3, 2] := 0;
+        let tax: Decimal[12, 4] := price * rate;
+        let tax_of_rate: Decimal[12, 4] := rate * price;
+        let tax_of_annotated_literal: Decimal[12, 4] := price * (0.15 : Decimal[3, 2]);
+        printLn(tax);
+        printLn(tax_of_rate);
+        printLn(tax_of_annotated_literal);
+        printLn((-price) * rate);
+        printLn(price * (-rate));
+        printLn((-price) * (-rate));
+        printLn(price * zero);
+        printLn(zero * (-price));
+        let yen: Decimal[9, 0] := 980;
+        let count: Decimal[4, 0] := 25;
+        let gross: Decimal[13, 0] := yen * count;
+        printLn(gross);
+        let first: Decimal[4, 4] := 0.0825;
+        let second: Decimal[2, 2] := 0.07;
+        let product: Decimal[6, 6] := first * second;
+        printLn(product);
+        let price_in_yen: Decimal[13, 2] := price * count;
+        printLn(price_in_yen);
+        return ExitSuccess();
+    end;
+end module body.

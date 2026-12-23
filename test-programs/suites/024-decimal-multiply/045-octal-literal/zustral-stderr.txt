@@ -1,0 +1,31 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "No type reaches the literal " },
+    { "type": "code", "content": "#o17" },
+    {
+      "type": "text",
+      "content": " here, so only an integer in decimal digits can be a "
+    },
+    { "type": "code", "content": "Decimal" },
+    {
+      "type": "text",
+      "content": ". Write the type of any other literal, as in "
+    },
+    { "type": "code", "content": "(0.10 : Decimal[3, 2])" },
+    { "type": "text", "content": ", or use a constant that has a type." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/045-octal-literal/Test.zum",
+    "startp": { "line": 4, "column": 8 },
+    "end": { "line": 4, "column": 30 }
+  },
+  "context": [
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        printLn(price * #o17);" ],
+    [ 5, "        return ExitSuccess();" ],
+    [ 6, "    end;" ]
+  ]
+}

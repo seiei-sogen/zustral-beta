@@ -104,7 +104,7 @@ let rec get_type (place: place) = function
      Boolean
   | TArithmeticNegation (_, operand) ->
      get_type place operand
-  | TDecimalAdditive (_, _, precision_and_scale, _, _) ->
+  | TDecimalAdditive (_, _, precision_and_scale, _, _) | TDecimalProduct (precision_and_scale, _, _) ->
      Decimal precision_and_scale
   | TIfExpression (_, t, _) ->
      get_type place t
@@ -165,7 +165,7 @@ let rec is_constant_expression (expr: texpr): bool =
      (is_constant_expression lhs) && (is_constant_expression rhs)
   | TNegation e ->
      is_constant_expression e
-  | TArithmeticNegation _ | TDecimalAdditive _ ->
+  | TArithmeticNegation _ | TDecimalAdditive _ | TDecimalProduct _ ->
      (* Not constant, as the binary operators, which are method calls. The
         negation of a literal is a literal (TIntConstant, TFloatConstant). *)
      false

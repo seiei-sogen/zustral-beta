@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    {
+      "type": "text",
+      "content": "The expression is not a valid constant expression."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/036-product-as-the-value-of-a-constant/Test.zum",
+    "startp": { "line": 3, "column": 4 },
+    "end": { "line": 3, "column": 49 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    constant PRICE: Decimal[9, 2] := 12.50;" ],
+    [ 3, "    constant TRIPLE: Decimal[10, 2] := PRICE * 3;" ],
+    [ 4, "" ],
+    [ 5, "    function main(): ExitCode is" ]
+  ]
+}

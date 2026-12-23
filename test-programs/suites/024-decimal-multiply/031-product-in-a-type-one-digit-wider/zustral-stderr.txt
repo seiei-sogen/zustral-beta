@@ -1,0 +1,22 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "Cannot cast to " },
+    { "type": "type", "content": "Decimal[13, 4]" },
+    { "type": "text", "content": " from " },
+    { "type": "type", "content": "Decimal[12, 4]" }
+  ],
+  "span": {
+    "filename": "test-programs/suites/024-decimal-multiply/031-product-in-a-type-one-digit-wider/Test.zum",
+    "startp": { "line": 5, "column": 8 },
+    "end": { "line": 5, "column": 51 }
+  },
+  "context": [
+    [ 3, "        let price: Decimal[9, 2] := 12.50;" ],
+    [ 4, "        let rate: Decimal[3, 2] := 0.10;" ],
+    [ 5, "        let result: Decimal[13, 4] := price * rate;" ],
+    [ 6, "        return ExitSuccess();" ],
+    [ 7, "    end;" ]
+  ]
+}
