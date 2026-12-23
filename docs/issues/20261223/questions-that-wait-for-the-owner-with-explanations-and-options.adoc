@@ -5,7 +5,7 @@
 
 開いている issue と PR のうち、所有者が決めないと進めないものを、1枚にまとめた。問いごとに、解説、選択肢、推す案を書く。
 
-どの問いも、いまのコンパイラか試作で事実を確かめ、別の作業役が反証を試みた。確かめていないことは、「推測」「推論」「見込み」と書いてある。Decimal の問いにある例は、Decimal の演算が入った後のコンパイラで、動かし直した。
+どの問いも、いまのコンパイラか試作で事実を確かめ、別の作業役が反証を試みた（最後の節の問いは、実装の途中で見つかったもので、反証はまだ試みていない）。確かめていないことは、「推測」「推論」「見込み」と書いてある。Decimal の問いにある例は、Decimal の演算が入った後のコンパイラで、動かし直した。
 
 == 答え方
 
@@ -219,6 +219,18 @@
 |B
 |PR link:https://github.com/seiei-sogen/zustral-beta/issues/182[#182]
 |—
+
+|<<question-34,34>>
+|整数で受ける、2つの変換の和
+|A
+|link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]
+|仕様の4.3節の文面
+
+|<<question-35,35>>
+|言語の文書の、Decimal の章の置き場所
+|A
+|link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]
+|D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の残り
 
 |===
 
@@ -1464,6 +1476,73 @@ The type parameter `C` cannot be bound to both `JPY` and `USD`
 *決まると進むもの。* 開いている PR の整理。
 
 *先に要るもの。* ない。この作業で検査が増えたので（link:https://github.com/seiei-sogen/zustral-beta/issues/243[#243]、link:https://github.com/seiei-sogen/zustral-beta/issues/73[#73] など）、スキルの表には、その分も足す。
+
+== 実装して見つかったもの
+
+Decimal の演算を入れているときに、仕様や issue の文から答えが決まらなかったものである。どちらも急がない。
+
+[#question-34]
+=== 34. 整数で受ける、2つの変換の和
+
+*問い。* `pass:c[let n: Int32 := exact(x) + exact(y);]` のように、両辺とも変換で、結果を整数型で受ける式を通すか。（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）
+
+*解説。* `+exact+` と `+round+` は、結果の型を、書いた場所から取る。`pass:c[+]` の両辺がどちらも変換だと、相手からも型が決まらないので、外から届く型を使う。仕様の4.3節には、このことを言う文が2つあり、食い違って読める。箇条書きは「両辺とも自分で型が決まらないときに、外から届いた型が両辺に届く」と書き、Decimal に限っていない。後の段落は「外からも *Decimal の* 型が届かないとき」をコンパイルエラーにする。いまの実装は、段落のほうに合わせ、整数型なら届けない。Decimal を使わない整数の式も、いまは同じで、`pass:c[let n: Int64 := (if c then 1 else 2) + (if c then 3 else 4);]` は、外の `+Int64+` が中へ届かずにエラーになる。
+
+[source]
+----
+let d: Decimal[9, 2] := exact(x) + exact(y);         -- いま: 通る
+let n: Int32 := exact(x) + exact(y);                 -- いま: エラー（no type reaches this place）
+let n: Int32 := (exact(x) : Int32) + exact(y);       -- いま: 通る
+----
+
+[cols="^1,5,8"]
+|===
+|選択肢 |すること |選ぶとどうなるか
+
+|*A* +
+（推す案）
+|エラーのままにし、4.3節の箇条書きに「Decimal の型が届いたとき」と書き足す。
+|仕様の2つの文がそろう。書く人は、片方に型注釈を1つ付ける。後から B へ広げても、既存のコードは壊れない。
+
+|*B*
+|整数型も両辺へ届くようにし、4.3節の段落のほうを直す。
+|型注釈なしで書ける。`pass:c[+]` へ外の型が届くのが、変換を書いたときだけになり、上の `+if+` 式の例のような、ほかの整数の式とは規則がずれる。
+
+|===
+
+*推す案は A。* 整数の `pass:c[+]` へ外の型を届けない、いまの言語の規則とそろう。この形を書く場面も少ない。
+
+*決まると進むもの。* 仕様の4.3節の文面。A なら、直すのは1文だけである。
+
+[#question-35]
+=== 35. 言語の文書の、Decimal の章の置き場所
+
+*問い。* link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83] が求める「言語の文書に、Decimal の章を足す」を、どこに書くか。（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）
+
+*解説。* このリポジトリには、言語の文書がない。`+docs/decimal.md+` は Decimal の仕様、`+docs/walkthrough.md+` はコンパイラの中身の案内で、文法や標準ライブラリを利用者に説明する文書は、どこにもない。フォーク元の Austral の仕様書も、取り込んでいない。README は、本実装へ切り替える条件に「仕様書と、テスト集がそろっている」を挙げている。Decimal の書き方の例は、`+docs/decimal.md+` の16節と、`+examples/+` に足した2本のバッチ（預金の利息、取引の集計）にある。
+
+[cols="^1,5,8"]
+|===
+|選択肢 |すること |選ぶとどうなるか
+
+|*A* +
+（推す案）
+|章は書かず、README から `+docs/decimal.md+` の16節と `+examples/+` の2本へ案内する。link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83] からは、この項目を外す。
+|作業は README の数行である。仕様を2か所に書かずに済む。言語全体の文書は、本実装の仕様書を書くときに作る。
+
+|*B*
+|利用者向けの短い文書（Decimal の使い方だけ）を、`+docs/+` に新しく作る。
+|仕様を読まずに書き始められる。仕様が変わるたびに、もう1つの文書も直すことになる。
+
+|*C*
+|言語全体の文書を作り、Decimal をその1章にする。
+|切り替えの条件の「仕様書」に、いちばん近い。作業は大きく、ベータ版の間に文法が変われば書き直しになる。
+
+|===
+
+*推す案は A。* いま要る内容は、もう16節にある。C は、いつか要るが、ベータ版で Decimal の章だけを先に書く理由は弱い。
+
+*決まると進むもの。* D11（link:https://github.com/seiei-sogen/zustral-beta/issues/83[#83]）の残り。
 
 == 判断が要らないと分かったので、問いにしなかったもの
 
