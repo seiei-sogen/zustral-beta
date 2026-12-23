@@ -211,7 +211,7 @@ let every_texpr (): texpr list =
                     bindings = TypeBindings.empty_bindings };
    TFptrCall (i "fp", [], [], int32); TCast (x, int32); TImplicitCast (x, int32);
    TComparison (Equal, x, x); TConjunction (x, x); TDisjunction (x, x); TNegation x; TArithmeticNegation (Span.empty_span, x);
-   TDecimalAdditive (Span.empty_span, AddDecimals, decimal_7_2, x, x);
+   TDecimalAdditive (Span.empty_span, AddDecimals, decimal_7_2, x, x); TDecimalProduct (decimal_7_2, x, x);
    TIfExpression (x, x, x); TRecordConstructor (box (), [(i "value", x)]);
    TUnionConstructor { union_id = w.shape_id; type_name = q "Shape"; tyargs = []; universe = FreeUniverse;
                        case_name = i "Dot"; args = [] };
@@ -372,6 +372,27 @@ let test_checked_as_inferred _ =
 let non_references (): ty list =
   [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region;
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
+
+(* An operand of `*` next to a Decimal. The literal in it is a Decimal of the
+   digits it has, and any other expression has the type, or the error, that it
+   has where no type reaches. *)
+let test_operand_next_to_decimal _ =
+  let ctx = ctx_with [("x", int32); ("t", int32); ("price", TestUtil.decimal 7 2); ("digit", TestUtil.decimal 1 0); ("b", Boolean)] in
+  let branches one_digit e = A.IfExpression (var "b", e, one_digit) in
+  let product e = A.ArithmeticExpression (Span.empty_span, Multiply, var "price", e) in
+  List.iter (fun e ->
+      assert_equal (raised (fun () -> TypeCheckExpr.infer ctx (branches (var "digit") e)))
+        (raised (fun () -> TypeCheckExpr.infer ctx (product (branches (A.IntConstant one) e)))))
+    (List.filter (fun e -> not (LiteralTyping.is_numeric_literal e)) every_aexpr)
+
+(* The signed widths of sizes and indices, which no program has, and the types
+   that a program would need one wrong product each for. *)
+let test_digits_of_integer_type _ =
+  let digits ty = DigitsOfIntegerType.digits_of_integer_type ty in
+  List.iter (fun width -> assert_equal (Some 19) (digits (Integer (Signed, width)))) [Width64; WidthByteSize; WidthIndex];
+  List.iter (fun ty -> assert_equal None (digits ty))
+    (List.filter (fun ty -> ty <> int32) (non_references ())
+     @ [ReadRef (int32, static); WriteRef (int32, static); (Lazy.force world).tyvar])
 
 (* `->` on an expression that is not a reference. A program's path starts with
    a borrow, which is one. *)
@@ -600,6 +621,8 @@ let suite =
       "assigning a temporary" >:: test_assign_temporary;
       "a case without when clauses" >:: test_case_without_when_clauses;
       "checked as inferred" >:: test_checked_as_inferred;
+      "an operand of a product next to a Decimal" >:: test_operand_next_to_decimal;
+      "the digits of an integer type" >:: test_digits_of_integer_type;
       "a pointer slot of a non-reference" >:: test_pointer_slot_of_non_reference;
       "a method of no instance" >:: test_method_of_no_instance;
       "the order of a block" >:: test_block_order;
