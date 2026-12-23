@@ -1,0 +1,148 @@
+= issue #257 の計画: 文の数と宣言の数だけ深くなる再帰を、コンパイラからなくす
+
+== 目的
+
+1つの関数に文が1万数千個並ぶと、コンパイラが `Internal compiler error: Stack overflow` で止まる。プログラムに誤りはない。宣言が多いときも、同じ仕組みで止まる。
+
+この文書は、計画と試作の記録である。本番の実装は、ほかの issue の変更を統合した木で、別の役が行う。
+
+== 終わりの条件
+
+* 既定の 8 MB のスタックで、`variables-in-main` と `function-per-type` の 100,000 個が C になる。
+* 64 KB のスタックで、文 2,000 個と宣言 4,000 個のプログラムが C になる。コマンドラインのテストが固定する。
+* `tools/refactoring/check.sh <統合の前のコミット>` の差が 0 件である。生成する C と、エラーの文面、位置、順番が変わらない。
+
+== 現状
+
+`AbstractionPass` が、文の並びを入れ子にする。`let` と分解の `let` は、残りの文を本体に持つ。ほかの文は、`ABlock` の左に入り、残りの文が右に入る。文が N 個のブロックは、N 段になる。後の段は、N 段の深さで再帰する。宣言のリストは、OCaml 4.14 の `List.map` などが、要素ごとにスタックを使ってたどる。
+
+直す前のコンパイラは、8 MB で、`variables-in-main` の 16,400 個と、`function-per-type` の 14,600 個で止まる。512 KB では、990 個と 880 個である。N は、スタックの大きさに比例する。
+
+次の表の「溢れる N」は、試作のうち1つのファイルか関数だけを元に戻したコンパイラで、`ulimit -s 512` で探した。文は、`let`、分解の `let`、代入を順に並べた形、宣言は、定数を並べた形である。溢れた所を gdb で見て、関数を確かめた。`ImportResolution`、`Compiler`、`ExtractionPass`、`List.mapi` は、終了コードだけで確かめた。
+
+[cols="5,3,2",options="header"]
+|===
+| 関数（段の順） | 比例する相手 | 溢れる N
+| `AbstractionPass.let_reshape` | 文 | 6,200
+| `LiftControlPass.lift` | 文 | 6,200
+| `DesugarPaths.transform_stmt` | 文 | 7,700
+| `DesugarBorrows.transform_stmt` | 文 | 4,700
+| `TypingPass.augment_stmt` と `augment_let`、`augment_destructure`、`augment_block` | 文 | 3,800
+| `EvaluationOrderOfStatement` の `fix_evaluation_order_of_nested_statement` | 文 | 7,700
+| `LinearityCheck.check_stmt` | 文 | 9,200
+| `TypeReplace.replace_tyvars_stmt` | 汎用の関数の文 | 5,900
+| `Monomorphize.monomorphize_stmt` | 文 | 7,600
+| `CodeGen.gen_stmt` と、その入れ子の `CBlock` をたどる `CRenderer.render_stmt` | 文 | 4,600
+| `Outcome.traverse`、`traverse_with_context`（`CombiningPass`、`ReturnCheck`、`DesugaringPass`、`ExtractionPass`、`TypingPass`、`LinearityCheck`、`Monomorphize`） | 宣言 | 15,500
+| `Util.map_with_context`（`ExtractionPass`、`Monomorphize`） | 宣言、具体化した宣言 | 15,500
+| `Supply.map`（`CodeGen.gen_module`） | 宣言 | 15,300
+| `List.map`、`List.combine`、`List.fold_right` | 宣言。`fold_right` は、C の文と行も | 15,400 から 15,600
+| `List.append` と演算子 `@`、`List.concat` | 宣言 | 30,900、31,000
+| `Monomorphize` の `instantiate_monomorphs_and_those_they_register` | 鎖になった汎用の関数 | 15,300
+| `ImportResolution.add_instances` | 取り込んだインスタンス | 64 KB で 3,000
+| `Compiler.finish` の `@` | 輸出する関数 | 31,000
+| `ExtractionPass.extract` の `@` | インターフェースが取り込む名前 | 128 KB で 8,000
+| `List.mapi`（`SourceContext`） | エラーを出すファイルの行 | 64 KB で 6,000
+| `CodeGen.name_depth`、`slots_depth` | 値で持つレコードの鎖 | 3,000 個は通る。試作も直していない
+|===
+
+字句解析と構文解析（Menhir）、`ReturnCheck.ends_in_return`、`ExpressionsLiftedApartOfEveryStatement…`、`BodyExtractionPass` は、深くならない。最後の文への再帰が、末尾呼び出しだからである。
+
+レコードの鎖は、コンパイルの時間が先に尽きる（3,000 個で 12 秒、N を 1.5 倍にすると 2.7 倍）。型の入れ子なので、範囲の外に置く。
+
+式と文の入れ子も、この issue の範囲の外である。512 KB で止まる所は、直す前と試作で、次のとおりである。`1 + 1 + …` は 1,640 項と 1,580 項、`if` の入れ子と `else if` の鎖は 3,130 段と 3,140 段、`while` の入れ子は 2,090 段と 2,580 段、`case` の入れ子は 1,160 段と 1,290 段。
+
+== 判断
+
+*文の並びは、型を変えずに、残りの文へ末尾呼び出しで進む（案 b）。* 段ごとに、関数を1つ足す（`…_rest_of_block`）。`let`、分解の `let`、ブロックだけを受け、残りの文に進む。手前の文に残る仕事は、最後の引数 `finish` に関数として積む。ほかの文は、いままでの関数に渡す。
+
+[source,ocaml]
+----
+| Ast.ABlock (span, s1, s2) ->
+   lift_rest_of_block supply s2 (fun (s2, supply) ->
+       let (s1, supply) = lift supply s1 in
+       finish (AstLC.ABlock (span, s1, s2), supply))
+----
+
+*宣言のリストは、関数の側で直す。* `lib/List.ml` が、標準の `List` に、スタックを使わない `map`、`mapi`、`append`、`concat`、`fold_right`、`combine` を重ねる。呼ぶ側は変わらない。あとで書くコードも、知らずに標準の版を使うことがない。名前を `List` にするのは、そのためである。OCaml 5.1 からは標準の版で足りるので、消せる。
+
+[cols="2,4,4",options="header"]
+|===
+| 比べたこと | 案 b（採った） | 案 a: 文の並びをリストの型にする
+| 変わる行 | `lib/` で 342 行を足し、218 行を消した。うち宣言の側が 88 と 54 | 6つの段の構文木の型と、それを使う 14 ファイルの約 100 か所。見積もりで、試していない
+| 段の読みやすさ | どの段も同じ形。`finish` の約束を1つ知る必要がある（`lib/Stages.ml` に書いた） | 変換だけの段は、`map` で書けて読みやすい
+| 型検査と線形性の検査 | 変数の表から外す仕事が、`finish` に入る | リストにしても、スコープを出る仕事の置き場が別に要る
+| ドメインの表し方 | `let` の本体がスコープである、という今の型が残る | 並びは素直になる。変数のスコープは、型から読めなくなる
+| エラーの位置と順番 | 変わらない。見る順番を、段ごとにそのまま写した | `place_inside` の入れ子が変わるので、確かめ直しが要る
+| レビューとほかの変更との衝突 | 段ごとに独立している。文1つの処理は動かない | 型を変えるコミットが、全部の段を一度に変える
+|===
+
+混ぜる案（c。`CodeGen` の先だけをリストにする）は、C の文では採った。`CBlock` は、もともとリストだからである。
+
+`[@tail_mod_cons]` を付けるだけの形も試した。ふつうのビルドは通る。カバレッジのビルド（bisect_ppx）は、警告 51 と 71 のエラーで止まる。採らなかった。
+
+== 段ごとの変更と順番
+
+試作のコミットは、この順に並んでいる。段ごとに独立していて、コメントも本番のつもりで書いた。統合した木では、まず `git cherry-pick -X theirs 07d6b1d..<試作の最後のコミット>` を試し、`metrics.tsv` を `measure.sh --record` で作り直す。2026-12-23 の統合の枝（`08b26a6e`）では、これで衝突せず、ビルドと最初のテストが通った。当たらない段は、下の形で書き直す。テストは、題を `#257` に直し、先頭に置く。
+
+. テストだけを先に入れる（次の節）。
+. 宣言のリスト。`lib/List.ml` を足す。`Outcome`、`Util`、`Supply` の関数は、結果を逆順に積んで戻す。`ImportResolution.add_instances` は `List.fold_right` にする。`Compiler.finish` と `ExtractionPass.extract` の `@` は、`List.append` にする。`@` は標準の版のままだからである。
+. `AbstractionPass.let_reshape` に `finish` を足す。`lib/Stages.ml` の先頭に、約束を書く。
+. `LiftControlPass.lift`、`DesugarPaths.transform_stmt`、`DesugarBorrows.transform_stmt`。
+. `TypingPass`。`augment_let`、`augment_destructure`、`augment_block` に `finish` を足す。`assigns_lifted_temporary` の枝は、文1つの中なので、そのままにする。
+. `EvaluationOrderOfStatement`、`LinearityCheck.check_stmt`、`TypeReplace.replace_tyvars_stmt`。
+. `Monomorphize`。文のほかに、具体化の回ごとの宣言を、引数に積む。
+. `CodeGen`。`gen_rest_of_block` が、文を1つのリストに集める。`CRenderer` は変えない。
+
+守ること::
+* 番号を振る順番を変えない。`LiftControlPass` と `CodeGen` は、残りの文が先で、手前の文が後である。番号は C に出る。
+* `AbstractionPass` は、`let` とほかの文を残りの文の後で見て、分解の `let` の値だけを先に見る。先に出るエラーが、これで決まる。
+* 文の種類を増やす変更が統合されていたら、その文が本体を持つかどうかで、どちらの関数が受けるかを決める。両方が相手に渡すと、終わらない。抜けは、警告 4 と 8 がビルドで止める。
+* `…_stmt` から `…_rest_of_block` へも、末尾呼び出しにする。間に1つ仕事を挟むと、入れ子1段のスタックが増える。`CodeGen` を一度そう書いて、`if` の入れ子が、3,130 段から 2,080 段に減った。
+* 引数は 10 個までにする。それより多いと、OCaml は末尾呼び出しにしない。
+
+== 最初に書くテスト
+
+`test-programs/cli/067-many-statements-and-declarations-with-a-small-stack-issue-257`。直す前は、溢れて（SIGSEGV か内部エラーで）止まり、直した後は通る。CPU の時間は 0.1 秒である。スイートではなくコマンドラインのテストにするのは、スタックの上限を選ぶためである。番号は、統合した木の空いている番号に合わせる。既定の 8 MB で溢れるプログラムは、1万数千の文がいる。
+
+`cli-runner.py` に、`stack-limit-in-kilobytes.txt` を足す。環境変数もスタックに載るので、このテストは環境変数を渡さずに実行する。`equivalence.py` は、このファイルを入力から除く。上限は使わない。
+
+試作のうち、10 の段、`Outcome`、`Util`、`Supply`、`List` の `map`、`append`、`concat`、`fold_right`、`combine` のどれか1つを元に戻すと、このテストは落ちる。18 通りをビルドして確かめた。`List.mapi`、`ImportResolution`、`Compiler`、`ExtractionPass` は、このテストでは落ちない。輸出や、取り込みや、長いファイルのエラーが要る。手で確かめた。
+
+`test/UnexecutedCheckerTest.ml` に、持ち上げの段が作る文と `skip` を、ブロックの最後に置くテストを足す。それらを最後に置くプログラムは、テストの中にないので、これがないと、カバレッジの検査が、`…_rest_of_block` の9行を挙げて落ちる。番号の元（`Supply.t`）は、`Env.with_supply` からもらう。
+
+== 命令数の測り方と、試作の値
+
+`docs/issues/20261208/issue-228/measurements/count-the-instructions-of-each-shape-at-two-sizes.py` で数える。このスクリプトは、CPU の数だけ callgrind を並べる。1つずつにするには、写しの `os.cpu_count()` を `1` にする。
+
+[cols="4,3,3,2",options="header"]
+|===
+| 形と N | 直す前 | 試作 | 差
+| `variables-in-main` 1,600 | 4,682,446,086 | 4,369,324,090 | -6.7%
+| `variables-in-main` 3,200 | 9,771,360,983 | 8,927,540,873 | -8.6%
+| `function-per-type` 1,600 | 4,818,364,544 | 4,571,612,589 | -5.1%
+| `function-per-type` 3,200 | 10,013,683,434 | 9,345,043,491 | -6.7%
+| `typeclass-per-type` 1,600 | 899,206,449 | 926,280,453 | +3.0%
+| `typeclass-per-type` 3,200 | 1,728,608,588 | 1,788,053,192 | +3.4%
+| 標準ライブラリとそのテスト | 582,029,351 | 601,627,233 | +3.4%
+|===
+
+文の多い2つの形では、N を 2 倍にしたときの比が、2.08 と 2.09 から、どちらも 2.04 に下がる。N の2乗で伸びていた `caml_oldify_local_roots`（3,200 で 2.3% と 2.4%）は、上位 12 個から消える。
+
+小さいプログラムは 3% 増える。リストを逆順に積み直す分のごみを、大きい GC が見るからである（増えた 2,000 万のうち、`do_some_marking` が 580 万、`List` の関数が 490 万）。`List.map` と `List.append` の先頭 100 個だけをいままでの再帰でたどる形も測った。+3.0% にしかならないので、採らない。
+
+== 実行の記録（2026-12-23、試作の木）
+
+* 既定の 8 MB でも `ulimit -s 512` でも、`variables-in-main` と `function-per-type` の 100,000 個が、C になる。CPU の時間は、どれも 1 分に届かない。
+* 20,000 個で、直す前のコンパイラ（`ulimit -s unlimited`）と、生成する C が一致する。
+* `ulimit -s 64` で、文を 4,000 個並べた 25 の形と、宣言を 4,000 個並べた 10 の形が、C になる。取り込み側と取り込まれる側のモジュールに、宣言をそれぞれ 4,000 個ずつ置いた形も通る。1個に 16 バイトのスタックを使う再帰が残っていれば、溢れる。
+* 正しい文と誤った文を乱数で並べた 2,000 個のプログラムで、終了コード、エラーの文面、C が、直す前と一致する。745 個は誤りがなく、C になる。
+* `tools/refactoring/check.sh 07d6b1d` は、全部 ok である。`programs 3173, differing 0` と出た。単体テスト、スイート、コマンドラインのテスト 66 件を含む。
+* @COVERAGE@
+
+== 確かめていないこと
+
+* 試作の後の、2つ以上の誤りを持つ宣言の並びで、先に出るエラーが変わらないことは、`check.sh` のプログラムと、上の乱数のプログラムの範囲だけで見た。
+* 生成した C を、文が 100,000 個の大きさで C コンパイラに通していない。
+* 命令数は、3,200 個までで比べた。issue が測った 12,800 個では測っていない。
+* ほかの作業役の変更と合わせた木では、ビルドと、最初のテスト1つだけを確かめた。
