@@ -1,0 +1,1 @@
+Test that a constant takes a Decimal literal, and that a literal with a type annotation is a Decimal where no type reaches it: in the argument of `printLn`, and in a slot of a record next to a slot whose value is a call.
