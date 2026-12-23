@@ -1,0 +1,16 @@
+module Prices is
+    constant BASE_FEE: Decimal[9, 2];
+
+    record Price: Free is
+        amount: Decimal[9, 2];
+        rate: Decimal[5, 4];
+    end;
+
+    union Discount: Free is
+        case NoDiscount;
+        case Rate is
+            rate: Decimal[5, 4];
+    end;
+
+    function amountWithFee(amount: Decimal[9, 2], fee: Decimal[9, 2]): Decimal[9, 2];
+end module.
