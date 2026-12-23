@@ -1,0 +1,5 @@
+module body Test is
+    typeclass Shown(Decimal: Free) is
+        method show(value: Decimal): Unit;
+    end;
+end module body.

@@ -1,0 +1,1 @@
+Test that a type parameter cannot have the name of a built-in type, as a declaration cannot (issue #51). Before, the name in the slot was the built-in type and the type parameter was not used, so `Box[Bool]` held an `Int32`.

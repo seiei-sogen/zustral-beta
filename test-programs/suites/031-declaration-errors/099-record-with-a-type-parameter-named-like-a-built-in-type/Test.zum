@@ -1,0 +1,11 @@
+module body Test is
+    record Box[Int32: Free]: Free is
+        content: Int32;
+    end;
+
+    function main(): ExitCode is
+        let box: Box[Bool] := Box(content => 5);
+        printLn(box.content);
+        return ExitSuccess();
+    end;
+end module body.

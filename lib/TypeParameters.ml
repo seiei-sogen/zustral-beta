@@ -26,10 +26,13 @@ let get_typaram (typarams: typarams) (name: identifier): type_parameter option =
   List.find_opt pred lst
 
 let add_typaram (place: place) (typarams: typarams) (typaram: type_parameter): typarams =
-  match get_typaram typarams (typaram_name typaram) with
-  | Some _ ->
+  let name: identifier = typaram_name typaram in
+  match (BuiltInNames.type_of_name (ident_string name), get_typaram typarams name) with
+  | (Some _, _) ->
+    declaration_error place (DeclarationNameIsBuiltInType name)
+  | (None, Some _) ->
     generic_error place (DuplicateTypeParameter (Some typaram))
-  | None ->
+  | (None, None) ->
     let (TyParams lst) = typarams in
     let lst = List.rev lst in
     let lst = typaram :: lst in
