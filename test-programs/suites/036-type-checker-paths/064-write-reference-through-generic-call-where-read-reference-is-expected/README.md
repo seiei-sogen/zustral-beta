@@ -1,0 +1,1 @@
+Test that a write reference that a generic call returns becomes a read reference under the type annotation of a `let`, also when the call has a literal beside the reference: the arguments bind the type variable, not the expected type (issue #55).

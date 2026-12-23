@@ -1,0 +1,1 @@
+Test that the type expected of a call reaches an argument that does not fix its own type, through the type variables of the signature: a constructor without slots, a generic function used as a value, and a call of a method that has an instance for the expected type and none for `Int32` (issue #55).
