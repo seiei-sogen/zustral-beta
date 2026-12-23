@@ -661,7 +661,8 @@ let test_integer_division_in_operand _ =
      (Division, arithmetic Subtract quotient x);
      (Division, arithmetic Multiply x (A.IfExpression (x, x, quotient)));
      (NoDivision, A.IfExpression (quotient, x, x));
-     (ComputedFromLiterals, arithmetic Multiply x (literal (NumberLiteral.of_value (Z.of_int 3))))]
+     (ComputedFromLiterals, arithmetic Multiply x (literal (NumberLiteral.of_value (Z.of_int 3))));
+     (ComputedFromLiterals, arithmetic Add (literal (NumberLiteral.of_value (Z.of_int 3))) x)]
 
 let suite =
   "Unexecuted checker lines" >::: [

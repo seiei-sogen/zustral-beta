@@ -233,7 +233,7 @@ type generate = env -> Supply.t -> Mtast.mono_module -> (c_unit * Supply.t) Outc
 失敗するとプログラムを止める演算は、ソースの位置を文面に出す（issue #58）。
 
 - **木の節。** `Ast` から `Mtast` までの、呼び出し、算術の演算、符号の反転、添字の節が、`span` を持つ。算術の演算の `span` は演算子のもの、添字の `span` は経路の全体のものである。型検査が、算術の演算とメソッドの名前の呼び出しを、`span` を持つメソッドの呼び出しの節にする。
-- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
+- **C の引数。** `gen_position` が、`span` のファイルの名前と始まりの行を、`Interest.zum:42` の形の C の文字列にする。C の関数は、それを最後の引数で受け取る。受け取るのは、`lib/prelude.c` の `au_negate_*` と `au_array_index`、組み込みの数の型の止まるメソッド、Decimal の `au_decimal_add_or_stop` と `au_decimal_subtract_or_stop` である。`divide` だけは、コード生成ではなく型検査が、位置を文字列の定数の引数にして `divideOrStop` へ渡す（`lib/DivisionOfDecimals.ml`、issue #78）。位置の形は、どちらも `Span.file_and_line` が決める。どのメソッドが止まるかは、`lib/BuiltInMethodThatStopsProgram.ml` が答える。
 - **文面。** 止まるときだけ、`lib/prelude.c` の `au_abort_at` が、文面と位置を並べて出す。
 
 ## 仕上げ

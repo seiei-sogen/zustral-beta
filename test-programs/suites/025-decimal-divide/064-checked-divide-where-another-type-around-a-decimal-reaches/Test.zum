@@ -1,0 +1,12 @@
+import Zustral.Decimal (TowardZero, checkedDivide);
+
+module body Test is
+    record Box[T: Free]: Free is
+        value: T;
+    end;
+
+    function calculate(total: Decimal[9, 2], days: Int32): Unit is
+        let quotient: Box[Decimal[9, 4]] := checkedDivide(total, 3, TowardZero());
+        return nil;
+    end;
+end module body.
