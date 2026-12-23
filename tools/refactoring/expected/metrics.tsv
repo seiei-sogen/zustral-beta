@@ -24,11 +24,11 @@ lib/CRenderer.ml	278	0	0	0	0	1	1	0	0	0	0
 lib/CRepr.ml	109	0	0	0	0	0	5	0	0	0	0
 lib/CliErrors.ml	150	0	1	0	0	0	13	0	0	0	0
 lib/CodeGen.ml	706	0	0	0	0	0	0	0	0	0	0
-lib/CombiningPass.ml	391	14	0	0	0	0	0	0	0	0	0
+lib/CombiningPass.ml	392	14	0	0	0	0	0	0	0	0	0
 lib/Common.ml	71	0	0	0	0	0	3	0	0	0	0
 lib/Compiler.ml	147	0	0	0	0	0	0	0	0	0	0
 lib/Cst.ml	175	0	0	0	0	0	2	0	0	0	0
-lib/CstUtil.ml	202	7	0	0	0	0	0	0	0	0	0
+lib/CstUtil.ml	154	7	0	0	0	0	0	0	0	0	0
 lib/DeclarationErrors.ml	536	0	0	0	0	0	3	0	0	0	0
 lib/DesugarBorrows.ml	269	1	0	0	0	0	0	0	0	0	0
 lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
@@ -63,6 +63,7 @@ lib/ImportResolution.ml	101	5	0	0	0	0	0	0	0	0	0
 lib/Imports.ml	59	1	0	0	0	0	0	0	0	0	0
 lib/InstanceIdSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/InstanceMethodsMatchTypeclass.ml	79	3	0	0	0	0	0	0	0	0	0
+lib/InterfaceAndBodyByName.ml	68	0	0	0	0	0	0	0	0	0	0
 lib/LexEnv.ml	86	2	0	0	0	0	0	1	0	0	0
 lib/Lexer.mll	197	4	0	4	0	0	0	0	0	0	0
 lib/LiftControlPass.ml	221	0	0	0	0	0	0	0	0	0	0
