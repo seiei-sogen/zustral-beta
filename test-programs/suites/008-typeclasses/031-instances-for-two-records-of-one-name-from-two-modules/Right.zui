@@ -1,0 +1,7 @@
+module Right is
+    record Held: Free is
+        n: Int32;
+    end;
+
+    function makeRight(): Held;
+end module.

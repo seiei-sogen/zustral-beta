@@ -272,6 +272,11 @@ let test_name_not_declared _ =
   assert_equal (Internal "variable `y` not in state table. Table contents: \n\nEntries:\nx\tLinearityCheck.Unconsumed")
     (the_error (check_linearity [ValueParameter (i "x", int32)] (TAssignVar (sp, q "y", TNilConstant))))
 
+(* The dump lists the variable changed last first. *)
+let test_dump_of_two_variables _ =
+  assert_equal (Internal "variable `z` not in state table. Table contents: \n\nEntries:\ny\tLinearityCheck.Unconsumed\nx\tLinearityCheck.Unconsumed")
+    (the_error (check_linearity [ValueParameter (i "x", int32); ValueParameter (i "y", int32)] (TAssignVar (sp, q "z", TNilConstant))))
+
 let t: identifier = i "t"
 let let_t: tstmt = TLetTmp (t, linear, TNilConstant)
 let use_t: tstmt = TDiscarding (sp, TTemporary (t, linear))
@@ -525,6 +530,7 @@ let suite =
       "an undeclared temporary" >:: test_undeclared_temporary;
       "a name declared twice" >:: test_name_declared_twice;
       "a name not declared" >:: test_name_not_declared;
+      "the dump of the state table lists the variable changed last first" >:: test_dump_of_two_variables;
       "assigning a temporary" >:: test_assign_temporary;
       "a case without when clauses" >:: test_case_without_when_clauses;
       "checked as inferred" >:: test_checked_as_inferred;
