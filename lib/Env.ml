@@ -410,8 +410,7 @@ let get_union_cases (env: env) (id: union_id): union_case_decl list =
      are declared in, which is the order of the tags of the C (#39). *)
   List.rev (union_cases_of_union_in decls id)
 
-let get_callable (place: place) (env: env) (importing_module_name: module_name) (name: sident): callable option =
-  let _ = importing_module_name in
+let get_callable (place: place) (env: env) (name: sident): callable option =
   match get_decl_by_name place env name with
   | Some decl ->
      (match decl with

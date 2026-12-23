@@ -14,6 +14,7 @@ open TypeSystem
 open TypeBindings
 open TypeMatch
 open SignatureTypeAtUse
+open DefinitionOfTypeIsVisibleInModule
 open TypeParser
 open TypeParameter
 open TypeParameters
@@ -251,12 +252,7 @@ and augment_destructure (ctx: stmt_ctx) (lexenv: lexenv) (supply: Supply.t) (spa
                             )
           in
           let typebindings = match_type (env, module_name, place) (signature_type_at_use orig_type) rec_ty in
-          let public: bool =
-            match vis with
-            | TypeVisPublic -> true
-            | TypeVisOpaque | TypeVisPrivate -> false
-          in
-          if public || (module_name = source_module) then
+          if definition_of_type_is_visible_in_module vis source_module module_name then
             (* Find the set of slot names and the set of binding names, and compare them *)
             let binding_names = List.map (fun (Stages.Ast.QBinding { name; _}) -> name) bindings
             and slot_names = List.map (fun (TypedSlot (n, _)) -> n) slots in
@@ -628,12 +624,7 @@ and get_union_type_definition (place: place) (importing_module: module_name) (en
   match get_decl_by_name place env (qident_to_sident name) with
   | Some (Union { id; vis; name; mod_id; typarams; universe; _ }) ->
      let module_name = module_name_from_id place env mod_id in
-     let public: bool =
-       match vis with
-       | TypeVisPublic -> true
-       | TypeVisOpaque | TypeVisPrivate -> false
-     in
-     if public || (importing_module = module_name) then
+     if definition_of_type_is_visible_in_module vis module_name importing_module then
        let n = make_qident (module_name, name, name)
        and args = List.map (fun tp -> TyVar (typaram_to_tyvar tp)) (typarams_as_list typarams)
        in

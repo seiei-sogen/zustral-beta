@@ -1,0 +1,24 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The type " },
+    { "type": "code", "content": "RootCapability" },
+    {
+      "type": "text",
+      "content": " is not a public record and so cannot be constructed."
+    }
+  ],
+  "span": {
+    "filename": "test-programs/suites/030-type-errors/127-construct-root-capability-outside-its-module/Test.zum",
+    "startp": { "line": 3, "column": 8 },
+    "end": { "line": 3, "column": 62 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function main(): ExitCode is" ],
+    [ 3, "        let r: RootCapability := RootCapability(value => nil);" ],
+    [ 4, "        surrenderRoot(r);" ],
+    [ 5, "        printLn(\"forged\");" ]
+  ]
+}

@@ -31,12 +31,13 @@ lib/Cst.ml	188	0	0	0	0	0	2	0	0	0	0
 lib/CstUtil.ml	202	7	0	0	0	0	0	0	0	0	0
 lib/DecimalTypeArguments.ml	40	3	0	0	0	1	0	0	0	0	0
 lib/DeclarationErrors.ml	536	0	0	0	0	0	3	0	0	0	0
+lib/DefinitionOfTypeIsVisibleInModule.ml	15	0	0	0	0	0	0	0	0	0	0
 lib/DesugarBorrows.ml	266	1	0	0	0	0	0	0	0	0	0
 lib/DesugarPaths.ml	151	0	0	0	0	0	0	0	0	0	0
 lib/DesugaringPass.ml	45	0	0	0	0	0	0	0	0	0	0
 lib/Entrypoint.ml	158	9	0	0	0	0	0	0	0	0	0
 lib/EntrypointErrors.ml	64	0	0	0	0	0	0	0	0	0	0
-lib/Env.ml	697	9	0	0	0	0	1	4	0	0	0
+lib/Env.ml	696	9	0	0	0	0	1	4	0	0	0
 lib/EnvExtras.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/EnvTypes.ml	354	0	0	0	0	0	1	0	0	0	0
 lib/EnvUtils.ml	53	0	0	0	0	0	0	0	0	0	0
@@ -97,9 +98,9 @@ lib/Supply.ml	74	0	0	0	0	0	0	0	0	0	0
 lib/TastUtil.ml	185	3	0	0	0	0	0	0	0	0	0
 lib/Type.ml	300	0	0	0	0	1	0	0	0	0	0
 lib/TypeBindings.ml	184	3	0	0	0	0	0	1	0	0	0
-lib/TypeCheckExpr.ml	1058	44	0	0	0	1	0	0	0	0	0
+lib/TypeCheckExpr.ml	1052	45	0	0	0	1	0	0	0	0	0
 lib/TypeClasses.ml	248	13	0	0	0	0	0	0	0	0	0
-lib/TypeErrors.ml	668	0	0	0	0	0	0	0	0	0	0
+lib/TypeErrors.ml	675	0	0	0	0	0	0	0	0	0	0
 lib/TypeMatch.ml	402	5	0	0	0	0	0	1	0	0	0
 lib/TypeParameter.ml	36	0	0	0	0	0	0	0	0	0	0
 lib/TypeParameters.ml	61	2	0	0	0	0	0	0	0	0	0
@@ -111,7 +112,7 @@ lib/TypeSystem.ml	109	0	0	0	0	0	0	0	0	0	0
 lib/TypeVarSet.ml	16	0	0	0	0	0	0	0	0	0	0
 lib/TypeclassMethodMentionsTypeclassParameter.ml	37	1	0	0	0	0	0	0	0	0	0
 lib/TypeclassNamedByConstraint.ml	26	0	0	0	0	0	0	0	0	0	0
-lib/TypingPass.ml	833	36	0	0	0	1	0	0	0	0	0
+lib/TypingPass.ml	824	36	0	0	0	1	0	0	0	0	0
 lib/Util.ml	105	0	0	0	0	1	0	0	0	0	0
 lib/VariableUsesOfExpression.ml	54	0	0	0	0	0	0	0	0	0	0
 lib/Version.ml	19	0	0	0	0	0	0	0	0	0	0

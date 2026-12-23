@@ -86,6 +86,7 @@ type t =
   | CastWriteRefToNonRef
   | ConditionNotBoolean of { condition: condition; ty: ty }
   | ConstructorNotNamed of aggregate
+  | ConstructorNotPublic of identifier
   | ConstructorWrongArgs of aggregate
   | DereferenceNonReference of ty
   | DestructureNonRecord of ty
@@ -307,6 +308,12 @@ let render (error: t): err_text =
        Text "Arguments to ";
        Text (aggregate_word aggregate);
        Text " constructor must be named."
+     ]
+  | ConstructorNotPublic type_name ->
+     [
+       Text "The type ";
+       Code (ident_string type_name);
+       Text " is not a public record and so cannot be constructed."
      ]
   | ConstructorWrongArgs aggregate ->
      [

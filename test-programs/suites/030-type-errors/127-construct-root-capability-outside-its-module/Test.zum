@@ -1,0 +1,8 @@
+module body Test is
+    function main(): ExitCode is
+        let r: RootCapability := RootCapability(value => nil);
+        surrenderRoot(r);
+        printLn("forged");
+        return ExitSuccess();
+    end;
+end module body.

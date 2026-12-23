@@ -1,0 +1,5 @@
+module body Vault is
+    record Box[T: Free]: Free is
+        value: T;
+    end;
+end module body.
