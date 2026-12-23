@@ -1,0 +1,45 @@
+module body Test is
+    record Handle: Linear is
+        number: Int32;
+    end;
+
+    union Resource: Linear is
+        case Closed;
+        case Open is
+            handle: Handle;
+    end;
+
+    function close(resource: Resource): Unit is
+        case resource of
+            when Open(handle: Handle) do
+                let { number: Int32 } := handle;
+            when Closed do
+                skip;
+        end case;
+        return nil;
+    end;
+
+    generic [R: Region]
+    function numberOf(handle: &[Handle, R]): Int32 is
+        return handle->number;
+    end;
+
+    generic [R: Region]
+    function printTwice(resource: &[Resource, R]): Unit is
+        case resource of
+            when Open(handle: &[Handle, R]) do
+                printLn(handle->number);
+                printLn(numberOf(handle) + numberOf(handle));
+            when Closed do
+                skip;
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let resource: Resource := Open(handle => Handle(number => 5));
+        printTwice(&resource);
+        close(resource);
+        return ExitSuccess();
+    end;
+end module body.

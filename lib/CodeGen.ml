@@ -455,14 +455,7 @@ and when_to_case (mn: module_name) (id: union_mono_id) (var: CIdent.t) (case_ref
        CAddressOf (CStructAccessor (CStructAccessor (CStructAccessor (CDeref (CVar var), data_slot), case_name), gen_ident binding_name))
   in
   let f (MonoBinding { name; ty; rename; }) =
-    let ty =
-      match case_ref with
-      | CasePlain ->
-         gen_type ty
-      | CaseRef ->
-         CPointer (gen_type ty)
-    in
-    CLet (gen_ident rename, ty, Some (get_binding name))
+    CLet (gen_ident rename, gen_type ty, Some (get_binding name))
   in
   let bindings' = List.map f bindings in
   let (body, supply) = gen_stmt mn supply body in

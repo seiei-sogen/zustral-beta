@@ -495,6 +495,8 @@ module Tast = struct
     TypedBinding of {
         name: identifier;
         ty: ty;
+        (** The type of the variable. In a [case] on a reference it is a
+            reference to the slot, not the type of the slot. *)
         rename: identifier;
       }
 
