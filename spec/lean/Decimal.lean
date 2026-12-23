@@ -136,7 +136,9 @@ end Table72
 theorem mul_inRange (P1 P2 : Nat) (a b : Int)
     (ha : InRange P1 a) (hb : InRange P2 b) :
     InRange (P1 + P2) (a * b) := by
-  sorry
+  unfold InRange at *
+  rw [Int.natAbs_mul, Nat.pow_add]
+  exact Nat.mul_lt_mul'' ha hb
 
 /-! ## 定理2：`widen` は失敗しない（9.2節） -/
 
@@ -391,13 +393,15 @@ theorem pow38_lt_pow127 : (10 : Nat) ^ 38 < 2 ^ 127 := by
 /-- `P ≤ 38` なら、範囲にある係数は符号付き128ビット整数に入る。 -/
 theorem inRange_fits_int128 (P : Nat) (c : Int) (hP : P ≤ 38) (hc : InRange P c) :
     -(2 ^ 127 : Int) < c ∧ c < 2 ^ 127 := by
-  sorry
+  have := Nat.pow_le_pow_right (show 0 < 10 by decide) hP
+  have := pow38_lt_pow127
+  unfold InRange at hc; omega
 
 /-- `P1 + P2 ≤ 38` なら、積も符号付き128ビット整数に入る（5.2節）。 -/
 theorem mul_fits_int128 (P1 P2 : Nat) (a b : Int) (hP : P1 + P2 ≤ 38)
     (ha : InRange P1 a) (hb : InRange P2 b) :
     -(2 ^ 127 : Int) < a * b ∧ a * b < 2 ^ 127 := by
-  sorry
+  exact inRange_fits_int128 _ _ hP (mul_inRange P1 P2 a b ha hb)
 
 set_option exponentiation.threshold 1100 in
 /-- `approximate` は失敗しない。値の絶対値は 10^38 未満で、`Float64` の範囲に収まる（9.4節）。 -/
