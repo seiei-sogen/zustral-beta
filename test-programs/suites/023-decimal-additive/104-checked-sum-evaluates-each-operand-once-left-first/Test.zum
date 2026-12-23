@@ -1,0 +1,45 @@
+import Zustral.Decimal (NearestEven, checkedAdd, checkedSubtract, divide);
+
+module body Test is
+    function show(number: Option[Decimal[3, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function left(x: Decimal[3, 2]): Decimal[3, 2] is
+        printLn("left");
+        return x;
+    end;
+
+    function right(x: Decimal[3, 2]): Decimal[3, 2] is
+        printLn("right");
+        return x;
+    end;
+
+    function condition(): Bool is
+        printLn("condition");
+        return true;
+    end;
+
+    function count(): Int32 is
+        printLn("count");
+        return 4;
+    end;
+
+    function main(): ExitCode is
+        show(checkedAdd(left(1), right(2)));
+        show(checkedAdd(left(9), right(2)));
+        show(checkedSubtract(left(1), right(2)));
+        show(checkedSubtract(left(-9), right(2)));
+        -- The type of the operand on the right reaches the one on the left.
+        show(checkedAdd((if condition() then 1 else 2), right(3)));
+        show(checkedSubtract(divide(1, count(), NearestEven()), right(3)));
+        show(checkedAdd(divide(1, count(), NearestEven()), (if condition() then 1 else 2)));
+        return ExitSuccess();
+    end;
+end module body.

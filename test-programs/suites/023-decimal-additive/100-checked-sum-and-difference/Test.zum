@@ -1,0 +1,50 @@
+import Zustral.Decimal (checkedAdd, checkedSubtract);
+
+module body Test is
+    function show(number: Option[Decimal[3, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function showWide(number: Option[Decimal[38, 0]]): Unit is
+        case number of
+            when Some(value: Decimal[38, 0]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        let most: Decimal[3, 2] := 9.99;
+        let least: Decimal[3, 2] := -9.99;
+        let step: Decimal[3, 2] := 0.01;
+        let zero: Decimal[3, 2] := 0;
+        show(checkedAdd(zero, step));
+        show(checkedSubtract(zero, step));
+        show(checkedAdd(most, zero));
+        show(checkedAdd(most, step));
+        show(checkedAdd(least, step));
+        show(checkedAdd(least, -step));
+        show(checkedSubtract(least, zero));
+        show(checkedSubtract(least, step));
+        show(checkedSubtract(most, step));
+        show(checkedSubtract(most, -step));
+        show(checkedAdd(most, least));
+        show(checkedSubtract(most, most));
+        let widest: Decimal[38, 0] := 99999999999999999999999999999999999999;
+        showWide(checkedAdd(widest, 0));
+        showWide(checkedAdd(widest, 1));
+        showWide(checkedAdd(widest, widest));
+        showWide(checkedSubtract(-widest, 0));
+        showWide(checkedSubtract(-widest, 1));
+        showWide(checkedSubtract(-widest, widest));
+        return ExitSuccess();
+    end;
+end module body.
