@@ -31,4 +31,5 @@ let count: Int32 := widen(days);
 
 * 単体テスト `test_widening_to_every_integer_type` が、符号のあるなしと幅の 12 通りの整数型と、`Decimal[P, S]` の 779 通りの全部で、通るかどうかを、値の範囲から直に出した答えと比べる。
 * スイート 026 の 012 が、4つの符号付きの型の、いちばん大きい値と小さい値を動かす。整数の相手から `widen` へ型が届くことも見る。
+* `spec/lean/Decimal.lean` の `widen_to_int_inRange` が、条件を満たせば失敗しないことを、`widen_to_int_complete` が、その条件より広くできないことを証明する。`make -C docs check-decimal-spec-in-lean` が通った。
 * 126、127、128、139 が、4つのエラーの文面を固定する。139 は、前の 111 である。`Int32` から `Int64` への `widen` で、エラーの種類が変わった。

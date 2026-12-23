@@ -130,6 +130,8 @@ issue が求めていない。`lean` は、PATH にある前提である。
 | 9.4 | `pow38_lt_float64_max`（元から） | なし
 |===
 
+#70 の3番目（整数型への `widen`）を入れたとき、9.2 節の定理 `widen_to_int_inRange` と `widen_to_int_complete` を足した。いまは 28 本である。
+
 補題も含む 37 本に `#print axioms` を実行した。頼る公理は、Lean に元からある `propext`、`Classical.choice`、`Quot.sound` だけである。`sorryAx` と `Lean.ofReduceBool` は出ない。
 
 == レビュー

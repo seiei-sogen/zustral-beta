@@ -243,6 +243,36 @@ theorem widen_int_inRange (t : IntType) (P' S' : Nat) (n : Int)
   exact widen_inRange t.digits 0 P' S' n (Nat.zero_le _) hS'
     ⟨Nat.zero_le _, hd⟩ (intType_digits_sound t n hlo hhi)
 
+/-- 整数型がどの値も持てる `Decimal[P, 0]` の、P の最大（9.2節）。符号のない型には、ない。 -/
+def IntType.widestDecimal : IntType → Option Nat
+  | .int8 => some 2 | .int16 => some 4 | .int32 => some 9 | .int64 => some 18
+  | _ => none
+
+/-- `Decimal[P, 0]` から整数型への `widen` は、P がその最大以下なら失敗しない。 -/
+theorem widen_to_int_inRange (t : IntType) (w P : Nat) (c : Int)
+    (hw : t.widestDecimal = some w) (hP : P ≤ w) (hc : InRange P c) :
+    t.minValue ≤ c ∧ c ≤ t.maxValue := by
+  have h : c.natAbs < 10 ^ w := Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by decide) hP)
+  cases t <;> simp only [IntType.widestDecimal, Option.some.injEq, reduceCtorEq] at hw <;>
+    subst hw <;> simp only [IntType.minValue, IntType.maxValue] <;> omega
+
+/--
+条件は必要でもある。P がその最大を超えれば、整数型が持てない値がある。符号のない型は、
+どの P でも -1 を持てない。小数部のある型から通らないことは、`widen_complete` から出る。
+-/
+theorem widen_to_int_complete (t : IntType) (P : Nat) (hP : 1 ≤ P)
+    (h : ∀ w, t.widestDecimal = some w → w < P) :
+    ∃ c : Int, InRange P c ∧ ¬ (t.minValue ≤ c ∧ c ≤ t.maxValue) := by
+  have fits (c : Int) (k : Nat) (hc : c.natAbs < 10 ^ k) (hk : k ≤ P) : InRange P c := by
+    unfold InRange
+    exact Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by decide) hk)
+  cases t
+  case int8 => exact ⟨999, fits _ 3 (by decide) (h 2 rfl), by decide⟩
+  case int16 => exact ⟨99999, fits _ 5 (by decide) (h 4 rfl), by decide⟩
+  case int32 => exact ⟨9999999999, fits _ 10 (by decide) (h 9 rfl), by decide⟩
+  case int64 => exact ⟨9999999999999999999, fits _ 19 (by decide) (h 18 rfl), by decide⟩
+  all_goals exact ⟨-1, fits _ 1 (by decide) hP, by decide⟩
+
 /-! ## 定理3：丸めは隣り合う目盛りのどちらかを取る（7.1節） -/
 
 /-- 正確な値が目盛りの上にあれば、どのモードでも結果はその値である。 -/
