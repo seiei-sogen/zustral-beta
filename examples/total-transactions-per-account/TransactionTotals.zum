@@ -1,0 +1,103 @@
+import Zustral.Decimal (
+    checkedAdd,
+    parse,
+    widen
+);
+import Standard.Buffer (
+    Buffer,
+    initialize,
+    nth,
+    storeNth,
+    destroyFree
+);
+import Standard.IO (
+    acquireTerminal,
+    releaseTerminal,
+    TerminalCapability
+);
+import Standard.IO.Terminal (
+    StandardInput,
+    acquireInput,
+    releaseInput,
+    readLine
+);
+import Standard.String (
+    String,
+    destroyString,
+    getSpan,
+    length,
+    nthByte
+);
+
+module body Example.TransactionTotals is
+    constant ACCOUNTS: Index := 3;
+
+    generic [R: Region]
+    function accountOf(line: &[String, R]): Option[Index] is
+        if length(line) < 3 then
+            return None();
+        end if;
+        let digit: Nat8 := nthByte(line, 0);
+        if ((digit < '0') or (digit > '2')) or (nthByte(line, 1) /= ',') then
+            return None();
+        end if;
+        return toIndex(digit - '0');
+    end;
+
+    function main(root: RootCapability): ExitCode is
+        var mutRoot: RootCapability := root;
+        var terminal: TerminalCapability := acquireTerminal(&!mutRoot);
+        var input: StandardInput := acquireInput(&!terminal);
+        var totals: Buffer[Decimal[7, 2]] := initialize(ACCOUNTS, 0);
+        var malformed: Int32 := 0;
+        var overflowed: Int32 := 0;
+
+        var reading: Bool := true;
+        while reading do
+            let line: String := readLine(&!input);
+            if length(&line) = 0 then
+                reading := false;
+            else
+                case accountOf(&line) of
+                    when Some(value as account: Index) do
+                        let amount: Option[Decimal[7, 2]] := parse(getSpan(&line, 2, length(&line) - 1));
+                        case amount of
+                            when Some(value: Decimal[7, 2]) do
+                                case checkedAdd(nth(&totals, account), value) of
+                                    when Some(value as total: Decimal[7, 2]) do
+                                        storeNth(&!totals, account, total);
+                                    when None do
+                                        overflowed := overflowed + 1;
+                                end case;
+                            when None do
+                                malformed := malformed + 1;
+                        end case;
+                    when None do
+                        malformed := malformed + 1;
+                end case;
+            end if;
+            destroyString(line);
+        end while;
+
+        var grand: Decimal[9, 2] := 0;
+        for account from 0 to ACCOUNTS - 1 do
+            let total: Decimal[7, 2] := nth(&totals, account);
+            print(account);
+            print(": ");
+            printLn(total);
+            grand := grand + widen(total);
+        end for;
+        print("total: ");
+        printLn(grand);
+        print("malformed: ");
+        printLn(malformed);
+        print("overflowed: ");
+        printLn(overflowed);
+
+        destroyFree(totals);
+        releaseInput(input);
+        releaseTerminal(terminal);
+        surrenderRoot(mutRoot);
+        return ExitSuccess();
+    end;
+end module body.
