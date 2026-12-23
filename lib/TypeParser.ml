@@ -46,9 +46,11 @@ let parse_function_pointer (place: place) (args: ty list): ty =
      let (args, rt): ty list * ty = Util.split_last first rest in
      FnPtr (args, rt)
 
-let parse_built_in_type (place: place) (name: qident) (args: ty list): ty option =
+(* `read_types` reads the arguments as types. Decimal does not call it: its
+   arguments are not types. *)
+let parse_built_in_type (place: place) (name: qident) (args: qtype_argument list) (read_types: unit -> ty list): ty option =
   if is_address_type name then
-    match args with
+    match read_types () with
     | [ty] ->
        Some (Address ty)
     | _ ->
@@ -59,7 +61,7 @@ let parse_built_in_type (place: place) (name: qident) (args: ty list): ty option
          })
   else
     if is_pointer_type name then
-      match args with
+      match read_types () with
       | [ty] ->
          Some (Pointer ty)
       | _ ->
@@ -69,9 +71,10 @@ let parse_built_in_type (place: place) (name: qident) (args: ty list): ty option
              actual = None;
            })
     else
-      (* Every other built-in type but Fn takes no type arguments (#90). *)
+      (* Every other built-in type but Decimal and Fn takes no type arguments
+         (#90). *)
       let without_type_arguments (ty: ty): ty option =
-        match args with
+        match read_types () with
         | [] ->
            Some ty
         | _ :: _ ->
@@ -106,10 +109,12 @@ let parse_built_in_type (place: place) (name: qident) (args: ty list): ty option
          without_type_arguments SingleFloat
       | Some BuiltInNames.Float64 ->
          without_type_arguments DoubleFloat
+      | Some BuiltInNames.Decimal ->
+         Some (Decimal (DecimalTypeArguments.precision_and_scale_of_type_arguments place args))
       | Some BuiltInNames.Static ->
          without_type_arguments (RegionTy static_region)
       | Some BuiltInNames.Fn ->
-         Some (parse_function_pointer place args)
+         Some (parse_function_pointer place (read_types ()))
       | None ->
          None
 
@@ -200,11 +205,12 @@ let get_type_signature (place: place) (env: env) (sigs: type_signature list) (na
 let rec parse_type (place: place) (env: env) (sigs: type_signature list) (rm: region_map) (typarams: typarams) (ts: qtypespec): ty =
   match ts with
   | QTypeSpecifier (name, args) ->
-     let args' = List.map (parse_type place env sigs rm typarams) args in
-     (match parse_built_in_type place name args' with
+     let read_types () = List.map (parse_type_argument place env sigs rm typarams name) args in
+     (match parse_built_in_type place name args read_types with
       | Some ty ->
          ty
       | None ->
+         let args' = read_types () in
          (match is_region rm name with
           | Some ty ->
              ty
@@ -234,6 +240,14 @@ let rec parse_type (place: place) (env: env) (sigs: type_signature list) (rm: re
      and r' = parse_region place env sigs rm typarams r
      in
      SpanMut (ty', r')
+
+(* A type argument of any type but Decimal, whose name is `name`. *)
+and parse_type_argument (place: place) (env: env) (sigs: type_signature list) (rm: region_map) (typarams: typarams) (name: qident) (arg: qtype_argument): ty =
+  match arg with
+  | QTypespecArgument ts ->
+     parse_type place env sigs rm typarams ts
+  | QIntegerLiteralArgument literal ->
+     type_error place (IntegerLiteralGivenToTypeOtherThanDecimal { typename = original_name name; literal })
 
 (* The region of a reference or a span: a region, or a type parameter of the
    Region universe (#90). *)

@@ -40,6 +40,16 @@ type reference_difference =
   | DifferentUnderlyingRegion
   | DifferentTypeAndRegion
 
+(** The two arguments of a Decimal type. *)
+type decimal_type_argument =
+  | PrecisionArgument
+  | ScaleArgument
+
+let decimal_type_argument_word (argument: decimal_type_argument): string =
+  match argument with
+  | PrecisionArgument -> "precision"
+  | ScaleArgument -> "scale"
+
 (** What declares a type parameter, as an error names it. An instance has no
     name of its own, so it is named by its typeclass and its argument (#175). *)
 type type_parameter_owner =
@@ -115,6 +125,9 @@ type t =
   | ArrayIndexNotReference of ty
   | CaseNotUnionOrReference of ty
   | ReferenceRegionNotARegion of ty
+  | IntegerLiteralGivenToTypeOtherThanDecimal of { typename: identifier; literal: NumberLiteral.int_literal }
+  | DecimalTypeArgumentNotPlainIntegerLiteral of decimal_type_argument
+  | DecimalTypeArgumentOutOfRange of PrecisionAndScaleOfDecimal.out_of_range
 
 (* Names in code, separated by commas. *)
 let code_list (names: string list): err_text =
@@ -608,4 +621,48 @@ let render (error: t): err_text =
        Text " universe, but ";
        Type ty;
        Text " is not a region."
+     ]
+  | IntegerLiteralGivenToTypeOtherThanDecimal { typename; literal } ->
+     [
+       Text "Only ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " takes integer literals as type arguments, but I found ";
+       Code literal.written;
+       Text " among the type arguments of ";
+       Code (ident_string typename);
+       Text "."
+     ]
+  | DecimalTypeArgumentNotPlainIntegerLiteral argument ->
+     [
+       Text "The ";
+       Text (decimal_type_argument_word argument);
+       Text " of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be an integer literal in decimal digits, without a sign or digit separators, as in ";
+       Code "Decimal[7, 2]";
+       Text "."
+     ]
+  | DecimalTypeArgumentOutOfRange (PrecisionOutOfRange precision) ->
+     [
+       Text "The precision of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be from ";
+       Code "1";
+       Text " to ";
+       Code (string_of_int PrecisionAndScaleOfDecimal.largest_precision);
+       Text ", but it is ";
+       Code (Z.to_string precision);
+       Text "."
+     ]
+  | DecimalTypeArgumentOutOfRange (ScaleOutOfRange { precision; scale }) ->
+     [
+       Text "The scale of a ";
+       Code BuiltInNames.(type_name Decimal);
+       Text " must be from ";
+       Code "0";
+       Text " to its precision, ";
+       Code (string_of_int precision);
+       Text ", but it is ";
+       Code (Z.to_string scale);
+       Text "."
      ]

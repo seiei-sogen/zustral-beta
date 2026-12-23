@@ -46,7 +46,16 @@ EXAMPLES = ROOT / "examples"
 CLI_TESTS = ROOT / "test-programs" / "cli"
 CLI_UNSET_VARIABLES = "unset-environment-variables.txt"
 CLI_STDERR_IS_THE_FULL_DEVICE = "stderr-is-the-full-device.txt"
-CLI_NOT_INPUTS = {"args.txt", "expected.txt", "README.md", CLI_UNSET_VARIABLES, CLI_STDERR_IS_THE_FULL_DEVICE}
+CLI_PROGRAMS_AT_THE_FRONT_OF_PATH = "programs-at-the-front-of-path"
+CLI_NOT_INPUTS = {
+    "args.txt",
+    "expected.txt",
+    "README.md",
+    CLI_UNSET_VARIABLES,
+    CLI_STDERR_IS_THE_FULL_DEVICE,
+    CLI_PROGRAMS_AT_THE_FRONT_OF_PATH,
+    "first-line-of-the-c-compiler-stderr-is-compared.txt",
+}
 FILES = ("exit", "out.c", "stdout", "stderr", "files")
 # The slowest program of the repository compiles in a few seconds.
 SECONDS_A_COMPILER_MAY_TAKE = 60
@@ -142,6 +151,9 @@ def run_one(compiler: str, outdir: pathlib.Path, name: str, words: list[str], in
         unset = inputs / CLI_UNSET_VARIABLES if inputs is not None else None
         names = unset.read_text().split() if unset is not None and unset.exists() else []
         environment = {name: value for name, value in os.environ.items() if name not in names}
+        # A command-line test can bring its own C compiler.
+        if inputs is not None and (inputs / CLI_PROGRAMS_AT_THE_FRONT_OF_PATH).exists():
+            environment["PATH"] = f"{inputs / CLI_PROGRAMS_AT_THE_FRONT_OF_PATH}{os.pathsep}{environment['PATH']}"
         # A compiler that does not finish is a behaviour to compare, like an exit status: the
         # base compiler never finishes the programs that test the fix of issue #176.
         try:

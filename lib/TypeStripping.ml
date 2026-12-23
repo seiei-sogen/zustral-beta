@@ -17,6 +17,7 @@ type stripped_ty =
   | SInteger of signedness * integer_width
   | SSingleFloat
   | SDoubleFloat
+  | SDecimal of PrecisionAndScaleOfDecimal.t
   | SNamedType of qident * Id.type_decl_id * stripped_ty list
   | SRegionTy of region
   | SReadRef of stripped_ty * stripped_ty
@@ -42,6 +43,8 @@ let rec strip_type (ty: ty): stripped_ty =
      SSingleFloat
   | DoubleFloat ->
      SDoubleFloat
+  | Decimal precision_and_scale ->
+     SDecimal precision_and_scale
   | NamedType (n, id, args, _) ->
      SNamedType (n, id, List.map strip_type args)
   | RegionTy r ->

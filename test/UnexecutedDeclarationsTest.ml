@@ -147,6 +147,7 @@ let one_of_each_kind (record_type_id: Id.type_decl_id): ty list =
     Integer (Signed, Width32);
     SingleFloat;
     DoubleFloat;
+    TestUtil.decimal 7 2;
     NamedType (named "R", record_type_id, [], FreeUniverse);
     region;
     ReadRef (Unit, ref_region);
@@ -388,15 +389,15 @@ let test_types_across_the_c_boundary _ =
     | (_, (Boolean | Integer _ | SingleFloat | DoubleFloat | FnPtr _)) -> true
     | (Import, (Span _ | SpanMut _ | Address _ | Pointer _)) -> true
     | (Export, Address Boolean) -> true
-    | (Import, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
-    | (Export, (Unit | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
+    | (Import, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _))
+    | (Export, (Unit | Decimal _ | NamedType _ | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _
                | TyVar _ | Address _ | Pointer _)) -> false
   in
   let address_of_boolean (ty: ty): ty =
     match ty with
     | Address _ -> Address Boolean
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
-    | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
+    | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Pointer _ | FnPtr _ -> ty
   in
   List.iter
     (fun (ty: ty) ->
@@ -435,7 +436,7 @@ let test_overlap_of_every_pair_of_kinds _ =
             match a with
             | RegionTy _ | TyVar _ ->
                Some (Generic InstanceOverlapTypeNotAllowed)
-            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+            | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
             | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _ | Pointer _ | FnPtr _ ->
                if i = j then Some (Generic OverlappingInstances) else None
           in
@@ -443,6 +444,25 @@ let test_overlap_of_every_pair_of_kinds _ =
             (error_of (fun () -> TypeClasses.check_instance_locally_unique NoSpan [{ instance with argument = b }] a)))
         kinds)
     kinds
+
+let test_equality_and_match_of_every_pair_of_kinds _ =
+  let (env, record_id) = Env.reserve_record_id Env.empty_env in
+  let types: ty list =
+    one_of_each_kind (RecordTypeId record_id) @ [TestUtil.decimal 7 3; TestUtil.decimal 8 2]
+  in
+  List.iteri
+    (fun i a ->
+      List.iteri
+        (fun j b ->
+          let msg = (type_string a) ^ " and " ^ (type_string b) in
+          assert_equal ~msg (i = j) (equal_ty a b);
+          assert_equal ~msg
+            (if i = j then None else Some (Type (TypeMismatch { expected = a; actual = b })))
+            (match TypeMatch.try_match_type (env, example, NoSpan) a b with
+             | Ok _ -> None
+             | Error error -> Some error))
+        types)
+    types
 
 let test_a_region_or_type_variable_is_local_to_no_module _ =
   let (env, mod_id) = add_example Env.empty_env in
@@ -743,6 +763,7 @@ let suite =
       "only a region is the region of a reference" >:: test_only_a_region_is_the_region_of_a_reference;
             "a region instance argument" >:: test_a_region_instance_argument;
       "overlap of every pair of kinds" >:: test_overlap_of_every_pair_of_kinds;
+      "equality and match of every pair of kinds" >:: test_equality_and_match_of_every_pair_of_kinds;
       "types across the C boundary" >:: test_types_across_the_c_boundary;
       "a region or type variable is local to no module" >:: test_a_region_or_type_variable_is_local_to_no_module;
       "two matching instances of one module" >:: test_two_matching_instances_of_one_module;

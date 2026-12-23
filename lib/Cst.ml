@@ -73,11 +73,17 @@ and concrete_method_def =
   ConcreteMethodDef of identifier * concrete_type_param list * concrete_param list * typespec * cstmt * docstring
 
 and typespec =
-  | TypeSpecifier of identifier * typespec list
+  | TypeSpecifier of identifier * type_argument list
   | ConcreteReadRef of typespec * typespec
   | ConcreteWriteRef of typespec * typespec
   | ConcreteSpan of typespec * typespec
   | ConcreteSpanWrite of typespec * typespec
+
+(* An argument in the brackets of a type specifier. Only the type `Decimal`
+   takes integer literals: the type parser rejects them elsewhere. *)
+and type_argument =
+  | TypespecArgument of typespec
+  | IntegerLiteralArgument of NumberLiteral.int_literal
 
 and cexpr =
   | CNilConstant of span
@@ -164,7 +170,7 @@ let rec typespec_string (ts: typespec): string =
   | TypeSpecifier (name, args) ->
      (match args with
       | [] -> (ident_string name)
-      | args -> (ident_string name) ^ "[" ^ (String.concat ", " (List.map typespec_string args)) ^ "]")
+      | args -> (ident_string name) ^ "[" ^ (String.concat ", " (List.map type_argument_string args)) ^ "]")
   | ConcreteReadRef (ty, reg) ->
      BuiltInNames.read_ref_name ^ "[" ^ (typespec_string ty) ^ ", " ^ (typespec_string reg) ^ "]"
   | ConcreteWriteRef (ty, reg) ->
@@ -173,3 +179,10 @@ let rec typespec_string (ts: typespec): string =
      BuiltInNames.span_name ^ "[" ^ (typespec_string ty) ^ ", " ^ (typespec_string reg) ^ "]"
   | ConcreteSpanWrite (ty, reg) ->
      BuiltInNames.span_mut_name ^ "[" ^ (typespec_string ty) ^ ", " ^ (typespec_string reg) ^ "]"
+
+and type_argument_string (arg: type_argument): string =
+  match arg with
+  | TypespecArgument ts ->
+     typespec_string ts
+  | IntegerLiteralArgument literal ->
+     literal.written

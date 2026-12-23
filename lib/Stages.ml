@@ -17,11 +17,15 @@ module Ast = struct
   open Escape
 
   type qtypespec =
-    | QTypeSpecifier of qident * qtypespec list
+    | QTypeSpecifier of qident * qtype_argument list
     | QReadRef of qtypespec * qtypespec
     | QWriteRef of qtypespec * qtypespec
     | QSpan of qtypespec * qtypespec
     | QSpanWrite of qtypespec * qtypespec
+
+  and qtype_argument =
+    | QTypespecArgument of qtypespec
+    | QIntegerLiteralArgument of NumberLiteral.int_literal
 
   type qbinding =
     QBinding of {

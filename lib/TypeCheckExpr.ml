@@ -122,7 +122,7 @@ let match_typarams_ctx (ctx: expr_ctx) (typarams: typarams) (type_args: ty list)
 let is_bool (place: place) (e: texpr): bool =
   match get_type place e with
   | Boolean -> true
-  | Unit | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+  | Unit | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
   | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ -> false
 
 (* Since the extraction pass has already happened, we can simplify the call to
@@ -252,7 +252,7 @@ and augment_fptr_call (ctx: expr_ctx) (name: identifier) (fn_ptr_ty: ty) (args: 
   let (paramtys, rt): (ty list * ty) =
     match fn_ptr_ty with
     | FnPtr (paramtys, rt) -> (paramtys, rt)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ ->
        type_error (ctx_place ctx) (CallNonCallable fn_ptr_ty)
   in
@@ -427,7 +427,7 @@ and augment_method_call (ctx: expr_ctx) (typeclass_id: typeclass_id) (typaram: t
          else
            (* If it doesn't, that's an error *)
            type_error (ctx_place ctx) (UnconstrainedTypeParameter { typeclass = sident_name tc_name; typaram })
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | Span _ | SpanMut _ | Address _
       | Pointer _ | FnPtr _ ->
          (* If it's not a type variable, continue normal instance resolution. *)
@@ -452,7 +452,7 @@ and cast_arguments (bindings: type_bindings) (params: value_parameter list) (arg
     | Integer _ ->
        (* Cast integer types *)
        TImplicitCast (value, expected')
-    | Unit | Boolean | SingleFloat | DoubleFloat | NamedType _ | RegionTy _ | ReadRef _
+    | Unit | Boolean | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _ | ReadRef _
     | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        value
   in
@@ -778,7 +778,7 @@ and augment_deref (ctx: expr_ctx) (expr: aexpr): texpr =
           TDeref (expr', ty')
        | LinearUniverse | TypeUniverse | RegionUniverse ->
           linearity_error (ctx_place ctx) (DereferenceNonFree ty'))
-   | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+   | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
    | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
       type_error (ctx_place ctx) (DereferenceNonReference ty))
 
@@ -791,7 +791,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
        (ty, reg, ReadBorrow)
     | WriteRef (ty, reg) ->
        (ty, reg, WriteBorrow)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        generic_error (ctx_place ctx) (RefTransformNeedsRef (get_type (ctx_place ctx) expr))
   in
@@ -800,7 +800,7 @@ and augment_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identifier): t
       match ty with
       | NamedType (name, id, args, _) ->
          (name, id, args)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          type_error (ctx_place ctx) (CantAccessSlotNotRecord { slot_name; ty })
     end
@@ -843,7 +843,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
        (ty2, reg)
     | WriteRef (ty2, reg) ->
        (ty2, reg)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        generic_error (ctx_place ctx) (RefTransformNeedsRef (get_type (ctx_place ctx) expr))
   in
@@ -854,7 +854,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
        (ty3, ReadBorrow)
     | WriteRef (ty3, _) ->
        (ty3, WriteBorrow)
-    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+    | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
     | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
        type_error (ctx_place ctx) (PointerAccessNotReference ty2)
   in
@@ -863,7 +863,7 @@ and augment_pointer_slot_access (ctx: expr_ctx) (expr: aexpr) (slot_name: identi
       match ty3 with
       | NamedType (name, id, args, _) ->
          (name, id, args)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | RegionTy _ | ReadRef _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | RegionTy _ | ReadRef _
       | WriteRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
          type_error (ctx_place ctx) (CantAccessSlotNotRecord { slot_name; ty = ty3 })
     end
@@ -909,7 +909,7 @@ and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr
            ty
         | SpanMut (ty, _) ->
            ty
-        | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+        | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
         | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _ | Address _ | Pointer _
         | FnPtr _ ->
            type_error (ctx_place ctx) (CantIndexNotSpan ty)
@@ -924,7 +924,7 @@ and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr
          TArrayIndex (expr, index_expr, elem_ty, reg, ReadBorrow)
       | SpanMut (elem_ty, _) ->
          TArrayIndex (expr, index_expr, elem_ty, reg, WriteBorrow)
-      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+      | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
       | RegionTy _ | ReadRef _ | WriteRef _ | TyVar _ | Address _ | Pointer _
       | FnPtr _ ->
          type_error (ctx_place ctx) (CantIndexNotSpan ty)
@@ -933,7 +933,7 @@ and augment_array_index (ctx: expr_ctx) (expr: aexpr) (index_expr: aexpr): texpr
      TSpanIndex (expr, index_expr, ty, reg, ReadBorrow)
   | SpanMut (ty, reg) ->
      TSpanIndex (expr, index_expr, ty, reg, WriteBorrow)
-  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _ | RegionTy _
+  | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _ | RegionTy _
   | TyVar _ | Address _ | Pointer _ | FnPtr _ ->
      type_error (ctx_place ctx) (ArrayIndexNotReference (get_type (ctx_place ctx) expr))
 
@@ -978,11 +978,11 @@ and check_annotated (ctx: expr_ctx) (expr: aexpr) (target_type: ty): texpr =
             to_same_reference underlying_ty' region' (TCast (expr', target_type))
          | WriteRef (underlying_ty', region') ->
             to_same_reference underlying_ty' region' expr'
-         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+         | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
          | RegionTy _ | Span _ | SpanMut _ | TyVar _ | Address _
          | Pointer _ | FnPtr _ ->
             type_error (ctx_place ctx) CastWriteRefToNonRef)
-     | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | NamedType _
+     | Unit | Boolean | Integer _ | SingleFloat | DoubleFloat | Decimal _ | NamedType _
      | RegionTy _ | ReadRef _ | Span _ | SpanMut _ | TyVar _ | Address _ | Pointer _
      | FnPtr _ ->
         (match try_match_type (ctx_env ctx, ctx_module_name ctx, ctx_place ctx) target_type (get_type (ctx_place ctx) expr') with

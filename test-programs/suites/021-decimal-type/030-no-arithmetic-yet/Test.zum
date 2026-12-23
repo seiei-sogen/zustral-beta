@@ -1,0 +1,9 @@
+module body Test is
+    function f(x: Decimal[7, 2], y: Decimal[7, 2]): Decimal[7, 2] is
+        return x + y;
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

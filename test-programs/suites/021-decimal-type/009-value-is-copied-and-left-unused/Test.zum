@@ -1,0 +1,14 @@
+module body Test is
+    record Two: Free is
+        first: Decimal[7, 2];
+        second: Decimal[7, 2];
+    end;
+
+    function twice(x: Decimal[7, 2], unused: Decimal[7, 2]): Two is
+        return Two(first => x, second => x);
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

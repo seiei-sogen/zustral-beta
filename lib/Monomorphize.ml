@@ -56,6 +56,8 @@ let rec monomorphize_ty (env: env) (ty: stripped_ty): (mono_ty * env) =
      (MonoSingleFloat, env)
   | SDoubleFloat ->
      (MonoDoubleFloat, env)
+  | SDecimal precision_and_scale ->
+     (MonoDecimal precision_and_scale, env)
   | SRegionTy _ | SRegionTyVar _ ->
      (* A region has no value at run time. The region type arguments of a
         function or method monomorph are `Static` (make_substs, make_substs2),
@@ -766,6 +768,7 @@ and mono_to_ty (env: env) (ty: mono_ty): ty =
   | MonoInteger (s, w) -> Integer (s, w)
   | MonoSingleFloat -> SingleFloat
   | MonoDoubleFloat -> DoubleFloat
+  | MonoDecimal precision_and_scale -> Decimal precision_and_scale
   | MonoNamedType mono_id ->
      (* The declared type, over its own type parameters, instantiated with the
         monomorph's type arguments. *)

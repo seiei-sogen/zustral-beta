@@ -24,6 +24,7 @@ type builtin_type =
   | Index
   | Float32
   | Float64
+  | Decimal
   | Static
   | Fn
 
@@ -43,6 +44,7 @@ let type_name (t: builtin_type): string =
   | Index -> "Index"
   | Float32 -> "Float32"
   | Float64 -> "Float64"
+  | Decimal -> "Decimal"
   | Static -> "Static"
   | Fn -> "Fn"
 
@@ -54,6 +56,7 @@ let builtin_types: builtin_type list = [
     Int8; Int16; Int32; Int64;
     ByteSize; Index;
     Float32; Float64;
+    Decimal;
     Static;
     Fn
   ]

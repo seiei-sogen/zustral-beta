@@ -333,7 +333,7 @@ let test_checked_as_inferred _ =
     [A.PointerSlotAccessor (var "x", i "value"); A.ArrayIndex (var "x", A.IntConstant one)]
 
 let non_references (): ty list =
-  [Unit; Boolean; int32; SingleFloat; DoubleFloat; box (); RegionTy Region.static_region;
+  [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region;
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
 
 (* `->` on an expression that is not a reference. A program's path starts with
@@ -444,7 +444,7 @@ let test_assigned_value_in_place _ =
     values
 
 let all_types (): ty list =
-  [Unit; Boolean; int32; SingleFloat; DoubleFloat; box (); RegionTy Region.static_region; ReadRef (int32, static);
+  [Unit; Boolean; int32; SingleFloat; DoubleFloat; TestUtil.decimal 7 2; box (); RegionTy Region.static_region; ReadRef (int32, static);
    Span (int32, static); SpanMut (int32, static); linear; Address int32; Pointer int32; FnPtr ([], int32)]
 
 (* An assignment whose lvalue is not a write reference. The lvalue of a

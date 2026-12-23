@@ -232,7 +232,7 @@ type finish = env -> c_unit list -> entrypoint option -> c_program Outcome.t
 2. 公開する関数の包みを作る（`lib/ExportInstantiation.ml` の `all_wrappers`）。
 3. エントリポイントが与えられていれば、その C を作る（`lib/Entrypoint.ml` の `entrypoint_code`）。
 
-出力の `c_program` は、C の前置き（`lib/prelude.c`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
+出力の `c_program` は、C の前置き（対応する環境の検査 `lib/check-that-the-c-compiler-and-target-are-supported.h` と、`lib/prelude.c`）、モジュールごとの単位、公開する関数の単相の単位、包みの単位、エントリポイントを、書き出す順に持つ。
 
 ## 文字列にする
 

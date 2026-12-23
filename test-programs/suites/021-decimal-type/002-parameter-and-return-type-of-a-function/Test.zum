@@ -1,0 +1,14 @@
+module body Test is
+    function same(x: Decimal[7, 2]): Decimal[7, 2] is
+        let y: Decimal[7, 2] := x;
+        return y;
+    end;
+
+    function sameTwice(x: Decimal[7, 2]): Decimal[7, 2] is
+        return same(same(x));
+    end;
+
+    function main(): ExitCode is
+        return ExitSuccess();
+    end;
+end module body.

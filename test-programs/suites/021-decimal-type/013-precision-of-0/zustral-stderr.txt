@@ -1,0 +1,28 @@
+{
+  "module": "Test",
+  "kind": "Type Error",
+  "text": [
+    { "type": "text", "content": "The precision of a " },
+    { "type": "code", "content": "Decimal" },
+    { "type": "text", "content": " must be from " },
+    { "type": "code", "content": "1" },
+    { "type": "text", "content": " to " },
+    { "type": "code", "content": "38" },
+    { "type": "text", "content": ", but it is " },
+    { "type": "code", "content": "0" },
+    { "type": "text", "content": "." }
+  ],
+  "span": {
+    "filename": "test-programs/suites/021-decimal-type/013-precision-of-0/Test.zum",
+    "startp": { "line": 2, "column": 4 },
+    "end": { "line": 4, "column": 8 }
+  },
+  "context": [
+    [ 1, "module body Test is" ],
+    [ 2, "    function f(x: Decimal[0, 0]): Unit is" ],
+    [ 3, "        return nil;" ],
+    [ 4, "    end;" ],
+    [ 5, "" ],
+    [ 6, "    function main(): ExitCode is" ]
+  ]
+}
