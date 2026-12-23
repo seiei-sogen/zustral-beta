@@ -48,7 +48,7 @@ lib/Escape.ml	71	2	0	0	0	2	1	0	0	0	0
 lib/EvaluationOrderDependence.ml	27	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderOfExpression.ml	173	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderOfModule.ml	30	0	0	0	0	0	0	0	0	0	0
-lib/EvaluationOrderOfStatement.ml	78	0	0	0	0	0	0	0	0	0	0
+lib/EvaluationOrderOfStatement.ml	88	0	0	0	0	0	0	0	0	0	0
 lib/EvaluationOrderSteps.ml	33	0	0	0	0	0	0	0	0	0	0
 lib/ExportInstantiation.ml	30	0	0	0	0	0	0	0	0	0	0
 lib/ExpressionsLiftedApartOfEveryStatementShareNoMutablyBorrowedVariable.ml	31	0	0	0	0	0	0	0	0	0	0
