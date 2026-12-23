@@ -1,0 +1,67 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function show(number: Option[Decimal[5, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[5, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    record Row: Free is
+        rate: Option[Decimal[5, 4]];
+    end;
+
+    generic [T: Free]
+    function same(x: T): T is
+        return x;
+    end;
+
+    generic [R: Region]
+    function amount(text: Span[Nat8, R]): Option[Decimal[5, 2]] is
+        return parse(text);
+    end;
+
+    function main(): ExitCode is
+        let price: Option[Decimal[5, 2]] := parse("1.25");
+        show(price);
+        show(amount("2.25"));
+        show(parse("3.25"));
+        show(same(parse("4.25")));
+        var other: Option[Decimal[5, 2]] := None();
+        other := parse("5.25");
+        show(other);
+        let positive: Bool := true;
+        show(if positive then parse("6.25") else None());
+        show(if positive then parse("7.25") else parse("x"));
+        let row: Row := Row(rate => parse("8.25"));
+        case row.rate of
+            when Some(value: Decimal[5, 4]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        case (parse("9.25") : Option[Decimal[3, 2]]) of
+            when Some(value: Decimal[3, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        let nested: Option[Option[Decimal[4, 3]]] := Some(value => parse("0.125"));
+        case nested of
+            when Some(value: Option[Decimal[4, 3]]) do
+                case value of
+                    when Some(value as inner: Decimal[4, 3]) do
+                        printLn(inner);
+                    when None do
+                        printLn("inner none");
+                end case;
+            when None do
+                printLn("none");
+        end case;
+        return ExitSuccess();
+    end;
+end module body.

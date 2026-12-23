@@ -1,0 +1,55 @@
+import Zustral.Decimal (parse);
+
+module body Test is
+    function show(number: Option[Decimal[7, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[7, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function main(): ExitCode is
+        show(parse(""));
+        show(parse("+"));
+        show(parse("-"));
+        show(parse("."));
+        show(parse(".5"));
+        show(parse("-.5"));
+        show(parse("5."));
+        show(parse("5.0."));
+        show(parse("1.2.3"));
+        show(parse("1'000"));
+        show(parse("1,000"));
+        show(parse("1_000"));
+        show(parse("1.5e3"));
+        show(parse("1e3"));
+        show(parse("1E3"));
+        show(parse(" 1"));
+        show(parse("1 "));
+        show(parse("\t1"));
+        show(parse("1\n"));
+        show(parse("1 0"));
+        show(parse("+-1"));
+        show(parse("--1"));
+        show(parse("++1"));
+        show(parse("1-"));
+        show(parse("1+"));
+        show(parse("- 1"));
+        show(parse("0x10"));
+        show(parse("#x10"));
+        show(parse("1.5f"));
+        show(parse("1/2"));
+        show(parse("NaN"));
+        show(parse("inf"));
+        show(parse("１"));
+        show(parse("١"));
+        show(parse("−1"));
+        show(parse("1 "));
+        show(parse("abc"));
+        show(parse("1"));
+        return ExitSuccess();
+    end;
+end module body.

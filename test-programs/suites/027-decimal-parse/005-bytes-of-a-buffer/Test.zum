@@ -1,0 +1,68 @@
+pragma Unsafe_Module;
+
+import Zustral.Decimal (parse);
+import Zustral.Memory (Pointer, allocateBuffer, nullCheck, deallocate, span, spanWrite);
+
+module body Test is
+    function show(number: Option[Decimal[7, 2]]): Unit is
+        case number of
+            when Some(value: Decimal[7, 2]) do
+                printLn(value);
+            when None do
+                printLn("none");
+        end case;
+        return nil;
+    end;
+
+    function allocateOrDie(): Pointer[Nat8] is
+        case nullCheck(allocateBuffer(8)) of
+            when Some(value: Pointer[Nat8]) do
+                return value;
+            when None do
+                abort("Allocation failed.");
+        end case;
+    end;
+
+    generic [R: Region]
+    function write(text: &![Pointer[Nat8], R], position: Index, byte: Nat8): Unit is
+        var bytes: Span![Nat8, R] := spanWrite(text, 0, 7);
+        bytes[position] := byte;
+        return nil;
+    end;
+
+    -- The bytes from `start` to `final`, both included.
+    generic [R: Region]
+    function read(text: &[Pointer[Nat8], R], start: Index, final: Index): Option[Decimal[7, 2]] is
+        return parse(span(text, start, final));
+    end;
+
+    function main(): ExitCode is
+        var text: Pointer[Nat8] := allocateOrDie();
+        write(&!text, 0, '-');
+        write(&!text, 1, '1');
+        write(&!text, 2, '2');
+        write(&!text, 3, '.');
+        write(&!text, 4, '5');
+        write(&!text, 5, 0);
+        write(&!text, 6, 128);
+        write(&!text, 7, 255);
+        -- -12.5
+        show(read(&text, 0, 4));
+        show(read(&text, 1, 2));
+        show(read(&text, 2, 4));
+        -- Ends in a decimal point, a NUL, a byte 128.
+        show(read(&text, 0, 3));
+        show(read(&text, 0, 5));
+        show(read(&text, 0, 6));
+        -- A NUL, a byte 128 and a byte 255 alone.
+        show(read(&text, 5, 5));
+        show(read(&text, 6, 6));
+        show(read(&text, 7, 7));
+        -- No bytes.
+        show(read(&text, 1, 0));
+        write(&!text, 5, '7');
+        show(read(&text, 0, 5));
+        deallocate(text);
+        return ExitSuccess();
+    end;
+end module body.
