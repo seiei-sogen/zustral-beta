@@ -1507,7 +1507,7 @@ Decimal の演算を入れているときに、仕様や issue の文から答�
 
 *問い。* `pass:c[let n: Int32 := exact(x) + exact(y);]` のように、両辺とも変換で、結果を整数型で受ける式を通すか。（link:https://github.com/seiei-sogen/zustral-beta/issues/79[#79]）
 
-*解説。* `+exact+` と `+round+` は、結果の型を、書いた場所から取る。`pass:c[+]` の両辺がどちらも変換だと、相手からも型が決まらないので、外から届く型を使う。仕様の4.3節には、このことを言う文が2つあり、食い違って読める。箇条書きは「両辺とも自分で型が決まらないときに、外から届いた型が両辺に届く」と書き、Decimal に限っていない。後の段落は「外からも *Decimal の* 型が届かないとき」をコンパイルエラーにする。いまの実装は、段落のほうに合わせ、整数型なら届けない。一方、link:https://github.com/seiei-sogen/zustral-beta/issues/23[#23] の決定3は「式全体に型が届いているなら、その型も両辺に届く」で、Decimal に限っていない。`pass:c[let n: Int32 := -exact(x);]` と `pass:c[k + exact(y)]`（`+k+` は `+Int32+` の変数）では、整数型が、いまも `+exact+` へ届く。Decimal を使わない整数の式も、いまは同じで、`pass:c[let n: Int64 := (if c then 1 else 2) + (if c then 3 else 4);]` は、外の `+Int64+` が中へ届かずにエラーになる。
+*解説。* `+exact+`、`+round+`、`+widen+` は、結果の型を、書いた場所から取る。`pass:c[+]` の両辺がどちらも変換だと、相手からも型が決まらないので、外から届く型を使う。仕様の4.3節には、このことを言う文が2つあり、食い違って読める。箇条書きは「両辺とも自分で型が決まらないときに、外から届いた型が両辺に届く」と書き、Decimal に限っていない。後の段落は「外からも *Decimal の* 型が届かないとき」をコンパイルエラーにする。いまの実装は、段落のほうに合わせ、整数型なら届けない。一方、link:https://github.com/seiei-sogen/zustral-beta/issues/23[#23] の決定3は「式全体に型が届いているなら、その型も両辺に届く」で、Decimal に限っていない。`pass:c[let n: Int32 := -exact(x);]` と `pass:c[k + exact(y)]`（`+k+` は `+Int32+` の変数）では、整数型が、いまも `+exact+` へ届く。Decimal を使わない整数の式も、いまは同じで、`pass:c[let n: Int64 := (if c then 1 else 2) + (if c then 3 else 4);]` は、外の `+Int64+` が中へ届かずにエラーになる。
 
 [source]
 ----
